@@ -395,10 +395,11 @@ return [
                     'file' => 'tests/Feature/Farmer/FarmerTableAggregatesTest.php',
                     'filter' => 'FarmerTableAggregatesTest',
                     'type' => 'feature',
-                    'count' => 7,
+                    'count' => 10,
                     'what' => "Les trois totaux affichés par ligne (quantité vendue sur la campagne en "
                         . "cours, montant réglé, répartition PUSH / espèces), désormais calculés par la "
-                        . "base en une seule requête au lieu d'appels PHP ligne par ligne.",
+                        . "base en une seule requête au lieu d'appels PHP ligne par ligne. Plus l'export "
+                        . "Excel, qui remonte en outre la délégation et le quota.",
                     'why' => "Ces totaux relançaient des requêtes pour CHAQUE ligne : Farmer::find(), puis "
                         . "tous les achats, puis les sacs de chacun — deux fois, car deux méthodes "
                         . "faisaient le même travail. Mesuré sur la base de dev : 69 requêtes et 197 ms "
@@ -412,6 +413,12 @@ return [
                         "Fige les périmètres, qui diffèrent d'un total à l'autre : la quantité vendue ne "
                             . "compte que la campagne en cours, le montant réglé compte TOUTES les "
                             . "campagnes. Les confondre fausserait des chiffres d'argent.",
+                        "⚠️ L'EXPORT : il n'est PAS paginé, donc une requête de trop par ligne y devient "
+                            . "une requête par producteur exporté — des millions pour un administrateur. "
+                            . "Le piège est que cursor() N'APPLIQUE PAS le préchargement des relations : "
+                            . 'un « $row->agribusiness->delegation » dans la boucle repart en base à '
+                            . "chaque tour, et sur SQL Server cela échoue carrément pendant qu'un curseur "
+                            . "est ouvert. Le test compare 1 producteur à 6 : même nombre de requêtes.",
                         "Vérifie qu'un total ne déborde pas d'un producteur sur l'autre — l'erreur type "
                             . "d'une jointure mal fermée, invisible jusqu'à la réclamation.",
                     ],

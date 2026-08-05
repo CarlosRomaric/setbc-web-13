@@ -284,6 +284,118 @@ class FarmerTableAggregatesTest extends TestCase
         );
     }
 
+    // ------------------------------------------------------------------------
+    // L'EXPORT EXCEL
+    // ------------------------------------------------------------------------
+
+    /**
+     * ⚠️ LE TEST QUI EMPÊCHE L'EXPORT DE REDEVENIR INEXPLOITABLE.
+     *
+     * L'export n'est PAS paginé : il traverse tout le périmètre de l'utilisateur.
+     * Une seule requête de trop par ligne y devient donc une requête par
+     * producteur exporté — des millions, pour un administrateur en production.
+     *
+     * Le piège est que cursor() **n'applique pas** le préchargement des relations
+     * (Eloquent ne peut pas précharger ce qu'il ne tient jamais en entier). Un
+     * « $row->agribusiness->delegation » dans la boucle repart donc en base à
+     * chaque tour, sans que rien ne le signale — et sur SQL Server, interroger la
+     * base pendant qu'un curseur est ouvert échoue carrément.
+     *
+     * On compare donc un export d'un producteur à un export de six : le nombre de
+     * requêtes doit être IDENTIQUE.
+     */
+    public function test_l_export_ne_declenche_pas_de_requete_par_ligne(): void
+    {
+        $premier = Farmer::factory()->create();
+        $this->achat($premier, 100, [[10, 1000]]);
+
+        $avec1 = $this->compterRequetesDeLExport();
+
+        foreach (range(1, 5) as $i) {
+            $farmer = Farmer::factory()->create();
+            $this->achat($farmer, 100, [[10, 1000], [5, 500]]);
+        }
+
+        $avec6 = $this->compterRequetesDeLExport();
+
+        $this->assertSame(
+            $avec1,
+            $avec6,
+            "L'export passe de {$avec1} à {$avec6} requêtes quand on ajoute 5 producteurs : "
+                . "le coût suit les lignes, l'export ne finira pas en production."
+        );
+    }
+
+    /**
+     * Les deux valeurs que l'export est seul à afficher — la délégation et le
+     * quota — doivent rester justes après leur passage en sous-requêtes.
+     *
+     * Déplacer un calcul sans vérifier ce qu'il produit, c'est déplacer un bug.
+     */
+    public function test_l_export_reprend_la_delegation_et_le_quota(): void
+    {
+        $delegation = \App\Models\Delegation::factory()->create(['delegation_name' => 'DELEGATION NORD']);
+        $coop = Agribusiness::factory()->forDelegation($delegation)->create();
+
+        $farmer = Farmer::factory()->forAgribusiness($coop)->create();
+        $this->achat($farmer, 0, [[10, 1000]]);
+
+        DB::table('quota_farmers')->insert([
+            'id' => (string) Str::uuid(),
+            'farmer_id' => $farmer->id,
+            'year_id' => $this->campagne->id,
+            'quota' => 42,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $lignes = Livewire::actingAs($this->admin)
+            ->test(FarmerTable::class)
+            ->instance()
+            ->getDataForExcel();
+
+        $ligne = collect($lignes)->firstWhere('Matricule', $farmer->identifier);
+
+        $this->assertNotNull($ligne, "Le producteur n'apparaît pas dans l'export.");
+        $this->assertSame('DELEGATION NORD', $ligne['Département/Délégation']);
+        $this->assertSame('10 / 42', $ligne['Qte vendue /Quota']);
+    }
+
+    /** Un producteur sans quota saisi affiche 0, comme le faisait getQuotaFarmers(). */
+    public function test_l_export_affiche_zero_quand_aucun_quota_n_est_saisi(): void
+    {
+        $farmer = Farmer::factory()->create();
+        $this->achat($farmer, 0, [[10, 1000]]);
+
+        $lignes = Livewire::actingAs($this->admin)
+            ->test(FarmerTable::class)
+            ->instance()
+            ->getDataForExcel();
+
+        $ligne = collect($lignes)->firstWhere('Matricule', $farmer->identifier);
+
+        $this->assertSame('10 / 0', $ligne['Qte vendue /Quota']);
+        // Sans coopérative rattachée, la cellule affiche un tiret, pas « vide ».
+        $this->assertSame('-', $ligne['Département/Délégation']);
+    }
+
+    /** Compte les requêtes nécessaires pour produire l'export complet. */
+    private function compterRequetesDeLExport(): int
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        Livewire::actingAs($this->admin)
+            ->test(FarmerTable::class)
+            ->instance()
+            ->getDataForExcel();
+
+        $n = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $n;
+    }
+
     /** Compte les requêtes nécessaires pour produire les lignes ET lire leurs totaux. */
     private function compterRequetesDuTableau(): int
     {

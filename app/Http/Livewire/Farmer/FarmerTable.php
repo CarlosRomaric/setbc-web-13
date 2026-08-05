@@ -161,23 +161,86 @@ class FarmerTable extends DataTableComponent
     {
         $data = [];
 
-        foreach ($this->query()->cursor() as $row) {
-            $delegation = optional(optional($row->agribusiness)->delegation)->delegation_name ?: '-';
-
+        foreach ($this->query()->addSelect($this->exportSubqueries())->cursor() as $row) {
             $amountPush = format_amount($row->push_amount);
             $amountNoPush = format_amount($row->paid_amount - $row->push_amount);
 
             $data[] = [
                 'Matricule' => $row->identifier,
                 'Nom et prénoms' => $row->civility . ' ' . $row->lastname . ' ' . $row->firstname . ' ' . $row->phone,
-                'Département/Délégation' => $delegation,
-                'Qte vendue /Quota' => ($row->sold_weight + 0) . ' / ' . $row->getQuotaFarmers(),
+                'Département/Délégation' => $row->delegation_name ?: '-',
+                'Qte vendue /Quota' => ($row->sold_weight + 0) . ' / ' . ($row->quota + 0),
                 'Montant réglé (FCFA)' => format_amount($row->paid_amount),
                 'Montant réglé en PUSH / CASH (FCFA)' => $amountPush . ' / ' . $amountNoPush,
             ];
         }
 
         return $data;
+    }
+
+    /**
+     * ============================================================================
+     *  LES DEUX COLONNES QUE SEUL L'EXPORT UTILISE
+     * ============================================================================
+     *
+     * ⚠️ ELLES EXISTENT À CAUSE D'UN PIÈGE DE cursor(), ET IL FAUT LE CONNAÎTRE.
+     *
+     * **cursor() N'APPLIQUE PAS LE PRÉCHARGEMENT DES RELATIONS.** Le « with() »
+     * posé dans baseQuery() est simplement ignoré : Eloquent ne peut pas
+     * précharger ce qu'il n'a pas encore lu, puisqu'il ne tient jamais la totalité
+     * du résultat. Vérifié dans le code du framework
+     * (Eloquent\Builder::cursor(), qui ne fait que « map » chaque ligne).
+     *
+     * Conséquence, l'ancienne boucle déclenchait QUATRE requêtes PAR PRODUCTEUR :
+     *
+     *     $row->agribusiness->delegation   -> 2 requêtes (relations non préchargées)
+     *     $row->getQuotaFarmers()          -> 2 requêtes (la campagne, puis le quota)
+     *
+     * Sur la page affichée, l'erreur restait invisible : elle ne coûtait que
+     * quelques dizaines de requêtes. Mais L'EXPORT N'EST PAS PAGINÉ — il traverse
+     * tout le périmètre de l'utilisateur. Pour un administrateur en production,
+     * cela faisait des millions de requêtes : l'export ne se terminait pas.
+     *
+     * ⚠️ Sur SQL Server, le problème n'est même pas seulement la lenteur : lancer
+     * une requête pendant qu'un curseur est ouvert sur la même connexion est un
+     * échec classique du pilote, pas un simple ralentissement.
+     *
+     * D'où ces deux valeurs remontées par la requête elle-même. Elles ne sont PAS
+     * ajoutées à baseQuery() : l'écran n'en a pas besoin (ses relations, elles,
+     * sont bien préchargées par get()), et on ne fait pas payer à chaque affichage
+     * ce qui ne sert qu'à l'export.
+     *
+     * @return array<string, \Illuminate\Database\Query\Builder>
+     */
+    private function exportSubqueries(): array
+    {
+        $year = $this->selectedYear();
+
+        // Le nom de la délégation, en traversant la coopérative du producteur.
+        $delegationName = DB::table('agribusinesses')
+            ->join('delegations', 'delegations.id', '=', 'agribusinesses.delegation_id')
+            ->select('delegations.delegation_name')
+            ->whereColumn('agribusinesses.id', 'farmers.agribusiness_id')
+            ->limit(1);
+
+        // Le quota du producteur sur la campagne en cours. getQuotaFarmers()
+        // renvoyait 0 quand il n'y avait pas de ligne : COALESCE fait pareil.
+        $quota = DB::table('quota_farmers')
+            ->selectRaw('COALESCE(MAX(quota_farmers.quota), 0)')
+            ->whereColumn('quota_farmers.farmer_id', 'farmers.id');
+
+        if ($year) {
+            $quota->where('quota_farmers.year_id', '=', $year->id);
+        } else {
+            // Pas de campagne en cours : 0, comme avant. Surtout pas le quota
+            // d'une campagne passée, qui ne veut rien dire ici.
+            $quota->whereRaw('1 = 0');
+        }
+
+        return [
+            'delegation_name' => $delegationName,
+            'quota' => $quota,
+        ];
     }
 
 
