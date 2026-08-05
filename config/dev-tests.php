@@ -481,7 +481,7 @@ return [
                     'file' => 'tests/Feature/Guide/InteractiveGuideWidgetTest.php',
                     'filter' => 'InteractiveGuideWidgetTest',
                     'type' => 'feature',
-                    'count' => 11,
+                    'count' => 12,
                     'what' => "Le composant Livewire monté pour un utilisateur rend ses questions ET leurs "
                         . "réponses (nécessaires à la lecture vocale), et rien qui appartienne à un autre "
                         . "public. Sans question visible, il ne rend rien du tout. Le champ de recherche "
@@ -501,6 +501,9 @@ return [
                             . "n'est pas rendu non plus. L'affichage re-nettoie, pour que la règle « on "
                             . "n'affiche jamais de HTML non vérifié » ne souffre aucune exception.",
                         "Une ancienne réponse en texte brut garde ses sauts de ligne : ils deviennent des paragraphes.",
+                        "Le bouton flottant n'affiche que son icône ; « Besoin d'aide ? » se déplie au survol. "
+                            . "Le libellé reste dans la page (c'est la CSS qui le replie) — le supprimer parce "
+                            . "qu'on ne le voit pas casserait le survol sans rien signaler.",
                     ],
                 ],
 

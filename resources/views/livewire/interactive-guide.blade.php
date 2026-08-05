@@ -32,11 +32,28 @@
     <style>
             .guide-root { --guide-accent:#678635; --guide-accent-d:#526b2a; --guide-ink:#15292f; --guide-line:#e4eaeb; }
 
+            /*
+             * Le bouton flottant est une PASTILLE RONDE : au repos, on ne voit que
+             * l'icône. Son libellé se déplie au survol.
+             *
+             * ⚠️ Ne pas recopier le texte du libellé dans ces commentaires : ce
+             * bloc <style> est rendu sur TOUTE page, même quand le bouton ne l'est
+             * pas. Un test qui cherche la phrase la trouverait ici et croirait le
+             * bouton présent.
+             *
+             * ⚠️ Pas de « gap » ici. Un gap s'applique dès qu'il y a deux enfants,
+             * même si le second est replié à zéro : la pastille garderait 9 px de
+             * vide à droite de l'icône et ne serait plus ronde. L'espacement est
+             * donc porté par la marge du libellé, qui s'anime avec lui.
+             *
+             * Le padding est symétrique (13 px) pour que largeur et hauteur soient
+             * égales : 22 px d'icône + 26 px = une pastille de 48 px.
+             */
             .guide-fab {
                 position:fixed; right:22px; bottom:22px; z-index:9998;
-                display:flex; align-items:center; gap:9px;
+                display:flex; align-items:center;
                 background:var(--guide-accent); color:#fff; border:none; cursor:pointer;
-                padding:13px 18px; border-radius:40px;
+                padding:13px; border-radius:40px;
                 box-shadow:0 6px 20px rgba(82,107,42,.38);
                 font-family:'Segoe UI',Arial,sans-serif; font-size:15px; font-weight:600;
                 transition:transform .12s ease, background .12s ease;
@@ -44,6 +61,45 @@
             .guide-fab:hover { background:var(--guide-accent-d); transform:translateY(-1px); }
             .guide-fab svg { width:22px; height:22px; flex:none; }
             .guide-root.is-open .guide-fab { display:none; }
+
+            /*
+             * Le libellé, replié au repos.
+             *
+             * Il reste DANS LE DOCUMENT (ni display:none, ni visibility:hidden) :
+             * seule sa largeur est ramenée à zéro. C'est ce qui permet de l'animer,
+             * et c'est aussi ce qui le laisse accessible à la recherche du
+             * navigateur. Le bouton porte de toute façon un aria-label, donc un
+             * lecteur d'écran l'annonce, déplié ou non.
+             *
+             * white-space:nowrap est indispensable : sans lui, le texte se casserait
+             * lettre par lettre pendant que la largeur grandit.
+             *
+             * max-width plutôt que width : on ne connaît pas la largeur exacte du
+             * texte, et une valeur haute (160 px) suffit — le libellé s'arrête à sa
+             * largeur naturelle.
+             */
+            .guide-fab-label {
+                max-width:0; margin-left:0; opacity:0;
+                overflow:hidden; white-space:nowrap;
+                transition:max-width .22s ease, margin-left .22s ease, opacity .16s ease;
+            }
+            .guide-fab:hover .guide-fab-label { max-width:160px; margin-left:9px; opacity:1; }
+
+            /*
+             * Au clavier, il n'y a pas de survol : sans cette règle, l'utilisateur
+             * qui atteint le bouton en tabulant ne verrait jamais le libellé.
+             *
+             * ⚠️ Règle SÉPARÉE, et non ajoutée à la précédente par une virgule. Un
+             * navigateur qui ne connaît pas :focus-visible rejette le sélecteur — et
+             * s'il était dans une liste, il emporterait toute la règle avec lui,
+             * survol compris.
+             */
+            .guide-fab:focus-visible .guide-fab-label { max-width:160px; margin-left:9px; opacity:1; }
+
+            /* Réglage système « réduire les animations » : on déplie sans transition. */
+            @media (prefers-reduced-motion: reduce) {
+                .guide-fab, .guide-fab-label { transition:none; }
+            }
 
             .guide-panel {
                 display:none;                 /* fermé par défaut — rien ne s'ouvre tout seul */
@@ -177,7 +233,7 @@
                      stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
                 </svg>
-                <span>Besoin d'aide&nbsp;?</span>
+                <span class="guide-fab-label">Besoin d'aide&nbsp;?</span>
             </button>
 
             {{-- Panneau --}}
