@@ -55,6 +55,23 @@ class FarmerTable extends DataTableComponent
     /** Masque la case de recherche du socle : Farmer\AdvancedFarmerFilter la remplace. */
     public bool $showSearch = false;
 
+    /**
+     * ⚠️ CETTE PROPRIÉTÉ NE FAIT RIEN. Vérifié, pas supposé.
+     *
+     * « defaultPerPage » n'existe nulle part dans la version installée du socle
+     * (rappasoft/laravel-livewire-tables v1) : la taille de page vient de
+     * « public int $perPage = 10 » dans WithPerPagePagination, éventuellement
+     * remplacée par la valeur que l'utilisateur a choisie (mémorisée en session,
+     * parmi 10 / 25 / 50).
+     *
+     * L'écran affiche donc **10 lignes**, pas 25. On la laisse en place plutôt que
+     * de la supprimer parce qu'elle est écrite à l'identique dans trois autres
+     * tableaux : la retirer ici seul laisserait croire que le cas est réglé.
+     *
+     * Pour vraiment changer la taille de page, il faut redéfinir « $perPage ». Ce
+     * n'est PAS un réglage de performance : plus de lignes par page, c'est plus de
+     * travail par affichage. C'est un choix d'ergonomie, à trancher côté métier.
+     */
     protected int $defaultPerPage = 25;
 
     protected array $computableProperties = ['search'];
@@ -562,6 +579,32 @@ class FarmerTable extends DataTableComponent
      * 2. **Recherche par PRÉFIXE** (« terme% »), jamais « %terme% ». Un joker en
      *    tête interdit l'usage des index : sur un million de lignes, c'est un
      *    balayage complet de la table à chaque frappe.
+     *
+     * ----------------------------------------------------------------------------
+     *  LE « OR » N'EST PAS UN PROBLÈME ICI — MESURÉ, CONTRE L'INTUITION
+     * ----------------------------------------------------------------------------
+     *
+     * On lit souvent qu'un OR sur plusieurs colonnes empêche la base d'utiliser ses
+     * index, et qu'il faudrait éclater la recherche en plusieurs requêtes réunies
+     * par UNION. Ce n'est pas ce qui se passe ici, et le plan d'exécution le montre.
+     *
+     * Pour un terme SÉLECTIF — c'est-à-dire l'usage réel : on cherche UN producteur
+     * par son matricule, son nom ou son numéro — la base fusionne les index :
+     *
+     *     type=index_merge
+     *     key=farmers_identifier_index, idx_farmers_lastname,
+     *         idx_farmers_firstname, idx_farmers_phone
+     *     Using sort_union(...)   -> 1 à 4 ms, comptage de pagination compris
+     *
+     * Pour un terme très large (« KO », qui correspond à un quart de la table), elle
+     * bascule sur l'index de tri et filtre au fil de l'eau. C'est le bon choix : il
+     * n'y a pas de façon rapide de compter 60 000 correspondances, quelle que soit
+     * l'écriture de la requête.
+     *
+     * ⚠️ Donc : ne pas réécrire cette recherche en UNION « pour la rendre plus
+     * rapide ». On y perdrait la lisibilité et le groupe qui tient le cloisonnement,
+     * sans rien gagner. Si quelqu'un veut malgré tout s'y attaquer, qu'il commence
+     * par mesurer un EXPLAIN — pas par supposer.
      */
     private function applySearchFilters($query): void
     {
