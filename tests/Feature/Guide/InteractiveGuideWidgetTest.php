@@ -187,8 +187,50 @@ class InteractiveGuideWidgetTest extends TestCase
 
         Livewire::actingAs($admin)
             ->test(InteractiveGuide::class)
-            ->assertDontSee("Besoin d'aide")
+            // ⚠️ On vise l'aria-label du bouton, et non son texte.
+            //
+            // Deux raisons. D'abord, « assertDontSee("Besoin d'aide") » — ce qui
+            // était écrit ici — échappe l'apostrophe et cherchait « Besoin
+            // d&#039;aide », qui n'apparaît nulle part : l'assertion passait
+            // TOUJOURS, bouton affiché ou non. Elle ne surveillait rien.
+            //
+            // Ensuite, le bloc <style> du volet est rendu même quand le bouton ne
+            // l'est pas, et il parle du libellé : chercher la phrase la trouverait
+            // dans un commentaire CSS. L'aria-label, lui, n'existe QUE sur le bouton.
+            ->assertDontSeeHtml('aria-label="Ouvrir le guide d\'aide"')
             ->assertDontSee('Question réservée aux ADG');
+    }
+
+    /**
+     * Le bouton flottant n'affiche que son icône ; « Besoin d'aide ? » se déplie au
+     * survol. C'est de la CSS (.guide-fab-label, largeur ramenée à zéro au repos),
+     * et le texte RESTE dans la page.
+     *
+     * Ce test verrouille ce choix. Quelqu'un qui voudrait « nettoyer » en
+     * supprimant le libellé — puisqu'il ne se voit pas — retirerait du même coup
+     * ce qui s'affiche au survol, et le seul texte que la recherche du navigateur
+     * peut trouver. On ne saurait qu'après coup, en le constatant à l'écran.
+     */
+    public function test_le_libelle_du_bouton_flottant_reste_dans_la_page(): void
+    {
+        $this->question('Comment enregistrer un achat ?', ['COOPERATIVE']);
+
+        Livewire::actingAs($this->userWithRole('ADMIN. COOPERATIVE'))
+            ->test(InteractiveGuide::class)
+            // La classe est le support du repli/dépliage : sans elle, le libellé
+            // serait de nouveau visible en permanence.
+            // ⚠️ On cherche le SPAN COMPLET, pas la phrase seule. Le bloc <style> du
+            // volet parle du libellé : une recherche sur « Besoin d'aide » passerait
+            // grâce à un commentaire CSS, même si le span avait disparu.
+            //
+            // ⚠️ assertSeeHtml et non assertSee : assertSee échappe ce qu'on lui
+            // donne et chercherait « Besoin d&#039;aide », introuvable — le Blade
+            // écrit l'apostrophe telle quelle.
+            ->assertSeeHtml('<span class="guide-fab-label">Besoin d\'aide&nbsp;?</span>')
+            // Cette chaîne-ci est celle que surveille le test « ne rend rien sans
+            // question visible ». En l'affirmant PRÉSENTE ici, on prouve qu'elle
+            // existe vraiment — sans quoi son absence là-bas ne prouverait rien.
+            ->assertSeeHtml('aria-label="Ouvrir le guide d\'aide"');
     }
 
     // ------------------------------------------------------------------------
