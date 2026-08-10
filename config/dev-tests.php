@@ -382,6 +382,69 @@ return [
                             . "pas dans le JSON : seul receiver_reference doit porter l'information.",
                     ],
                 ],
+                'farmer-search' => [
+                    'name' => 'Recherche de producteurs — cloisonnement et volumétrie',
+                    'file' => 'tests/Feature/Farmer/FarmerTableSearchTest.php',
+                    'filter' => 'FarmerTableSearchTest',
+                    'type' => 'feature',
+                    'count' => 13,
+                    'what' => "La liste des producteurs (FarmerTable) : qui voit quoi selon son profil "
+                        . "(coopérative, délégation, administrateur, développeur), la recherche générale "
+                        . "et les critères nommés du filtre avancé.",
+                    'why' => "Il y a plus d'UN MILLION de producteurs en production. Cet écran est à la "
+                        . "fois le plus exposé en volume et le plus sensible en confidentialité : chaque "
+                        . "coopérative ne doit voir que ses propres producteurs.",
+                    'guards' => [
+                        "🔐 FUITE DE DONNÉES CORRIGÉE : les « orWhere » de la recherche n'étaient pas "
+                            . "groupés. Comme AND lie plus fort que OR, taper un nom ou un numéro faisait "
+                            . "SORTIR la requête du cloisonnement et affichait les producteurs des autres "
+                            . "coopératives — sans erreur, sans message. Quatre tests gardent cette porte "
+                            . "(téléphone, nom, matricule, filtre avancé).",
+                        "Vérifie qu'une délégation reste bornée à sa délégation, y compris en recherchant.",
+                        "Fige la recherche par PRÉFIXE (« terme% ») : le « %terme% » d'avant interdisait "
+                            . "l'usage des index et balayait le million de lignes à chaque frappe.",
+                        "Vérifie qu'un critère laissé vide n'est pas appliqué — sinon la liste se viderait "
+                            . "sans que l'utilisateur comprenne pourquoi.",
+                        "Couvre les QUATRE profils, y compris administrateur et développeur, qui ne "
+                            . "l'étaient pas. C'est ce filet qui a permis de réécrire le cloisonnement "
+                            . "(EXISTS imbriqués → une seule condition avec jointures) en prouvant que "
+                            . "QUI voit QUOI n'avait pas bougé — la seule chose qu'une optimisation n'a "
+                            . "pas le droit de changer.",
+                    ],
+                ],
+                'farmer-aggregates' => [
+                    'name' => 'Liste des producteurs — totaux et coût des requêtes',
+                    'file' => 'tests/Feature/Farmer/FarmerTableAggregatesTest.php',
+                    'filter' => 'FarmerTableAggregatesTest',
+                    'type' => 'feature',
+                    'count' => 10,
+                    'what' => "Les trois totaux affichés par ligne (quantité vendue sur la campagne en "
+                        . "cours, montant réglé, répartition PUSH / espèces), désormais calculés par la "
+                        . "base en une seule requête au lieu d'appels PHP ligne par ligne. Plus l'export "
+                        . "Excel, qui remonte en outre la délégation et le quota.",
+                    'why' => "Ces totaux relançaient des requêtes pour CHAQUE ligne : Farmer::find(), puis "
+                        . "tous les achats, puis les sacs de chacun — deux fois, car deux méthodes "
+                        . "faisaient le même travail. Mesuré sur la base de dev : 69 requêtes et 197 ms "
+                        . "pour 10 producteurs, contre 1 requête et 9 ms après.",
+                    'guards' => [
+                        "Compte les requêtes : lire les totaux après chargement doit en déclencher ZÉRO. "
+                            . "Si quelqu'un remet un appel de modèle dans une colonne « juste pour cette "
+                            . "petite valeur », le test devient rouge — rien d'autre ne le signalerait.",
+                        "Vérifie que le nombre de requêtes ne dépend PAS du nombre de lignes affichées : "
+                            . "c'est la formulation exacte du problème corrigé.",
+                        "Fige les périmètres, qui diffèrent d'un total à l'autre : la quantité vendue ne "
+                            . "compte que la campagne en cours, le montant réglé compte TOUTES les "
+                            . "campagnes. Les confondre fausserait des chiffres d'argent.",
+                        "⚠️ L'EXPORT : il n'est PAS paginé, donc une requête de trop par ligne y devient "
+                            . "une requête par producteur exporté — des millions pour un administrateur. "
+                            . "Le piège est que cursor() N'APPLIQUE PAS le préchargement des relations : "
+                            . 'un « $row->agribusiness->delegation » dans la boucle repart en base à '
+                            . "chaque tour, et sur SQL Server cela échoue carrément pendant qu'un curseur "
+                            . "est ouvert. Le test compare 1 producteur à 6 : même nombre de requêtes.",
+                        "Vérifie qu'un total ne déborde pas d'un producteur sur l'autre — l'erreur type "
+                            . "d'une jointure mal fermée, invisible jusqu'à la réclamation.",
+                    ],
+                ],
                 'fees-api' => [
                     'name' => 'Frais — API mobile',
                     'file' => 'tests/Feature/Api/FeesApiTest.php',
