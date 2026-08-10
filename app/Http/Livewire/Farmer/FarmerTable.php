@@ -741,6 +741,22 @@ class FarmerTable extends DataTableComponent
                     }
                     break;
 
+                case 'departement':
+                    /**
+                     * ⚠️ LE DÉPARTEMENT DU PRODUCTEUR — PAS LA DÉLÉGATION.
+                     *
+                     * `farmers.departement` dit où se trouve LE PRODUCTEUR. Ne pas
+                     * le confondre avec la colonne affichée « Département/Délégation »
+                     * qui, malgré son intitulé, ne montre que la délégation de la
+                     * coopérative (backend/farmer/department.blade.php).
+                     *
+                     * Les deux notions cohabitent sur cet écran ; les intervertir
+                     * donnerait des résultats faux sans lever la moindre erreur.
+                     * FarmerTableSearchTest fige le bon champ.
+                     */
+                    $query->where('farmers.departement', 'like', $value . '%');
+                    break;
+
                     // ⚠️ Les critères « cooperative » et « periode » ont été RETIRÉS
                     // de cet écran. Un critère émis mais non traité ici est ignoré
                     // sans erreur : si l'un des deux devait revenir, il faudrait le

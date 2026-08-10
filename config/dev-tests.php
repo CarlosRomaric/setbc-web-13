@@ -365,10 +365,11 @@ return [
                     'file' => 'tests/Feature/Farmer/FarmerTableSearchTest.php',
                     'filter' => 'FarmerTableSearchTest',
                     'type' => 'feature',
-                    'count' => 13,
+                    'count' => 16,
                     'what' => "La liste des producteurs (FarmerTable) : qui voit quoi selon son profil "
                         . "(coopérative, délégation, administrateur, développeur), la recherche générale "
-                        . "et les critères nommés du filtre avancé.",
+                        . "et les cinq critères nommés du filtre avancé — matricule, nom, prénom, "
+                        . "téléphone et département.",
                     'why' => "Il y a plus d'UN MILLION de producteurs en production. Cet écran est à la "
                         . "fois le plus exposé en volume et le plus sensible en confidentialité : chaque "
                         . "coopérative ne doit voir que ses propres producteurs.",
@@ -388,6 +389,12 @@ return [
                             . "(EXISTS imbriqués → une seule condition avec jointures) en prouvant que "
                             . "QUI voit QUOI n'avait pas bougé — la seule chose qu'une optimisation n'a "
                             . "pas le droit de changer.",
+                        "⚠️ DÉPARTEMENT ≠ DÉLÉGATION. Le critère « Département » filtre "
+                            . "farmers.departement (où se trouve LE PRODUCTEUR), alors que la colonne "
+                            . "affichée « Département/Délégation » ne montre, malgré son intitulé, que la "
+                            . "délégation de la coopérative. Les deux notions cohabitent sur le même écran ; "
+                            . "les intervertir donnerait des résultats faux sans lever la moindre erreur. "
+                            . "Un test fige le bon champ.",
                     ],
                 ],
                 'farmer-aggregates' => [
