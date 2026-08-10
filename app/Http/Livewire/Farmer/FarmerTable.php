@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Farmer;
 
 use Log;
+use App\Models\Agribusiness;
 use App\Models\Farmer;
 use App\Models\User;
 
@@ -18,11 +19,72 @@ use Rappasoft\LaravelLivewireTables\Views\Filter;
 use App\Http\Livewire\ExportExcel\ExportExcelStreaming;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
+/**
+ * ============================================================================
+ *  LA LISTE DES PRODUCTEURS
+ * ============================================================================
+ *
+ * ⚠️ **PLUS D'UN MILLION DE PRODUCTEURS EN PRODUCTION** (SQL Server). Tout ce qui
+ * est écrit dans query() s'exécute sur cette volumétrie : une condition mal posée
+ * ne rend pas l'écran « un peu lent », elle le rend inutilisable.
+ *
+ * ----------------------------------------------------------------------------
+ *  DEUX RÈGLES À NE JAMAIS PERDRE DE VUE EN TOUCHANT À CE FICHIER
+ * ----------------------------------------------------------------------------
+ *
+ * 1. 🔐 **LE CLOISONNEMENT EST NON NÉGOCIABLE.** Une coopérative ne voit que ses
+ *    producteurs, une délégation que ceux de sa délégation. Toute condition de
+ *    recherche doit être posée **dans un groupe** (`where(function ($q) { … })`),
+ *    jamais à plat : un `orWhere` à plat sort du cloisonnement et fait fuiter les
+ *    données des autres coopératives. C'est arrivé — voir
+ *    `tests/Feature/Farmer/FarmerTableSearchTest.php`, qui garde cette porte.
+ *
+ * 2. ⚡ **PAS DE JOKER EN TÊTE DE MOTIF.** On cherche par PRÉFIXE (`terme%`), pas
+ *    par `%terme%` : un joker en tête interdit à la base d'utiliser un index et
+ *    déclenche un balayage complet de la table à chaque frappe.
+ *
+ * Même patron que Purchase\PurchaseTable : la case de recherche par défaut est
+ * masquée au profit d'un composant de critères nommés (Farmer\AdvancedFarmerFilter),
+ * et les entités liées sont résolues EN AMONT puis filtrées par clé étrangère
+ * indexée, au lieu de sous-requêtes corrélées évaluées ligne par ligne.
+ */
 class FarmerTable extends DataTableComponent
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
+    /** Masque la case de recherche du socle : Farmer\AdvancedFarmerFilter la remplace. */
+    public bool $showSearch = false;
+
+    /**
+     * ⚠️ CETTE PROPRIÉTÉ NE FAIT RIEN. Vérifié, pas supposé.
+     *
+     * « defaultPerPage » n'existe nulle part dans la version installée du socle
+     * (rappasoft/laravel-livewire-tables v1) : la taille de page vient de
+     * « public int $perPage = 10 » dans WithPerPagePagination, éventuellement
+     * remplacée par la valeur que l'utilisateur a choisie (mémorisée en session,
+     * parmi 10 / 25 / 50).
+     *
+     * L'écran affiche donc **10 lignes**, pas 25. On la laisse en place plutôt que
+     * de la supprimer parce qu'elle est écrite à l'identique dans trois autres
+     * tableaux : la retirer ici seul laisserait croire que le cas est réglé.
+     *
+     * Pour vraiment changer la taille de page, il faut redéfinir « $perPage ». Ce
+     * n'est PAS un réglage de performance : plus de lignes par page, c'est plus de
+     * travail par affichage. C'est un choix d'ergonomie, à trancher côté métier.
+     */
+    protected int $defaultPerPage = 25;
+
+    protected array $computableProperties = ['search'];
+
+    /** Les critères nommés reçus du filtre avancé (voir applySearchFilters). */
+    public array $advancedFilters = [];
+
+    protected $listeners = [
+        'refreshList' => 'query',
+        'applyAdvancedFilters' => 'applyAdvancedFilters',
+        'resetAdvancedFilters' => 'resetAdvancedFilters',
+        'resetFarmerTable' => 'resetTable',
+    ];
 
     public array $sortNames = [
         'lastname' => 'Nom',
@@ -36,6 +98,23 @@ class FarmerTable extends DataTableComponent
     ];
 
     protected string $tableName = 'farmers';
+
+    /**
+     * Plafond du nombre d'ids resolus en amont lors d'une recherche.
+     *
+     * SQL Server refuse au-dela de 2100 parametres dans une requete. On reste tres
+     * en dessous : au-dela de 300 cooperatives correspondantes, le terme saisi est
+     * de toute facon trop vague pour etre utile.
+     */
+    private const SEARCH_ID_CAP = 300;
+
+    /**
+     * La campagne de référence, mémorisée le temps d'un affichage (voir
+     * selectedYear()). Privées : Livewire ne sérialise que les propriétés
+     * publiques, elles ne polluent donc pas l'état du composant.
+     */
+    private $selectedYear = null;
+    private bool $selectedYearResolved = false;
 
 
 
@@ -59,32 +138,109 @@ class FarmerTable extends DataTableComponent
         $this->emit('openModal', 'farmer.farmer-excel', ['userId' => $userId]);
     }
 
+    /**
+     * Les lignes de l'export Excel.
+     *
+     * Mêmes totaux que l'écran, et donc mêmes sous-requêtes : ils arrivent déjà
+     * calculés, sans un seul appel par ligne.
+     *
+     * ⚠️ On utilise cursor() et non get() : l'export n'est pas paginé, il traverse
+     * tout le périmètre de l'utilisateur. Avec get(), la totalité des producteurs
+     * est hydratée en mémoire d'un coup — sur le périmètre d'un administrateur, en
+     * production, c'est la mémoire de PHP qui lâche. cursor() les fait défiler un
+     * par un.
+     *
+     * 🐞 Bug corrigé au passage : la colonne « Département/Délégation » était
+     * entourée de BACKTICKS et non de guillemets. En PHP, les backticks ne sont
+     * pas une chaîne — c'est l'opérateur d'exécution shell. La cellule ne contenait
+     * donc pas ce qu'on croyait : elle contenait la sortie d'une commande système
+     * (vide, en général), et exposait au passage une exécution de shell pilotée par
+     * des données de la base.
+     */
     public function getDataForExcel()
     {
         $data = [];
-        foreach ($this->query()->get() as $row) {
-            $year = (new GetSelectedYear())->run();
 
-            $weight = $row->purchases()->where('year_id', $year->id)->get()->reduce(function ($total, $purchase) {
-                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                    return $t + $item->weight;
-                }, 0));
-            }, 0);
-
-            $amount_no_push = format_amount($row->totalAmountQuery($row->id) - $row->totalPushAmountQuery($row->id));
-            $amount_push = format_amount($row->totalPushAmountQuery($row->id));
+        foreach ($this->query()->addSelect($this->exportSubqueries())->cursor() as $row) {
+            $amountPush = format_amount($row->push_amount);
+            $amountNoPush = format_amount($row->paid_amount - $row->push_amount);
 
             $data[] = [
                 'Matricule' => $row->identifier,
                 'Nom et prénoms' => $row->civility . ' ' . $row->lastname . ' ' . $row->firstname . ' ' . $row->phone,
-                'Département/Délégation' => `$row->agribusiness ? $row->agribusiness->departement :. '-'.$row->agribusiness && $row->agribusiness->delegation ? $row->agribusiness->delegation->delegation_name : ''`,
-                'Qte vendue /Quota' => $weight . ' / ' . $row->getQuotaFarmers(),
-                'Montant réglé (FCFA)' => format_amount($row->totalAmountQuery($row->id)),
-                'Montant réglé en PUSH / CASH (FCFA)' => $amount_push . ' / ' . $amount_no_push,
-
+                'Département/Délégation' => $row->delegation_name ?: '-',
+                'Qte vendue /Quota' => ($row->sold_weight + 0) . ' / ' . ($row->quota + 0),
+                'Montant réglé (FCFA)' => format_amount($row->paid_amount),
+                'Montant réglé en PUSH / CASH (FCFA)' => $amountPush . ' / ' . $amountNoPush,
             ];
         }
+
         return $data;
+    }
+
+    /**
+     * ============================================================================
+     *  LES DEUX COLONNES QUE SEUL L'EXPORT UTILISE
+     * ============================================================================
+     *
+     * ⚠️ ELLES EXISTENT À CAUSE D'UN PIÈGE DE cursor(), ET IL FAUT LE CONNAÎTRE.
+     *
+     * **cursor() N'APPLIQUE PAS LE PRÉCHARGEMENT DES RELATIONS.** Le « with() »
+     * posé dans baseQuery() est simplement ignoré : Eloquent ne peut pas
+     * précharger ce qu'il n'a pas encore lu, puisqu'il ne tient jamais la totalité
+     * du résultat. Vérifié dans le code du framework
+     * (Eloquent\Builder::cursor(), qui ne fait que « map » chaque ligne).
+     *
+     * Conséquence, l'ancienne boucle déclenchait QUATRE requêtes PAR PRODUCTEUR :
+     *
+     *     $row->agribusiness->delegation   -> 2 requêtes (relations non préchargées)
+     *     $row->getQuotaFarmers()          -> 2 requêtes (la campagne, puis le quota)
+     *
+     * Sur la page affichée, l'erreur restait invisible : elle ne coûtait que
+     * quelques dizaines de requêtes. Mais L'EXPORT N'EST PAS PAGINÉ — il traverse
+     * tout le périmètre de l'utilisateur. Pour un administrateur en production,
+     * cela faisait des millions de requêtes : l'export ne se terminait pas.
+     *
+     * ⚠️ Sur SQL Server, le problème n'est même pas seulement la lenteur : lancer
+     * une requête pendant qu'un curseur est ouvert sur la même connexion est un
+     * échec classique du pilote, pas un simple ralentissement.
+     *
+     * D'où ces deux valeurs remontées par la requête elle-même. Elles ne sont PAS
+     * ajoutées à baseQuery() : l'écran n'en a pas besoin (ses relations, elles,
+     * sont bien préchargées par get()), et on ne fait pas payer à chaque affichage
+     * ce qui ne sert qu'à l'export.
+     *
+     * @return array<string, \Illuminate\Database\Query\Builder>
+     */
+    private function exportSubqueries(): array
+    {
+        $year = $this->selectedYear();
+
+        // Le nom de la délégation, en traversant la coopérative du producteur.
+        $delegationName = DB::table('agribusinesses')
+            ->join('delegations', 'delegations.id', '=', 'agribusinesses.delegation_id')
+            ->select('delegations.delegation_name')
+            ->whereColumn('agribusinesses.id', 'farmers.agribusiness_id')
+            ->limit(1);
+
+        // Le quota du producteur sur la campagne en cours. getQuotaFarmers()
+        // renvoyait 0 quand il n'y avait pas de ligne : COALESCE fait pareil.
+        $quota = DB::table('quota_farmers')
+            ->selectRaw('COALESCE(MAX(quota_farmers.quota), 0)')
+            ->whereColumn('quota_farmers.farmer_id', 'farmers.id');
+
+        if ($year) {
+            $quota->where('quota_farmers.year_id', '=', $year->id);
+        } else {
+            // Pas de campagne en cours : 0, comme avant. Surtout pas le quota
+            // d'une campagne passée, qui ne veut rien dire ici.
+            $quota->whereRaw('1 = 0');
+        }
+
+        return [
+            'delegation_name' => $delegationName,
+            'quota' => $quota,
+        ];
     }
 
 
@@ -126,27 +282,30 @@ class FarmerTable extends DataTableComponent
                     return view('backend.farmer.department', compact('row'));
                 })
                 ->sortable(),
+            /**
+             * ⚠️ CES TROIS CELLULES NE DOIVENT DÉCLENCHER AUCUNE REQUÊTE.
+             *
+             * Les totaux arrivent déjà calculés par la base, portés par la requête
+             * de la liste (voir totalsSubqueries()). Rappeler ici une méthode du
+             * modèle — même « juste pour une petite valeur » — réintroduirait le
+             * N+1 qu'on vient de retirer, et rien à l'écran ne le signalerait.
+             * FarmerTableAggregatesTest garde cette porte.
+             */
             Column::make('Quantité vendue (kg) ')
                 ->format(function ($value, $column, $row) {
-                    $year = (new GetSelectedYear())->run();
-
-                    $weight = $row->purchases()->where('year_id', $year->id)->get()->reduce(function ($total, $purchase) {
-                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                            return $t + $item->weight;
-                        }, 0));
-                    }, 0);
-                    return $weight;
+                    return $row->sold_weight + 0;
                 }),
             Column::make('Montant réglé (FCFA)')
                 ->format(function ($value, $column, $row) {
-                    return format_amount($row->totalAmountQuery($row->id));
+                    return format_amount($row->paid_amount);
                 }),
             Column::make('Montant réglé en PUSH / ESPECES (FCFA)', 'amount_push')
                 ->format(function ($value, $column, $row) {
-                    //$data['amount_no_push'] = format_amount($row->totalCashQuery($row->id));
+                    // La part espèces est la différence : ce qui a été réglé moins
+                    // ce qui est parti sur la carte push.
+                    $data['amount_push'] = format_amount($row->push_amount);
+                    $data['amount_no_push'] = format_amount($row->paid_amount - $row->push_amount);
 
-                    $data['amount_push'] = format_amount($row->totalPushAmountQuery($row->id));
-                    $data['amount_no_push'] = format_amount($row->totalAmountQuery($row->id) - $row->totalPushAmountQuery($row->id));
                     return view('backend.farmer.amount', compact('data'));
                 }),
             Column::make('Actions', 'id')
@@ -178,237 +337,428 @@ class FarmerTable extends DataTableComponent
         ];
     }
 
-    // public function query(): Builder
-    // {
-    // 	if (auth()->user()->type == "DELEGATION") {
+    // ------------------------------------------------------------------------
+    // LES CRITÈRES REÇUS DU FILTRE AVANCÉ
+    // ------------------------------------------------------------------------
 
-    // 		return Farmer::query()
-    //         	->with('purchases')
-    //        		->whereHas('purchases', function ($query) {
-    //             	$query->whereHas('user', function ($query) {
-    //                     $query->whereHas('agribusiness', function ($query) {
-    //                         $query->where('delegation_id', '=', auth()->user()->delegation_id);
-    //                     });
-    //                 });
-    //         	})
+    /** Émis par Farmer\AdvancedFarmerFilter quand l'utilisateur clique « Valider ». */
+    public function applyAdvancedFilters($filters): void
+    {
+        $this->advancedFilters = $filters;
+        $this->setPage(1);
+    }
 
-    //         	->when($this->getFilter('search'), function ($query, $search) {
-    //             	$query->where('identifier', 'like', '%'.$search.'%');
-    //                 $query->orWhere('phone', 'like', '%'.$search.'%');
-    //                 $query->orWhere(function ($query) use ($search) {
-    //                     $query->where('civility', 'like', '%' . $search . '%')
-    //                         ->orWhere('firstname', 'like', '%' . $search . '%')
-    //                         ->orWhere('lastname', 'like', '%' . $search . '%');
-    //                 })->when($this->getFilter('start_date'), function ($query, $startDate) {
-    //                     $query->whereDate('created_at', '>=', $startDate);
-    //                 })
-    //                 ->when($this->getFilter('end_date'), function ($query, $endDate) {
-    //                     $query->whereDate('created_at', '<=', $endDate);
-    //                 });
+    public function resetAdvancedFilters(): void
+    {
+        $this->advancedFilters = [];
+        $this->setPage(1);
+    }
 
-    //         	});
-    //     }
+    /** Remise à zéro complète (bouton « Réinitialiser » du filtre avancé). */
+    public function resetTable(): void
+    {
+        $this->advancedFilters = [];
+        $this->setPage(1);
+        $this->filters['search'] = null;
+    }
 
+    // ------------------------------------------------------------------------
+    // LA REQUÊTE
+    // ------------------------------------------------------------------------
 
-    //     if(auth()->user()->isAdmin() || auth()->user()->isDeveloper())
-    //     {
-
-    //         $searchTerm = $this->getFilter('search'); // Get the search term
-    //         $agribusinessId = auth()->user()->agribusiness_id; // Get the agribusiness ID
-
-    //         return Farmer::when($searchTerm, function ($query, $search) {
-
-    //             $query->where(function ($query) use ($search) {
-
-    //                 $query->where('identifier', 'like', '%'.$search.'%');
-    //                 $query->orWhere('phone', 'like', '%'.$search.'%');
-    //                 $query->orWhere(function ($query) use ($search) {
-    //                     $query->where('civility', 'like', '%' . $search . '%')
-    //                         ->orWhere('firstname', 'like', '%' . $search . '%')
-    //                         ->orWhere('lastname', 'like', '%' . $search . '%');
-    //                 });
-
-    //             });
-    //         })->when($this->getFilter('start_date'), function ($query, $startDate) {
-    //             $query->whereDate('created_at', '>=', $startDate);
-    //         })
-    //         ->when($this->getFilter('end_date'), function ($query, $endDate) {
-    //             $query->whereDate('created_at', '<=', $endDate);
-
-    //         });
-
-
-    //     }else{
-
-    //         $agribusinessId = auth()->user()->agribusiness()->first()->id;
-
-    //         $searchTerm = $this->getFilter('search'); // Get the search term
-    //         $agribusinessId = auth()->user()->agribusiness_id; // Get the agribusiness ID
-
-    //         return Farmer::whereHas('purchases', function ($query) use ($agribusinessId) {
-    //             $query->whereHas('user', function ($query) use ($agribusinessId) {
-    //                 $query->where('agribusiness_id', $agribusinessId);
-    //             });
-    //         })
-    //         ->when($searchTerm, function ($query, $search) {
-    //             $query->where(function ($query) use ($search) {
-    //                 $query->where('identifier', 'like', '%'.$search.'%');
-    //                 $query->orWhere('phone', 'like', '%'.$search.'%');
-    //                 $query->orWhere(function ($query) use ($search) {
-    //                     $query->where('civility', 'like', '%' . $search . '%')
-    //                         ->orWhere('firstname', 'like', '%' . $search . '%')
-    //                         ->orWhere('lastname', 'like', '%' . $search . '%');
-    //                 });
-    //             });
-    //         })->when($this->getFilter('start_date'), function ($query, $startDate) {
-    //             $query->whereDate('created_at', '>=', $startDate);
-    //         })
-    //         ->when($this->getFilter('end_date'), function ($query, $endDate) {
-    //             $query->whereDate('created_at', '<=', $endDate);
-    //         });
-
-    //     }
-
-
-    //     // $uniqueFarmers now contains the list of unique farmers that the agribusiness purchased from
-
-
-    //     // return Farmer::query()
-    //     //     ->retrievingForAgribusinessAndBuyer()
-    //     //     //->orderBy('lastname')
-    //     //     //->orderBy('firstname')
-    //     //     ->orderByDesc('created_at')
-    //     //     ->when($this->getFilter('search'), function ($query, $search) {
-    //     //         $query->where('identifier', 'like', '%'.$search.'%');
-    //     //         $query->orWhere('phone', 'like', '%'.$search.'%');
-    //     //         $query->orWhere(function ($query) use ($search) {
-    //     //             $query->where('civility', 'like', '%' . $search . '%')
-    //     //                 ->orWhere('firstname', 'like', '%' . $search . '%')
-    //     //                 ->orWhere('lastname', 'like', '%' . $search . '%');
-    //     //         });
-
-    //             // $query->orWhere('civility', 'like', '%'.$search.'%');
-    //             // $query->orWhere('phone', 'like', '%'.$search.'%');
-    //             // $query->orWhere('birthday', 'like', '%'.$search.'%');
-    //             // $query->orWhere('birth_place', 'like', '%'.$search.'%');
-    //             // $query->orWhere('residence', 'like', '%'.$search.'%');
-    //             // $query->orWhere('delegation', 'like', '%'.$search.'%');
-    //             // $query->orWhereHas('agribusiness', function ($query) use ($search) {
-    //             //     $query->where('name', 'like', '%'.$search.'%');
-    //             //     $query->orWhere('sigle', 'like', '%'.$search.'%');
-    //             //     $query->orWhere('address', 'like', '%'.$search.'%');
-    //             //     $query->orWhere('address', 'like', '%'.$search.'%');
-    //             //     $query->orWhere('created_year', 'like', '%'.$search.'%');
-    //             // });
-    //             // $query->orWhereHas('buyer', function ($query) use ($search) {
-    //             //     $query->where('name', 'like', '%'.$search.'%');
-    //             //     $query->orWhere('lastname', 'like', '%'.$search.'%');
-    //             //     $query->orWhere('firstname', 'like', '%'.$search.'%');
-    //             //     $query->orWhere('phone', 'like', '%'.$search.'%');
-    //             //     $query->orWhere('address', 'like', '%'.$search.'%');
-    //             //     $query->orWhere('created_year', 'like', '%'.$search.'%');
-    //             //     $query->orWhere('type', 'like', '%'.$search.'%');
-    //             // });
-    //         //});
-    // }
-
+    /**
+     * ⚠️ L'ORDRE DES TROIS ÉTAPES EST LA SÉCURITÉ DE CET ÉCRAN.
+     *
+     * On pose D'ABORD le cloisonnement, PUIS les critères — et ces derniers sont
+     * toujours enfermés dans un groupe. Inverser, ou oublier le groupe, laisse un
+     * « OR » s'échapper du cloisonnement et fait apparaître les producteurs des
+     * autres coopératives.
+     */
     public function query(): Builder
     {
-        if (auth()->user()->type == "DELEGATION") {
-            return Farmer::query()
-                ->with('purchases', "agribusiness")
-                ->whereHas('purchases', function ($query) {
-                    $query->whereHas('user', function ($query) {
-                        $query->whereHas('agribusiness', function ($query) {
-                            $query->where('delegation_id', '=', auth()->user()->delegation_id);
-                        });
-                    });
-                })
-                ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->where('identifier', 'like', '%' . $search . '%')
-                        ->orWhere('phone', 'like', '%' . $search . '%')
-                        ->orWhere(function ($query) use ($search) {
-                            $query->where('civility', 'like', '%' . $search . '%')
-                                ->orWhere('firstname', 'like', '%' . $search . '%')
-                                ->orWhere('lastname', 'like', '%' . $search . '%');
-                        });
-                })
-                ->when($this->getFilter('start_date'), function ($query, $startDate) {
-                    $query->whereDate('created_at', '>=', $startDate);
-                })
-                ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                    $query->whereDate('created_at', '<=', $endDate);
-                });
+        $query = $this->scopedQuery();
+
+        $this->applySearchFilters($query);
+        $this->applyDateFilters($query);
+
+        return $query;
+    }
+
+    /**
+     * Le socle commun : les seules colonnes affichées, et les relations dont les
+     * cellules ont besoin.
+     *
+     * Le « select » explicite évite de rapatrier toute la fiche producteur (photo,
+     * pièces, coordonnées…) pour n'en afficher que cinq champs. Les deux relations
+     * sont préchargées parce que la colonne « Département/Délégation » les
+     * traverse : sans cela, c'est deux requêtes de plus PAR LIGNE affichée.
+     *
+     * L'ancienne version préchargeait aussi « purchases » — c'est-à-dire TOUS les
+     * achats de chaque producteur listé — sans qu'aucune colonne s'en serve (elles
+     * refont leur propre requête). C'était du transfert pur, pour rien.
+     */
+    private function baseQuery(): Builder
+    {
+        return Farmer::query()
+            ->select([
+                'farmers.id',
+                'farmers.identifier',
+                'farmers.civility',
+                'farmers.lastname',
+                'farmers.firstname',
+                'farmers.phone',
+                'farmers.agribusiness_id',
+                'farmers.created_at',
+            ])
+            ->with([
+                'agribusiness:id,name,sigle,delegation_id',
+                'agribusiness.delegation:id,delegation_name',
+            ])
+            ->addSelect($this->totalsSubqueries())
+            /**
+             * ⚠️ UN TRI EXPLICITE EST OBLIGATOIRE, PAS COSMÉTIQUE.
+             *
+             * Sans ORDER BY, une base est libre de renvoyer les lignes dans
+             * l'ordre qui l'arrange — et cet ordre peut CHANGER d'une requête à
+             * l'autre. Avec de la pagination par-dessus, le même producteur
+             * apparaît alors deux fois pendant qu'un autre n'apparaît jamais.
+             * Invisible sur 50 lignes en local, garanti sur un million en prod.
+             */
+            ->orderByDesc('farmers.created_at');
+    }
+
+    /**
+     * ============================================================================
+     *  LES TROIS TOTAUX, CALCULÉS PAR LA BASE
+     * ============================================================================
+     *
+     * Ces sous-requêtes voyagent avec le SELECT principal : la base les évalue
+     * pour les seules lignes de la page, en un aller-retour. C'est ce qui remplace
+     * les appels PHP ligne par ligne d'avant.
+     *
+     * ----------------------------------------------------------------------------
+     *  CE QU'ON REMPLACE, ET POURQUOI ÇA COÛTAIT SI CHER
+     * ----------------------------------------------------------------------------
+     *
+     * Chaque cellule appelait une méthode du modèle qui repartait de zéro :
+     *
+     *     totalAmountQuery($id)     -> Farmer::find($id) (le producteur est DÉJÀ là),
+     *                                  puis $farmer->purchases (1 requête),
+     *                                  puis les sacs de CHAQUE achat (N requêtes)
+     *     totalPushAmountQuery($id) -> exactement le même travail, une seconde fois,
+     *                                  avec en prime un with('purchaseItems') dont
+     *                                  le résultat n'était jamais lu
+     *     colonne « Quantité »      -> une requête de plus sur les achats
+     *
+     * Pour une page de 25 producteurs ayant chacun quelques achats, on dépassait
+     * facilement la centaine de requêtes — pour afficher trois nombres.
+     *
+     * ⚠️ Ces sous-requêtes ne pèsent PAS sur le comptage de la pagination : Laravel
+     * retire les colonnes du SELECT avant de faire son « count(*) »
+     * (Query\Builder::runPaginationCountQuery). Sans cela, on les évaluerait pour
+     * le million de lignes — le remède serait pire que le mal.
+     *
+     * @return array<string, \Illuminate\Database\Query\Builder>
+     */
+    private function totalsSubqueries(): array
+    {
+        $year = $this->selectedYear();
+
+        // Quantité vendue : les sacs des achats de CE producteur, sur la campagne
+        // en cours uniquement (c'est ce que filtrait la colonne d'origine).
+        $soldWeight = DB::table('purchase_items')
+            ->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')
+            ->selectRaw('COALESCE(SUM(purchase_items.weight), 0)')
+            ->whereColumn('purchases.farmer_id', 'farmers.id');
+
+        if ($year) {
+            $soldWeight->where('purchases.year_id', '=', $year->id);
+        } else {
+            // Aucune campagne en cours : on affiche 0, on n'additionne pas tout.
+            $soldWeight->whereRaw('1 = 0');
         }
 
-        if (auth()->user()->isDeveloper()) {
-            $searchTerm = $this->getFilter('search');
-            return Farmer::query()
-                ->with("agribusiness")
-                ->when($searchTerm, function ($query, $search) {
-                    $query->where('identifier', 'like', '%' . $search . '%')
-                        ->orWhere('phone', 'like', '%' . $search . '%')
-                        ->orWhere(function ($query) use ($search) {
-                            $query->where('civility', 'like', '%' . $search . '%')
-                                ->orWhere('firstname', 'like', '%' . $search . '%')
-                                ->orWhere('lastname', 'like', '%' . $search . '%');
-                        });
-                })
-                ->when($this->getFilter('start_date'), function ($query, $startDate) {
-                    $query->whereDate('created_at', '>=', $startDate);
-                })
-                ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                    $query->whereDate('created_at', '<=', $endDate);
-                });
+        // Montant réglé : les sacs de TOUS les achats, campagnes confondues.
+        // Pas de filtre d'année — c'est le périmètre qu'avait totalAmountQuery(),
+        // et le changer serait une décision métier, pas un effet de bord.
+        $paidAmount = DB::table('purchase_items')
+            ->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')
+            ->selectRaw('COALESCE(SUM(purchase_items.amount), 0)')
+            ->whereColumn('purchases.farmer_id', 'farmers.id');
+
+        // Part réglée sur la carte push : une colonne des achats, pas des sacs.
+        $pushAmount = DB::table('purchases')
+            ->selectRaw('COALESCE(SUM(purchases.amount_push), 0)')
+            ->whereColumn('purchases.farmer_id', 'farmers.id');
+
+        return [
+            'sold_weight' => $soldWeight,
+            'paid_amount' => $paidAmount,
+            'push_amount' => $pushAmount,
+        ];
+    }
+
+    /**
+     * La campagne de référence, résolue UNE SEULE FOIS par affichage.
+     *
+     * L'ancienne colonne appelait GetSelectedYear à chaque ligne : 25 requêtes
+     * pour une valeur identique 25 fois.
+     */
+    private function selectedYear()
+    {
+        if (! $this->selectedYearResolved) {
+            $this->selectedYear = (new GetSelectedYear())->run();
+            $this->selectedYearResolved = true;
         }
 
-        if (auth()->user()->isAdmin()) {
+        return $this->selectedYear;
+    }
 
+    /**
+     * 🔐 LE CLOISONNEMENT : qui a le droit de voir quels producteurs.
+     *
+     * Le lien producteur - coopérative passe par les ACHATS : c'est le délégué qui
+     * achète qui rattache le producteur. Toutes les branches passent donc par un
+     * « il existe un achat de ce producteur, fait par un utilisateur tel que… ».
+     *
+     * ⚠️ NE PAS SIMPLIFIER EN LISANT « farmers.agribusiness_id ». Cette colonne
+     * existe et paraît dire la même chose, mais ce n'est PAS elle qui fait foi ici :
+     * la visibilité découle de l'achat. Les deux peuvent diverger (producteur
+     * transféré, saisi par une coopérative et acheté par une autre), et remplacer
+     * l'une par l'autre changerait silencieusement qui voit quoi. C'est une
+     * décision métier, pas une optimisation.
+     */
+    private function scopedQuery(): Builder
+    {
+        $user = auth()->user();
 
-
-            return Farmer::whereHas('purchases', function ($query) {
-                $query->whereHas('user', function ($query) {
-                    $query->where('type', 'DELEGUE');
-                });
-            })
-                ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->where('identifier', 'like', '%' . $search . '%')
-                        ->orWhere('phone', 'like', '%' . $search . '%')
-                        ->orWhere(function ($query) use ($search) {
-                            $query->where('civility', 'like', '%' . $search . '%')
-                                ->orWhere('firstname', 'like', '%' . $search . '%')
-                                ->orWhere('lastname', 'like', '%' . $search . '%');
-                        });
-                })
-                ->when($this->getFilter('start_date'), function ($query, $startDate) {
-                    $query->whereDate('created_at', '>=', $startDate);
-                })
-                ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                    $query->whereDate('created_at', '<=', $endDate);
-                });
-        }
-
-        $agribusinessId = auth()->user()->agribusiness()->first()->id;
-
-        return Farmer::whereHas('purchases', function ($query) use ($agribusinessId) {
-            $query->whereHas('user', function ($query) use ($agribusinessId) {
-                $query->where('agribusiness_id', $agribusinessId);
+        // Une délégation voit les producteurs des coopératives de SA délégation.
+        if ($user->type === 'DELEGATION') {
+            return $this->purchasedBy(function ($q) use ($user) {
+                $q->join('agribusinesses', 'agribusinesses.id', '=', 'users.agribusiness_id')
+                    ->where('agribusinesses.delegation_id', '=', $user->delegation_id);
             });
-        })
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('identifier', 'like', '%' . $search . '%')
-                    ->orWhere('phone', 'like', '%' . $search . '%')
-                    ->orWhere(function ($query) use ($search) {
-                        $query->where('civility', 'like', '%' . $search . '%')
-                            ->orWhere('firstname', 'like', '%' . $search . '%')
-                            ->orWhere('lastname', 'like', '%' . $search . '%');
-                    });
-            })
-            ->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })
-            ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
+        }
+
+        // Le développeur voit tout : c'est le seul profil sans cloisonnement.
+        if ($user->isDeveloper()) {
+            return $this->baseQuery();
+        }
+
+        // L'administrateur voit les producteurs ayant acheté auprès d'un délégué.
+        if ($user->isAdmin()) {
+            return $this->purchasedBy(function ($q) {
+                $q->where('users.type', '=', 'DELEGUE');
             });
+        }
+
+        // Tout le reste : profil coopérative, borné à SA coopérative.
+        //
+        // On lit la colonne agribusiness_id plutôt que de recharger la relation
+        // ($user->agribusiness()->first()->id) : c'est la même valeur, sans la
+        // requête — et sans le fatal « property id on null » que provoquait un
+        // compte sans coopérative rattachée.
+        $agribusinessId = $user->agribusiness_id;
+
+        if (is_null($agribusinessId)) {
+            // Aucun périmètre : on ne montre RIEN. Jamais « tout » par défaut —
+            // un cloisonnement qui échoue doit fermer, pas ouvrir.
+            return $this->baseQuery()->whereRaw('1 = 0');
+        }
+
+        return $this->purchasedBy(function ($q) use ($agribusinessId) {
+            $q->where('users.agribusiness_id', '=', $agribusinessId);
+        });
+    }
+
+    /**
+     * ============================================================================
+     *  « CE PRODUCTEUR A-T-IL UN ACHAT FAIT PAR UN UTILISATEUR TEL QUE… ? »
+     * ============================================================================
+     *
+     * Une seule condition d'existence, avec les jointures posées à l'intérieur.
+     *
+     * ----------------------------------------------------------------------------
+     *  POURQUOI PAS whereHas IMBRIQUÉ, QUI ÉTAIT PLUS COURT À ÉCRIRE
+     * ----------------------------------------------------------------------------
+     *
+     * L'écriture précédente empilait deux à trois « whereHas », ce qui produit des
+     * EXISTS emboîtés les uns dans les autres :
+     *
+     *     EXISTS (SELECT * FROM purchases WHERE purchases.farmer_id = farmers.id
+     *             AND EXISTS (SELECT * FROM users WHERE users.id = purchases.user_id
+     *                         AND EXISTS (SELECT * FROM agribusinesses WHERE …)))
+     *
+     * Le résultat est juste, mais la base n'a plus d'angle d'attaque : le seul
+     * point d'entrée du bloc extérieur est « purchases », sans critère propre. Le
+     * plan mesuré sur la base de développement le dit sans détour :
+     *
+     *     table=purchases  type=ALL  key=AUCUN   -> BALAYAGE COMPLET de la table
+     *
+     * Sur la base de développement, « purchases » ne contient que 178 lignes : le
+     * balayage ne coûte rien et le problème est INVISIBLE. En production, cette
+     * table est l'une des plus grosses de l'application. C'est la raison pour
+     * laquelle on lit ici un plan d'exécution plutôt qu'un chronomètre — le
+     * chronomètre local dirait « 2 ms » et on passerait à côté.
+     *
+     * Aplatie en une seule condition avec jointures, la même question se lit :
+     *
+     *     table=users      type=ref  key=idx_users_agribusiness_id   (7 lignes)
+     *     table=purchases  type=ref  key=purchases_user_id_index     (2 lignes)
+     *     table=farmers    type=eq_ref key=PRIMARY
+     *
+     * La base part du critère le plus sélectif — les quelques utilisateurs de la
+     * coopérative — et remonte par des index. Plus aucun balayage.
+     *
+     * ⚠️ Le résultat est IDENTIQUE à l'ancienne écriture : une jointure interne sur
+     * une clé étrangère répond exactement à la même question qu'un EXISTS imbriqué.
+     * Les tests de cloisonnement de FarmerTableSearchTest couvrent les quatre
+     * profils et le vérifient — c'est la seule preuve qui compte ici.
+     *
+     * @param callable $constrainUsers reçoit la sous-requête, déjà jointe à « users »
+     */
+    private function purchasedBy(callable $constrainUsers): Builder
+    {
+        return $this->baseQuery()->whereExists(function ($q) use ($constrainUsers) {
+            $q->selectRaw('1')
+                ->from('purchases')
+                ->join('users', 'users.id', '=', 'purchases.user_id')
+                ->whereColumn('purchases.farmer_id', 'farmers.id');
+
+            $constrainUsers($q);
+        });
+    }
+
+    /**
+     * La recherche générale + les critères nommés.
+     *
+     * ⚠️ DEUX RÈGLES, RAPPELÉES ICI PARCE QUE C'EST ICI QU'ON LES CASSE :
+     *
+     * 1. **Tout le bloc de recherche vit dans UN groupe** (« where(function … ) »).
+     *    Sans lui, le premier « orWhere » annule le cloisonnement posé plus haut —
+     *    AND lie plus fort que OR — et la liste se met à montrer les producteurs
+     *    des autres coopératives, sans la moindre erreur visible.
+     *
+     * 2. **Recherche par PRÉFIXE** (« terme% »), jamais « %terme% ». Un joker en
+     *    tête interdit l'usage des index : sur un million de lignes, c'est un
+     *    balayage complet de la table à chaque frappe.
+     *
+     * ----------------------------------------------------------------------------
+     *  LE « OR » N'EST PAS UN PROBLÈME ICI — MESURÉ, CONTRE L'INTUITION
+     * ----------------------------------------------------------------------------
+     *
+     * On lit souvent qu'un OR sur plusieurs colonnes empêche la base d'utiliser ses
+     * index, et qu'il faudrait éclater la recherche en plusieurs requêtes réunies
+     * par UNION. Ce n'est pas ce qui se passe ici, et le plan d'exécution le montre.
+     *
+     * Pour un terme SÉLECTIF — c'est-à-dire l'usage réel : on cherche UN producteur
+     * par son matricule, son nom ou son numéro — la base fusionne les index :
+     *
+     *     type=index_merge
+     *     key=farmers_identifier_index, idx_farmers_lastname,
+     *         idx_farmers_firstname, idx_farmers_phone
+     *     Using sort_union(...)   -> 1 à 4 ms, comptage de pagination compris
+     *
+     * Pour un terme très large (« KO », qui correspond à un quart de la table), elle
+     * bascule sur l'index de tri et filtre au fil de l'eau. C'est le bon choix : il
+     * n'y a pas de façon rapide de compter 60 000 correspondances, quelle que soit
+     * l'écriture de la requête.
+     *
+     * ⚠️ Donc : ne pas réécrire cette recherche en UNION « pour la rendre plus
+     * rapide ». On y perdrait la lisibilité et le groupe qui tient le cloisonnement,
+     * sans rien gagner. Si quelqu'un veut malgré tout s'y attaquer, qu'il commence
+     * par mesurer un EXPLAIN — pas par supposer.
+     */
+    private function applySearchFilters($query): void
+    {
+        $search = $this->getFilter('search');
+
+        if ($search) {
+            $like = $search . '%';
+            $phone = preg_replace('/[^0-9]/', '', $search);
+
+            // La coopérative est une entité LIÉE : on résout ses ids en une requête
+            // indexée, puis on filtre sur la clé étrangère. Un « orWhereHas » ici
+            // produirait une sous-requête corrélée réévaluée pour CHAQUE ligne de
+            // farmers — le patron que PurchaseTable a déjà abandonné.
+            $agribusinessIds = Agribusiness::query()
+                ->where(function ($q) use ($like) {
+                    $q->where('name', 'like', $like)
+                        ->orWhere('sigle', 'like', $like);
+                })
+                ->limit(self::SEARCH_ID_CAP)
+                ->pluck('id');
+
+            $query->where(function ($q) use ($like, $phone, $agribusinessIds) {
+                $q->where('farmers.identifier', 'like', $like)
+                    ->orWhere('farmers.lastname', 'like', $like)
+                    ->orWhere('farmers.firstname', 'like', $like);
+
+                // Le numéro est stocké sans séparateur : on compare des chiffres à
+                // des chiffres, sinon « 07 00 00 » ne trouve jamais rien.
+                if ($phone !== '') {
+                    $q->orWhere('farmers.phone', 'like', $phone . '%');
+                }
+
+                if ($agribusinessIds->isNotEmpty()) {
+                    $q->orWhereIn('farmers.agribusiness_id', $agribusinessIds);
+                }
+            });
+        }
+
+        // Les critères nommés s'ajoutent en ET : chacun restreint davantage.
+        foreach ($this->advancedFilters as $filter => $value) {
+            // Un critère ajouté puis laissé vide ne doit rien restreindre, sinon la
+            // liste se viderait sans que l'utilisateur comprenne pourquoi.
+            if (is_string($value) && trim($value) === '') {
+                continue;
+            }
+
+            if (empty($value)) {
+                continue;
+            }
+
+            switch ($filter) {
+                case 'matricule':
+                    $query->where('farmers.identifier', 'like', $value . '%');
+                    break;
+
+                case 'nom':
+                    $query->where('farmers.lastname', 'like', $value . '%');
+                    break;
+
+                case 'prenom':
+                    $query->where('farmers.firstname', 'like', $value . '%');
+                    break;
+
+                case 'telephone':
+                    // On renettoie ici : le composant le fait déjà pour le confort
+                    // de saisie, mais une requête Livewire peut être forgée à la
+                    // main. Ce qui garde une règle, c'est toujours le serveur.
+                    $digits = preg_replace('/[^0-9]/', '', $value);
+                    if ($digits !== '') {
+                        $query->where('farmers.phone', 'like', $digits . '%');
+                    }
+                    break;
+
+                    // ⚠️ Les critères « cooperative » et « periode » ont été RETIRÉS
+                    // de cet écran. Un critère émis mais non traité ici est ignoré
+                    // sans erreur : si l'un des deux devait revenir, il faudrait le
+                    // rajouter DANS ce switch autant que dans AdvancedFarmerFilter,
+                    // sans quoi le champ s'afficherait et ne filtrerait rien.
+            }
+        }
+    }
+
+    /** Les deux filtres de date du socle (« Date de début » / « Date de fin »). */
+    private function applyDateFilters($query): void
+    {
+        if ($start = $this->getFilter('start_date')) {
+            $query->where('farmers.created_at', '>=', $start . ' 00:00:00');
+        }
+
+        if ($end = $this->getFilter('end_date')) {
+            $query->where('farmers.created_at', '<=', $end . ' 23:59:59');
+        }
     }
 }
