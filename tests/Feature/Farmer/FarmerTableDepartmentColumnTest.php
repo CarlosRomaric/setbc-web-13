@@ -70,6 +70,12 @@ use Tests\TestCase;
  *   - « afficher la cellule ne déclenche aucune requête » : l'ancienne version ne
  *     coûtait rien non plus. C'est un garde-fou tourné vers l'avenir, pas une
  *     preuve.
+ *
+ * Les quatre tests de TRI ont été vérifiés séparément, en neutralisant la seule
+ * méthode applySorting() : rouges tous les quatre, les onze autres restant verts.
+ * Le cinquième (« un champ de tri inconnu… ») reste vert dans cette manipulation,
+ * et c'est normal : il ne protège pas le correctif, il protège CONTRE lui — contre
+ * le risque que le reorder() qu'il introduit laisse une requête sans ORDER BY.
  */
 class FarmerTableDepartmentColumnTest extends TestCase
 {
@@ -109,8 +115,15 @@ class FarmerTableDepartmentColumnTest extends TestCase
      * farmers.agribusiness_id : un producteur sans achat fait par un délégué de la
      * coopérative n'apparaît pas du tout. Créer le producteur ne suffit donc pas.
      */
-    private function producteurVisible(array $attributs = []): Farmer
+    private function producteurVisible(array $attributs = [], $creeLe = null): Farmer
     {
+        // La date de création n'est pas un détail dans les tests de tri : c'est le
+        // critère par défaut de l'écran, donc le LEURRE contre lequel on veut
+        // prouver que le tri demandé l'emporte. Voir les tests de tri plus bas.
+        if ($creeLe !== null) {
+            $attributs['created_at'] = $creeLe;
+        }
+
         $farmer = Farmer::factory()->create($attributs);
 
         Purchase::factory()
@@ -324,6 +337,217 @@ class FarmerTableDepartmentColumnTest extends TestCase
         );
 
         $this->assertCount(2, $requete->get());
+    }
+
+    /**
+     * ============================================================================
+     *  ⚠️ CE TRI NE FAISAIT RIEN — SANS ERREUR, SANS MESSAGE
+     * ============================================================================
+     *
+     * baseQuery() termine par orderByDesc('farmers.created_at') et le socle AJOUTE
+     * le tri demandé après, ce qui donne :
+     *
+     *     ORDER BY farmers.created_at DESC, departement ASC
+     *
+     * Le second critère ne départage que les ex æquo du premier. En production
+     * « created_at » est quasiment unique : il n'y a pratiquement jamais d'ex æquo,
+     * et le tri demandé n'avait donc aucun effet visible.
+     *
+     * ----------------------------------------------------------------------------
+     *  ⚠️ POURQUOI CE TEST FIXE LES DATES DE CRÉATION, ET POURQUOI C'EST ESSENTIEL
+     * ----------------------------------------------------------------------------
+     *
+     * Première version de ce test : trois producteurs créés à la suite, sans date
+     * explicite. Il passait AVANT le correctif — un faux vert. La raison est que
+     * trois insertions dans la même seconde donnent le MÊME created_at : tout est
+     * ex æquo, et le critère secondaire se met alors à trier pour de bon. Le test
+     * reproduisait donc le seul cas où le défaut ne se voit pas.
+     *
+     * On donne ici des dates DISTINCTES, arrangées pour que l'ordre de création
+     * soit exactement l'INVERSE de l'ordre alphabétique attendu. Les deux ordres ne
+     * peuvent plus se confondre : sans le correctif, c'est created_at qui gagne et
+     * le test est rouge.
+     */
+    public function test_le_tri_par_departement_classe_reellement_les_lignes(): void
+    {
+        // Le plus ancien porte le premier nom alphabétique : par created_at DESC on
+        // obtiendrait ZUENOULA, SOUBRE, ABENGOUROU — l'exact contraire de l'attendu.
+        $this->producteurVisible(['departement' => 'ABENGOUROU'], now()->subDays(3));
+        $this->producteurVisible(['departement' => 'SOUBRE'], now()->subDays(2));
+        $this->producteurVisible(['departement' => 'ZUENOULA'], now()->subDay());
+
+        $this->assertSame(
+            ['ABENGOUROU', 'SOUBRE', 'ZUENOULA'],
+            $this->triePar('departement', 'departement')
+        );
+    }
+
+    /**
+     * Le second clic inverse le sens. Les dates sont arrangées à l'envers du test
+     * précédent, pour que l'ordre de création reste un LEURRE ici aussi.
+     */
+    public function test_le_second_clic_inverse_le_sens_du_tri(): void
+    {
+        $this->producteurVisible(['departement' => 'ZUENOULA'], now()->subDays(3));
+        $this->producteurVisible(['departement' => 'SOUBRE'], now()->subDays(2));
+        $this->producteurVisible(['departement' => 'ABENGOUROU'], now()->subDay());
+
+        $composant = Livewire::actingAs($this->admin)
+            ->test(FarmerTable::class)
+            ->call('sortBy', 'departement')  // asc
+            ->call('sortBy', 'departement'); // desc
+
+        $this->assertSame(
+            ['ZUENOULA', 'SOUBRE', 'ABENGOUROU'],
+            $composant->instance()->rowsQuery()->get()->pluck('departement')->all()
+        );
+    }
+
+    /**
+     * Le défaut ne concernait pas que cette colonne : « Nom » était logée à la même
+     * enseigne. Sans ce test, rien ne dirait que le correctif porte sur le tri de
+     * l'écran et pas sur un cas particulier.
+     */
+    public function test_le_tri_par_nom_classe_aussi_reellement_les_lignes(): void
+    {
+        $this->producteurVisible(['lastname' => 'ADAMA'], now()->subDays(3));
+        $this->producteurVisible(['lastname' => 'KOFFI'], now()->subDays(2));
+        $this->producteurVisible(['lastname' => 'ZAMBLE'], now()->subDay());
+
+        $this->assertSame(
+            ['ADAMA', 'KOFFI', 'ZAMBLE'],
+            $this->triePar('lastname', 'lastname')
+        );
+    }
+
+    /**
+     * ⚠️ LE GARDE-FOU LE PLUS IMPORTANT DE CE FICHIER.
+     *
+     * applySorting() efface le tri par défaut avant de reposer celui de
+     * l'utilisateur. Si un champ de tri ne correspond à aucune colonne — le socle
+     * l'ignore alors en silence — on se retrouverait avec une requête SANS AUCUN
+     * ORDER BY. C'est le pire cas : la base devient libre de renvoyer les lignes
+     * dans l'ordre qui l'arrange, et cet ordre peut changer d'une requête à
+     * l'autre. Avec la pagination, un producteur apparaît alors deux fois pendant
+     * qu'un autre n'apparaît jamais — invisible en local, garanti sur un million
+     * de lignes en production.
+     *
+     * Le départage par created_at est donc reposé INCONDITIONNELLEMENT.
+     */
+    public function test_un_champ_de_tri_inconnu_ne_laisse_jamais_la_requete_sans_ordre(): void
+    {
+        $this->producteurVisible(['departement' => 'DIVO']);
+
+        $composant = Livewire::actingAs($this->admin)
+            ->test(FarmerTable::class)
+            ->call('sortBy', 'colonne_qui_n_existe_pas');
+
+        $sql = $composant->instance()->rowsQuery()->toSql();
+
+        $this->assertStringContainsString('order by', strtolower($sql), 'La requête part sans ORDER BY.');
+        $this->assertStringNotContainsString(
+            'colonne_qui_n_existe_pas',
+            $sql,
+            'Un champ de tri inconnu a été envoyé tel quel à la base.'
+        );
+    }
+
+    /**
+     * Trier par département crée des milliers d'ex æquo (88 valeurs distinctes pour
+     * plus d'un million de producteurs). Sans départage, la pagination deviendrait
+     * instable exactement là où l'on trie.
+     */
+    public function test_le_tri_conserve_un_departage_stable(): void
+    {
+        $this->producteurVisible(['departement' => 'DIVO']);
+
+        $sql = strtolower(
+            Livewire::actingAs($this->admin)
+                ->test(FarmerTable::class)
+                ->call('sortBy', 'departement')
+                ->instance()
+                ->rowsQuery()
+                ->toSql()
+        );
+
+        $ordre = substr($sql, strrpos($sql, 'order by'));
+
+        // ⚠️ Vérifier la PRÉSENCE des deux avant de comparer leurs positions.
+        // strpos() renvoie false pour un terme absent, et false vaut 0 dans une
+        // comparaison numérique : sans ces deux assertions, une clause de tri où
+        // « departement » n'apparaît même pas passerait pour « bien placée ».
+        // C'est le faux vert qu'a réellement produit la première version.
+        $this->assertStringContainsString('departement', $ordre, 'Le tri demandé est absent du ORDER BY.');
+        $this->assertStringContainsString('created_at', $ordre, 'Le départage par created_at a disparu.');
+
+        $this->assertLessThan(
+            strpos($ordre, 'created_at'),
+            strpos($ordre, 'departement'),
+            'created_at passe AVANT le tri demandé : le tri redevient sans effet.'
+        );
+    }
+
+    /**
+     * ============================================================================
+     *  ⚠️ LE DÉPARTAGE DOIT SUIVRE LA DIRECTION DU TRI — C'EST UNE MESURE
+     * ============================================================================
+     *
+     * La direction d'un départage semble arbitraire : il ne sert qu'à être
+     * déterministe. Elle décide pourtant si la base peut utiliser son index.
+     * L'index farmers_departement_created_at_index porte (departement, created_at)
+     * dans le même sens : deux directions identiques se lisent d'un bout à l'autre
+     * de l'index, des directions mixtes obligent à tout relire et trier en mémoire.
+     *
+     * Mesuré sur la base de développement, 248 034 producteurs :
+     *
+     *     departement ASC + created_at DESC -> 128 ms, « Using filesort », 245 633 lignes
+     *     departement ASC + created_at ASC  -> 0,7 ms, 10 lignes
+     *
+     * Soit 180 fois plus lent, sur un écran qui dépasse le million de lignes en
+     * production. Écrire « orderByDesc » ici paraîtrait plus simple et plus stable :
+     * ce test est là pour que personne ne le fasse sans le savoir.
+     */
+    public function test_le_departage_suit_la_direction_du_tri_demande(): void
+    {
+        $this->producteurVisible(['departement' => 'DIVO']);
+
+        foreach (['asc' => 1, 'desc' => 2] as $sens => $clics) {
+            $composant = Livewire::actingAs($this->admin)->test(FarmerTable::class);
+
+            for ($i = 0; $i < $clics; $i++) {
+                $composant->call('sortBy', 'departement');
+            }
+
+            $sql = strtolower($composant->instance()->rowsQuery()->toSql());
+            $ordre = substr($sql, strrpos($sql, 'order by'));
+
+            // Les deux critères doivent porter le MÊME sens. On isole le fragment
+            // qui suit « created_at » pour lire sa direction sans ambiguïté.
+            $apresCreatedAt = substr($ordre, strpos($ordre, 'created_at'));
+
+            $this->assertStringContainsString(
+                $sens,
+                $apresCreatedAt,
+                "Tri « {$sens} » mais départage en sens inverse : la base ne peut plus utiliser "
+                    . "l'index (mesuré : 128 ms au lieu de 0,7 ms sur 248 034 producteurs)."
+            );
+        }
+    }
+
+    /**
+     * Les lignes après un clic sur l'en-tête $champ, réduites à la colonne
+     * $colonne. Passe par rowsQuery(), seul chemin où le tri est appliqué.
+     */
+    private function triePar(string $champ, string $colonne): array
+    {
+        return Livewire::actingAs($this->admin)
+            ->test(FarmerTable::class)
+            ->call('sortBy', $champ)
+            ->instance()
+            ->rowsQuery()
+            ->get()
+            ->pluck($colonne)
+            ->all();
     }
 
     // ------------------------------------------------------------------------

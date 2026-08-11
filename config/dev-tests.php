@@ -436,10 +436,10 @@ return [
                     'file' => 'tests/Feature/Farmer/FarmerTableDepartmentColumnTest.php',
                     'filter' => 'FarmerTableDepartmentColumnTest',
                     'type' => 'feature',
-                    'count' => 10,
+                    'count' => 16,
                     'what' => "La cellule « Département/Délégation » de la liste des producteurs : ce "
                         . "qu'elle affiche à l'écran, ce qu'elle écrit dans l'export Excel, son repli sur "
-                        . "la délégation de la coopérative, et le tri de son en-tête.",
+                        . "la délégation de la coopérative — et le tri des en-têtes de tout l'écran.",
                     'why' => "🐞 Cette colonne affichait « N/A » sur TOUTES les lignes, et personne ne le "
                         . "lisait comme un bug : la cellule s'affichait, elle disait simplement « pas de "
                         . 'valeur ». Elle lisait la délégation de la COOPÉRATIVE '
@@ -464,6 +464,24 @@ return [
                             . "donc à la base un ORDER BY sur une colonne inexistante. Le test exécute "
                             . "réellement rowsQuery() — query() seul n'applique pas le tri et serait vert "
                             . "sans rien prouver.",
+                        "🐞 LE TRI NE FAISAIT RIEN, SUR TOUT L'ÉCRAN. baseQuery() posait "
+                            . "orderByDesc(created_at) et le socle AJOUTAIT le tri demandé APRÈS : "
+                            . "« ORDER BY created_at DESC, departement ASC ». Le second critère ne départage "
+                            . "que les ex æquo du premier, et created_at est quasiment unique — le tri "
+                            . "demandé n'avait donc aucun effet, ni sur cette colonne ni sur « Nom ». "
+                            . "applySorting() est désormais redéfini pour poser le tri de l'utilisateur "
+                            . "D'ABORD, created_at ne servant plus qu'à départager.",
+                        "⚠️ Ce départage est reposé INCONDITIONNELLEMENT, et un test le garde. Le correctif "
+                            . "efface le tri par défaut (reorder()) avant de reposer celui de "
+                            . "l'utilisateur ; si le champ demandé ne correspond à aucune colonne — le socle "
+                            . "l'ignore alors en silence — on se retrouverait avec une requête SANS AUCUN "
+                            . "ORDER BY. Sur un million de lignes paginées, cela fait apparaître un "
+                            . "producteur deux fois pendant qu'un autre n'apparaît jamais.",
+                        "⚠️ PIÈGE DE TEST RENCONTRÉ ICI : trois producteurs créés à la suite partagent le "
+                            . "MÊME created_at (même seconde). Tout étant ex æquo, le critère secondaire se "
+                            . "met à trier pour de bon — et le test de tri passait AVANT le correctif. Les "
+                            . "tests fixent donc des dates de création DISTINCTES, arrangées à l'inverse de "
+                            . "l'ordre attendu, pour que les deux ordres ne puissent pas se confondre.",
                         "Compte les requêtes du rendu de la cellule : ZÉRO. Un repli écrit « proprement » "
                             . 'via une relation (par exemple $row->delegationRegional) coûterait une '
                             . "requête PAR LIGNE affichée sans rien changer à l'écran.",
