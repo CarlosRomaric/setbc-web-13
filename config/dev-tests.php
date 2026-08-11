@@ -387,10 +387,11 @@ return [
                     'file' => 'tests/Feature/Farmer/FarmerTableSearchTest.php',
                     'filter' => 'FarmerTableSearchTest',
                     'type' => 'feature',
-                    'count' => 13,
+                    'count' => 16,
                     'what' => "La liste des producteurs (FarmerTable) : qui voit quoi selon son profil "
                         . "(coopérative, délégation, administrateur, développeur), la recherche générale "
-                        . "et les critères nommés du filtre avancé.",
+                        . "et les cinq critères nommés du filtre avancé — matricule, nom, prénom, "
+                        . "téléphone et département.",
                     'why' => "Il y a plus d'UN MILLION de producteurs en production. Cet écran est à la "
                         . "fois le plus exposé en volume et le plus sensible en confidentialité : chaque "
                         . "coopérative ne doit voir que ses propres producteurs.",
@@ -410,6 +411,13 @@ return [
                             . "(EXISTS imbriqués → une seule condition avec jointures) en prouvant que "
                             . "QUI voit QUOI n'avait pas bougé — la seule chose qu'une optimisation n'a "
                             . "pas le droit de changer.",
+                        "⚠️ DÉPARTEMENT ≠ DÉLÉGATION. Le critère « Département » filtre "
+                            . "farmers.departement, c'est-à-dire où se trouve LE PRODUCTEUR — et non la "
+                            . "délégation de sa coopérative, qui est une autre notion présente sur le même "
+                            . "écran. Les intervertir donnerait des résultats faux sans lever la moindre "
+                            . "erreur. Un test fige le bon champ. La colonne affichée montre désormais ce "
+                            . "même farmers.departement, si bien que recherche et affichage concordent "
+                            . "enfin (voir farmer-department-column).",
                     ],
                 ],
                 'farmer-aggregates' => [
@@ -443,6 +451,66 @@ return [
                             . "est ouvert. Le test compare 1 producteur à 6 : même nombre de requêtes.",
                         "Vérifie qu'un total ne déborde pas d'un producteur sur l'autre — l'erreur type "
                             . "d'une jointure mal fermée, invisible jusqu'à la réclamation.",
+                    ],
+                ],
+                'farmer-department-column' => [
+                    'name' => 'Liste des producteurs — colonne Département/Délégation',
+                    'file' => 'tests/Feature/Farmer/FarmerTableDepartmentColumnTest.php',
+                    'filter' => 'FarmerTableDepartmentColumnTest',
+                    'type' => 'feature',
+                    'count' => 16,
+                    'what' => "La cellule « Département/Délégation » de la liste des producteurs : ce "
+                        . "qu'elle affiche à l'écran, ce qu'elle écrit dans l'export Excel, son repli sur "
+                        . "la délégation de la coopérative — et le tri des en-têtes de tout l'écran.",
+                    'why' => "🐞 Cette colonne affichait « N/A » sur TOUTES les lignes, et personne ne le "
+                        . "lisait comme un bug : la cellule s'affichait, elle disait simplement « pas de "
+                        . 'valeur ». Elle lisait la délégation de la COOPÉRATIVE '
+                        . '($row->agribusiness->delegation), or farmers.agribusiness_id n\'est presque '
+                        . "jamais renseigné — 3 producteurs sur 248 034 en base de développement, soit "
+                        . "0,001 %. Les colonnes propres au producteur, elles, sont remplies : "
+                        . "farmers.departement à 99,9 % et farmers.delegation à 86,5 %.",
+                    'guards' => [
+                        "⚠️ LA PORTE PRINCIPALE : les colonnes doivent rester dans le SELECT de "
+                            . "baseQuery(). Retirer farmers.departement en « allégeant » la requête ne "
+                            . "provoque AUCUNE erreur — un attribut absent d'un modèle Eloquent vaut "
+                            . "simplement null — et la colonne se reviderait exactement comme avant.",
+                        "Vérifie le repli sur la délégation de la coopérative quand le producteur n'a pas "
+                            . "de délégation propre (13,5 % des cas en base de développement).",
+                        "Vérifie que l'écran et l'export disent la même chose. Ils appliquent la même règle "
+                            . "mais lisent leur repli à deux endroits différents : relation préchargée à "
+                            . "l'écran, sous-requête à l'export — parce que cursor() ne précharge pas. Deux "
+                            . "implémentations d'une même règle, c'est une dérive qui attend son heure.",
+                        "🐞 LE TRI PLANTAIT. Column::make('Département/Délégation') sans champ explicite "
+                            . "laisse le socle déduire la colonne du libellé par Str::snake(), ce qui donne "
+                            . '« département/_délégation ». Avec ->sortable(), cliquer l\'en-tête envoyait '
+                            . "donc à la base un ORDER BY sur une colonne inexistante. Le test exécute "
+                            . "réellement rowsQuery() — query() seul n'applique pas le tri et serait vert "
+                            . "sans rien prouver.",
+                        "🐞 LE TRI NE FAISAIT RIEN, SUR TOUT L'ÉCRAN. baseQuery() posait "
+                            . "orderByDesc(created_at) et le socle AJOUTAIT le tri demandé APRÈS : "
+                            . "« ORDER BY created_at DESC, departement ASC ». Le second critère ne départage "
+                            . "que les ex æquo du premier, et created_at est quasiment unique — le tri "
+                            . "demandé n'avait donc aucun effet, ni sur cette colonne ni sur « Nom ». "
+                            . "applySorting() est désormais redéfini pour poser le tri de l'utilisateur "
+                            . "D'ABORD, created_at ne servant plus qu'à départager.",
+                        "⚠️ Ce départage est reposé INCONDITIONNELLEMENT, et un test le garde. Le correctif "
+                            . "efface le tri par défaut (reorder()) avant de reposer celui de "
+                            . "l'utilisateur ; si le champ demandé ne correspond à aucune colonne — le socle "
+                            . "l'ignore alors en silence — on se retrouverait avec une requête SANS AUCUN "
+                            . "ORDER BY. Sur un million de lignes paginées, cela fait apparaître un "
+                            . "producteur deux fois pendant qu'un autre n'apparaît jamais.",
+                        "⚠️ PIÈGE DE TEST RENCONTRÉ ICI : trois producteurs créés à la suite partagent le "
+                            . "MÊME created_at (même seconde). Tout étant ex æquo, le critère secondaire se "
+                            . "met à trier pour de bon — et le test de tri passait AVANT le correctif. Les "
+                            . "tests fixent donc des dates de création DISTINCTES, arrangées à l'inverse de "
+                            . "l'ordre attendu, pour que les deux ordres ne puissent pas se confondre.",
+                        "Compte les requêtes du rendu de la cellule : ZÉRO. Un repli écrit « proprement » "
+                            . 'via une relation (par exemple $row->delegationRegional) coûterait une '
+                            . "requête PAR LIGNE affichée sans rien changer à l'écran.",
+                        "⚠️ CE QUE CES TESTS NE PROUVENT PAS : sur le code d'avant, 8 des 10 sont rouges. "
+                            . "Les deux autres passaient déjà — « N/A quand aucune valeur » était vert par "
+                            . "accident (l'ancienne vue affichait N/A partout) et le comptage de requêtes "
+                            . "est un garde-fou tourné vers l'avenir. C'est écrit dans le fichier.",
                     ],
                 ],
                 'fees-api' => [

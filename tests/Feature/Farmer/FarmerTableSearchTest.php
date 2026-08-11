@@ -390,6 +390,11 @@ class FarmerTableSearchTest extends TestCase
             ['telephone' => '01 02 03'],
         ];
 
+        // Le département vit sur le producteur, il n'est donc pas posé par les
+        // attributs communs ci-dessus : on le renseigne à part.
+        $cible->update(['departement' => 'DIVO']);
+        $cas[] = ['departement' => 'DIV'];
+
         foreach ($cas as $filtre) {
             $this->assertSame(
                 [$cible->identifier],
@@ -411,6 +416,82 @@ class FarmerTableSearchTest extends TestCase
         $visibles = $this->visibleIdentifiers($admin, ['advancedFilters' => ['nom' => 'OUATTARA']]);
 
         $this->assertNotContains($espion->identifier, $visibles);
+    }
+
+    /**
+     * ⚠️ LE DÉPARTEMENT DU PRODUCTEUR, PAS LA DÉLÉGATION DE SA COOPÉRATIVE.
+     *
+     * Ces deux notions se ressemblent et cohabitent sur le même écran, ce qui rend
+     * la confusion facile :
+     *
+     *   - `farmers.departement` — où se trouve LE PRODUCTEUR. C'est ce que filtre
+     *     ce critère.
+     *   - la colonne intitulée « Département/Délégation » — qui, malgré son nom,
+     *     n'affiche QUE la délégation de la coopérative
+     *     (voir backend/farmer/department.blade.php).
+     *
+     * Ce test fige le bon champ. Sans lui, quelqu'un qui voit la colonne pourrait
+     * « corriger » le filtre pour le faire porter sur la délégation, et personne ne
+     * s'en apercevrait avant qu'un utilisateur ne signale des résultats incohérents.
+     */
+    public function test_le_filtre_departement_porte_sur_le_departement_du_producteur(): void
+    {
+        [, $admin, $delegue] = $this->cooperative('COOP A');
+
+        $aDivo = $this->farmerOf($delegue, ['departement' => 'DIVO']);
+        $aGagnoa = $this->farmerOf($delegue, ['departement' => 'GAGNOA']);
+        $sansDepartement = $this->farmerOf($delegue, ['departement' => null]);
+
+        $visibles = $this->visibleIdentifiers($admin, ['advancedFilters' => ['departement' => 'DIVO']]);
+
+        $this->assertContains($aDivo->identifier, $visibles);
+        $this->assertNotContains($aGagnoa->identifier, $visibles);
+        // Un producteur sans département n'apparaît pas non plus : il n'est pas
+        // « de tous les départements », il n'est d'aucun.
+        $this->assertNotContains($sansDepartement->identifier, $visibles);
+    }
+
+    /**
+     * Comme les autres critères, la recherche porte sur le DÉBUT de la valeur.
+     * C'est ce qui permet à la base d'utiliser un index ; un joker en tête
+     * imposerait un balayage complet à chaque frappe.
+     */
+    public function test_le_filtre_departement_cherche_par_prefixe(): void
+    {
+        [, $admin, $delegue] = $this->cooperative('COOP A');
+
+        $cible = $this->farmerOf($delegue, ['departement' => 'SAKASSOU']);
+
+        $this->assertContains(
+            $cible->identifier,
+            $this->visibleIdentifiers($admin, ['advancedFilters' => ['departement' => 'SAKA']]),
+            'Le début du nom de département devrait trouver le producteur.'
+        );
+
+        $this->assertNotContains(
+            $cible->identifier,
+            $this->visibleIdentifiers($admin, ['advancedFilters' => ['departement' => 'KASSOU']]),
+            "Chercher le MILIEU ne doit rien trouver : c'est le prix assumé de l'usage des index."
+        );
+    }
+
+    /** Le département ne contourne pas le cloisonnement, comme les autres critères. */
+    public function test_le_filtre_departement_ne_fait_pas_fuiter_une_autre_cooperative(): void
+    {
+        [, $admin, $delegue] = $this->cooperative('COOP A');
+        [, , $autreDelegue] = $this->cooperative('COOP B');
+
+        $mien = $this->farmerOf($delegue, ['departement' => 'MAN']);
+        $espion = $this->farmerOf($autreDelegue, ['departement' => 'MAN']);
+
+        $visibles = $this->visibleIdentifiers($admin, ['advancedFilters' => ['departement' => 'MAN']]);
+
+        $this->assertContains($mien->identifier, $visibles);
+        $this->assertNotContains(
+            $espion->identifier,
+            $visibles,
+            "FUITE : le filtre département laisse voir un producteur d'une autre coopérative."
+        );
     }
 
     /** Un filtre vide ne restreint rien (sinon la liste se viderait sans raison). */

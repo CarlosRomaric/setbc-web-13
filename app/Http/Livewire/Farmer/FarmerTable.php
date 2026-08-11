@@ -168,7 +168,7 @@ class FarmerTable extends DataTableComponent
             $data[] = [
                 'Matricule' => $row->identifier,
                 'Nom et prénoms' => $row->civility . ' ' . $row->lastname . ' ' . $row->firstname . ' ' . $row->phone,
-                'Département/Délégation' => $row->delegation_name ?: '-',
+                'Département/Délégation' => $this->departementDelegationLabel($row),
                 'Qte vendue /Quota' => ($row->sold_weight + 0) . ' / ' . ($row->quota + 0),
                 'Montant réglé (FCFA)' => format_amount($row->paid_amount),
                 'Montant réglé en PUSH / CASH (FCFA)' => $amountPush . ' / ' . $amountNoPush,
@@ -176,6 +176,36 @@ class FarmerTable extends DataTableComponent
         }
 
         return $data;
+    }
+
+    /**
+     * La cellule « Département/Délégation » de l'export, avec la MÊME règle que
+     * l'écran (backend/farmer/department.blade.php) : le département et la
+     * délégation du producteur, la délégation de sa coopérative en repli.
+     *
+     * ⚠️ Le repli ne lit PAS la relation ($row->agribusiness->delegation) mais la
+     * sous-requête `delegation_name` d'exportSubqueries(). C'est la différence
+     * entre l'écran et l'export : ici les lignes défilent sur un cursor(), qui
+     * n'applique pas le préchargement — toucher à la relation ferait deux requêtes
+     * PAR PRODUCTEUR EXPORTÉ, et l'export n'est pas paginé.
+     *
+     * Deux valeurs identiques ne sont pas répétées : le département et la
+     * délégation portent très souvent le même nom.
+     */
+    private function departementDelegationLabel(Farmer $row): string
+    {
+        $departement = trim((string) ($row->departement ?? ''));
+        $delegation = trim((string) ($row->delegation ?? '')) ?: trim((string) ($row->delegation_name ?? ''));
+
+        if ($delegation !== '' && strcasecmp($delegation, $departement) === 0) {
+            $delegation = '';
+        }
+
+        $parties = array_filter([$departement, $delegation], fn ($v) => $v !== '');
+
+        // Aucune des deux valeurs : un tiret, comme avant — pas une cellule vide,
+        // qui se confondrait avec une colonne oubliée à la lecture du fichier.
+        return $parties ? implode(' / ', $parties) : '-';
     }
 
     /**
@@ -216,7 +246,10 @@ class FarmerTable extends DataTableComponent
     {
         $year = $this->selectedYear();
 
-        // Le nom de la délégation, en traversant la coopérative du producteur.
+        // Le nom de la délégation de la COOPÉRATIVE. Ce n'est plus la valeur
+        // affichée mais le REPLI de la cellule « Département/Délégation », pour les
+        // producteurs dont farmers.delegation est vide (voir
+        // departementDelegationLabel()).
         $delegationName = DB::table('agribusinesses')
             ->join('delegations', 'delegations.id', '=', 'agribusinesses.delegation_id')
             ->select('delegations.delegation_name')
@@ -277,7 +310,36 @@ class FarmerTable extends DataTableComponent
                     return view('backend.farmer.fullname', compact('row'));
                 })
                 ->sortable(),
-            Column::make('Département/Délégation')
+            /**
+             * ============================================================================
+             *  DÉPARTEMENT / DÉLÉGATION — CE QUE CETTE CELLULE MONTRE VRAIMENT
+             * ============================================================================
+             *
+             * Elle affiche le département du PRODUCTEUR (`farmers.departement`) et sa
+             * délégation (`farmers.delegation`). Ces deux valeurs viennent directement
+             * de la ligne, sans jointure.
+             *
+             * 🐞 Elle ne montrait rien avant. La vue lisait
+             * `$row->agribusiness->delegation->delegation_name`, c'est-à-dire la
+             * délégation de la COOPÉRATIVE. Or `farmers.agribusiness_id` est
+             * quasiment jamais renseigné : mesuré sur la base de développement,
+             * 3 producteurs sur 248 034 (0,001 %). La relation valait donc `null` et
+             * la vue tombait sur son « N/A » pour toutes les lignes. Les colonnes
+             * propres au producteur, elles, sont remplies : `departement` à 99,9 %
+             * et `delegation` à 86,5 %.
+             *
+             * La délégation de la coopérative sert désormais de REPLI, pour les
+             * producteurs sans délégation propre.
+             *
+             * ⚠️ Le second argument (« departement ») n'est pas facultatif. Sans lui,
+             * le socle déduit le champ du libellé par Str::snake() et obtient
+             * « département/_délégation » — un nom de colonne qui n'existe pas. Avec
+             * ->sortable(), cliquer l'en-tête produisait alors un
+             * `order by "département/_délégation"`, c'est-à-dire une erreur SQL. Le
+             * tri porte maintenant sur une vraie colonne, couverte par l'index
+             * farmers_departement_created_at_index.
+             */
+            Column::make('Département/Délégation', 'departement')
                 ->format(function ($value, $column, $row) {
                     return view('backend.farmer.department', compact('row'));
                 })
@@ -385,13 +447,120 @@ class FarmerTable extends DataTableComponent
     }
 
     /**
+     * ============================================================================
+     *  LE TRI CHOISI PAR L'UTILISATEUR — POURQUOI IL FAUT LE REPOSER SOI-MÊME
+     * ============================================================================
+     *
+     * 🐞 SANS CETTE MÉTHODE, CLIQUER UN EN-TÊTE NE FAIT RIEN. Pas d'erreur, pas de
+     * message : les lignes ne bougent simplement pas.
+     *
+     * La raison tient à l'ordre des opérations. baseQuery() termine par
+     * « orderByDesc('farmers.created_at') », et le socle rappasoft AJOUTE ensuite le
+     * tri demandé (DataTableComponent::rowsQuery appelle applySorting sur le
+     * résultat de query()). La base reçoit donc :
+     *
+     *     ORDER BY farmers.created_at DESC, departement ASC
+     *
+     * Le second critère ne départage que les ex æquo du premier. Or « created_at »
+     * est presque unique : il n'y a pratiquement jamais d'ex æquo, et le tri
+     * demandé n'a donc AUCUN effet visible. Le défaut valait pour toutes les
+     * colonnes triables de cet écran, pas seulement « Département/Délégation ».
+     *
+     * On inverse donc les deux : le tri de l'utilisateur d'abord, « created_at » en
+     * dernier pour DÉPARTAGER.
+     *
+     * ----------------------------------------------------------------------------
+     *  ⚠️ POURQUOI « created_at » EST TOUJOURS REMIS, MÊME QUAND ON TRIE
+     * ----------------------------------------------------------------------------
+     *
+     * Ce n'est pas de la coquetterie. Une base est libre de renvoyer les ex æquo
+     * dans l'ordre qui l'arrange, et cet ordre peut CHANGER d'une requête à l'autre.
+     * Avec de la pagination par-dessus, deux producteurs du même département
+     * peuvent alors apparaître deux fois pendant qu'un autre n'apparaît jamais.
+     * Trier par département, c'est justement créer des milliers d'ex æquo : le
+     * départage devient indispensable au moment précis où l'on trie.
+     *
+     * C'est aussi pour cela que la remise du départage est INCONDITIONNELLE. Si un
+     * champ de tri ne correspond à aucune colonne (le socle l'ignore alors en
+     * silence), on aurait sinon effacé le tri par défaut sans rien mettre à la
+     * place — une requête sans ORDER BY du tout, le pire des cas.
+     *
+     * ----------------------------------------------------------------------------
+     *  ⚠️ LE DÉPARTAGE SUIT LA DIRECTION DU TRI DEMANDÉ. CE N'EST PAS COSMÉTIQUE.
+     * ----------------------------------------------------------------------------
+     *
+     * Un départage ne sert qu'à être DÉTERMINISTE : sa direction est libre. Mais
+     * elle décide si la base peut utiliser son index, et l'écart est considérable.
+     * Mesuré sur la base de développement (248 034 producteurs) :
+     *
+     *     ORDER BY departement ASC, created_at DESC  -> 128 ms, « Using filesort »,
+     *                                                   245 633 lignes parcourues
+     *     ORDER BY departement ASC, created_at ASC   -> 0,7 ms, 10 lignes
+     *     ORDER BY departement DESC, created_at DESC -> 0,4 ms, 10 lignes
+     *
+     * L'index farmers_departement_created_at_index porte (departement, created_at)
+     * dans le même sens. Deux directions IDENTIQUES se lisent d'un bout à l'autre
+     * de l'index (à l'endroit, ou à l'envers) ; des directions MIXTES obligent la
+     * base à tout relire et à trier en mémoire. D'où le suivi de direction.
+     *
+     * ⚠️ Écrire « orderByDesc » ici, ce qui semblerait plus simple et plus stable,
+     * rendrait donc le tri 180 fois plus lent — sur un écran qui compte plus d'un
+     * million de lignes en production.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder  $query
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function applySorting($query)
+    {
+        // Aucun tri demandé : celui de baseQuery() fait très bien l'affaire.
+        if (! count($this->sorts)) {
+            return $query;
+        }
+
+        // On efface le tri par défaut pour reprendre la main sur l'ordre des
+        // critères. reorder() sans argument retire TOUS les ORDER BY posés.
+        $query->reorder();
+
+        // La direction du DÉPARTAGE final. Voir plus bas pourquoi elle suit celle
+        // du tri demandé au lieu d'être fixée à « desc ».
+        $departage = 'desc';
+
+        foreach ($this->sorts as $field => $direction) {
+            // La direction vient de l'URL : elle peut être n'importe quoi.
+            if (! in_array($direction, ['asc', 'desc'], true)) {
+                $direction = 'desc';
+            }
+
+            $column = $this->getColumn($field);
+
+            // Champ inconnu : on l'ignore, comme le fait le socle. Surtout ne pas
+            // le passer à orderBy() — ce serait un nom de colonne arbitraire
+            // envoyé à la base.
+            if (is_null($column)) {
+                continue;
+            }
+
+            if ($column->hasSortCallback()) {
+                $query = app()->call($column->getSortCallback(), ['query' => $query, 'direction' => $direction]);
+            } else {
+                $query->orderBy($field, $direction);
+            }
+
+            $departage = $direction;
+        }
+
+        return $query->orderBy('farmers.created_at', $departage);
+    }
+
+    /**
      * Le socle commun : les seules colonnes affichées, et les relations dont les
      * cellules ont besoin.
      *
      * Le « select » explicite évite de rapatrier toute la fiche producteur (photo,
-     * pièces, coordonnées…) pour n'en afficher que cinq champs. Les deux relations
-     * sont préchargées parce que la colonne « Département/Délégation » les
-     * traverse : sans cela, c'est deux requêtes de plus PAR LIGNE affichée.
+     * pièces, coordonnées…) pour n'en afficher que quelques champs. Les deux
+     * relations restent préchargées parce que la colonne « Département/Délégation »
+     * s'en sert EN REPLI, quand le producteur n'a pas de délégation propre : sans
+     * préchargement, c'est deux requêtes de plus PAR LIGNE affichée.
      *
      * L'ancienne version préchargeait aussi « purchases » — c'est-à-dire TOUS les
      * achats de chaque producteur listé — sans qu'aucune colonne s'en serve (elles
@@ -407,6 +576,21 @@ class FarmerTable extends DataTableComponent
                 'farmers.lastname',
                 'farmers.firstname',
                 'farmers.phone',
+                /**
+                 * ⚠️ CES DEUX COLONNES PORTENT LA CELLULE « Département/Délégation ».
+                 *
+                 * Elles ne sont PAS décoratives : sans elles dans le SELECT, la vue
+                 * lit `$row->departement` et reçoit `null` — sans la moindre erreur,
+                 * puisqu'un attribut absent d'un modèle Eloquent vaut simplement
+                 * `null`. La colonne se viderait en silence.
+                 *
+                 * `farmers.delegation` stocke le NOM de la délégation, pas une clé :
+                 * c'est ce que dit Farmer::delegationRegional(), qui pointe sur
+                 * `delegations.delegation_name`. Aucune jointure n'est donc requise
+                 * pour l'afficher — la valeur est déjà dans la ligne.
+                 */
+                'farmers.departement',
+                'farmers.delegation',
                 'farmers.agribusiness_id',
                 'farmers.created_at',
             ])
@@ -423,6 +607,11 @@ class FarmerTable extends DataTableComponent
              * l'autre. Avec de la pagination par-dessus, le même producteur
              * apparaît alors deux fois pendant qu'un autre n'apparaît jamais.
              * Invisible sur 50 lignes en local, garanti sur un million en prod.
+             *
+             * ⚠️ Ce tri est le tri PAR DÉFAUT. Quand l'utilisateur clique un
+             * en-tête, applySorting() le retire et le repose EN DERNIER, pour que
+             * le tri demandé passe en premier tout en gardant un départage. Ne pas
+             * ajouter d'autre orderBy() ici sans relire cette méthode.
              */
             ->orderByDesc('farmers.created_at');
     }
@@ -739,6 +928,25 @@ class FarmerTable extends DataTableComponent
                     if ($digits !== '') {
                         $query->where('farmers.phone', 'like', $digits . '%');
                     }
+                    break;
+
+                case 'departement':
+                    /**
+                     * ⚠️ LE DÉPARTEMENT DU PRODUCTEUR — PAS LA DÉLÉGATION.
+                     *
+                     * `farmers.departement` dit où se trouve LE PRODUCTEUR. Ne pas
+                     * le confondre avec la délégation de sa COOPÉRATIVE, qui est une
+                     * autre notion, présente sur le même écran en repli d'affichage
+                     * (backend/farmer/department.blade.php).
+                     *
+                     * Les intervertir donnerait des résultats faux sans lever la
+                     * moindre erreur. FarmerTableSearchTest fige le bon champ.
+                     *
+                     * La colonne affichée montre désormais ce même
+                     * `farmers.departement` : ce qu'on cherche et ce qu'on lit à
+                     * l'écran désignent enfin la même chose.
+                     */
+                    $query->where('farmers.departement', 'like', $value . '%');
                     break;
 
                     // ⚠️ Les critères « cooperative » et « periode » ont été RETIRÉS

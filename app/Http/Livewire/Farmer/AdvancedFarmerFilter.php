@@ -43,10 +43,11 @@ class AdvancedFarmerFilter extends Component
      * une erreur).
      */
     public $availableFilters = [
-        'matricule' => 'Matricule',
-        'nom'       => 'Nom du producteur',
-        'prenom'    => 'Prénom du producteur',
-        'telephone' => 'Téléphone producteur',
+        'matricule'   => 'Matricule',
+        'nom'         => 'Nom du producteur',
+        'prenom'      => 'Prénom du producteur',
+        'telephone'   => 'Téléphone producteur',
+        'departement' => 'Département',
     ];
 
     protected $listeners = [
