@@ -138,9 +138,9 @@ class AgribusinessListService
      *
      * Trois cas, dans cet ordre :
      *
-     *   1. Profil global (administrateur, développeur, agent Panelys) ET aucune
-     *      délégation imposée : il voit tout, et peut restreindre lui-même avec le
-     *      filtre « Délégation ».
+     *   1. Profil NATIONAL (Conseil, administrateur, développeur, agent Panelys)
+     *      ET aucune délégation imposée : il voit tout, et peut restreindre
+     *      lui-même avec le filtre « Délégation ». Voir voitToutesLesDelegations().
      *   2. Une délégation est déterminable : il ne voit qu'elle.
      *   3. Aucune délégation déterminable : il ne voit RIEN.
      *
@@ -183,12 +183,47 @@ class AgribusinessListService
         return $query->where('agribusinesses.delegation_id', $delegationId);
     }
 
-    /** Les trois profils qui voient au-delà de leur propre délégation. */
+    /**
+     * ============================================================================
+     *  LES PROFILS NATIONAUX — CEUX QUI VOIENT AU-DELÀ D'UNE DÉLÉGATION
+     * ============================================================================
+     *
+     * ⚠️ **CONSEIL EST UN PROFIL NATIONAL, PAS RÉGIONAL.** C'est le Conseil du
+     * Café-Cacao : son périmètre est le pays entier. Le profil borné à une seule
+     * délégation, c'est DELEGATION.
+     *
+     * Les deux se ressemblent beaucoup — mêmes allures de profils de supervision,
+     * et AgribusinessTable::columns() les traite d'ailleurs ENSEMBLE pour proposer
+     * le lien « Consulter le tableau de bord ». Cette proximité rend la confusion
+     * facile, et elle a déjà eu lieu : il ne faut PAS déduire de ce voisinage
+     * qu'ils ont la même étendue.
+     *
+     * Le reste de l'application dit la même chose — voir
+     * AgribusinessController, qui écrit à quatre reprises :
+     *
+     *     in_array($user->type, ['CONSEIL', 'DEVELOPER', 'PANELYS', 'ADMIN'])
+     *
+     * c'est-à-dire CONSEIL rangé avec les administrateurs, jamais avec DELEGATION.
+     *
+     * ----------------------------------------------------------------------------
+     *  ⚠️ POURQUOI ON MÉLANGE ICI UN « type » ET DES RÔLES
+     * ----------------------------------------------------------------------------
+     *
+     * Les trois premiers appels interrogent les RÔLES (table role_user), le
+     * quatrième la COLONNE « type » de l'utilisateur. Ce sont deux mécanismes
+     * distincts, et les mélanger n'est pas élégant.
+     *
+     * On le fait quand même parce que c'est ainsi que le profil CONSEIL est
+     * identifié PARTOUT ailleurs dans l'application : par son « type ». Inventer
+     * ici un rôle « CONSEIL » qui n'existe nulle part ailleurs donnerait un écran
+     * qui se comporte différemment de tous les autres.
+     */
     private function voitToutesLesDelegations(): bool
     {
         return $this->user->isAdmin()
             || $this->user->isDeveloper()
-            || $this->user->isPanelysAgent();
+            || $this->user->isPanelysAgent()
+            || $this->user->type === 'CONSEIL';
     }
 
     // ------------------------------------------------------------------------
