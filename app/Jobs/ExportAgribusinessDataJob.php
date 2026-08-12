@@ -2,37 +2,68 @@
 
 namespace App\Jobs;
 
-use App\Models\User;
-use App\Models\Stock;
-use App\Models\Agribusiness;
-use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
 use App\Http\Livewire\ExportExcel\ExportExcel;
-use Maatwebsite\Excel\Facades\Excel;
+use App\Models\User;
+use App\Services\Agribusiness\AgribusinessExportService;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Mail;
+use Maatwebsite\Excel\Facades\Excel;
 
+/**
+ * ============================================================================
+ *  L'EXTRACTION EXCEL DES COOPÉRATIVES, ENVOYÉE PAR MAIL
+ * ============================================================================
+ *
+ * ⚠️ **CE FICHIER NE CONTIENT PLUS DE RÈGLE MÉTIER.** Il enchaîne trois gestes :
+ * retrouver l'utilisateur, demander les lignes au service, fabriquer le classeur
+ * et l'envoyer.
+ *
+ * Le « qui exporte quoi » et le « d'où viennent les chiffres » vivent dans
+ * App\Services\Agribusiness\AgribusinessExportService. C'est là-bas qu'il faut
+ * les lire et les modifier.
+ *
+ * ----------------------------------------------------------------------------
+ *  ⚠️ POURQUOI LE CONTEXTE EST TRANSPORTÉ DANS LA CHARGE DU JOB
+ * ----------------------------------------------------------------------------
+ *
+ * Un job de queue s'exécute **plus tard, dans un autre processus** : il n'a NI
+ * session NI utilisateur connecté. Un « session('speculation_id') » y renvoie
+ * silencieusement null.
+ *
+ * C'est précisément ce qui clochait : le calcul de la quantité achetée lisait la
+ * session, ne trouvait rien, et retombait toujours sur le Cacao. Un utilisateur
+ * qui avait choisi Café — ou « toutes spéculations » — recevait donc un fichier
+ * qui ne correspondait pas à son écran, sans le moindre avertissement.
+ *
+ * La spéculation et la campagne voyagent désormais AVEC le job, déposées par la
+ * fenêtre d'export qui, elle, s'exécute bien dans la session de l'utilisateur.
+ * C'est le même procédé que ExportActiveAgribusinessDataJob, juste à côté.
+ */
 class ExportAgribusinessDataJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    /**
+     * Le contexte déposé par la fenêtre d'export. Clés attendues :
+     * « userId », « user_type », « speculation_id », « year_id ».
+     */
     public $queryAgribusiness;
+
     public $email;
+
     public $filename;
+
     public $userId;
+
     public $startDate;
+
     public $endDate;
 
-
-    /**
-     * Create a new job instance.
-     *
-     * @return void
-     */
     public function __construct($queryAgribusiness, $email, $filename, $startDate = null, $endDate = null)
     {
         $this->queryAgribusiness = $queryAgribusiness;
@@ -43,102 +74,64 @@ class ExportAgribusinessDataJob implements ShouldQueue
         $this->userId = $queryAgribusiness['userId'] ?? null;
     }
 
-    /**
-     * Execute the job.
-     *
-     * @return void
-     */
     public function handle()
     {
-        $data = []; // Initialise un tableau pour stocker les données exportées
+        $service = $this->service();
 
-        $agribusinessQuery = $this->query();
-        
-        // Filtre par date si les dates sont spécifiées
-        if ($this->startDate) {
-            $agribusinessQuery->where('created_at', '>=', $this->startDate . ' 00:00:00');
-        }
-        
-        if ($this->endDate) {
-            $agribusinessQuery->where('created_at', '<=', $this->endDate . ' 23:59:59');
+        // ⚠️ Sans utilisateur, on n'envoie RIEN. L'ancienne version faisait
+        // « User::find(...)->type » sans vérifier : sur un compte supprimé entre
+        // la demande et l'exécution, le job échouait sur un « property on null »
+        // et repartait en file d'attente à chaque tentative.
+        if ($service === null) {
+            return;
         }
 
-        // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
-        $agribusinessQuery->with(['delegation', 'users'])->lazy(500)->each(function ($row) use (&$data) {
-            if (isset($row->sender)) {
-                $numeroTelephone = $row->sender; // Numéro de téléphone sans formatage
-
-                // Extraire les 3 premiers chiffres
-                $firstThreeDigits = substr($numeroTelephone, 0, 3);
-
-                // Extraire les chiffres restants
-                $remainingDigits = substr($numeroTelephone, 3);
-
-                // Diviser la chaîne de caractères en groupes de trois chiffres
-                $groupes = str_split($remainingDigits, 2);
-
-                // Joindre les groupes avec des espaces
-                $numeroTelephoneFormate = $firstThreeDigits . ' ' . implode(' ', $groupes);
-            } else {
-                $numeroTelephone = $row->phone;
-                // Diviser la chaîne de caractères en groupes de deux chiffres
-                $groupes = str_split($numeroTelephone, 2);
-
-                // Joindre les groupes avec des espaces
-                $numeroTelephoneFormate = implode(' ', $groupes);
-            }
-            $data[] = [
-                'Identifiant' => $row->reference,
-                'Sigle' => $row->sigle,
-                'Nom Coopérative' => $row->name,
-                'Delegation régionale' => $row->delegation->delegation_name,
-                'Contact' => $numeroTelephoneFormate,
-                'Qté en stock (Kg)' => '' . format_amount(Stock::agribusinessVerifiedStockQuery($row->id)) . '',
-                'Qté achetée (Kg)' => '' . format_amount(Agribusiness::agribusinessBuyQuery($row->id)) . ' ',
-            ];
-        });
-
-        // Si aucune donnée n'est trouvée, ajouter une ligne vide
-        if (empty($data)) {
-            $data[] = [
-                'Identifiant' => '',
-                'Sigle' => '',
-                'Nom Coopérative' => '',
-                'Delegation régionale' => '',
-                'Contact' => '',
-                'Qté en stock (Kg)' => '',
-                'Qté achetée (Kg)' => '',
-            ];
-        }
-
-        $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
+        $filePath = Excel::raw(new ExportExcel($service->rows()), \Maatwebsite\Excel\Excel::XLSX);
 
         Mail::send([], [], function ($message) use ($filePath) {
-            $message->to([
-                $this->email
-            ])->subject('SNT | Extraction en excel')
+            $message->to([$this->email])
+                ->subject('SNT | Extraction en excel')
                 ->attachData($filePath, $this->filename . '.xlsx', [
                     'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 ]);
         });
     }
 
+    /**
+     * Les coopératives que ce job exporterait.
+     *
+     * Conservée publique : c'est par elle qu'on vérifie le cloisonnement sans
+     * exécuter handle(), qui fabrique un fichier et ENVOIE UN MAIL. Voir
+     * AgribusinessExportScopeTest.
+     */
+    public function query(): Builder
+    {
+        $service = $this->service();
 
-    public function query()
+        if ($service === null) {
+            // Pas d'utilisateur, donc aucun périmètre : on ferme. Jamais « tout »
+            // par défaut — un cloisonnement qui échoue doit fermer, pas ouvrir.
+            return \App\Models\Agribusiness::query()->whereRaw('1 = 0');
+        }
+
+        return $service->query();
+    }
+
+    /** Le service, ou null si l'utilisateur d'origine n'existe plus. */
+    private function service(): ?AgribusinessExportService
     {
         $user = User::find($this->userId);
 
-        $query = Agribusiness::query()
-            ->with(['delegation', 'users'])
-            ->where('reference', 'like', 'SC%')
-            ->orderBy('created_at', 'desc');
-
-        if ($user->type == "DELEGATION") {
-            $query->where('delegation_id', '=', $user->delegation_id);
-        } elseif (in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
-            $query->where('id', '=', $user->agribusiness_id);
+        if ($user === null) {
+            return null;
         }
 
-        return $query;
+        return new AgribusinessExportService(
+            $user,
+            $this->queryAgribusiness['speculation_id'] ?? null,
+            $this->queryAgribusiness['year_id'] ?? null,
+            $this->startDate,
+            $this->endDate
+        );
     }
 }

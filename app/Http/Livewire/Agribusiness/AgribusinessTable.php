@@ -139,14 +139,28 @@ class AgribusinessTable extends DataTableComponent
     // ------------------------------------------------------------------------
 
     /**
-     * Ouvre la fenêtre d'export en transmettant le contexte nécessaire au job
-     * (le job n'a ni session ni utilisateur connecté).
+     * Ouvre la fenêtre d'export en transmettant le contexte nécessaire au job.
+     *
+     * ⚠️ LA SPÉCULATION ET LA CAMPAGNE DOIVENT VOYAGER AVEC LE JOB. Un job de
+     * queue s'exécute plus tard, dans un autre processus : il n'a NI session NI
+     * utilisateur connecté, et un « session('speculation_id') » y renvoie
+     * silencieusement null.
+     *
+     * 🐞 C'est ce qui clochait : le calcul de la quantité achetée lisait la
+     * session, ne trouvait rien, et retombait toujours sur le Cacao. Un
+     * utilisateur ayant choisi Café — ou « toutes spéculations » — recevait un
+     * fichier qui ne correspondait pas à son écran, sans aucun avertissement.
+     *
+     * Ces valeurs ne peuvent être lues qu'ICI, où la session existe encore.
+     * C'est le même procédé que AgribusinessActiveExcel, juste à côté.
      */
     public function exportSelected()
     {
         $queryAgribusiness = [
             'userId' => auth()->user()->id,
             'user_type' => auth()->user()->type,
+            'speculation_id' => session()->get('speculation_id'),
+            'year_id' => session()->get('year_id'),
         ];
 
         $this->emit('openModal', 'agribusiness.agribusiness-excel', ['queryAgribusiness' => $queryAgribusiness]);

@@ -4,11 +4,8 @@ namespace App\Services\Agribusiness;
 
 use App\Models\Agribusiness;
 use App\Models\Delegation;
-use App\Models\Speculation;
 use App\Models\User;
-use App\Models\Year;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 
 /**
  * ============================================================================
@@ -82,22 +79,17 @@ class AgribusinessListService
     /** La délégation « consultée », si l'application en impose une. */
     private $delegationId;
 
-    /** La spéculation choisie : un identifiant, la chaîne « tout », ou null. */
-    private $speculationId;
-
-    /** La campagne explicitement choisie, si l'utilisateur en a fixé une. */
-    private $yearId;
-
     /**
-     * Les campagnes de référence, résolues UNE SEULE FOIS (voir campagnes()).
+     * Les valeurs que la base calcule pour nous.
      *
-     * null = pas encore résolues. Un tableau vide est une réponse légitime et
-     * différente : « aucune campagne ne correspond ». Les confondre relancerait la
-     * résolution à chaque appel, ce qui est précisément ce qu'on évite ici.
+     * ⚠️ PARTAGÉES AVEC L'EXPORT (AgribusinessExportService). C'est délibéré et
+     * c'est même l'essentiel : tant que l'écran et le fichier passent par la même
+     * classe, ils ne peuvent pas afficher deux chiffres différents pour la même
+     * coopérative. Chacun refaisant sa propre requête, ils divergeaient.
      *
-     * @var string[]|null
+     * @var AgribusinessMetrics
      */
-    private $campagnes = null;
+    private $metrics;
 
     /**
      * @param User        $user          L'utilisateur dont on calcule le périmètre.
@@ -109,8 +101,7 @@ class AgribusinessListService
     {
         $this->user = $user;
         $this->delegationId = $delegationId;
-        $this->speculationId = $speculationId;
-        $this->yearId = $yearId;
+        $this->metrics = new AgribusinessMetrics($speculationId, $yearId);
     }
 
     // ------------------------------------------------------------------------
@@ -218,8 +209,8 @@ class AgribusinessListService
         return Agribusiness::query()
             ->where('reference', 'like', self::PREFIXE_REFERENCE . '%')
             ->addSelect([
-                'delegation_name' => $this->delegationSousRequete(),
-                'purchased_weight' => $this->quantiteAcheteeSousRequete(),
+                'delegation_name' => $this->metrics->delegationName(),
+                'purchased_weight' => $this->metrics->purchasedWeight(),
             ])
             /**
              * ⚠️ UN TRI EXPLICITE EST OBLIGATOIRE, PAS COSMÉTIQUE. Sans ORDER BY,
@@ -237,117 +228,20 @@ class AgribusinessListService
     }
 
     /**
-     * Le nom de la délégation, remonté par la requête plutôt que par la relation.
+     * Les campagnes servant de référence à la quantité achetée : « tout » = toutes
+     * les campagnes en cours, une campagne explicitement choisie prime, sinon le
+     * Cacao en cours par défaut.
      *
-     * Une coopérative appartient à AU PLUS une délégation, d'où le « limit(1) » :
-     * une sous-requête scalaire, que la base évalue pour les seules lignes
-     * demandées. Une coopérative sans délégation donne NULL, donc une cellule
-     * vide — et non l'erreur fatale que produisait « $row->delegation->… ».
-     *
-     * @return \Illuminate\Database\Query\Builder
-     */
-    private function delegationSousRequete()
-    {
-        return DB::table('delegations')
-            ->select('delegations.delegation_name')
-            ->whereColumn('delegations.id', 'agribusinesses.delegation_id')
-            ->limit(1);
-    }
-
-    /**
-     * ============================================================================
-     *  LA QUANTITÉ ACHETÉE, CALCULÉE PAR LA BASE
-     * ============================================================================
-     *
-     * Cette sous-requête voyage avec le SELECT principal : la base l'évalue pour
-     * les seules lignes demandées, en un aller-retour.
-     *
-     * ----------------------------------------------------------------------------
-     *  CE QU'ON REMPLACE, ET POURQUOI ÇA COÛTAIT SI CHER
-     * ----------------------------------------------------------------------------
-     *
-     * La colonne appelait « Agribusiness::agribusinessBuyQuery($id) » dans son
-     * format(), donc UNE FOIS PAR LIGNE AFFICHÉE. Chaque appel enchaînait :
-     *
-     *     1 requête pour retrouver la campagne de référence (Year, parfois + Speculation)
-     *     1 SUM sur agribusinesses -> users -> purchases -> purchase_items
-     *
-     * Soit, pour une page de dix lignes, une vingtaine de requêtes dont dix
-     * agrégats sur « purchase_items » — l'une des plus grosses tables de
-     * l'application. Le chemin de jointure est ici RIGOUREUSEMENT le même ; seul
-     * change le moment où la base le parcourt.
-     *
-     * ⚠️ Cette sous-requête ne pèse PAS sur le comptage de la pagination : Laravel
-     * retire les colonnes du SELECT avant son « count(*) »
-     * (Query\Builder::getCountForPagination).
-     *
-     * @return \Illuminate\Database\Query\Builder
-     */
-    private function quantiteAcheteeSousRequete()
-    {
-        $poids = DB::table('purchase_items')
-            ->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')
-            ->join('users', 'users.id', '=', 'purchases.user_id')
-            ->selectRaw('COALESCE(SUM(purchase_items.weight), 0)')
-            // C'est l'UTILISATEUR qui rattache l'achat à la coopérative : le
-            // délégué qui saisit appartient à la coopérative.
-            ->whereColumn('users.agribusiness_id', 'agribusinesses.id');
-
-        $campagnes = $this->campagnes();
-
-        if (empty($campagnes)) {
-            // Aucune campagne de référence : on affiche 0, on n'additionne pas
-            // toutes les campagnes confondues. C'est ce que renvoyait la méthode
-            // d'origine (« return 0 ») dans le même cas.
-            return $poids->whereRaw('1 = 0');
-        }
-
-        return $poids->whereIn('purchases.year_id', $campagnes);
-    }
-
-    /**
-     * Les campagnes servant de référence à la quantité achetée, résolues UNE SEULE
-     * FOIS. La colonne d'origine refaisait cette résolution à chaque ligne : dix
-     * requêtes pour une valeur identique dix fois.
-     *
-     * La règle est reprise à l'identique de Agribusiness::agribusinessBuyQuery() :
-     *
-     *   - spéculation « tout » : toutes les campagnes en cours (state = 1) ;
-     *   - une campagne explicitement choisie : celle-là ;
-     *   - sinon : la campagne en cours de la spéculation « Cacao », par défaut.
-     *
-     * Publique parce qu'elle se vérifie et se réutilise seule : c'est la règle qui
-     * décide QUELS ACHATS COMPTENT, et elle mérite d'être lisible sans dérouler
-     * une requête SQL.
+     * Publique parce que c'est la règle qui décide QUELS ACHATS COMPTENT, et
+     * qu'elle mérite d'être lisible — et vérifiable — sans dérouler une requête
+     * SQL. Le calcul lui-même vit dans AgribusinessMetrics, partagé avec l'export
+     * pour que l'écran et le fichier ne puissent pas diverger.
      *
      * @return string[]
      */
     public function campagnes(): array
     {
-        if ($this->campagnes !== null) {
-            return $this->campagnes;
-        }
-
-        if ($this->speculationId === 'tout') {
-            $this->campagnes = Year::where('state', 1)->pluck('id')->all();
-
-            return $this->campagnes;
-        }
-
-        $yearId = $this->yearId;
-
-        // ⚠️ Le « === 0 » est volontaire et vient du code d'origine : la session
-        // porte parfois 0 pour dire « aucune campagne choisie », valeur qu'un
-        // simple test de nullité laisserait passer comme un identifiant.
-        if ($yearId === 0 || is_null($yearId)) {
-            $yearId = Year::where('state', 1)
-                ->where('speculation_id', Speculation::where('speculation_name', 'Cacao')->value('id'))
-                ->value('id');
-        }
-
-        $this->campagnes = $yearId ? [$yearId] : [];
-
-        return $this->campagnes;
+        return $this->metrics->campagnes();
     }
 
     // ------------------------------------------------------------------------
