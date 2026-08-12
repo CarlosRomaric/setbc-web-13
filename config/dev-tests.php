@@ -360,6 +360,80 @@ return [
                             . "pas dans le JSON : seul receiver_reference doit porter l'information.",
                     ],
                 ],
+                'mobile-money-numbers' => [
+                    'name' => 'Numéros Mobile Money d\'un producteur',
+                    'file' => 'tests/Feature/Farmer/MobileMoneyNumbersManagementTest.php',
+                    'filter' => 'MobileMoneyNumbersManagementTest',
+                    'type' => 'feature',
+                    'count' => 12,
+                    'what' => "La modale « Numéro Mobile Money » de la liste des producteurs : l'historique "
+                        . "des numéros, la règle « un seul actif à la fois », le cloisonnement par "
+                        . "producteur — et la régénération automatique de l'archive ZIP de la délégation "
+                        . "quand le numéro actif change.",
+                    'why' => "Le numéro ACTIF est le destinataire des paiements Mobile Money. Deux numéros "
+                        . "actifs en même temps, ou une archive laissée périmée, et l'argent part vers le "
+                        . "mauvais téléphone. Voir farmers-archive pour le champ receiver_reference "
+                        . "lui-même.",
+                    'guards' => [
+                        "Fige la règle « un seul numéro actif » au niveau du modèle ET de la modale.",
+                        "Vérifie qu'on ne peut pas activer le numéro d'un AUTRE producteur depuis la modale.",
+                        "⚠️ L'ARCHIVE EST RELANCÉE AUX DEUX BOUTS — activation ET désactivation. Les deux "
+                            . "changent le receiver_reference ; ne traiter que la désactivation laisserait "
+                            . "le fichier périmé après une activation.",
+                        "⚠️ UNE ACTION QUI NE CHANGE RIEN NE RELANCE RIEN. activate() sort immédiatement si "
+                            . "le numéro est déjà actif : sans la vérification d'état posée dans la modale, "
+                            . "un double clic lancerait une régénération intégrale pour aucun changement.",
+                        "⚠️ L'UNICITÉ DU TRAVAIL PORTE SUR LA DÉLÉGATION, PAS LE DÉPARTEMENT. zip:farmer "
+                            . "reçoit un département mais produit UN SEUL fichier pour toute la délégation "
+                            . "régionale. Sans cette clé, nettoyer dix numéros lancerait dix régénérations "
+                            . "intégrales du même fichier.",
+                        "⚠️ UN DÉPARTEMENT NON RÉSOLU NE LANCE RIEN. zip:farmer fait "
+                            . 'Departement::whereName(...)->first()->delegation_id SANS contrôle : un '
+                            . "département vide ou absent de la table tue la commande sur un « property on "
+                            . "null ». Dans une file d'attente personne ne le voit — l'utilisateur a juste "
+                            . "un fichier qui ne se met jamais à jour. Cas réel : la table departements est "
+                            . "VIDE en local.",
+                        "⚠️ TOUS CES TESTS FONT Queue::fake(), ET CE N'EST PAS UN RÉFLEXE. phpunit.xml "
+                            . "impose QUEUE_CONNECTION=sync : sans cela, chaque test lancerait réellement "
+                            . "zip:farmer — parcours de tous les producteurs, écriture d'un JSON et d'un ZIP.",
+                    ],
+                ],
+                'mobile-money-archive' => [
+                    'name' => 'Numéro Mobile Money → archive ZIP (chaîne complète)',
+                    'file' => 'tests/Feature/Farmer/MobileMoneyArchiveRegenerationTest.php',
+                    'filter' => 'MobileMoneyArchiveRegenerationTest',
+                    'type' => 'feature',
+                    'count' => 4,
+                    'what' => "La chaîne ENTIÈRE : clic dans la modale -> travail en file -> commande "
+                        . "zip:farmer -> fichier ZIP réellement écrit, dont on relit le JSON pour vérifier "
+                        . "le receiver_reference.",
+                    'why' => "Le test frère (mobile-money-numbers) fait Queue::fake() : il prouve qu'un "
+                        . "travail PART, pas qu'il ABOUTIT. Tout ce qui suit le dispatch — résolution du "
+                        . "département vers la délégation, écriture du ZIP — restait non vérifié. Or c'est "
+                        . "là qu'est le piège : une erreur dans un worker ne remonte à PERSONNE, "
+                        . "l'utilisateur a juste un fichier qui ne se met jamais à jour.",
+                    'guards' => [
+                        "⚠️ CES TESTS NE FONT PAS Queue::fake(), CONTRAIREMENT À L'AUTRE FICHIER. Avec "
+                            . "QUEUE_CONNECTION=sync, zip:farmer s'exécute pour de vrai et produit son "
+                            . "fichier ; Storage::fake() intercepte seulement l'écriture finale.",
+                        "Vérifie le contenu RELU DANS LE ZIP, pas une variable en mémoire : désactiver met "
+                            . "receiver_reference à null, activer y met le NOUVEAU numéro.",
+                        "Rend visible que l'archive couvre TOUTE LA DÉLÉGATION, pas le seul producteur "
+                            . "modifié — ce qui justifie que l'unicité du travail porte sur la délégation.",
+                        "Vérifie qu'un département non résolu n'écrit AUCUNE archive et ne casse rien, "
+                            . "tandis que le changement de statut, lui, a bien lieu : la garde ne doit "
+                            . "bloquer que la régénération, pas l'action de l'utilisateur.",
+                        "⚠️ DEUX PHP COEXISTENT SUR LE POSTE DE DÉV : celui du PATH (C:\\tools\\php83, "
+                            . "8.3.0) n'a PAS l'extension zip, celui d'EnvKit (8.3.32) l'a. Un simple "
+                            . "« php artisan test » saute donc ces tests. Pour les exécuter : "
+                            . "C:\\ProgramData\\envkit\\services\\php\\8.3.32\\php.exe artisan test. "
+                            . "Conséquence bien plus large : un worker « php artisan horizon » lancé avec "
+                            . "le php du PATH ne produira JAMAIS d'archive.",
+                        "⚠️ NON COUVERT : la VOLUMÉTRIE. Ces tests tournent sur deux producteurs. La durée "
+                            . "du traitement, la mémoire (worker limité à 128 Mo) et le timeout ne se "
+                            . "mesurent qu'en QA, sur une délégation réelle.",
+                    ],
+                ],
                 'farmer-search' => [
                     'name' => 'Recherche de producteurs — cloisonnement et volumétrie',
                     'file' => 'tests/Feature/Farmer/FarmerTableSearchTest.php',
