@@ -661,6 +661,77 @@ return [
                             . "colonnes, le tri des en-têtes et le nombre de requêtes.",
                     ],
                 ],
+                'agribusiness-export-scope' => [
+                    'name' => 'Extraction des coopératives — qui exporte quoi',
+                    'file' => 'tests/Feature/Agribusiness/AgribusinessExportScopeTest.php',
+                    'filter' => 'AgribusinessExportScopeTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "Le périmètre du fichier Excel des coopératives, profil par profil : "
+                        . "délégation, coopérative / superviseur / ADG, conseil, et profil global. "
+                        . "Plus le filtre de référence « SC », qui écarte les acheteurs.",
+                    'why' => "Le fichier est ENVOYÉ PAR MAIL : une fois parti, il ne se rattrape pas. Son "
+                        . "périmètre mérite donc les mêmes égards que celui d'un écran, et des tests à "
+                        . "lui — d'autant qu'il n'a jamais été identique à celui de la liste.",
+                    'guards' => [
+                        "🔐 TROU CORRIGÉ : un profil CONSEIL exportait TOUTES les coopératives du pays. Il "
+                            . "n'apparaissait dans aucune branche du filtre et tombait donc dans le cas "
+                            . "« aucune restriction », alors qu'à l'écran ce même profil est borné à sa "
+                            . "délégation. Le fichier contenait des coopératives que son destinataire ne "
+                            . "peut pas consulter. Deux tests gardent la porte : le périmètre resserré, et "
+                            . "le fait qu'un CONSEIL SANS délégation n'exporte RIEN — sans quoi le "
+                            . "correctif se contournerait avec un compte auquel il manque une délégation.",
+                        "⚠️ L'EXPORT ET L'ÉCRAN N'ONT PAS LE MÊME PÉRIMÈTRE, ET C'EST VOULU. Un profil "
+                            . "coopérative voit toute sa délégation à l'écran mais n'exporte que SA "
+                            . "coopérative. Aligner l'export sur l'écran « pour la cohérence » lui "
+                            . "donnerait un fichier contenant les coopératives de ses voisines : un "
+                            . "élargissement d'accès déguisé. Un test fige le périmètre étroit.",
+                        "Le correctif ne fait que RESSERRER : les tests des profils délégation, "
+                            . "coopérative et global n'ont pas bougé d'un caractère, ce qui prouve qu'on "
+                            . "n'a resserré que ce qu'on voulait resserrer.",
+                    ],
+                ],
+                'agribusiness-export-content' => [
+                    'name' => 'Extraction des coopératives — contenu et coût',
+                    'file' => 'tests/Feature/Agribusiness/AgribusinessExportServiceTest.php',
+                    'filter' => 'AgribusinessExportServiceTest',
+                    'type' => 'feature',
+                    'count' => 8,
+                    'what' => "Ce qu'il y a DANS les cellules du fichier : la quantité achetée, le stock, "
+                        . "le contact, la délégation, les bornes de période, et la ligne d'en-têtes quand "
+                        . "aucune coopérative ne correspond.",
+                    'why' => "Les deux colonnes chiffrées appelaient une méthode de modèle PAR "
+                        . "COOPÉRATIVE : Stock::agribusinessVerifiedStockQuery() en 5 requêtes et "
+                        . "Agribusiness::agribusinessBuyQuery() en 3. Mesuré : 48 requêtes pour 6 "
+                        . "coopératives, contre 3 pour l'export entier après correction. Or l'export "
+                        . "N'EST PAS PAGINÉ — sur quelques milliers de coopératives, cela faisait des "
+                        . "dizaines de milliers de requêtes pour un seul fichier.",
+                    'guards' => [
+                        "⚠️ LE TEST QUI AUTORISE LE DÉPLACEMENT DU CALCUL : il exécute les DEUX versions "
+                            . "sur les mêmes données — les anciennes méthodes de modèle et les nouvelles "
+                            . "colonnes de la requête — et exige le même chiffre. C'est plus solide qu'un "
+                            . "test qui écrirait « 150 » à la main : celui-là figerait ce que la nouvelle "
+                            . "version produit sans jamais dire si c'est ce que l'ancienne produisait.",
+                        "Vérifie que le nombre de requêtes ne dépend PAS du nombre de coopératives "
+                            . "exportées. C'est la formulation exacte du problème corrigé.",
+                        "⚠️ LES DEUX COLONNES N'ONT PAS LA MÊME ASSIETTE, et un test l'empêche d'être "
+                            . "« harmonisé » par mégarde : la quantité achetée est bornée à la campagne et "
+                            . "ne filtre pas le type d'utilisateur ; le stock n'est borné par AUCUNE "
+                            . "campagne mais ne compte que les « delegue » et ne déduit que les « ADG ».",
+                        "🐞 L'EXPORT IGNORAIT LA SPÉCULATION CHOISIE. Le calcul lisait "
+                            . "session('speculation_id') — or un JOB DE QUEUE N'A PAS DE SESSION : l'appel "
+                            . "renvoyait null et le fichier retombait toujours sur le Cacao. Un "
+                            . "utilisateur ayant choisi Café recevait un fichier ne correspondant pas à "
+                            . "son écran, sans avertissement. La spéculation voyage désormais avec le job.",
+                        "🐞 Une coopérative sans délégation faisait échouer le JOB ENTIER "
+                            . '($row->delegation->delegation_name sans garde, colonne nullable en base). '
+                            . "Côté queue, cela ne produit pas un message : le job repart en file "
+                            . "d'attente et l'utilisateur attend un mail qui n'arrivera jamais.",
+                        "⚠️ La ligne vide renvoyée quand aucune coopérative ne correspond n'est PAS un "
+                            . "détail : ExportExcel déduit les en-têtes des CLÉS DE LA PREMIÈRE LIGNE. "
+                            . "Sans elle, l'utilisateur reçoit un classeur totalement muet.",
+                    ],
+                ],
                 'fees-api' => [
                     'name' => 'Frais — API mobile',
                     'file' => 'tests/Feature/Api/FeesApiTest.php',
