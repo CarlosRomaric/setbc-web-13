@@ -622,6 +622,45 @@ return [
                             . "peut tomber dessus — toutes les quantités affichent alors 0.",
                     ],
                 ],
+                'agribusiness-list-service' => [
+                    'name' => 'Service de la liste des coopératives (hors écran)',
+                    'file' => 'tests/Feature/Agribusiness/AgribusinessListServiceTest.php',
+                    'filter' => 'AgribusinessListServiceTest',
+                    'type' => 'feature',
+                    'count' => 12,
+                    'what' => "AgribusinessListService, la classe qui décide QUI voit QUELLES coopératives "
+                        . "et D'OÙ viennent leurs chiffres. Le cloisonnement par délégation, la délégation "
+                        . "imposée, le compte sans périmètre, le préfixe « SC », la recherche, et la règle "
+                        . "qui choisit la campagne de référence.",
+                    'why' => "Ces règles vivaient DANS le composant Livewire, mêlées au HTML des cellules. "
+                        . "Les vérifier exigeait de monter un écran complet — un utilisateur connecté, une "
+                        . "session, un rendu — c'est-à-dire de tester l'affichage pour atteindre une règle "
+                        . "métier. Sorties dans un service, elles se vérifient directement.",
+                    'guards' => [
+                        "⚠️ LE TEST QUI JUSTIFIE L'EXTRACTION : le service répond SANS session et SANS "
+                            . "utilisateur connecté (le test vérifie assertGuest() avant d'appeler). C'est "
+                            . "la condition pour qu'un job de queue s'en serve : un job n'a ni l'un ni "
+                            . "l'autre, et une classe qui appelle session() y reçoit silencieusement null "
+                            . "puis calcule faux. Réintroduire un auth() ou un session() dans le service "
+                            . "rend ce test rouge.",
+                        "🔐 Le cloisonnement par délégation, vérifié sans passer par l'écran : profil "
+                            . "global, profil borné, et délégation imposée qui referme le périmètre même "
+                            . "d'un administrateur (mécanisme de « consultation »).",
+                        "🔐 UN CLOISONNEMENT QUI ÉCHOUE DOIT FERMER : un compte sans délégation rattachée "
+                            . "ne voit RIEN. Mieux vaut une liste vide, qu'on remarque, qu'une liste "
+                            . "complète que personne ne remarque. Ce chemin provoquait auparavant un "
+                            . "« property id on null », donc une page blanche.",
+                        "🔐 La recherche ne fait pas sortir du cloisonnement : les deux coopératives du "
+                            . "test portent le MÊME sigle, dans deux délégations différentes. Si le groupe "
+                            . "« where(function…) » saute un jour, celle d'à côté remonte — c'est "
+                            . "exactement la fuite qui s'était produite sur l'écran des producteurs.",
+                        "Fige la règle qui choisit la campagne de référence, celle qui décide QUELS ACHATS "
+                            . "COMPTENT : « tout » = toutes les campagnes en cours (et non toutes les "
+                            . "époques), une campagne choisie prime, sinon le Cacao en cours par défaut.",
+                        "⚠️ Ne fait pas double emploi avec agribusiness-table, qui teste L'ÉCRAN : les "
+                            . "colonnes, le tri des en-têtes et le nombre de requêtes.",
+                    ],
+                ],
                 'fees-api' => [
                     'name' => 'Frais — API mobile',
                     'file' => 'tests/Feature/Api/FeesApiTest.php',
