@@ -565,6 +565,102 @@ return [
                             . "est un garde-fou tourné vers l'avenir. C'est écrit dans le fichier.",
                     ],
                 ],
+                'agribusiness-table' => [
+                    'name' => 'Liste des coopératives — cloisonnement, tri et coût des requêtes',
+                    'file' => 'tests/Feature/Agribusiness/AgribusinessTableTest.php',
+                    'filter' => 'AgribusinessTableTest',
+                    'type' => 'feature',
+                    'count' => 18,
+                    'what' => "L'écran des coopératives (AgribusinessTable) : le filtre de référence « SC », "
+                        . "le cloisonnement par délégation, la recherche (référence, sigle, nom, ville, "
+                        . "département, délégation), les filtres de date et de délégation, la quantité "
+                        . "achetée, le tri des en-têtes et le coût en requêtes.",
+                    'why' => "La quantité achetée était calculée LIGNE PAR LIGNE : chaque ligne relançait "
+                        . "une requête pour retrouver la campagne puis un SUM sur une jointure de quatre "
+                        . "tables dont purchase_items, l'une des plus grosses de l'application. Mesuré par "
+                        . "le test : 24 requêtes pour 1 coopérative, 39 pour 6 — soit 3 de plus par ligne "
+                        . "affichée. Le calcul est passé dans la requête de la liste.",
+                    'guards' => [
+                        "🔐 LE CLOISONNEMENT PAR DÉLÉGATION, y compris pendant une recherche. Le test "
+                            . "donne le MÊME sigle à deux coopératives de délégations différentes : si un "
+                            . "« orWhere » sort un jour du groupe, celle d'à côté apparaît. C'est "
+                            . "exactement la fuite qui s'était produite sur l'écran des producteurs.",
+                        "Vérifie que le nombre de requêtes ne dépend PAS du nombre de lignes affichées : "
+                            . "c'est la formulation exacte du problème corrigé. Remettre un appel de "
+                            . "modèle dans une colonne « juste pour cette petite valeur » rend le test "
+                            . "rouge — rien d'autre ne le signalerait avant la production.",
+                        "🐞 CLIQUER « DÉLÉGATION RÉGIONALE » PRODUISAIT UNE ERREUR SQL. La colonne était "
+                            . "déclarée sans nom de champ ; le socle le déduisait du libellé par "
+                            . "Str::snake() et obtenait « délégation_régionale », une colonne qui n'existe "
+                            . "pas. Le test part du LIBELLÉ et va lire le champ que la colonne déclare — "
+                            . "écrire le champ en dur testerait un chemin que l'écran n'emprunte pas, et "
+                            . "passerait donc sur le code défectueux.",
+                        "🐞 LE TRI NE FAISAIT RIEN. query() posait orderByDesc(created_at) et le socle "
+                            . "AJOUTAIT le tri demandé APRÈS : le second critère ne départage que les ex "
+                            . "æquo du premier, et created_at est quasiment unique. applySorting() est "
+                            . "désormais redéfini pour poser le tri de l'utilisateur D'ABORD.",
+                        "⚠️ MÊME PIÈGE DE TEST QUE SUR LES PRODUCTEURS : des coopératives créées à la "
+                            . "suite partagent le MÊME created_at (même seconde), tout est ex æquo, le "
+                            . "critère secondaire trie pour de bon — et le test de tri passait AVANT le "
+                            . "correctif. Vérifié. Les tests fixent donc des dates DISTINCTES, arrangées à "
+                            . "l'inverse de l'ordre attendu.",
+                        "🐞 UNE SEULE COOPÉRATIVE SANS DÉLÉGATION FAISAIT PLANTER TOUTE LA PAGE : la "
+                            . 'cellule lisait « $row->delegation->delegation_name » sans garde, alors que '
+                            . "agribusinesses.delegation_id est nullable en base. Le nom vient désormais "
+                            . "d'une sous-requête, donc une absence donne une cellule vide.",
+                        "Fige le périmètre de la quantité achetée : campagne EN COURS uniquement, et pas "
+                            . "de débordement d'une coopérative sur l'autre — l'erreur type d'une jointure "
+                            . "mal fermée, invisible jusqu'à la réclamation.",
+                        "⚠️ PIÈGE DE MONTAGE : Livewire ABANDONNE EN SILENCE une valeur de propriété "
+                            . 'publique qu\'il ne sait pas sérialiser. Un « $delegation->id » est un objet '
+                            . "LazyUuidFromString, pas une chaîne : posé tel quel dans un filtre, il "
+                            . "disparaît, la liste n'est pas filtrée et le test accuse le code de "
+                            . "production alors qu'il fonctionne. Les valeurs sont converties en chaîne.",
+                        "⚠️ PIÈGE DE MONTAGE : SpeculationFactory crée un « Cacao » par défaut. Toute "
+                            . "campagne créée sans forSpeculation() en fabrique donc un SECOND, et la "
+                            . "résolution de la campagne de référence (qui prend la première ligne venue) "
+                            . "peut tomber dessus — toutes les quantités affichent alors 0.",
+                    ],
+                ],
+                'agribusiness-list-service' => [
+                    'name' => 'Service de la liste des coopératives (hors écran)',
+                    'file' => 'tests/Feature/Agribusiness/AgribusinessListServiceTest.php',
+                    'filter' => 'AgribusinessListServiceTest',
+                    'type' => 'feature',
+                    'count' => 12,
+                    'what' => "AgribusinessListService, la classe qui décide QUI voit QUELLES coopératives "
+                        . "et D'OÙ viennent leurs chiffres. Le cloisonnement par délégation, la délégation "
+                        . "imposée, le compte sans périmètre, le préfixe « SC », la recherche, et la règle "
+                        . "qui choisit la campagne de référence.",
+                    'why' => "Ces règles vivaient DANS le composant Livewire, mêlées au HTML des cellules. "
+                        . "Les vérifier exigeait de monter un écran complet — un utilisateur connecté, une "
+                        . "session, un rendu — c'est-à-dire de tester l'affichage pour atteindre une règle "
+                        . "métier. Sorties dans un service, elles se vérifient directement.",
+                    'guards' => [
+                        "⚠️ LE TEST QUI JUSTIFIE L'EXTRACTION : le service répond SANS session et SANS "
+                            . "utilisateur connecté (le test vérifie assertGuest() avant d'appeler). C'est "
+                            . "la condition pour qu'un job de queue s'en serve : un job n'a ni l'un ni "
+                            . "l'autre, et une classe qui appelle session() y reçoit silencieusement null "
+                            . "puis calcule faux. Réintroduire un auth() ou un session() dans le service "
+                            . "rend ce test rouge.",
+                        "🔐 Le cloisonnement par délégation, vérifié sans passer par l'écran : profil "
+                            . "global, profil borné, et délégation imposée qui referme le périmètre même "
+                            . "d'un administrateur (mécanisme de « consultation »).",
+                        "🔐 UN CLOISONNEMENT QUI ÉCHOUE DOIT FERMER : un compte sans délégation rattachée "
+                            . "ne voit RIEN. Mieux vaut une liste vide, qu'on remarque, qu'une liste "
+                            . "complète que personne ne remarque. Ce chemin provoquait auparavant un "
+                            . "« property id on null », donc une page blanche.",
+                        "🔐 La recherche ne fait pas sortir du cloisonnement : les deux coopératives du "
+                            . "test portent le MÊME sigle, dans deux délégations différentes. Si le groupe "
+                            . "« where(function…) » saute un jour, celle d'à côté remonte — c'est "
+                            . "exactement la fuite qui s'était produite sur l'écran des producteurs.",
+                        "Fige la règle qui choisit la campagne de référence, celle qui décide QUELS ACHATS "
+                            . "COMPTENT : « tout » = toutes les campagnes en cours (et non toutes les "
+                            . "époques), une campagne choisie prime, sinon le Cacao en cours par défaut.",
+                        "⚠️ Ne fait pas double emploi avec agribusiness-table, qui teste L'ÉCRAN : les "
+                            . "colonnes, le tri des en-têtes et le nombre de requêtes.",
+                    ],
+                ],
                 'fees-api' => [
                     'name' => 'Frais — API mobile',
                     'file' => 'tests/Feature/Api/FeesApiTest.php',
