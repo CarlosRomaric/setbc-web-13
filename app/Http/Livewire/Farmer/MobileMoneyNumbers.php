@@ -2,8 +2,11 @@
 
 namespace App\Http\Livewire\Farmer;
 
+use App\Jobs\StoreFarmerHashInRedisJob;
+use App\Models\Departement;
 use App\Models\Farmer;
 use App\Models\FarmerMobileMoneyNumber;
+use Illuminate\Support\Facades\Log;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
 
@@ -42,6 +45,12 @@ class MobileMoneyNumbers extends ModalComponent
     public function activate($numberId)
     {
         $number = $this->ownedNumberOrFail($numberId);
+
+        // activate() ne fait rien si le numéro est DÉJÀ actif. On note donc
+        // l'état d'avant : sans ça, un double clic relancerait une régénération
+        // complète de l'archive alors que rien n'a changé.
+        $etaitActif = $number->isActive();
+
         $number->activate();
 
         $this->alert('success', 'Numéro Mobile Money activé.', [
@@ -49,6 +58,10 @@ class MobileMoneyNumbers extends ModalComponent
             'timer' => 3000,
             'toast' => true,
         ]);
+
+        if (! $etaitActif) {
+            $this->regenererArchiveProducteurs();
+        }
 
         $this->emit('refreshList');
     }
@@ -60,6 +73,11 @@ class MobileMoneyNumbers extends ModalComponent
     public function deactivate($numberId)
     {
         $number = $this->ownedNumberOrFail($numberId);
+
+        // Même précaution qu'à l'activation : deactivate() ne fait rien si le
+        // numéro est déjà inactif.
+        $etaitActif = $number->isActive();
+
         $number->deactivate();
 
         $this->alert('success', 'Numéro Mobile Money désactivé.', [
@@ -68,7 +86,78 @@ class MobileMoneyNumbers extends ModalComponent
             'toast' => true,
         ]);
 
+        if ($etaitActif) {
+            $this->regenererArchiveProducteurs();
+        }
+
         $this->emit('refreshList');
+    }
+
+    /**
+     * ============================================================================
+     *  RELANCER L'ARCHIVE ZIP DE LA DÉLÉGATION RÉGIONALE DU PRODUCTEUR
+     * ============================================================================
+     *
+     * POURQUOI. L'archive téléchargée par le mobile (/api/v1/farmers-archive)
+     * porte, pour chaque producteur, son `receiver_reference` : le numéro Mobile
+     * Money ACTIF vers lequel l'argent doit partir (Farmer::toArchiveArray()).
+     * Changer le numéro actif sans refaire l'archive laisse le mobile travailler
+     * avec l'ANCIEN numéro — c'est de l'argent qui part vers le mauvais
+     * téléphone.
+     *
+     * ⚠️ JAMAIS EN SYNCHRONE. `zip:farmer` parcourt TOUS les producteurs de la
+     * délégation et écrit un JSON puis un ZIP. Appelée ici directement, la
+     * modale resterait figée jusqu'au délai d'expiration. D'où la file d'attente
+     * — et un message qui annonce le lancement, pas la fin.
+     *
+     * ⚠️ LE DÉLAI DE DEUX MINUTES EST VOLONTAIRE. Combiné à l'unicité par
+     * délégation portée par le travail, il laisse à l'utilisateur le temps
+     * d'enchaîner plusieurs numéros : une seule régénération partira, et elle
+     * verra l'état final.
+     *
+     * ⚠️ LA VÉRIFICATION DU DÉPARTEMENT N'EST PAS DÉFENSIVE, ELLE EST REQUISE.
+     * `zip:farmer` fait `Departement::whereName(...)->first()->delegation_id`
+     * sans contrôle : un département vide ou absent de la table `departements`
+     * tue la commande sur un « Attempt to read property on null ». Dans une file
+     * d'attente, personne ne le voit — l'utilisateur a simplement un fichier qui
+     * ne se met jamais à jour. On préfère ne rien lancer et le journaliser.
+     *
+     * ⚠️ EN LOCAL, LA TABLE `departements` EST VIDE : aucune régénération ne
+     * partira jamais depuis un poste de développement. Ce n'est pas une panne,
+     * c'est l'état de la base de dev — et c'est ce que cette vérification
+     * protège en QA et en production.
+     */
+    private function regenererArchiveProducteurs(): void
+    {
+        $departement = trim((string) $this->farmer->departement);
+
+        if ($departement === '') {
+            Log::info(
+                "Archive producteurs non régénérée : le producteur {$this->farmer->identifier} "
+                    . "n'a pas de département."
+            );
+
+            return;
+        }
+
+        if (! Departement::whereName($departement)->value('delegation_id')) {
+            Log::info(
+                "Archive producteurs non régénérée : le département « {$departement} » "
+                    . "(producteur {$this->farmer->identifier}) n'est rattaché à aucune délégation."
+            );
+
+            return;
+        }
+
+        StoreFarmerHashInRedisJob::dispatch($departement)
+            ->delay(now()->addMinutes(2));
+
+        $this->alert('info', 'Mise à jour du fichier producteurs lancée.', [
+            'position' => 'top-end',
+            'timer' => 4000,
+            'toast' => true,
+            'text' => 'Le téléchargement mobile de la délégation sera actualisé dans quelques minutes.',
+        ]);
     }
 
     /** Récupère le numéro seulement s'il appartient à ce producteur ; sinon 404. */
