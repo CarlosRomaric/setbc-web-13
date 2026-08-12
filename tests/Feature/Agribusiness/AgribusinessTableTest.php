@@ -511,4 +511,193 @@ class AgribusinessTableTest extends TestCase
 
         $this->assertSame('0', $this->celluleQuantiteAchetee($this->administrateur(), $coop));
     }
+
+    // ------------------------------------------------------------------------
+    // 5. LE COÛT — LE TEST QUI EMPÊCHE LE N+1 DE REVENIR
+    // ------------------------------------------------------------------------
+
+    /**
+     * ⚠️ LE NOMBRE DE REQUÊTES NE DOIT PAS DÉPENDRE DU NOMBRE DE LIGNES AFFICHÉES.
+     *
+     * C'est la formulation honnête du problème corrigé : ce n'était pas « l'écran
+     * est lent », c'était « le coût grandit avec la page ». Chaque ligne appelait
+     * Agribusiness::agribusinessBuyQuery(), qui enchaînait une requête pour
+     * retrouver la campagne puis un SUM sur une jointure de quatre tables dont
+     * purchase_items — l'une des plus grosses de l'application.
+     *
+     * On compare donc une page d'une coopérative à une page de six. Si quelqu'un
+     * remet un appel de modèle dans une colonne (« juste pour cette petite
+     * valeur »), ce test devient rouge — et c'est exactement son rôle, parce que
+     * rien d'autre ne le signalerait avant la production.
+     */
+    public function test_le_nombre_de_requetes_ne_depend_pas_du_nombre_de_lignes(): void
+    {
+        $premiere = $this->cooperative(['reference' => 'SCCOUT1']);
+        $this->achat($premiere, [100]);
+
+        $avec1 = $this->compterRequetesDuTableau();
+
+        foreach (range(2, 6) as $i) {
+            $coop = $this->cooperative(['reference' => 'SCCOUT' . $i]);
+            $this->achat($coop, [100, 50]);
+        }
+
+        $avec6 = $this->compterRequetesDuTableau();
+
+        $this->assertSame(
+            $avec1,
+            $avec6,
+            "Le nombre de requêtes passe de {$avec1} à {$avec6} quand la page grandit : "
+                . "le coût suit encore les lignes, le N+1 est de retour."
+        );
+    }
+
+    /** Compte les requêtes nécessaires pour produire les lignes ET lire leurs valeurs. */
+    private function compterRequetesDuTableau(): int
+    {
+        $admin = $this->administrateur();
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $table = Livewire::actingAs($admin)->test(AgribusinessTable::class)->instance();
+
+        foreach ($table->query()->get() as $ligne) {
+            $ligne->purchased_weight;
+            $ligne->delegation_name;
+        }
+
+        $nombre = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $nombre;
+    }
+
+    // ------------------------------------------------------------------------
+    // 6. LES TROIS DÉFAUTS CORRIGÉS
+    // ------------------------------------------------------------------------
+
+    /**
+     * 🐞 LE TRI NE FAISAIT RIEN. Pas d'erreur, pas de message : les lignes ne
+     * bougeaient simplement pas.
+     *
+     * La requête posait « orderByDesc(created_at) » et le socle AJOUTAIT le tri
+     * demandé APRÈS, ce qui donne « ORDER BY created_at DESC, sigle ASC ». Le
+     * second critère ne départage que les ex æquo du premier — et « created_at »
+     * est presque unique, donc il n'y en a jamais.
+     *
+     * ⚠️ LES DATES DE CRÉATION SONT POSÉES EXPLICITEMENT, ET C'EST INDISPENSABLE.
+     *
+     * Sans cela, les trois coopératives naissent dans la MÊME SECONDE : elles sont
+     * ex æquo sur « created_at », le tri secondaire les départage vraiment, et le
+     * test passe sur le code DÉFECTUEUX — vérifié, il passait.
+     *
+     * C'est le piège même que décrit le correctif : « created_at » est presque
+     * unique EN PRODUCTION, ce qui est justement la condition dans laquelle le tri
+     * secondaire n'a plus rien à départager. Un test qui crée toutes ses lignes
+     * d'un coup reproduit l'exception, pas la règle.
+     *
+     * Les dates vont donc à l'inverse du tri attendu : l'ordre par défaut (le plus
+     * récent d'abord) donne ZZZ, MMM, AAA — soit exactement le contraire du
+     * résultat demandé.
+     */
+    public function test_le_tri_par_sigle_prend_effet(): void
+    {
+        $this->cooperative(['reference' => 'SCTRI1', 'sigle' => 'AAA', 'created_at' => '2026-01-01 10:00:00']);
+        $this->cooperative(['reference' => 'SCTRI2', 'sigle' => 'MMM', 'created_at' => '2026-01-02 10:00:00']);
+        $this->cooperative(['reference' => 'SCTRI3', 'sigle' => 'ZZZ', 'created_at' => '2026-01-03 10:00:00']);
+
+        $croissant = $this->referencesTriees('Sigle', 'asc');
+        $this->assertSame(['SCTRI1', 'SCTRI2', 'SCTRI3'], $croissant);
+
+        $decroissant = $this->referencesTriees('Sigle', 'desc');
+        $this->assertSame(['SCTRI3', 'SCTRI2', 'SCTRI1'], $decroissant);
+    }
+
+    /**
+     * 🐞 CLIQUER « DÉLÉGATION RÉGIONALE » PRODUISAIT UNE ERREUR SQL.
+     *
+     * La colonne était déclarée sans nom de champ ; le socle le déduisait du
+     * libellé par Str::snake() et obtenait « délégation_régionale », une colonne
+     * qui n'existe pas. Le tri porte désormais sur la valeur remontée par la
+     * requête.
+     *
+     * ⚠️ C'est pour CE test que referencesTriees() part du LIBELLÉ de la colonne
+     * et va lire le champ qu'elle déclare, au lieu de l'écrire en dur. Écrire
+     * « delegation_name » à la main donnerait un test qui, sur l'ancien code, ne
+     * correspond à aucune colonne : le socle l'ignorerait en silence, aucune
+     * erreur SQL ne serait déclenchée, et le test passerait sans avoir emprunté
+     * le chemin défectueux. En partant du libellé, on demande exactement ce que
+     * l'en-tête demande — donc « délégation_régionale » sur l'ancien code.
+     */
+    public function test_le_tri_par_delegation_fonctionne_au_lieu_de_planter(): void
+    {
+        $alpha = Delegation::factory()->create(['delegation_name' => 'AAA DELEGATION']);
+        $omega = Delegation::factory()->create(['delegation_name' => 'ZZZ DELEGATION']);
+
+        // Dates opposées au tri attendu : sans elles, les deux coopératives
+        // naissent dans la même seconde et l'ordre par défaut départage au hasard
+        // — un test qui réussit une fois sur deux ne prouve rien.
+        $this->cooperative(['reference' => 'SCALPHA', 'created_at' => '2026-01-01 10:00:00'], $alpha);
+        $this->cooperative(['reference' => 'SCOMEGA', 'created_at' => '2026-01-02 10:00:00'], $omega);
+
+        $triees = $this->referencesTriees('Délégation régionale', 'asc');
+
+        $this->assertSame(['SCALPHA', 'SCOMEGA'], $triees);
+    }
+
+    /**
+     * 🐞 UNE SEULE COOPÉRATIVE SANS DÉLÉGATION FAISAIT PLANTER TOUTE LA PAGE.
+     *
+     * La cellule lisait « $row->delegation->delegation_name » sans garde, alors
+     * que « agribusinesses.delegation_id » est nullable en base : le rendu du
+     * tableau entier échouait sur « Attempt to read property on null ».
+     *
+     * ⚠️ Ce test échouait AVANT la correction. Il ne fige donc pas l'existant : il
+     * fige le comportement attendu, et c'est volontaire — on ne caractérise pas
+     * une page qui plante, on la répare.
+     */
+    public function test_une_cooperative_sans_delegation_ne_fait_plus_planter_la_page(): void
+    {
+        $this->cooperative(['reference' => 'SCSANSDEL', 'delegation_id' => null]);
+
+        $composant = Livewire::actingAs($this->administrateur())->test(AgribusinessTable::class);
+
+        // Le rendu ne lève plus : la coopérative est là, avec une délégation vide.
+        $composant->assertSee('SCSANSDEL');
+
+        $ligne = $composant->instance()->query()->get()->firstWhere('reference', 'SCSANSDEL');
+
+        $this->assertNotNull($ligne);
+        $this->assertNull($ligne->delegation_name);
+    }
+
+    /**
+     * Les références dans l'ordre produit en cliquant l'en-tête d'une colonne.
+     *
+     * ⚠️ DEUX PRÉCAUTIONS, CHACUNE APPRISE EN VOYANT UN TEST MENTIR.
+     *
+     * 1. **On part du LIBELLÉ affiché, et on demande à la colonne quel champ elle
+     *    déclare.** C'est exactement ce que fait l'en-tête du tableau. Écrire le
+     *    nom du champ en dur testerait un chemin que l'écran n'emprunte pas : sur
+     *    l'ancien code, un champ inconnu du socle est ignoré EN SILENCE, donc le
+     *    test passerait sans jamais déclencher le défaut qu'il prétend garder.
+     *
+     * 2. **On passe par rowsQuery(), pas par query().** C'est rowsQuery() qui
+     *    applique le tri (elle appelle applySorting sur le résultat de query()).
+     *    Interroger query() seule renverrait l'ordre par défaut.
+     */
+    private function referencesTriees(string $libelleColonne, string $direction): array
+    {
+        $composant = Livewire::actingAs($this->administrateur())->test(AgribusinessTable::class);
+
+        $colonne = collect($composant->instance()->columns())
+            ->first(fn ($c) => $c->text === $libelleColonne);
+
+        $this->assertNotNull($colonne, "Aucune colonne intitulée « {$libelleColonne} ».");
+
+        $composant->set('sorts', [$colonne->column() => $direction]);
+
+        return $composant->instance()->rowsQuery()->pluck('reference')->all();
+    }
 }

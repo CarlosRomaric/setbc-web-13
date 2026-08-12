@@ -14,5 +14,7 @@
         <a onclick="Livewire.emit('openModal', 'agribusiness.create-agribusiness')" class="btn-primary">Ajouter une coopérative <i class="fa fa-plus"> </i> </a>
         @endcanany
     </div>
-    @livewire('agribusiness.agribusiness-table',['delegationCoop'=>$delegationCoop])
+    {{-- Le paramètre « delegationCoop » a été retiré : le tableau ne l'a jamais lu,
+         et la propriété qui le portait dans Index n'est jamais renseignée. --}}
+    @livewire('agribusiness.agribusiness-table')
 </div>
