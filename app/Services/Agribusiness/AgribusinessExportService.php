@@ -52,33 +52,40 @@ use Illuminate\Database\Eloquent\Builder;
  *      profil                  à l'écran              dans le fichier
  *      ---------------------------------------------------------------
  *      ADMIN / DEV / PANELYS   tout                   tout
+ *      CONSEIL                 (voir ci-dessous)      tout
  *      DELEGATION              sa délégation          sa délégation
  *      COOPERATIVE / ADG       toute sa délégation    sa seule coopérative
- *      CONSEIL                 sa délégation          sa délégation
  *
- * La ligne des profils coopérative est plus RESTRICTIVE dans le fichier. Les
- * aligner sur l'écran donnerait à ces profils un fichier contenant les
+ * ⚠️ **CONSEIL EST UN PROFIL NATIONAL, PAS RÉGIONAL.** C'est le Conseil du Café-
+ * Cacao : son périmètre est le pays entier, et il exporte donc TOUTES les
+ * coopératives. Le profil borné à une seule délégation, c'est DELEGATION.
+ *
+ * Les deux se ressemblent dans le code — tous deux sont des profils de
+ * supervision, tous deux ouvrent le tableau de bord d'une coopérative — mais ils
+ * n'ont pas la même étendue. Ne pas « harmoniser » les deux branches.
+ *
+ * La ligne des profils coopérative est plus RESTRICTIVE dans le fichier que sur
+ * l'écran. Les aligner donnerait à ces profils un fichier contenant les
  * coopératives de leurs voisines : ce serait un élargissement d'accès déguisé en
  * cohérence. On garde donc le périmètre étroit.
- *
- * 🔐 La ligne CONSEIL, elle, a été CORRIGÉE : ce profil n'apparaissait dans
- * aucune branche du filtre et tombait donc dans le cas « aucune restriction » —
- * il exportait toutes les coopératives du pays alors qu'il n'en voit qu'une
- * délégation à l'écran.
  */
 class AgribusinessExportService
 {
-    /**
-     * Les profils bornés à LEUR SEULE coopérative.
-     *
-     * ⚠️ Liste blanche volontaire : un type inconnu ne tombe PAS ici. C'est aussi
-     * pour cela que le profil CONSEIL est traité explicitement plus bas — être
-     * absent de toutes les listes revenait à tout voir.
-     */
+    /** Les profils bornés à LEUR SEULE coopérative. */
     private const PROFILS_COOPERATIVE = ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'];
 
-    /** Les profils bornés à LEUR délégation. */
-    private const PROFILS_DELEGATION = ['DELEGATION', 'CONSEIL'];
+    /**
+     * Les profils bornés à LEUR délégation.
+     *
+     * ⚠️ CONSEIL N'EST PAS DANS CETTE LISTE, ET CE N'EST PAS UN OUBLI. Le Conseil
+     * du Café-Cacao a un périmètre NATIONAL : il exporte toutes les coopératives
+     * du pays. Le profil régional, c'est DELEGATION.
+     *
+     * Les deux se ressemblent — même allure de profil superviseur, mêmes accès au
+     * tableau de bord d'une coopérative — et l'un a déjà été ajouté ici par erreur,
+     * ce qui privait le Conseil de la quasi-totalité de son export.
+     */
+    private const PROFILS_DELEGATION = ['DELEGATION'];
 
     /** L'utilisateur pour qui le fichier est produit. */
     private $user;
@@ -150,10 +157,14 @@ class AgribusinessExportService
      *
      * ⚠️ Les deux branches bornées FERMENT quand elles ne savent pas répondre.
      * Un « where(colonne, null) » ne correspond à aucune ligne en SQL : un compte
-     * sans délégation, ou sans coopérative, obtient donc un fichier vide plutôt
-     * qu'un fichier complet. C'est la seule issue acceptable — sans cela, le
-     * correctif du profil CONSEIL se contournerait tout seul avec un compte à qui
-     * il manque une délégation.
+     * DELEGATION sans délégation, ou un compte coopérative sans coopérative,
+     * obtient donc un fichier vide plutôt qu'un fichier complet. C'est la seule
+     * issue acceptable pour un profil dont le périmètre est censé être RESTREINT :
+     * ne pas savoir le calculer ne doit pas valoir permission de tout voir.
+     *
+     * ⚠️ Cela ne concerne PAS les profils nationaux (CONSEIL, administrateur,
+     * développeur, Panelys) : eux n'ont aucune restriction à calculer, leur
+     * périmètre EST le pays.
      */
     private function appliquerCloisonnement(Builder $query): void
     {

@@ -191,6 +191,42 @@ class AgribusinessListServiceTest extends TestCase
         $this->assertContains('SCSUD1', $references);
     }
 
+    /**
+     * ⚠️ LE CONSEIL DU CAFÉ-CACAO VOIT TOUT LE PAYS, COMME À L'EXPORT.
+     *
+     * CONSEIL est un profil NATIONAL ; le profil régional, c'est DELEGATION. Les
+     * deux se ressemblent dans le code — AgribusinessTable::columns() les traite
+     * même ENSEMBLE pour proposer « Consulter le tableau de bord » — et c'est
+     * exactement ce qui rend la confusion facile.
+     *
+     * Elle a eu lieu : l'écran ne reconnaissait pas CONSEIL parmi les profils
+     * globaux, si bien qu'un compte Conseil sans rôle d'administrateur se
+     * retrouvait borné à une seule délégation — voire ne voyait RIEN du tout,
+     * faute de délégation rattachée.
+     *
+     * ⚠️ Ce compte n'a délibérément AUCUN rôle : c'est son « type » qui doit
+     * suffire, comme partout ailleurs dans l'application (voir
+     * AgribusinessController). Lui donner le rôle ADMINISTRATEUR ferait passer le
+     * test par la mauvaise branche et ne prouverait rien.
+     */
+    public function test_un_profil_conseil_voit_toutes_les_delegations(): void
+    {
+        $nord = Delegation::factory()->create();
+        $sud = Delegation::factory()->create();
+
+        $this->cooperative('SCNORD1', $nord);
+        $this->cooperative('SCSUD1', $sud);
+
+        // Rattaché au Nord, et pourtant NON borné à lui : le rattachement d'un
+        // profil national ne réduit pas son périmètre.
+        $conseil = User::factory()->create(['type' => 'CONSEIL', 'delegation_id' => $nord->id]);
+
+        $references = $this->references(new AgribusinessListService($conseil));
+
+        $this->assertContains('SCNORD1', $references);
+        $this->assertContains('SCSUD1', $references);
+    }
+
     /** 🔐 Tout autre profil est borné à sa délégation. */
     public function test_un_profil_non_global_est_borne_a_sa_delegation(): void
     {

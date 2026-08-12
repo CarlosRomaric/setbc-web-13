@@ -627,7 +627,7 @@ return [
                     'file' => 'tests/Feature/Agribusiness/AgribusinessListServiceTest.php',
                     'filter' => 'AgribusinessListServiceTest',
                     'type' => 'feature',
-                    'count' => 12,
+                    'count' => 13,
                     'what' => "AgribusinessListService, la classe qui décide QUI voit QUELLES coopératives "
                         . "et D'OÙ viennent leurs chiffres. Le cloisonnement par délégation, la délégation "
                         . "imposée, le compte sans périmètre, le préfixe « SC », la recherche, et la règle "
@@ -646,6 +646,16 @@ return [
                         "🔐 Le cloisonnement par délégation, vérifié sans passer par l'écran : profil "
                             . "global, profil borné, et délégation imposée qui referme le périmètre même "
                             . "d'un administrateur (mécanisme de « consultation »).",
+                        "⚠️ CONSEIL EST UN PROFIL NATIONAL, PAS RÉGIONAL. C'est le Conseil du Café-Cacao : "
+                            . "il voit TOUTES les coopératives du pays, comme à l'export. Le profil borné "
+                            . "à une délégation, c'est DELEGATION. L'écran ne reconnaissait pas CONSEIL "
+                            . "parmi les profils globaux : un compte Conseil sans rôle d'administrateur se "
+                            . "retrouvait borné à une délégation, voire ne voyait RIEN faute de délégation "
+                            . "rattachée. ⚠️ Le compte du test n'a AUCUN rôle, volontairement : c'est son "
+                            . "« type » qui doit suffire, comme partout ailleurs (AgribusinessController "
+                            . "écrit à quatre reprises ['CONSEIL','DEVELOPER','PANELYS','ADMIN']). Lui "
+                            . "donner le rôle ADMINISTRATEUR ferait passer le test par la mauvaise branche "
+                            . "et ne prouverait rien.",
                         "🔐 UN CLOISONNEMENT QUI ÉCHOUE DOIT FERMER : un compte sans délégation rattachée "
                             . "ne voit RIEN. Mieux vaut une liste vide, qu'on remarque, qu'une liste "
                             . "complète que personne ne remarque. Ce chemin provoquait auparavant un "
@@ -668,27 +678,30 @@ return [
                     'type' => 'feature',
                     'count' => 6,
                     'what' => "Le périmètre du fichier Excel des coopératives, profil par profil : "
-                        . "délégation, coopérative / superviseur / ADG, conseil, et profil global. "
-                        . "Plus le filtre de référence « SC », qui écarte les acheteurs.",
+                        . "conseil (national), délégation (régional), coopérative / superviseur / ADG, "
+                        . "et profil global. Plus le filtre de référence « SC », qui écarte les acheteurs.",
                     'why' => "Le fichier est ENVOYÉ PAR MAIL : une fois parti, il ne se rattrape pas. Son "
                         . "périmètre mérite donc les mêmes égards que celui d'un écran, et des tests à "
-                        . "lui — d'autant qu'il n'a jamais été identique à celui de la liste.",
+                        . "lui — d'autant qu'il n'est pas identique à celui de la liste.",
                     'guards' => [
-                        "🔐 TROU CORRIGÉ : un profil CONSEIL exportait TOUTES les coopératives du pays. Il "
-                            . "n'apparaissait dans aucune branche du filtre et tombait donc dans le cas "
-                            . "« aucune restriction », alors qu'à l'écran ce même profil est borné à sa "
-                            . "délégation. Le fichier contenait des coopératives que son destinataire ne "
-                            . "peut pas consulter. Deux tests gardent la porte : le périmètre resserré, et "
-                            . "le fait qu'un CONSEIL SANS délégation n'exporte RIEN — sans quoi le "
-                            . "correctif se contournerait avec un compte auquel il manque une délégation.",
-                        "⚠️ L'EXPORT ET L'ÉCRAN N'ONT PAS LE MÊME PÉRIMÈTRE, ET C'EST VOULU. Un profil "
-                            . "coopérative voit toute sa délégation à l'écran mais n'exporte que SA "
-                            . "coopérative. Aligner l'export sur l'écran « pour la cohérence » lui "
+                        "⚠️ CONSEIL ET DELEGATION SE RESSEMBLENT MAIS N'ONT PAS LA MÊME ÉTENDUE. CONSEIL "
+                            . "est le Conseil du Café-Cacao : périmètre NATIONAL, il exporte TOUTES les "
+                            . "coopératives du pays. DELEGATION est régional : sa délégation uniquement. "
+                            . "Les deux sont pourtant traités ENSEMBLE ailleurs dans le code (le lien "
+                            . "« Consulter le tableau de bord » leur est commun), et c'est ce voisinage "
+                            . "qui rend la confusion facile. Elle a eu lieu : CONSEIL a été rangé parmi "
+                            . "les profils régionaux, ce qui réduisait son export à une seule délégation. "
+                            . "Un test garde chaque côté de la distinction.",
+                        "🔐 UN PROFIL RÉGIONAL FERME QUAND IL NE SAIT PAS RÉPONDRE : un compte DELEGATION "
+                            . "sans délégation rattachée n'exporte RIEN. Pour un profil dont le périmètre "
+                            . "est censé être restreint, ne pas savoir le calculer ne vaut pas permission "
+                            . "de tout voir. Cela ne concerne pas les profils nationaux, qui n'ont aucune "
+                            . "restriction à calculer.",
+                        "⚠️ L'EXPORT ET L'ÉCRAN N'ONT PAS LE MÊME PÉRIMÈTRE POUR LES PROFILS COOPÉRATIVE, "
+                            . "ET C'EST VOULU. Un tel profil voit toute sa délégation à l'écran mais "
+                            . "n'exporte que SA coopérative. Aligner l'export « pour la cohérence » lui "
                             . "donnerait un fichier contenant les coopératives de ses voisines : un "
                             . "élargissement d'accès déguisé. Un test fige le périmètre étroit.",
-                        "Le correctif ne fait que RESSERRER : les tests des profils délégation, "
-                            . "coopérative et global n'ont pas bougé d'un caractère, ce qui prouve qu'on "
-                            . "n'a resserré que ce qu'on voulait resserrer.",
                     ],
                 ],
                 'agribusiness-export-content' => [

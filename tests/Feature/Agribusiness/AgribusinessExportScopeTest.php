@@ -19,32 +19,35 @@ use Tests\TestCase;
  * mérite des tests à lui, séparés de ceux de l'écran.
  *
  * ----------------------------------------------------------------------------
- *  ⚠️ L'EXPORT ET L'ÉCRAN N'ONT JAMAIS EU LE MÊME PÉRIMÈTRE
+ *  ⚠️ DEUX PROFILS DE SUPERVISION QU'IL NE FAUT PAS CONFONDRE
  * ----------------------------------------------------------------------------
  *
- * Ce n'est pas une subtilité d'implémentation, c'est visible par l'utilisateur :
+ *      CONSEIL     = le Conseil du Café-Cacao. Périmètre NATIONAL : il exporte
+ *                    TOUTES les coopératives du pays.
+ *      DELEGATION  = une délégation régionale. Périmètre RÉGIONAL : elle
+ *                    n'exporte que les coopératives de SA délégation.
+ *
+ * Les deux se ressemblent beaucoup dans le code — même allure de profil
+ * superviseur, tous deux ouvrent le tableau de bord d'une coopérative
+ * (AgribusinessTable::columns() les traite d'ailleurs ensemble pour cela) — et
+ * c'est exactement ce qui rend la confusion facile. Elle a déjà eu lieu : CONSEIL
+ * a été ajouté par erreur à la liste des profils régionaux, ce qui privait le
+ * Conseil de la quasi-totalité de son export. D'où ces tests.
+ *
+ * ----------------------------------------------------------------------------
+ *  LE PÉRIMÈTRE COMPLET
+ * ----------------------------------------------------------------------------
  *
  *      profil                  à l'écran              dans le fichier
  *      ---------------------------------------------------------------
  *      ADMIN / DEV / PANELYS   tout                   tout
+ *      CONSEIL                 (voir plus bas)        tout
  *      DELEGATION              sa délégation          sa délégation
  *      COOPERATIVE / ADG       toute sa délégation    sa seule coopérative
- *      CONSEIL                 sa délégation          TOUTES les coopératives
  *
- * Les deux dernières lignes divergent. Celle des profils coopérative est plus
- * RESTRICTIVE dans le fichier que sur l'écran : gênant, mais sans risque. Celle
- * du profil CONSEIL est l'inverse — le fichier contenait des coopératives que
- * son destinataire ne peut pas voir à l'écran.
- *
- * ----------------------------------------------------------------------------
- *  CE QUE CES TESTS FONT, ET DANS QUEL ORDRE
- * ----------------------------------------------------------------------------
- *
- * Ils ont d'abord été écrits pour FIGER l'existant, avant toute modification —
- * y compris le cas CONSEIL, écrit tel qu'il se comportait. Le test correspondant
- * a ensuite été retourné en même temps que le correctif, et il porte la mention
- * qui l'explique. Les autres n'ont pas bougé d'un caractère : c'est ce qui
- * prouve qu'on n'a resserré QUE ce qu'on voulait resserrer.
+ * La dernière ligne diverge : le fichier est plus RESTRICTIF que l'écran pour les
+ * profils coopérative. C'est volontaire — les aligner donnerait à ces profils un
+ * fichier contenant les coopératives de leurs voisines.
  */
 class AgribusinessExportScopeTest extends TestCase
 {
@@ -171,50 +174,50 @@ class AgribusinessExportScopeTest extends TestCase
     }
 
     // ------------------------------------------------------------------------
-    // LE PÉRIMÈTRE QU'ON A RESSERRÉ
+    // LE PROFIL NATIONAL QU'IL NE FAUT PAS BORNER
     // ------------------------------------------------------------------------
 
     /**
-     * 🔐 UN PROFIL CONSEIL EXPORTAIT TOUTES LES COOPÉRATIVES DU PAYS.
+     * ⚠️ LE CONSEIL DU CAFÉ-CACAO EXPORTE TOUT LE PAYS. C'EST LA RÈGLE MÉTIER.
      *
-     * Il n'apparaissait dans aucune branche du filtre, et tombait donc dans le
-     * cas « aucune restriction ». À l'écran, ce même profil est pourtant borné à
-     * sa délégation : le fichier contenait des coopératives que son destinataire
-     * ne peut pas consulter — et un fichier envoyé par mail ne se rattrape pas.
+     * Ce test existe parce que l'erreur inverse a été commise : CONSEIL a été
+     * rangé parmi les profils régionaux, aux côtés de DELEGATION, sur la seule
+     * base de leur ressemblance dans le code. Le Conseil s'est alors retrouvé
+     * avec un export réduit à une délégation — c'est-à-dire à presque rien.
      *
-     * ⚠️ CE TEST ÉCHOUAIT AVANT LE CORRECTIF, et c'est volontaire : on ne
-     * caractérise pas une fuite, on la corrige. Il ne fige donc pas l'existant
-     * mais le comportement attendu.
-     *
-     * Le correctif ne fait que RESSERRER : aucun profil ne gagne d'accès.
+     * ⚠️ Ne pas « corriger » ce test en le rapprochant de celui de DELEGATION :
+     * les deux profils se ressemblent, mais leur ÉTENDUE est l'inverse l'une de
+     * l'autre. C'est précisément ce que ce test garde.
      */
-    public function test_un_profil_conseil_n_exporte_que_sa_delegation(): void
+    public function test_un_profil_conseil_exporte_toutes_les_cooperatives(): void
     {
         [$nord] = $this->decor();
 
+        // Rattaché à une délégation, et pourtant NON borné à elle : le
+        // rattachement d'un profil national ne réduit pas son périmètre.
         $conseil = User::factory()->create(['type' => 'CONSEIL', 'delegation_id' => $nord->id]);
 
         $exportees = $this->referencesExportees($conseil);
 
         $this->assertContains('SCNORD1', $exportees);
         $this->assertContains('SCNORD2', $exportees);
-        $this->assertNotContains('SCSUD1', $exportees);
+        $this->assertContains('SCSUD1', $exportees);
     }
 
     /**
-     * 🔐 ET S'IL N'A AUCUNE DÉLÉGATION, IL N'EXPORTE RIEN.
+     * ⚠️ ET LE PROFIL RÉGIONAL, LUI, FERME QUAND IL NE SAIT PAS RÉPONDRE.
      *
-     * Un cloisonnement qui ne sait pas répondre doit FERMER, jamais s'ouvrir
-     * « par défaut ». Sans cette règle, le correctif précédent se contournerait
-     * tout seul : il suffirait d'un compte CONSEIL sans délégation rattachée
-     * pour retrouver l'export complet.
+     * Un compte DELEGATION sans délégation rattachée n'exporte RIEN. C'est
+     * l'autre moitié de la distinction : pour un profil dont le périmètre est
+     * censé être RESTREINT, ne pas savoir le calculer ne vaut pas permission de
+     * tout voir. Un profil national, lui, n'a rien à calculer.
      */
-    public function test_un_profil_conseil_sans_delegation_n_exporte_rien(): void
+    public function test_une_delegation_sans_delegation_rattachee_n_exporte_rien(): void
     {
         $this->decor();
 
-        $conseil = User::factory()->create(['type' => 'CONSEIL', 'delegation_id' => null]);
+        $agent = User::factory()->create(['type' => 'DELEGATION', 'delegation_id' => null]);
 
-        $this->assertSame([], $this->referencesExportees($conseil));
+        $this->assertSame([], $this->referencesExportees($agent));
     }
 }
