@@ -83,7 +83,7 @@ class PurchaseTableQueryCountTest extends TestCase
 
         $delegation = Delegation::factory()->create(['delegation_name' => 'NORD']);
         $coop = Agribusiness::factory()->forDelegation($delegation)->create();
-        $delegue = User::factory()->create(['type' => 'delegue', 'agribusiness_id' => $coop->id]);
+        $delegue = User::factory()->create(['type' => 'DELEGUE', 'agribusiness_id' => $coop->id]);
 
         // ⚠️ CHAQUE achat porte un dépôt-vente ET un sac : c'est la seule façon de
         // faire entrer la colonne dans sa branche coûteuse. Sans dépôt-vente, elle

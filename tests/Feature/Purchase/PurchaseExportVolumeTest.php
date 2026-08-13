@@ -142,7 +142,7 @@ class PurchaseExportVolumeTest extends TestCase
         $delegation = Delegation::factory()->create(['delegation_name' => 'NORD']);
         $coop = Agribusiness::factory()->forDelegation($delegation)->create();
         $delegue = User::factory()->create([
-            'type' => 'delegue',
+            'type' => 'DELEGUE',
             'agribusiness_id' => $coop->id,
         ]);
 
@@ -197,7 +197,7 @@ class PurchaseExportVolumeTest extends TestCase
         $delegation = Delegation::factory()->create(['delegation_name' => 'NORD']);
         $coop = Agribusiness::factory()->forDelegation($delegation)->create();
         $delegue = User::factory()->create([
-            'type' => 'delegue',
+            'type' => 'DELEGUE',
             'agribusiness_id' => $coop->id,
         ]);
 

@@ -800,11 +800,14 @@ return [
                     'file' => 'tests/Feature/Purchase/PurchaseTableScopeTest.php',
                     'filter' => 'PurchaseTableScopeTest',
                     'type' => 'feature',
-                    'count' => 14,
-                    'what' => "Le cloisonnement de l'écran des achats : les quatre profils NATIONAUX "
-                        . "(ADMINISTRATEUR, CONSEIL, DEVELOPER, PANELYS) qui voient tout le pays, le "
-                        . "profil DELEGATION borné à sa délégation, le profil coopérative borné à la "
-                        . "sienne ; plus la campagne retenue, le filtre « type d'achat » et la recherche.",
+                    'count' => 19,
+                    'what' => "Le cloisonnement de l'écran des achats, qui se calcule en DEUX temps : "
+                        . "(1) quelle ORGANISATION — les quatre profils NATIONAUX (ADMINISTRATEUR, "
+                        . "CONSEIL, DEVELOPER, PANELYS) voient tout le pays, DELEGATION est borné à sa "
+                        . "délégation, un profil coopérative ou acheteur à la sienne ; (2) quels AGENTS "
+                        . "de cette organisation — les DÉLÉGUÉS pour une coopérative, les PISTEURS pour "
+                        . "un acheteur. Plus la campagne retenue, le filtre « type d'achat » et la "
+                        . "recherche.",
                     'why' => "query() choisissait entre HUIT méthodes quasi identiques — même select de 18 "
                         . "colonnes, même with de 6 relations, environ 350 lignes de copier-coller où seul "
                         . "le where changeait. La divergence avait commencé : deux copies portaient un "
@@ -832,11 +835,32 @@ return [
                             . "Personne n'avait décidé cela. Le test boucle EXPRÈS sur les quatre "
                             . "profils nationaux : traiter l'un d'eux à part est l'erreur qui vient "
                             . "d'être corrigée.",
-                        "⚠️ CHANGEMENT DE CHIFFRES ASSUMÉ : un administrateur consultant une coopérative "
-                            . "voit désormais AUSSI les achats saisis par un superviseur, et non plus "
-                            . "les seuls « delegue ». C'est ce que CONSEIL faisait déjà — deux comptes "
-                            . "de supervision regardant la même coopérative lisaient jusqu'ici deux "
-                            . "chiffres différents.",
+                        "⚠️ SEULS LES ACHATS SAISIS PAR UN DÉLÉGUÉ COMPTENT, POUR TOUS LES PROFILS. Un "
+                            . "achat n'est pas rattaché à une coopérative mais à l'UTILISATEUR qui l'a "
+                            . "saisi, et la table users mélange agents de terrain et comptes de "
+                            . "gestion : COOPERATIVE, COOPERATIVE-SUPERVISEUR, MAGASINIER et ADG "
+                            . "enregistrent aussi des achats (constaté en base). Le test boucle sur "
+                            . "cinq profils de consultation ET quatre profils de saisie : poser ce "
+                            . "filtre dans une seule branche — ce que faisait l'ancien code — faisait "
+                            . "lire deux chiffres différents à deux comptes de supervision regardant la "
+                            . "même coopérative.",
+                        "⚠️ LE TYPE D'AGENT SUIT L'ORGANISATION REGARDÉE, PAS LE PROFIL DU VISITEUR. "
+                            . "Chez un ACHETEUR (agribusiness dont la référence commence par « A », "
+                            . "même table que les coopératives) ce sont les PISTEURS qui collectent. Un "
+                            . "administrateur consultant un acheteur voit donc ses pisteurs, et non une "
+                            . "page vide — ce qu'aurait produit un filtre calé sur le profil du "
+                            . "visiteur.",
+                        "⚠️ LA POPULATION « PISTEUR » EST HÉTÉROGÈNE : type PISTEUR, MAIS AUSSI type "
+                            . "DELEGUE rattaché à un acheteur (comptes historiques). C'est la "
+                            . "définition qu'encode déjà Pisteur\\PisteurTable, reprise telle quelle "
+                            . "plutôt que d'en inventer une seconde. N'en retenir qu'une ferait "
+                            . "disparaître des transactions sans aucun signal.",
+                        "⚠️ LA CASSE DU TYPE : l'application écrit « DELEGUE » en MAJUSCULES "
+                            . "(Delegue\\CreateDelegue), l'ancien code filtrait « delegue » en "
+                            . "minuscules. Cela ne fonctionnait que parce que MySQL comme SQL Server "
+                            . "comparent sans tenir compte de la casse PAR DÉFAUT — une configuration, "
+                            . "pas une garantie. Les fixtures utilisent désormais la valeur réelle. "
+                            . "NB : toute la suite Stats filtre encore en minuscules.",
                         "⚠️ « year_purchase_id » de la session N'A PLUS AUCUN EFFET sur le périmètre : "
                             . "elle ne servait qu'à faire basculer l'administrateur d'une branche à "
                             . "l'autre (donc à faire apparaître ou disparaître les achats des "
@@ -874,11 +898,12 @@ return [
                     'file' => 'tests/Feature/Purchase/PurchaseExportScopeTest.php',
                     'filter' => 'PurchaseExportScopeTest',
                     'type' => 'feature',
-                    'count' => 11,
+                    'count' => 13,
                     'what' => "Qui exporte quels achats, et avec quels filtres : profil (les quatre "
-                        . "profils nationaux exportent le pays, DELEGATION sa délégation), coopérative "
-                        . "choisie, type d'achat, recherche, filtres avancés et période. Le fichier doit "
-                        . "contenir exactement ce que l'écran montre.",
+                        . "profils nationaux exportent le pays, DELEGATION sa délégation, un ACHETEUR "
+                        . "les achats de ses PISTEURS), organisation choisie, type d'achat, recherche, "
+                        . "filtres avancés et période. Le fichier doit contenir exactement ce que "
+                        . "l'écran montre — filtre sur l'agent de terrain compris.",
                     'why' => "🐞 L'ANCIEN SERVICE N'EXPORTAIT PAS CE QUE L'ÉCRAN MONTRAIT. Il calculait son "
                         . "périmètre en lisant session('agribusiness_id') alors qu'il s'exécute dans un "
                         . "WORKER DE QUEUE, où il n'y a pas de session : la valeur était toujours nulle. "

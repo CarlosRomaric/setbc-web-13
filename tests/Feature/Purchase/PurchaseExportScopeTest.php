@@ -96,7 +96,7 @@ class PurchaseExportScopeTest extends TestCase
     private function delegue(Agribusiness $coop, Delegation $delegation): User
     {
         return User::factory()->create([
-            'type' => 'delegue',
+            'type' => 'DELEGUE',
             'agribusiness_id' => $coop->id,
             'delegation_id' => $delegation->id,
         ]);
@@ -299,6 +299,61 @@ class PurchaseExportScopeTest extends TestCase
     // ------------------------------------------------------------------------
     // LA PÉRIODE
     // ------------------------------------------------------------------------
+
+    /**
+     * ⚠️ LE FICHIER NE CONTIENT QUE LES ACHATS SAISIS PAR UN DÉLÉGUÉ.
+     *
+     * Même règle que l'écran, et c'est bien l'intérêt de la partager : un achat
+     * enregistré par un compte de gestion (COOPERATIVE, MAGASINIER, ADG…) existe
+     * en base mais n'est pas une vente bord champ. S'il apparaissait dans le
+     * fichier sans être à l'écran, les rapprochements deviendraient impossibles.
+     */
+    public function test_le_fichier_ne_contient_que_les_achats_des_delegues(): void
+    {
+        $gestionnaire = User::factory()->create([
+            'type' => 'MAGASINIER',
+            'agribusiness_id' => $this->coopNord->id,
+        ]);
+        $this->achat($gestionnaire, 'EXP-GESTION');
+
+        $conseil = User::factory()->create(['type' => 'CONSEIL']);
+
+        $exportees = $this->referencesExportees($conseil);
+
+        $this->assertContains('EXP-NORD-1', $exportees);
+        $this->assertNotContains('EXP-GESTION', $exportees);
+    }
+
+    /**
+     * ⚠️ UN ACHETEUR EXPORTE LES ACHATS DE SES PISTEURS.
+     *
+     * Acheteurs et coopératives partagent la table « agribusinesses » et ne se
+     * distinguent que par la première lettre de leur référence — « A… » contre
+     * « S… ». Le type d'agent retenu suit l'organisation regardée : pisteurs chez
+     * un acheteur, délégués chez une coopérative.
+     */
+    public function test_un_acheteur_exporte_les_achats_de_ses_pisteurs(): void
+    {
+        $acheteur = Agribusiness::factory()->forDelegation($this->nord)->create([
+            'reference' => 'A9001',
+        ]);
+
+        $pisteur = User::factory()->create([
+            'type' => 'PISTEUR',
+            'agribusiness_id' => $acheteur->id,
+        ]);
+        $this->achat($pisteur, 'EXP-PISTEUR');
+
+        $gerant = User::factory()->create([
+            'type' => 'ACHETEUR',
+            'agribusiness_id' => $acheteur->id,
+        ]);
+
+        $exportees = $this->referencesExportees($gerant);
+
+        $this->assertContains('EXP-PISTEUR', $exportees);
+        $this->assertNotContains('EXP-NORD-1', $exportees, "Un acheteur n'exporte pas les achats d'une coopérative.");
+    }
 
     /** Les bornes de date restreignent le fichier. */
     public function test_la_periode_borne_le_fichier(): void
