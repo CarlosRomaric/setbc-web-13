@@ -985,6 +985,49 @@ return [
                             . "schéma réel sans le recopier dans le test.",
                     ],
                 ],
+                'purchase-export-guard' => [
+                    'name' => 'Extraction des achats — période libre et garde-fou',
+                    'file' => 'tests/Feature/Purchase/PurchaseExportPeriodGuardTest.php',
+                    'filter' => 'PurchaseExportPeriodGuardTest',
+                    'type' => 'feature',
+                    'count' => 9,
+                    'what' => "La fenêtre d'extraction : la période désormais libre, le comptage des "
+                        . "lignes affiché avant validation, le refus au-delà du plafond, le cas « aucun "
+                        . "achat », et l'envoi sur la file dédiée.",
+                    'why' => "La période était FIGÉE À SEPT JOURS (champ de fin en lecture seule) : "
+                        . "extraire une campagne demandait une cinquantaine d'allers-retours. Et ce "
+                        . "n'était même pas un bon garde-fou — borner en JOURS ne dit rien du VOLUME. "
+                        . "Une délégation de trois coopératives sur six mois pèse quelques centaines de "
+                        . "lignes ; le Conseil sur trois mois à l'échelle nationale en pèse des dizaines "
+                        . "de milliers. La protection porte maintenant sur le NOMBRE DE LIGNES, compté "
+                        . "avant de mettre quoi que ce soit en file.",
+                    'guards' => [
+                        "⚠️ LE PLAFOND N'EST PLUS UNE QUESTION DE MÉMOIRE. Depuis l'écriture en flux "
+                            . "elle est constante ; le seul facteur limitant est le TEMPS face au "
+                            . "timeout du worker. Mesuré en local avec 3 sacs par achat : 5 000 lignes "
+                            . "-> 2,5 s, 15 000 -> 10 s, 30 000 -> 21 s, soit ~0,7 ms par ligne. Le "
+                            . "plafond (config/setbc.php, surchargeable par .env) est calibré là-dessus.",
+                        "⚠️ LE COMPTAGE RETIRE LE TRI, ET C'EST VITAL POUR LA PRODUCTION. count() de "
+                            . "Laravel, contrairement à paginate(), NE RETIRE PAS les ORDER BY avant de "
+                            . "poser son agrégat. SQL Server refuse alors la requête (« invalid in the "
+                            . "ORDER BY clause ») là où MySQL l'accepte : le défaut serait INVISIBLE en "
+                            . "développement et systématique en production. Le test ne peut pas "
+                            . "reproduire l'erreur sur MySQL, il vérifie donc la propriété qui protège — "
+                            . "la requête comptée ne porte aucun tri.",
+                        "⚠️ LIMITE ASSUMÉE DU TEST : la seconde moitié de l'ancienne contrainte vivait "
+                            . "dans le GABARIT (attribut readonly sur le champ de fin). Aucun test "
+                            . "Livewire ne peut l'atteindre — set() écrit la propriété sans passer par "
+                            . "le navigateur. Le test qui fige la suppression des 7 jours vise donc "
+                            . "updatedStartDate(), la seule moitié atteignable.",
+                        "Vérifie que le job part sur la file « exports ». Le supprimer ne casserait rien "
+                            . "de visible, mais une extraction occuperait de nouveau un des processus "
+                            . "partagés pendant plusieurs minutes, retardant les SMS des délégués.",
+                        "Une période sans achat est annoncée au lieu d'envoyer un classeur ne contenant "
+                            . "que ses en-têtes : l'utilisateur croirait à une panne et recommencerait.",
+                        "Le nombre annoncé avant validation doit être EXACTEMENT celui écrit dans le "
+                            . "fichier — sinon l'utilisateur se fie à un chiffre faux pour décider.",
+                    ],
+                ],
                 'fees-api' => [
                     'name' => 'Frais — API mobile',
                     'file' => 'tests/Feature/Api/FeesApiTest.php',
