@@ -423,12 +423,14 @@ return [
                         "Vérifie qu'un département non résolu n'écrit AUCUNE archive et ne casse rien, "
                             . "tandis que le changement de statut, lui, a bien lieu : la garde ne doit "
                             . "bloquer que la régénération, pas l'action de l'utilisateur.",
-                        "⚠️ DEUX PHP COEXISTENT SUR LE POSTE DE DÉV : celui du PATH (C:\\tools\\php83, "
-                            . "8.3.0) n'a PAS l'extension zip, celui d'EnvKit (8.3.32) l'a. Un simple "
-                            . "« php artisan test » saute donc ces tests. Pour les exécuter : "
-                            . "C:\\ProgramData\\envkit\\services\\php\\8.3.32\\php.exe artisan test. "
-                            . "Conséquence bien plus large : un worker « php artisan horizon » lancé avec "
-                            . "le php du PATH ne produira JAMAIS d'archive.",
+                        "⚠️ L'EXTENSION « zip » EST INDISPENSABLE À CES TESTS. Elle manquait au PHP du "
+                            . "PATH (C:\\tools\\php83), qui les faisait donc SAUTER en silence — un "
+                            . "« php artisan test » annonçait « 4 skipped » et personne ne les exécutait. "
+                            . "Elle est désormais activée (« extension=zip » dans C:\\tools\\php83\\php.ini, "
+                            . "au même titre que pdo_mysql), et ils tournent avec la suite. "
+                            . "⚠️ Conséquence bien plus large que les tests : un worker "
+                            . "« php artisan horizon » lancé avec un PHP dépourvu de cette extension ne "
+                            . "produira JAMAIS d'archive — ni de fichier Excel, qui est aussi un zip.",
                         "⚠️ NON COUVERT : la VOLUMÉTRIE. Ces tests tournent sur deux producteurs. La durée "
                             . "du traitement, la mémoire (worker limité à 128 Mo) et le timeout ne se "
                             . "mesurent qu'en QA, sur une délégation réelle.",
