@@ -114,8 +114,7 @@ class PurchaseExportService
         $service = new PurchaseListService(
             $user,
             $this->criteres['agribusiness_id'] ?? null,
-            $this->criteres['speculation_id'] ?? null,
-            $this->criteres['year_purchase_id'] ?? null
+            $this->criteres['speculation_id'] ?? null
         );
 
         $query = $service->query([

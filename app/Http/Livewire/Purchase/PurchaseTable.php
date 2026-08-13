@@ -166,7 +166,6 @@ class PurchaseTable extends DataTableComponent
                 'userId' => auth()->id(),
                 'agribusiness_id' => $this->cooperativeConsultee(),
                 'speculation_id' => session()->get('speculation_id'),
-                'year_purchase_id' => session()->get('year_purchase_id'),
                 'purchase_type' => $this->selectedTypePurchase,
                 'search' => $this->getFilter('search'),
                 'advanced_filters' => $this->advancedFilters,
@@ -331,8 +330,7 @@ class PurchaseTable extends DataTableComponent
             $this->service = new PurchaseListService(
                 auth()->user(),
                 $this->cooperativeConsultee(),
-                session()->get('speculation_id'),
-                session()->get('year_purchase_id')
+                session()->get('speculation_id')
             );
         }
 

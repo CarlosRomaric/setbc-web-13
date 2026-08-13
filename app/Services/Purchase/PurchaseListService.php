@@ -119,15 +119,23 @@ class PurchaseListService
     /** La spéculation choisie, ou la chaîne « tout ». */
     private $speculationId;
 
-    /** Une campagne explicitement choisie. Voir campagnes() : elle ne SÉLECTIONNE pas. */
-    private $yearPurchaseId;
-
-    public function __construct(User $user, $agribusinessId = null, $speculationId = null, $yearPurchaseId = null)
+    /**
+     * ⚠️ IL N'Y A PLUS DE PARAMÈTRE « year_purchase_id », ET C'EST VOLONTAIRE.
+     *
+     * La session porte bien une telle valeur, et l'ancien code la lisait — mais
+     * elle ne servait QU'À choisir une branche du cloisonnement réservée au rôle
+     * administrateur. Elle ne restreignait aucune campagne : le filtre appliqué
+     * était, dans tous les cas, celui déduit de la spéculation (voir campagnes()).
+     *
+     * Cette branche a disparu quand ADMINISTRATEUR a rejoint les profils
+     * nationaux. La valeur n'a donc plus aucun effet, et la garder dans la
+     * signature laisserait croire le contraire.
+     */
+    public function __construct(User $user, $agribusinessId = null, $speculationId = null)
     {
         $this->user = $user;
         $this->agribusinessId = $agribusinessId;
         $this->speculationId = $speculationId;
-        $this->yearPurchaseId = $yearPurchaseId;
     }
 
     // ------------------------------------------------------------------------
@@ -171,12 +179,14 @@ class PurchaseListService
      *
      *   1. DELEGATION -> les coopératives de sa délégation, ou la coopérative
      *      consultée si l'écran en désigne une ;
-     *   2. CONSEIL    -> le pays entier, ou la coopérative consultée ;
-     *   3. rôle administrateur AVEC une campagne explicitement choisie -> tous les
-     *      utilisateurs de la coopérative consultée ;
-     *   4. une coopérative est déterminée -> ses seuls DÉLÉGUÉS ;
-     *   5. rôle administrateur, développeur ou agent Panelys -> tout ;
-     *   6. aucun des cas ci-dessus -> RIEN.
+     *   2. profil NATIONAL -> le pays entier, ou la coopérative consultée ;
+     *   3. une coopérative est déterminée -> ses seuls DÉLÉGUÉS ;
+     *   4. aucun des cas ci-dessus -> RIEN.
+     *
+     * ⚠️ DELEGATION EST TESTÉ EN PREMIER, ET C'EST VOULU. Un compte régional qui
+     * porterait aussi un rôle d'administration reste borné à sa délégation : le
+     * profil le plus restrictif l'emporte. L'inverse ouvrirait un périmètre
+     * national à quelqu'un dont ce n'est pas le métier.
      *
      * ⚠️ Le dernier cas FERME. Un cloisonnement qui échoue ne doit jamais s'ouvrir
      * « par défaut » : mieux vaut une liste vide, qu'on remarque, qu'une liste
@@ -194,57 +204,67 @@ class PurchaseListService
                 : $this->bornerALaDelegation($query, $this->user->delegation_id);
         }
 
-        if ($this->user->type === 'CONSEIL') {
+        if ($this->estProfilNational()) {
             return $cooperative
                 ? $this->bornerAuxUtilisateursDe($query, $cooperative)
                 : $query;
-        }
-
-        /**
-         * ⚠️ CETTE BRANCHE NE FILTRE PAS SUR « delegue », LA SUIVANTE SI.
-         *
-         * Deux branches voisines, deux périmètres différents : avec une campagne
-         * explicitement choisie, TOUS les profils de la coopérative comptent
-         * (superviseurs compris) ; sans elle, seuls les délégués de terrain. C'est
-         * le comportement d'origine, figé par PurchaseTableScopeTest. L'aplatir
-         * changerait les chiffres de l'écran administrateur.
-         */
-        if (! empty($this->yearPurchaseId) && $this->user->isAdmin()) {
-            return $this->bornerAuxUtilisateursDe($query, $cooperative);
-        }
-
-        /**
-         * ⚠️ LA BRANCHE QUI SURPREND : UN ADMINISTRATEUR SANS COOPÉRATIVE NE VOIT RIEN.
-         *
-         * Elle se déclenche dès qu'une campagne est en cours — c'est-à-dire
-         * PRESQUE TOUJOURS — et borne aux délégués de la coopérative consultée.
-         * Quand aucune coopérative n'est consultée, elle borne donc… à rien, et
-         * l'administrateur obtient un écran vide. Un profil DEVELOPER ou PANELYS,
-         * lui, échappe à ce test (il porte un autre rôle) et voit tout.
-         *
-         * Ce n'est pas une règle métier, c'est un accident d'enchaînement : dans
-         * l'ancien code, la liste d'identifiants ressortait vide et produisait
-         * « whereIn(…, []) ». Il est reproduit ICI À L'IDENTIQUE, et volontairement.
-         * Le corriger ferait basculer l'écran administrateur d'une page vide à une
-         * requête sans filtre sur plus de 54 000 achats : c'est une décision
-         * métier, pas un effet de bord de refactorisation.
-         *
-         * Pour l'ouvrir le jour venu : déplacer le test des profils globaux
-         * AVANT cette branche. PurchaseTableScopeTest documente les deux états.
-         */
-        if (! is_null($this->campagnes()) && $this->user->isAdmin()) {
-            return $this->bornerAuxUtilisateursDe($query, $cooperative, 'delegue');
         }
 
         if ($cooperative) {
             return $this->bornerAuxUtilisateursDe($query, $cooperative, 'delegue');
         }
 
-        if ($this->user->isAdmin() || $this->user->isDeveloper() || $this->user->isPanelysAgent()) {
-            return $query;
-        }
-
         return $query->whereRaw('1 = 0');
+    }
+
+    /**
+     * ============================================================================
+     *  LES PROFILS NATIONAUX — CEUX DONT LE PÉRIMÈTRE EST LE PAYS
+     * ============================================================================
+     *
+     * ⚠️ **ADMINISTRATEUR, CONSEIL, DEVELOPER ET PANELYS SONT ÉQUIVALENTS ICI.**
+     * Le seul profil borné à un territoire, c'est DELEGATION.
+     *
+     * ----------------------------------------------------------------------------
+     *  🐞 CE QUE CETTE MÉTHODE A REMPLACÉ
+     * ----------------------------------------------------------------------------
+     *
+     * Il y avait avant DEUX branches réservées au rôle administrateur, placées
+     * AVANT le test des profils globaux. La seconde se déclenchait dès qu'une
+     * campagne était en cours — c'est-à-dire presque toujours — et bornait aux
+     * délégués de la coopérative consultée. Sans coopérative consultée, elle
+     * bornait donc… à rien.
+     *
+     * Résultat : **un administrateur qui ouvrait l'historique sans avoir d'abord
+     * choisi une coopérative voyait une page VIDE**, tandis qu'un DEVELOPER ou un
+     * PANELYS, qui échappaient à ce test, voyaient tout. Deux profils de même
+     * étendue, deux écrans opposés — personne n'avait décidé cela : c'était un
+     * accident d'enchaînement hérité d'une liste d'identifiants vide passée à
+     * « whereIn(…, []) ».
+     *
+     * ----------------------------------------------------------------------------
+     *  ⚠️ POURQUOI ON MÉLANGE ICI UN « type » ET DES RÔLES
+     * ----------------------------------------------------------------------------
+     *
+     * Les trois derniers appels interrogent les RÔLES (table role_user), le premier
+     * la COLONNE « type ». Ce sont deux mécanismes distincts, et les mélanger n'est
+     * pas élégant.
+     *
+     * On le fait quand même parce que c'est ainsi que le profil CONSEIL est
+     * identifié PARTOUT ailleurs dans l'application : par son « type ». Le reste du
+     * code dit la même chose — voir AgribusinessController, qui écrit à quatre
+     * reprises :
+     *
+     *     in_array($user->type, ['CONSEIL', 'DEVELOPER', 'PANELYS', 'ADMIN'])
+     *
+     * c'est-à-dire ces quatre profils ensemble, jamais avec DELEGATION.
+     */
+    private function estProfilNational(): bool
+    {
+        return $this->user->type === 'CONSEIL'
+            || $this->user->isAdmin()
+            || $this->user->isDeveloper()
+            || $this->user->isPanelysAgent();
     }
 
     /**
@@ -253,6 +273,11 @@ class PurchaseListService
      * ⚠️ « optional() » n'est pas de la coquetterie : l'ancien code écrivait
      * « auth()->user()->agribusiness->id » sans garde, ce qui produisait une page
      * blanche — et non un message — pour tout compte sans coopérative rattachée.
+     *
+     * ⚠️ UN PROFIL NATIONAL NE RETOMBE JAMAIS SUR SA PROPRE COOPÉRATIVE. Sans ce
+     * garde-fou, un administrateur qui se trouverait rattaché à une coopérative —
+     * cela existe — verrait son périmètre national se refermer sur elle, en
+     * silence.
      */
     private function cooperativeCiblee()
     {
@@ -264,11 +289,15 @@ class PurchaseListService
             return null;
         }
 
-        if (! in_array($this->user->type, self::PROFILS_GLOBAUX, true)) {
-            return optional($this->user->agribusiness)->id;
+        if (in_array($this->user->type, self::PROFILS_GLOBAUX, true)) {
+            return null;
         }
 
-        return null;
+        if ($this->estProfilNational()) {
+            return null;
+        }
+
+        return optional($this->user->agribusiness)->id;
     }
 
     /**
@@ -350,11 +379,6 @@ class PurchaseListService
      *   - « tout »  -> toutes les campagnes EN COURS, toutes spéculations ;
      *   - une spéculation -> sa campagne en cours ;
      *   - aucune campagne en cours -> null, et l'écran ne montre alors RIEN.
-     *
-     * ⚠️ Une campagne explicitement choisie (year_purchase_id) ne change PAS ce
-     * calcul. Elle sert uniquement à sélectionner une branche du cloisonnement.
-     * C'est surprenant, c'est le comportement d'origine, et le figer évite de
-     * modifier les chiffres affichés en croyant ranger du code.
      *
      * @return string|string[]|null
      */

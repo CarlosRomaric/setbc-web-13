@@ -180,6 +180,34 @@ class PurchaseExportScopeTest extends TestCase
         );
     }
 
+    /**
+     * ⚠️ UN ADMINISTRATEUR EXPORTE TOUT LE PAYS, COMME LE CONSEIL.
+     *
+     * Les quatre profils nationaux — ADMINISTRATEUR, CONSEIL, DEVELOPER, PANELYS —
+     * ont le même périmètre. Le seul profil borné à un territoire est DELEGATION.
+     *
+     * Ce test existe parce qu'ADMINISTRATEUR faisait exception sans que personne
+     * ne l'ait décidé : deux branches lui étaient réservées, et l'une d'elles le
+     * bornait aux délégués d'une coopérative nulle — soit à rien du tout.
+     */
+    public function test_un_administrateur_exporte_toutes_les_delegations(): void
+    {
+        $admin = User::factory()->create(['type' => 'ADMIN']);
+
+        $role = \App\Models\Role::firstOrCreate(['name' => 'ADMINISTRATEUR']);
+        DB::table('role_user')->insert([
+            'role_id' => $role->id,
+            'user_id' => $admin->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $exportees = $this->referencesExportees($admin);
+
+        $this->assertContains('EXP-NORD-1', $exportees);
+        $this->assertContains('EXP-SUD-1', $exportees);
+    }
+
     /** Un profil coopérative n'exporte que sa propre coopérative. */
     public function test_un_profil_cooperative_n_exporte_que_sa_cooperative(): void
     {

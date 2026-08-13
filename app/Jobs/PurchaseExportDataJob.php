@@ -49,7 +49,7 @@ class PurchaseExportDataJob implements ShouldQueue
      * Le contexte déposé par la fenêtre d'export.
      *
      * Clés attendues : « userId », « agribusiness_id », « speculation_id »,
-     * « year_purchase_id », « purchase_type », « search », « advanced_filters ».
+     * « purchase_type », « search », « advanced_filters ».
      * Voir PurchaseTable::exportSelected(), qui les rassemble.
      */
     public $queryPurchase;
