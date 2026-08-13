@@ -817,6 +817,196 @@ return [
                             . "forcément, PhpSpreadsheet en dépendait déjà.",
                     ],
                 ],
+                'purchase-table-scope' => [
+                    'name' => 'Historique des achats — qui voit quoi',
+                    'file' => 'tests/Feature/Purchase/PurchaseTableScopeTest.php',
+                    'filter' => 'PurchaseTableScopeTest',
+                    'type' => 'feature',
+                    'count' => 19,
+                    'what' => "Le cloisonnement de l'écran des achats, qui se calcule en DEUX temps : "
+                        . "(1) quelle ORGANISATION — les quatre profils NATIONAUX (ADMINISTRATEUR, "
+                        . "CONSEIL, DEVELOPER, PANELYS) voient tout le pays, DELEGATION est borné à sa "
+                        . "délégation, un profil coopérative ou acheteur à la sienne ; (2) quels AGENTS "
+                        . "de cette organisation — les DÉLÉGUÉS pour une coopérative, les PISTEURS pour "
+                        . "un acheteur. Plus la campagne retenue, le filtre « type d'achat » et la "
+                        . "recherche.",
+                    'why' => "query() choisissait entre HUIT méthodes quasi identiques — même select de 18 "
+                        . "colonnes, même with de 6 relations, environ 350 lignes de copier-coller où seul "
+                        . "le where changeait. La divergence avait commencé : deux copies portaient un "
+                        . "commentaire que les six autres n'avaient pas. Impossible de les fusionner sans "
+                        . "filet : une condition oubliée élargit silencieusement ce qu'un profil voit.",
+                    'guards' => [
+                        "🔐 LA RECHERCHE NE DOIT PAS PERCER LE CLOISONNEMENT. Le test cherche la référence "
+                            . "d'un achat d'une AUTRE délégation : si un « orWhere » sort un jour du "
+                            . "groupe, il apparaît. En SQL, AND lie plus fort que OR — c'est exactement la "
+                            . "fuite qui s'était produite sur l'écran des producteurs.",
+                        "⚠️ CONSEIL EST NATIONAL, DELEGATION EST RÉGIONAL. Les deux se ressemblent dans le "
+                            . "code et la confusion a DÉJÀ eu lieu sur l'export des coopératives, où elle "
+                            . "avait réduit le fichier du Conseil à presque rien. Deux tests opposés "
+                            . "gardent la distinction : ne pas les « aligner ».",
+                        "⚠️ L'ORDRE DES BRANCHES EST DU COMPORTEMENT. DELEGATION est testé AVANT les "
+                            . "profils nationaux : un compte régional qui porterait aussi un rôle "
+                            . "d'administration reste borné à sa délégation. Le profil le plus "
+                            . "restrictif l'emporte ; l'inverse ouvrirait un périmètre national à "
+                            . "quelqu'un dont ce n'est pas le métier.",
+                        "🐞 CORRIGÉ : un ADMINISTRATEUR qui n'avait pas choisi de coopérative voyait une "
+                            . "page VIDE, quand un DEVELOPER voyait tout le pays. Deux branches lui "
+                            . "étaient réservées AVANT le test des profils globaux ; la seconde se "
+                            . "déclenchait dès qu'une campagne était en cours — presque toujours — et "
+                            . "bornait aux délégués d'une coopérative nulle, d'où « whereIn(…, []) ». "
+                            . "Personne n'avait décidé cela. Le test boucle EXPRÈS sur les quatre "
+                            . "profils nationaux : traiter l'un d'eux à part est l'erreur qui vient "
+                            . "d'être corrigée.",
+                        "⚠️ SEULS LES ACHATS SAISIS PAR UN DÉLÉGUÉ COMPTENT, POUR TOUS LES PROFILS. Un "
+                            . "achat n'est pas rattaché à une coopérative mais à l'UTILISATEUR qui l'a "
+                            . "saisi, et la table users mélange agents de terrain et comptes de "
+                            . "gestion : COOPERATIVE, COOPERATIVE-SUPERVISEUR, MAGASINIER et ADG "
+                            . "enregistrent aussi des achats (constaté en base). Le test boucle sur "
+                            . "cinq profils de consultation ET quatre profils de saisie : poser ce "
+                            . "filtre dans une seule branche — ce que faisait l'ancien code — faisait "
+                            . "lire deux chiffres différents à deux comptes de supervision regardant la "
+                            . "même coopérative.",
+                        "⚠️ LE TYPE D'AGENT SUIT L'ORGANISATION REGARDÉE, PAS LE PROFIL DU VISITEUR. "
+                            . "Chez un ACHETEUR (agribusiness dont la référence commence par « A », "
+                            . "même table que les coopératives) ce sont les PISTEURS qui collectent. Un "
+                            . "administrateur consultant un acheteur voit donc ses pisteurs, et non une "
+                            . "page vide — ce qu'aurait produit un filtre calé sur le profil du "
+                            . "visiteur.",
+                        "⚠️ LA POPULATION « PISTEUR » EST HÉTÉROGÈNE : type PISTEUR, MAIS AUSSI type "
+                            . "DELEGUE rattaché à un acheteur (comptes historiques). C'est la "
+                            . "définition qu'encode déjà Pisteur\\PisteurTable, reprise telle quelle "
+                            . "plutôt que d'en inventer une seconde. N'en retenir qu'une ferait "
+                            . "disparaître des transactions sans aucun signal.",
+                        "⚠️ LA CASSE DU TYPE : l'application écrit « DELEGUE » en MAJUSCULES "
+                            . "(Delegue\\CreateDelegue), l'ancien code filtrait « delegue » en "
+                            . "minuscules. Cela ne fonctionnait que parce que MySQL comme SQL Server "
+                            . "comparent sans tenir compte de la casse PAR DÉFAUT — une configuration, "
+                            . "pas une garantie. Les fixtures utilisent désormais la valeur réelle. "
+                            . "NB : toute la suite Stats filtre encore en minuscules.",
+                        "⚠️ « year_purchase_id » de la session N'A PLUS AUCUN EFFET sur le périmètre : "
+                            . "elle ne servait qu'à faire basculer l'administrateur d'une branche à "
+                            . "l'autre (donc à faire apparaître ou disparaître les achats des "
+                            . "superviseurs, sans rapport avec les campagnes). Un test le vérifie "
+                            . "plutôt que de faire confiance à la lecture du code.",
+                    ],
+                ],
+                'purchase-table-cost' => [
+                    'name' => 'Historique des achats — coût en requêtes',
+                    'file' => 'tests/Feature/Purchase/PurchaseTableQueryCountTest.php',
+                    'filter' => 'PurchaseTableQueryCountTest',
+                    'type' => 'feature',
+                    'count' => 1,
+                    'what' => "Le nombre de requêtes SQL nécessaires pour afficher une page de 25 achats, "
+                        . "colonne « Date d'échéance » rendue.",
+                    'why' => "🐞 Cette colonne testait « \$row->depotventes » — donc la relation était DÉJÀ "
+                        . "CHARGÉE — puis allait quand même rechercher la même ligne en base avec "
+                        . "Depotvente::where(...)->first(). Mesuré : 34 requêtes avant, 9 après. Vingt-cinq "
+                        . "requêtes exactement, soit une par ligne affichée.",
+                    'guards' => [
+                        "Vérifie que le nombre de requêtes ne dépend PAS du nombre de lignes affichées : "
+                            . "c'est la formulation exacte du problème corrigé. Remettre un appel de "
+                            . "modèle dans une colonne « juste pour cette petite valeur » rend le test "
+                            . "rouge — rien d'autre ne le signalerait avant la production.",
+                        "⚠️ CHAQUE achat du test porte un dépôt-vente : sans cela la colonne sortait tout "
+                            . "de suite et le défaut restait invisible. Un test mal monté aurait été vert "
+                            . "sur le code défectueux.",
+                        "⚠️ On COMPTE les requêtes, on ne chronomètre pas : une durée dépend de la machine "
+                            . "et rendrait le test instable. Le compte, lui, est une propriété du code. "
+                            . "Attention, il se transpose à SQL Server, PAS la durée.",
+                    ],
+                ],
+                'purchase-export-scope' => [
+                    'name' => 'Extraction des achats — périmètre',
+                    'file' => 'tests/Feature/Purchase/PurchaseExportScopeTest.php',
+                    'filter' => 'PurchaseExportScopeTest',
+                    'type' => 'feature',
+                    'count' => 13,
+                    'what' => "Qui exporte quels achats, et avec quels filtres : profil (les quatre "
+                        . "profils nationaux exportent le pays, DELEGATION sa délégation, un ACHETEUR "
+                        . "les achats de ses PISTEURS), organisation choisie, type d'achat, recherche, "
+                        . "filtres avancés et période. Le fichier doit contenir exactement ce que "
+                        . "l'écran montre — filtre sur l'agent de terrain compris.",
+                    'why' => "🐞 L'ANCIEN SERVICE N'EXPORTAIT PAS CE QUE L'ÉCRAN MONTRAIT. Il calculait son "
+                        . "périmètre en lisant session('agribusiness_id') alors qu'il s'exécute dans un "
+                        . "WORKER DE QUEUE, où il n'y a pas de session : la valeur était toujours nulle. "
+                        . "Pire, la liste d'identifiants vide faisait ABANDONNER le filtre "
+                        . "(« if (empty(\$values)) return \$query; »). Le fichier envoyé par mail contenait "
+                        . "donc PLUS de lignes que son destinataire n'en voit — sans erreur, sans trace. "
+                        . "L'écran transmettait bien agribusiness_id et purchase_type : le service ne les "
+                        . "lisait jamais.",
+                    'guards' => [
+                        "⚠️ AUCUN TEST DE CE FICHIER NE POSE DE SESSION. C'est délibéré : ils reproduisent "
+                            . "les conditions réelles du worker. Un service qui se remettrait à lire la "
+                            . "session les ferait échouer immédiatement.",
+                        "🔐 La recherche ne perce pas le cloisonnement du fichier, même garde que sur "
+                            . "l'écran — et ici l'enjeu est plus grave : un fichier parti par mail ne se "
+                            . "rattrape pas.",
+                        "⚠️ AUCUNE LIGNE PERDUE À LA PAGINATION. lazy() découpe par DÉCALAGE : avec un "
+                            . "ORDER BY non unique — created_at, dont les saisies en masse produisent des "
+                            . "ex æquo — des lignes sont SAUTÉES et d'autres DUPLIQUÉES dans un fichier "
+                            . "d'apparence normale. Le test écrit 40 achats au même instant et exige 40 "
+                            . "références distinctes. L'identifiant sert de départage : ne pas le retirer.",
+                    ],
+                ],
+                'purchase-export-content' => [
+                    'name' => 'Extraction des achats — contenu du fichier',
+                    'file' => 'tests/Feature/Purchase/PurchaseExportContentTest.php',
+                    'filter' => 'PurchaseExportContentTest',
+                    'type' => 'feature',
+                    'count' => 5,
+                    'what' => "Ce qu'il y a DANS les cellules : les seize en-têtes dans l'ordre, une ligne "
+                        . "d'achat colonne par colonne (dates, montants, libellés traduits), et l'effet "
+                        . "d'un dépôt-vente sur le type, le statut et l'échéance.",
+                    'why' => "Écrit AVANT le remplacement du moteur d'écriture, pour que le fichier reçu "
+                        . "par les utilisateurs ne change pas d'une virgule pendant qu'on change la façon "
+                        . "de le produire. Le moteur A été remplacé : seule la méthode qui écrit le "
+                        . "fichier a changé, les assertions sont restées identiques au caractère près.",
+                    'guards' => [
+                        "⚠️ ON RELIT LE VRAI FICHIER, pas un tableau de valeurs avant écriture. Ce que "
+                            . "reçoit l'utilisateur, c'est un FICHIER : un test qui s'arrête au tableau "
+                            . "laisserait passer une colonne décalée ou un classeur illisible.",
+                        "⚠️ DEUX SINGULARITÉS FIGÉES DÉLIBÉRÉMENT, à ne pas « corriger » au passage. Le "
+                            . "montant total du fichier additionne les SACS, là où l'écran privilégie le "
+                            . "total transmis par le mobile : les deux peuvent différer. Et le nom du "
+                            . "producteur se termine par une espace. Les changer touche à des montants et "
+                            . "à des imports en aval : décision métier.",
+                        "⚠️ UN DÉPÔT-VENTE NON RÉGLÉ (status = 0) MET LA PART ESPÈCES À ZÉRO. Règle tenant "
+                            . "en un ternaire, invisible à la lecture : sans ce test, une réécriture la "
+                            . "perdrait et le fichier annoncerait des espèces jamais versées.",
+                        "Les deux fautes d'orthographe des en-têtes (« Reférence », « Date d'echeance ») "
+                            . "sont CONSERVÉES : des destinataires ont des macros calées dessus.",
+                    ],
+                ],
+                'purchase-export-volume' => [
+                    'name' => 'Extraction des achats — tenue à la volumétrie',
+                    'file' => 'tests/Feature/Purchase/PurchaseExportVolumeTest.php',
+                    'filter' => 'PurchaseExportVolumeTest',
+                    'type' => 'feature',
+                    'count' => 2,
+                    'what' => "L'empreinte mémoire du chemin COMPLET de l'export — requête, lecture par "
+                        . "paquets, construction des lignes, écriture — sur 3 000 achats, et la relecture "
+                        . "intégrale du fichier produit.",
+                    'why' => "La production compte plus de 54 000 achats et ce nombre ne fera que croître. "
+                        . "L'ancienne écriture montait un classeur COMPLET en mémoire ; le chunk(500) qui "
+                        . "l'accompagnait limitait les MODÈLES chargés, pas les CELLULES. Mesuré sur "
+                        . "l'export des coopératives à SEPT colonnes : plantage vers 7 500 lignes sur un "
+                        . "worker à 128 Mo. Ce fichier-ci en compte SEIZE : son plafond était plus bas "
+                        . "encore, et seule l'obligation de choisir une période le tenait à distance.",
+                    'guards' => [
+                        "⚠️ StreamingXlsxWriterTest prouve que l'ÉCRIVAIN a une empreinte constante ; ce "
+                            . "n'est pas suffisant. Entre la base et lui il y a la lecture par paquets et "
+                            . "la construction des lignes, qui touchent quatre relations par achat. Un "
+                            . "get() au lieu d'un lazy() ramènerait le plafond sans que l'écrivain n'y "
+                            . "soit pour rien. On mesure donc le chemin complet.",
+                        "⚠️ LE LECTEUR DE PhpSpreadsheet A LE MÊME PLAFOND QUE L'ANCIEN ÉCRIVAIN : rouvrir "
+                            . "le fichier de 3 000 lignes épuise les 128 Mo du processus — constaté en "
+                            . "écrivant ce test. La relecture porte donc sur un fichier plus petit. La "
+                            . "VALIDITÉ du format ne dépend pas du volume ; l'empreinte, si.",
+                        "N'utilise pas la factory en boucle : elle crée un producteur par achat. Une seule "
+                            . "ligne est fabriquée puis dupliquée en insertions groupées, ce qui hérite du "
+                            . "schéma réel sans le recopier dans le test.",
+                    ],
+                ],
                 'fees-api' => [
                     'name' => 'Frais — API mobile',
                     'file' => 'tests/Feature/Api/FeesApiTest.php',
