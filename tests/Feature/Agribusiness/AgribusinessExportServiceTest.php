@@ -14,6 +14,7 @@ use App\Services\Agribusiness\AgribusinessExportService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 /**
@@ -360,27 +361,76 @@ class AgribusinessExportServiceTest extends TestCase
     // ------------------------------------------------------------------------
 
     /**
-     * Sans aucune coopérative, le fichier garde ses en-têtes.
+     * ⚠️ LE TEST DE BOUT EN BOUT : ON ÉCRIT LE VRAI FICHIER, PUIS ON LE RELIT.
      *
-     * ⚠️ Ce n'est pas de la coquetterie : ExportExcel déduit les en-têtes des
-     * CLÉS DE LA PREMIÈRE LIGNE (« array_keys($data[0]) »). Sans cette ligne
-     * vide, il n'a rien à lire et l'utilisateur reçoit un classeur totalement
-     * muet, sans même savoir quelles colonnes étaient attendues.
+     * C'est le chemin de production intégral — la requête cloisonnée, le calcul
+     * des colonnes, l'écriture en flux — vérifié en rouvrant le classeur avec
+     * PhpSpreadsheet, un lecteur indépendant.
+     *
+     * Il couvre au passage deux choses qu'aucun test de valeurs ne verrait :
+     * que l'en-tête est bien présent et en gras, et que **les cellules sont dans
+     * l'ordre des intitulés**. Ce dernier point compte : en-têtes et valeurs sont
+     * produits par deux méthodes différentes (ENTETES et ligne()), et les
+     * désynchroniser donnerait un fichier d'apparence normale mais aux colonnes
+     * décalées — le pire des défauts, puisqu'il se lit comme une donnée fausse et
+     * non comme une erreur.
      */
-    public function test_sans_cooperative_le_fichier_garde_ses_entetes(): void
+    public function test_le_fichier_ecrit_contient_les_entetes_et_les_lignes(): void
     {
-        $lignes = $this->service()->rows();
+        if (! class_exists(\ZipArchive::class)) {
+            $this->markTestSkipped("L'extension PHP « zip » est absente.");
+        }
 
-        $this->assertCount(1, $lignes);
-        $this->assertSame([
-            'Identifiant',
-            'Sigle',
-            'Nom Coopérative',
-            'Delegation régionale',
-            'Contact',
-            'Qté en stock (Kg)',
-            'Qté achetée (Kg)',
-        ], array_keys($lignes[0]));
+        $coop = $this->cooperative('SCFICHIER');
+        $this->achat($this->membre($coop, 'delegue'), [100]);
+
+        $chemin = tempnam(sys_get_temp_dir(), 'exp') . '.xlsx';
+
+        $ecrites = $this->service()->ecrireClasseur($chemin);
+
+        $this->assertSame(1, $ecrites);
+
+        $feuille = IOFactory::load($chemin)->getActiveSheet();
+        $contenu = $feuille->toArray();
+        @unlink($chemin);
+
+        $this->assertSame(AgribusinessExportService::ENTETES, $contenu[0]);
+        $this->assertTrue($feuille->getStyle('A1')->getFont()->getBold(), "L'en-tête n'est pas en gras.");
+
+        // La ligne de données, dans l'ordre des intitulés.
+        $this->assertSame('SCFICHIER', $contenu[1][0]);        // Identifiant
+        $this->assertSame('DELEGATION NORD', $contenu[1][3]);  // Delegation régionale
+        $this->assertSame('01 02 03 04 05', $contenu[1][4]);   // Contact
+        $this->assertSame('100', trim($contenu[1][6]));        // Qté achetée
+    }
+
+    /**
+     * ⚠️ SANS AUCUNE COOPÉRATIVE, LE FICHIER GARDE SES EN-TÊTES.
+     *
+     * L'ancienne version les déduisait des CLÉS DE LA PREMIÈRE LIGNE
+     * (« array_keys($data[0]) » dans ExportExcel) : sans donnée, il n'y avait pas
+     * de première ligne, et le classeur partait SANS AUCUN en-tête. Son
+     * destinataire ne savait même pas quelles colonnes étaient attendues — d'où
+     * la ligne vide qu'il fallait inventer, uniquement pour porter des clés.
+     *
+     * Les en-têtes sont maintenant écrits indépendamment des données.
+     */
+    public function test_un_export_vide_garde_ses_entetes_sans_ligne_factice(): void
+    {
+        if (! class_exists(\ZipArchive::class)) {
+            $this->markTestSkipped("L'extension PHP « zip » est absente.");
+        }
+
+        $chemin = tempnam(sys_get_temp_dir(), 'exp') . '.xlsx';
+
+        $this->assertSame(0, $this->service()->ecrireClasseur($chemin));
+
+        $contenu = IOFactory::load($chemin)->getActiveSheet()->toArray();
+        @unlink($chemin);
+
+        // Les en-têtes, et rien d'autre : plus de ligne vide factice.
+        $this->assertCount(1, $contenu);
+        $this->assertSame(AgribusinessExportService::ENTETES, $contenu[0]);
     }
 
     /** Le contact est présenté par groupes de deux chiffres, comme à l'écran. */

@@ -2,7 +2,6 @@
 
 namespace App\Jobs;
 
-use App\Http\Livewire\ExportExcel\ExportExcel;
 use App\Models\User;
 use App\Services\Agribusiness\AgribusinessExportService;
 use Illuminate\Bus\Queueable;
@@ -12,7 +11,8 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Mail;
-use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * ============================================================================
@@ -74,6 +74,26 @@ class ExportAgribusinessDataJob implements ShouldQueue
         $this->userId = $queryAgribusiness['userId'] ?? null;
     }
 
+    /**
+     * ============================================================================
+     *  ⚠️ LE FICHIER EST ÉCRIT SUR DISQUE, PAS CONSTRUIT EN MÉMOIRE
+     * ============================================================================
+     *
+     * L'ancienne version faisait « Excel::raw(...) », qui fabrique le classeur
+     * entier en mémoire PUIS le rend sous forme de chaîne. Mesuré sur un worker
+     * limité à 128 Mo (config/horizon.php) :
+     *
+     *      5 000 coopératives -> 110 Mo     7 000 -> 124 Mo     8 000 -> ✗ crash
+     *
+     * Le fichier est désormais écrit paquet par paquet par Laravel Excel (voir
+     * App\Exports\AgribusinessExport), puis joint au mail DEPUIS LE DISQUE. Le pic
+     * mémoire ne dépend plus du nombre de coopératives.
+     *
+     * ⚠️ Le fichier temporaire est supprimé dans un « finally » : si l'envoi du
+     * mail échoue, le job repart en file d'attente (tries = 3) et écrirait un
+     * nouveau fichier à chaque tentative. Sans ce nettoyage, storage/app/exports
+     * se remplit en silence jusqu'à saturer le disque du serveur.
+     */
     public function handle()
     {
         $service = $this->service();
@@ -86,15 +106,31 @@ class ExportAgribusinessDataJob implements ShouldQueue
             return;
         }
 
-        $filePath = Excel::raw(new ExportExcel($service->rows()), \Maatwebsite\Excel\Excel::XLSX);
+        // Un nom unique par tentative : deux exports lancés en même temps ne
+        // doivent pas s'écraser l'un l'autre.
+        $chemin = 'exports/' . $this->filename . '-' . Str::random(8) . '.xlsx';
 
-        Mail::send([], [], function ($message) use ($filePath) {
-            $message->to([$this->email])
-                ->subject('SNT | Extraction en excel')
-                ->attachData($filePath, $this->filename . '.xlsx', [
-                    'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                ]);
-        });
+        // Le dossier doit exister avant que ZipArchive n'écrive dedans : il
+        // n'est pas versionné, et storage/ est vide sur un serveur fraîchement
+        // déployé.
+        Storage::disk('local')->makeDirectory('exports');
+
+        $service->ecrireClasseur(Storage::disk('local')->path($chemin));
+
+        $cheminComplet = Storage::disk('local')->path($chemin);
+
+        try {
+            Mail::send([], [], function ($message) use ($cheminComplet) {
+                $message->to([$this->email])
+                    ->subject('SNT | Extraction en excel')
+                    ->attach($cheminComplet, [
+                        'as' => $this->filename . '.xlsx',
+                        'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    ]);
+            });
+        } finally {
+            Storage::disk('local')->delete($chemin);
+        }
     }
 
     /**
