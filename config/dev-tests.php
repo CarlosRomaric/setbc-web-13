@@ -445,12 +445,14 @@ return [
                         "Vérifie qu'un département non résolu n'écrit AUCUNE archive et ne casse rien, "
                             . "tandis que le changement de statut, lui, a bien lieu : la garde ne doit "
                             . "bloquer que la régénération, pas l'action de l'utilisateur.",
-                        "⚠️ DEUX PHP COEXISTENT SUR LE POSTE DE DÉV : celui du PATH (C:\\tools\\php83, "
-                            . "8.3.0) n'a PAS l'extension zip, celui d'EnvKit (8.3.32) l'a. Un simple "
-                            . "« php artisan test » saute donc ces tests. Pour les exécuter : "
-                            . "C:\\ProgramData\\envkit\\services\\php\\8.3.32\\php.exe artisan test. "
-                            . "Conséquence bien plus large : un worker « php artisan horizon » lancé avec "
-                            . "le php du PATH ne produira JAMAIS d'archive.",
+                        "⚠️ L'EXTENSION « zip » EST INDISPENSABLE À CES TESTS. Elle manquait au PHP du "
+                            . "PATH (C:\\tools\\php83), qui les faisait donc SAUTER en silence — un "
+                            . "« php artisan test » annonçait « 4 skipped » et personne ne les exécutait. "
+                            . "Elle est désormais activée (« extension=zip » dans C:\\tools\\php83\\php.ini, "
+                            . "au même titre que pdo_mysql), et ils tournent avec la suite. "
+                            . "⚠️ Conséquence bien plus large que les tests : un worker "
+                            . "« php artisan horizon » lancé avec un PHP dépourvu de cette extension ne "
+                            . "produira JAMAIS d'archive — ni de fichier Excel, qui est aussi un zip.",
                         "⚠️ NON COUVERT : la VOLUMÉTRIE. Ces tests tournent sur deux producteurs. La durée "
                             . "du traitement, la mémoire (worker limité à 128 Mo) et le timeout ne se "
                             . "mesurent qu'en QA, sur une délégation réelle.",
@@ -585,6 +587,234 @@ return [
                             . "Les deux autres passaient déjà — « N/A quand aucune valeur » était vert par "
                             . "accident (l'ancienne vue affichait N/A partout) et le comptage de requêtes "
                             . "est un garde-fou tourné vers l'avenir. C'est écrit dans le fichier.",
+                    ],
+                ],
+                'agribusiness-table' => [
+                    'name' => 'Liste des coopératives — cloisonnement, tri et coût des requêtes',
+                    'file' => 'tests/Feature/Agribusiness/AgribusinessTableTest.php',
+                    'filter' => 'AgribusinessTableTest',
+                    'type' => 'feature',
+                    'count' => 18,
+                    'what' => "L'écran des coopératives (AgribusinessTable) : le filtre de référence « SC », "
+                        . "le cloisonnement par délégation, la recherche (référence, sigle, nom, ville, "
+                        . "département, délégation), les filtres de date et de délégation, la quantité "
+                        . "achetée, le tri des en-têtes et le coût en requêtes.",
+                    'why' => "La quantité achetée était calculée LIGNE PAR LIGNE : chaque ligne relançait "
+                        . "une requête pour retrouver la campagne puis un SUM sur une jointure de quatre "
+                        . "tables dont purchase_items, l'une des plus grosses de l'application. Mesuré par "
+                        . "le test : 24 requêtes pour 1 coopérative, 39 pour 6 — soit 3 de plus par ligne "
+                        . "affichée. Le calcul est passé dans la requête de la liste.",
+                    'guards' => [
+                        "🔐 LE CLOISONNEMENT PAR DÉLÉGATION, y compris pendant une recherche. Le test "
+                            . "donne le MÊME sigle à deux coopératives de délégations différentes : si un "
+                            . "« orWhere » sort un jour du groupe, celle d'à côté apparaît. C'est "
+                            . "exactement la fuite qui s'était produite sur l'écran des producteurs.",
+                        "Vérifie que le nombre de requêtes ne dépend PAS du nombre de lignes affichées : "
+                            . "c'est la formulation exacte du problème corrigé. Remettre un appel de "
+                            . "modèle dans une colonne « juste pour cette petite valeur » rend le test "
+                            . "rouge — rien d'autre ne le signalerait avant la production.",
+                        "🐞 CLIQUER « DÉLÉGATION RÉGIONALE » PRODUISAIT UNE ERREUR SQL. La colonne était "
+                            . "déclarée sans nom de champ ; le socle le déduisait du libellé par "
+                            . "Str::snake() et obtenait « délégation_régionale », une colonne qui n'existe "
+                            . "pas. Le test part du LIBELLÉ et va lire le champ que la colonne déclare — "
+                            . "écrire le champ en dur testerait un chemin que l'écran n'emprunte pas, et "
+                            . "passerait donc sur le code défectueux.",
+                        "🐞 LE TRI NE FAISAIT RIEN. query() posait orderByDesc(created_at) et le socle "
+                            . "AJOUTAIT le tri demandé APRÈS : le second critère ne départage que les ex "
+                            . "æquo du premier, et created_at est quasiment unique. applySorting() est "
+                            . "désormais redéfini pour poser le tri de l'utilisateur D'ABORD.",
+                        "⚠️ MÊME PIÈGE DE TEST QUE SUR LES PRODUCTEURS : des coopératives créées à la "
+                            . "suite partagent le MÊME created_at (même seconde), tout est ex æquo, le "
+                            . "critère secondaire trie pour de bon — et le test de tri passait AVANT le "
+                            . "correctif. Vérifié. Les tests fixent donc des dates DISTINCTES, arrangées à "
+                            . "l'inverse de l'ordre attendu.",
+                        "🐞 UNE SEULE COOPÉRATIVE SANS DÉLÉGATION FAISAIT PLANTER TOUTE LA PAGE : la "
+                            . 'cellule lisait « $row->delegation->delegation_name » sans garde, alors que '
+                            . "agribusinesses.delegation_id est nullable en base. Le nom vient désormais "
+                            . "d'une sous-requête, donc une absence donne une cellule vide.",
+                        "Fige le périmètre de la quantité achetée : campagne EN COURS uniquement, et pas "
+                            . "de débordement d'une coopérative sur l'autre — l'erreur type d'une jointure "
+                            . "mal fermée, invisible jusqu'à la réclamation.",
+                        "⚠️ PIÈGE DE MONTAGE : Livewire ABANDONNE EN SILENCE une valeur de propriété "
+                            . 'publique qu\'il ne sait pas sérialiser. Un « $delegation->id » est un objet '
+                            . "LazyUuidFromString, pas une chaîne : posé tel quel dans un filtre, il "
+                            . "disparaît, la liste n'est pas filtrée et le test accuse le code de "
+                            . "production alors qu'il fonctionne. Les valeurs sont converties en chaîne.",
+                        "⚠️ PIÈGE DE MONTAGE : SpeculationFactory crée un « Cacao » par défaut. Toute "
+                            . "campagne créée sans forSpeculation() en fabrique donc un SECOND, et la "
+                            . "résolution de la campagne de référence (qui prend la première ligne venue) "
+                            . "peut tomber dessus — toutes les quantités affichent alors 0.",
+                    ],
+                ],
+                'agribusiness-list-service' => [
+                    'name' => 'Service de la liste des coopératives (hors écran)',
+                    'file' => 'tests/Feature/Agribusiness/AgribusinessListServiceTest.php',
+                    'filter' => 'AgribusinessListServiceTest',
+                    'type' => 'feature',
+                    'count' => 13,
+                    'what' => "AgribusinessListService, la classe qui décide QUI voit QUELLES coopératives "
+                        . "et D'OÙ viennent leurs chiffres. Le cloisonnement par délégation, la délégation "
+                        . "imposée, le compte sans périmètre, le préfixe « SC », la recherche, et la règle "
+                        . "qui choisit la campagne de référence.",
+                    'why' => "Ces règles vivaient DANS le composant Livewire, mêlées au HTML des cellules. "
+                        . "Les vérifier exigeait de monter un écran complet — un utilisateur connecté, une "
+                        . "session, un rendu — c'est-à-dire de tester l'affichage pour atteindre une règle "
+                        . "métier. Sorties dans un service, elles se vérifient directement.",
+                    'guards' => [
+                        "⚠️ LE TEST QUI JUSTIFIE L'EXTRACTION : le service répond SANS session et SANS "
+                            . "utilisateur connecté (le test vérifie assertGuest() avant d'appeler). C'est "
+                            . "la condition pour qu'un job de queue s'en serve : un job n'a ni l'un ni "
+                            . "l'autre, et une classe qui appelle session() y reçoit silencieusement null "
+                            . "puis calcule faux. Réintroduire un auth() ou un session() dans le service "
+                            . "rend ce test rouge.",
+                        "🔐 Le cloisonnement par délégation, vérifié sans passer par l'écran : profil "
+                            . "global, profil borné, et délégation imposée qui referme le périmètre même "
+                            . "d'un administrateur (mécanisme de « consultation »).",
+                        "⚠️ CONSEIL EST UN PROFIL NATIONAL, PAS RÉGIONAL. C'est le Conseil du Café-Cacao : "
+                            . "il voit TOUTES les coopératives du pays, comme à l'export. Le profil borné "
+                            . "à une délégation, c'est DELEGATION. L'écran ne reconnaissait pas CONSEIL "
+                            . "parmi les profils globaux : un compte Conseil sans rôle d'administrateur se "
+                            . "retrouvait borné à une délégation, voire ne voyait RIEN faute de délégation "
+                            . "rattachée. ⚠️ Le compte du test n'a AUCUN rôle, volontairement : c'est son "
+                            . "« type » qui doit suffire, comme partout ailleurs (AgribusinessController "
+                            . "écrit à quatre reprises ['CONSEIL','DEVELOPER','PANELYS','ADMIN']). Lui "
+                            . "donner le rôle ADMINISTRATEUR ferait passer le test par la mauvaise branche "
+                            . "et ne prouverait rien.",
+                        "🔐 UN CLOISONNEMENT QUI ÉCHOUE DOIT FERMER : un compte sans délégation rattachée "
+                            . "ne voit RIEN. Mieux vaut une liste vide, qu'on remarque, qu'une liste "
+                            . "complète que personne ne remarque. Ce chemin provoquait auparavant un "
+                            . "« property id on null », donc une page blanche.",
+                        "🔐 La recherche ne fait pas sortir du cloisonnement : les deux coopératives du "
+                            . "test portent le MÊME sigle, dans deux délégations différentes. Si le groupe "
+                            . "« where(function…) » saute un jour, celle d'à côté remonte — c'est "
+                            . "exactement la fuite qui s'était produite sur l'écran des producteurs.",
+                        "Fige la règle qui choisit la campagne de référence, celle qui décide QUELS ACHATS "
+                            . "COMPTENT : « tout » = toutes les campagnes en cours (et non toutes les "
+                            . "époques), une campagne choisie prime, sinon le Cacao en cours par défaut.",
+                        "⚠️ Ne fait pas double emploi avec agribusiness-table, qui teste L'ÉCRAN : les "
+                            . "colonnes, le tri des en-têtes et le nombre de requêtes.",
+                    ],
+                ],
+                'agribusiness-export-scope' => [
+                    'name' => 'Extraction des coopératives — qui exporte quoi',
+                    'file' => 'tests/Feature/Agribusiness/AgribusinessExportScopeTest.php',
+                    'filter' => 'AgribusinessExportScopeTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "Le périmètre du fichier Excel des coopératives, profil par profil : "
+                        . "conseil (national), délégation (régional), coopérative / superviseur / ADG, "
+                        . "et profil global. Plus le filtre de référence « SC », qui écarte les acheteurs.",
+                    'why' => "Le fichier est ENVOYÉ PAR MAIL : une fois parti, il ne se rattrape pas. Son "
+                        . "périmètre mérite donc les mêmes égards que celui d'un écran, et des tests à "
+                        . "lui — d'autant qu'il n'est pas identique à celui de la liste.",
+                    'guards' => [
+                        "⚠️ CONSEIL ET DELEGATION SE RESSEMBLENT MAIS N'ONT PAS LA MÊME ÉTENDUE. CONSEIL "
+                            . "est le Conseil du Café-Cacao : périmètre NATIONAL, il exporte TOUTES les "
+                            . "coopératives du pays. DELEGATION est régional : sa délégation uniquement. "
+                            . "Les deux sont pourtant traités ENSEMBLE ailleurs dans le code (le lien "
+                            . "« Consulter le tableau de bord » leur est commun), et c'est ce voisinage "
+                            . "qui rend la confusion facile. Elle a eu lieu : CONSEIL a été rangé parmi "
+                            . "les profils régionaux, ce qui réduisait son export à une seule délégation. "
+                            . "Un test garde chaque côté de la distinction.",
+                        "🔐 UN PROFIL RÉGIONAL FERME QUAND IL NE SAIT PAS RÉPONDRE : un compte DELEGATION "
+                            . "sans délégation rattachée n'exporte RIEN. Pour un profil dont le périmètre "
+                            . "est censé être restreint, ne pas savoir le calculer ne vaut pas permission "
+                            . "de tout voir. Cela ne concerne pas les profils nationaux, qui n'ont aucune "
+                            . "restriction à calculer.",
+                        "⚠️ L'EXPORT ET L'ÉCRAN N'ONT PAS LE MÊME PÉRIMÈTRE POUR LES PROFILS COOPÉRATIVE, "
+                            . "ET C'EST VOULU. Un tel profil voit toute sa délégation à l'écran mais "
+                            . "n'exporte que SA coopérative. Aligner l'export « pour la cohérence » lui "
+                            . "donnerait un fichier contenant les coopératives de ses voisines : un "
+                            . "élargissement d'accès déguisé. Un test fige le périmètre étroit.",
+                    ],
+                ],
+                'agribusiness-export-content' => [
+                    'name' => 'Extraction des coopératives — contenu et coût',
+                    'file' => 'tests/Feature/Agribusiness/AgribusinessExportServiceTest.php',
+                    'filter' => 'AgribusinessExportServiceTest',
+                    'type' => 'feature',
+                    'count' => 9,
+                    'what' => "Ce qu'il y a DANS les cellules du fichier : la quantité achetée, le stock, "
+                        . "le contact, la délégation, les bornes de période, et la ligne d'en-têtes quand "
+                        . "aucune coopérative ne correspond.",
+                    'why' => "Les deux colonnes chiffrées appelaient une méthode de modèle PAR "
+                        . "COOPÉRATIVE : Stock::agribusinessVerifiedStockQuery() en 5 requêtes et "
+                        . "Agribusiness::agribusinessBuyQuery() en 3. Mesuré : 48 requêtes pour 6 "
+                        . "coopératives, contre 3 pour l'export entier après correction. Or l'export "
+                        . "N'EST PAS PAGINÉ — sur quelques milliers de coopératives, cela faisait des "
+                        . "dizaines de milliers de requêtes pour un seul fichier.",
+                    'guards' => [
+                        "⚠️ LE TEST QUI AUTORISE LE DÉPLACEMENT DU CALCUL : il exécute les DEUX versions "
+                            . "sur les mêmes données — les anciennes méthodes de modèle et les nouvelles "
+                            . "colonnes de la requête — et exige le même chiffre. C'est plus solide qu'un "
+                            . "test qui écrirait « 150 » à la main : celui-là figerait ce que la nouvelle "
+                            . "version produit sans jamais dire si c'est ce que l'ancienne produisait.",
+                        "Vérifie que le nombre de requêtes ne dépend PAS du nombre de coopératives "
+                            . "exportées. C'est la formulation exacte du problème corrigé.",
+                        "⚠️ LES DEUX COLONNES N'ONT PAS LA MÊME ASSIETTE, et un test l'empêche d'être "
+                            . "« harmonisé » par mégarde : la quantité achetée est bornée à la campagne et "
+                            . "ne filtre pas le type d'utilisateur ; le stock n'est borné par AUCUNE "
+                            . "campagne mais ne compte que les « delegue » et ne déduit que les « ADG ».",
+                        "🐞 L'EXPORT IGNORAIT LA SPÉCULATION CHOISIE. Le calcul lisait "
+                            . "session('speculation_id') — or un JOB DE QUEUE N'A PAS DE SESSION : l'appel "
+                            . "renvoyait null et le fichier retombait toujours sur le Cacao. Un "
+                            . "utilisateur ayant choisi Café recevait un fichier ne correspondant pas à "
+                            . "son écran, sans avertissement. La spéculation voyage désormais avec le job.",
+                        "🐞 Une coopérative sans délégation faisait échouer le JOB ENTIER "
+                            . '($row->delegation->delegation_name sans garde, colonne nullable en base). '
+                            . "Côté queue, cela ne produit pas un message : le job repart en file "
+                            . "d'attente et l'utilisateur attend un mail qui n'arrivera jamais.",
+                        "⚠️ UN TEST DE BOUT EN BOUT écrit le VRAI fichier puis le relit avec "
+                            . "PhpSpreadsheet : requête cloisonnée, calcul des colonnes, écriture en flux. "
+                            . "Il vérifie au passage que les cellules suivent l'ordre des intitulés — "
+                            . "en-têtes et valeurs viennent de deux méthodes différentes (ENTETES et "
+                            . "ligne()), et les désynchroniser donnerait un fichier d'apparence normale "
+                            . "aux colonnes DÉCALÉES, qui se lit comme une donnée fausse et non comme une "
+                            . "erreur.",
+                        "⚠️ LES EN-TÊTES NE DÉPENDENT PLUS DES DONNÉES. L'ancienne version les déduisait "
+                            . "des CLÉS DE LA PREMIÈRE LIGNE : sans donnée, le classeur partait sans "
+                            . "aucun en-tête, d'où la ligne vide qu'il fallait inventer pour porter des "
+                            . "clés. Un export vide donne désormais un fichier avec ses colonnes et zéro "
+                            . "ligne.",
+                        "⚠️ NE JAMAIS REMPLACER ecrireClasseur() PAR rows() : cette dernière ramène tout "
+                            . "en mémoire et ne sert qu'aux tests. Voir xlsx-streaming-writer.",
+                    ],
+                ],
+                'xlsx-streaming-writer' => [
+                    'name' => 'Écriture Excel en flux (StreamingXlsxWriter)',
+                    'file' => 'tests/Feature/Agribusiness/StreamingXlsxWriterTest.php',
+                    'filter' => 'StreamingXlsxWriterTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "La classe qui fabrique le fichier .xlsx elle-même, ligne par ligne, sans "
+                        . "passer par PhpSpreadsheet : validité du fichier, en-tête en gras, échappement "
+                        . "XML, nommage des colonnes au-delà de Z, et empreinte mémoire.",
+                    'why' => "L'export des coopératives mourait au-delà de ~7 500 lignes sur un worker "
+                        . "limité à 128 Mo, parce que PhpSpreadsheet garde CHAQUE CELLULE en mémoire. "
+                        . "Mesuré : 1 000 -> 70 Mo, 5 000 -> 110 Mo, 7 000 -> 124 Mo, 8 000 -> crash. Le "
+                        . "nombre de coopératives ne fait qu'augmenter : c'était une date d'expiration.",
+                    'guards' => [
+                        "⚠️ MÉTHODE DE VÉRIFICATION : chaque test écrit un fichier puis le ROUVRE avec "
+                            . "PhpSpreadsheet, un lecteur indépendant. On ne se relit pas soi-même — "
+                            . "depuis qu'on fabrique le XLSX à la main, plus personne ne valide le format "
+                            . "à notre place.",
+                        "⚠️ LE TEST QUI JUSTIFIE LA CLASSE : écrire 20 000 lignes ne doit pas coûter plus "
+                            . "de 4 Mo de plus que 200. Si l'empreinte se remet à suivre le volume, le "
+                            . "plafond est de retour et l'export finira par tuer le worker.",
+                        "⚠️ UN XLSX INVALIDE NE S'OUVRE PAS « À MOITIÉ » : Excel refuse le fichier ENTIER "
+                            . "en annonçant seulement qu'il est corrompu. D'où les cas tordus testés "
+                            . "explicitement — une esperluette dans un nom de coopérative (ça existe), un "
+                            . "caractère de contrôle collé depuis un autre logiciel, plus de 26 colonnes. "
+                            . "Chacun est un moyen de produire un fichier que personne ne pourra ouvrir.",
+                        "L'en-tête en gras est vérifié en interrogeant la police relue, pas en supposant "
+                            . "que styles.xml est correct : un index de style mal référencé passerait "
+                            . "autrement inaperçu.",
+                        "⚠️ APRÈS Z VIENT AA, PAS BA. La numérotation des colonnes d'Excel n'est pas une "
+                            . "base 26 ordinaire — il n'y a pas de « chiffre zéro ». Se tromper d'un cran "
+                            . "décale les références de cellules et invalide le fichier.",
+                        "⚠️ CES TESTS EXIGENT L'EXTENSION PHP « zip » (ils s'ignorent proprement sinon). "
+                            . "Elle est activée dans C:\\tools\\php83\\php.ini ; la production l'a "
+                            . "forcément, PhpSpreadsheet en dépendait déjà.",
                     ],
                 ],
                 'fees-api' => [
