@@ -801,9 +801,10 @@ return [
                     'filter' => 'PurchaseTableScopeTest',
                     'type' => 'feature',
                     'count' => 14,
-                    'what' => "Le cloisonnement de l'écran des achats, branche par branche : délégation "
-                        . "régionale, Conseil national, administrateur, développeur, profil coopérative ; "
-                        . "plus la campagne retenue, le filtre « type d'achat » et la recherche.",
+                    'what' => "Le cloisonnement de l'écran des achats : les quatre profils NATIONAUX "
+                        . "(ADMINISTRATEUR, CONSEIL, DEVELOPER, PANELYS) qui voient tout le pays, le "
+                        . "profil DELEGATION borné à sa délégation, le profil coopérative borné à la "
+                        . "sienne ; plus la campagne retenue, le filtre « type d'achat » et la recherche.",
                     'why' => "query() choisissait entre HUIT méthodes quasi identiques — même select de 18 "
                         . "colonnes, même with de 6 relations, environ 350 lignes de copier-coller où seul "
                         . "le where changeait. La divergence avait commencé : deux copies portaient un "
@@ -818,15 +819,29 @@ return [
                             . "code et la confusion a DÉJÀ eu lieu sur l'export des coopératives, où elle "
                             . "avait réduit le fichier du Conseil à presque rien. Deux tests opposés "
                             . "gardent la distinction : ne pas les « aligner ».",
-                        "⚠️ L'ORDRE DES BRANCHES EST DU COMPORTEMENT. Un compte peut satisfaire plusieurs "
-                            . "conditions ; c'est la première vraie qui gagne. Deux tests figent la "
-                            . "différence entre « administrateur avec campagne choisie » (tous les profils "
-                            . "de la coopérative comptent) et « administrateur sans » (les délégués seuls).",
-                        "🐞 DÉFAUT FIGÉ, NON CORRIGÉ : un administrateur qui n'a pas choisi de coopérative "
-                            . "voit une page VIDE, alors qu'un DEVELOPER ou un PANELYS voit tout. La "
-                            . "branche « rôle admin + campagne » borne aux délégués d'une coopérative "
-                            . "nulle. Le corriger ferait basculer l'écran d'une page vide à une requête "
-                            . "sans filtre sur 54 000+ achats : c'est une décision métier.",
+                        "⚠️ L'ORDRE DES BRANCHES EST DU COMPORTEMENT. DELEGATION est testé AVANT les "
+                            . "profils nationaux : un compte régional qui porterait aussi un rôle "
+                            . "d'administration reste borné à sa délégation. Le profil le plus "
+                            . "restrictif l'emporte ; l'inverse ouvrirait un périmètre national à "
+                            . "quelqu'un dont ce n'est pas le métier.",
+                        "🐞 CORRIGÉ : un ADMINISTRATEUR qui n'avait pas choisi de coopérative voyait une "
+                            . "page VIDE, quand un DEVELOPER voyait tout le pays. Deux branches lui "
+                            . "étaient réservées AVANT le test des profils globaux ; la seconde se "
+                            . "déclenchait dès qu'une campagne était en cours — presque toujours — et "
+                            . "bornait aux délégués d'une coopérative nulle, d'où « whereIn(…, []) ». "
+                            . "Personne n'avait décidé cela. Le test boucle EXPRÈS sur les quatre "
+                            . "profils nationaux : traiter l'un d'eux à part est l'erreur qui vient "
+                            . "d'être corrigée.",
+                        "⚠️ CHANGEMENT DE CHIFFRES ASSUMÉ : un administrateur consultant une coopérative "
+                            . "voit désormais AUSSI les achats saisis par un superviseur, et non plus "
+                            . "les seuls « delegue ». C'est ce que CONSEIL faisait déjà — deux comptes "
+                            . "de supervision regardant la même coopérative lisaient jusqu'ici deux "
+                            . "chiffres différents.",
+                        "⚠️ « year_purchase_id » de la session N'A PLUS AUCUN EFFET sur le périmètre : "
+                            . "elle ne servait qu'à faire basculer l'administrateur d'une branche à "
+                            . "l'autre (donc à faire apparaître ou disparaître les achats des "
+                            . "superviseurs, sans rapport avec les campagnes). Un test le vérifie "
+                            . "plutôt que de faire confiance à la lecture du code.",
                     ],
                 ],
                 'purchase-table-cost' => [
@@ -859,8 +874,9 @@ return [
                     'file' => 'tests/Feature/Purchase/PurchaseExportScopeTest.php',
                     'filter' => 'PurchaseExportScopeTest',
                     'type' => 'feature',
-                    'count' => 10,
-                    'what' => "Qui exporte quels achats, et avec quels filtres : profil, coopérative "
+                    'count' => 11,
+                    'what' => "Qui exporte quels achats, et avec quels filtres : profil (les quatre "
+                        . "profils nationaux exportent le pays, DELEGATION sa délégation), coopérative "
                         . "choisie, type d'achat, recherche, filtres avancés et période. Le fichier doit "
                         . "contenir exactement ce que l'écran montre.",
                     'why' => "🐞 L'ANCIEN SERVICE N'EXPORTAIT PAS CE QUE L'ÉCRAN MONTRAIT. Il calculait son "

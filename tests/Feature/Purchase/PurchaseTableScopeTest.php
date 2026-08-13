@@ -264,72 +264,84 @@ class PurchaseTableScopeTest extends TestCase
     // ------------------------------------------------------------------------
 
     /**
-     * ⚠️ DÉFAUT CONSTATÉ : UN ADMINISTRATEUR SANS COOPÉRATIVE CHOISIE NE VOIT RIEN.
+     * ============================================================================
+     *  ⚠️ LES QUATRE PROFILS NATIONAUX VOIENT LA MÊME CHOSE : TOUT.
+     * ============================================================================
      *
-     * Ce test ne décrit pas une règle métier, il fige un COMPORTEMENT ACCIDENTEL,
-     * découvert en écrivant ce fichier. Le voici pas à pas :
+     * ADMINISTRATEUR, CONSEIL, DEVELOPER et PANELYS ont le PAYS pour périmètre.
+     * Le seul profil borné à un territoire, c'est DELEGATION.
      *
-     *   1. aucune coopérative n'est choisie -> $agribusiness_id vaut null ;
-     *   2. il existe une campagne en cours   -> $year_id est renseigné ;
-     *   3. la branche « rôle ADMIN + campagne » se déclenche donc, et elle
-     *      cherche les délégués de la coopérative… null ;
-     *   4. la liste d'identifiants ressort VIDE, d'où « whereIn('user_id', []) »,
-     *      que la base traduit par « aucune ligne ».
+     * ----------------------------------------------------------------------------
+     *  🐞 CE QUE CE TEST A CORRIGÉ
+     * ----------------------------------------------------------------------------
      *
-     * Autrement dit, un administrateur qui ouvre l'historique des achats sans
-     * avoir d'abord sélectionné une coopérative voit une page vide — alors qu'un
-     * profil DEVELOPER ou PANELYS, lui, voit tout (test suivant).
+     * ADMINISTRATEUR faisait exception, et personne ne l'avait décidé. Deux
+     * branches lui étaient réservées AVANT le test des profils globaux ; la
+     * seconde se déclenchait dès qu'une campagne était en cours — presque
+     * toujours — et bornait aux délégués de la coopérative consultée. Sans
+     * coopérative consultée, elle bornait donc à RIEN :
      *
-     * ⚠️ CONSÉQUENCE SUR LE CODE : la branche handleAdminDeveloperAgent(), censée
-     * montrer TOUS les achats aux profils globaux, est INATTEIGNABLE pour un
-     * administrateur — celle-ci passe toujours avant. Et lorsqu'elle est enfin
-     * atteinte, c'est que $year_id est null, cas où applyYearScope() pose
-     * « 1 = 0 ». Elle ne peut donc JAMAIS renvoyer la moindre ligne.
+     *     whereIn('user_id', [])   ->   aucune ligne
      *
-     * On fige l'état actuel ici. La correction est une décision métier : voir le
-     * rapport de refactorisation.
+     * Un administrateur ouvrant l'historique sans avoir d'abord choisi une
+     * coopérative voyait une page VIDE, quand un DEVELOPER voyait tout le pays.
+     *
+     * ⚠️ Ce test est écrit en boucle sur les quatre profils EXPRÈS. Traiter l'un
+     * d'eux à part est exactement l'erreur qui vient d'être corrigée : si une
+     * branche particulière réapparaît pour l'un, la boucle le dit tout de suite.
      */
-    public function test_un_administrateur_sans_cooperative_choisie_ne_voit_aucun_achat(): void
+    public function test_les_profils_nationaux_voient_tous_les_achats(): void
     {
-        $admin = $this->utilisateurAvecRole('ADMINISTRATEUR', ['type' => 'ADMIN']);
+        $profils = [
+            'ADMINISTRATEUR' => $this->utilisateurAvecRole('ADMINISTRATEUR', ['type' => 'ADMIN']),
+            'DEVELOPER' => $this->utilisateurAvecRole('DEVELOPER', ['type' => 'DEVELOPER']),
+            'PANELYS' => $this->utilisateurAvecRole('PANELYS', ['type' => 'PANELYS']),
+            'CONSEIL' => User::factory()->create(['type' => 'CONSEIL']),
+        ];
 
-        $this->assertSame(
-            [],
-            $this->referencesVues($admin),
-            "Comportement figé, non souhaitable : voir le commentaire de ce test."
-        );
+        foreach ($profils as $nom => $user) {
+            $vues = $this->referencesVues($user);
+
+            $this->assertContains('ACH-NORD-1', $vues, "Le profil {$nom} ne voit pas les achats du Nord.");
+            $this->assertContains('ACH-SUD-1', $vues, "Le profil {$nom} ne voit pas les achats du Sud.");
+        }
     }
 
     /**
-     * ⚠️ … ALORS QUE DEVELOPER ET PANELYS, EUX, VOIENT TOUT.
+     * ⚠️ UN PROFIL NATIONAL RATTACHÉ À UNE COOPÉRATIVE N'EST PAS BORNÉ À ELLE.
      *
-     * La différence ne tient qu'au rôle interrogé : la branche qui piège
-     * l'administrateur teste isAdmin(), que ces deux profils ne satisfont pas.
-     * Ils tombent donc dans la branche globale, qui fonctionne.
-     *
-     * Deux profils d'étendue théoriquement identique, deux écrans opposés. C'est
-     * la meilleure preuve que cet enchaînement de branches n'exprime aucune règle
-     * délibérée.
+     * Cela existe en base : un compte d'administration porte parfois un
+     * « agribusiness_id » hérité d'un ancien usage. Sans garde-fou, son périmètre
+     * national se refermerait sur cette coopérative — en silence, et sans que
+     * personne ne comprenne pourquoi il ne voit qu'une partie du pays.
      */
-    public function test_un_developpeur_sans_cooperative_choisie_voit_tous_les_achats(): void
+    public function test_un_profil_national_rattache_a_une_cooperative_voit_quand_meme_tout(): void
     {
-        $dev = $this->utilisateurAvecRole('DEVELOPER', ['type' => 'DEVELOPER']);
+        $admin = $this->utilisateurAvecRole('ADMINISTRATEUR', [
+            'type' => 'ADMIN',
+            'agribusiness_id' => $this->coopNord->id,
+        ]);
 
-        $vues = $this->referencesVues($dev);
+        $vues = $this->referencesVues($admin);
 
         $this->assertContains('ACH-NORD-1', $vues);
-        $this->assertContains('ACH-SUD-1', $vues);
+        $this->assertContains('ACH-SUD-1', $vues, 'Le rattachement a refermé le périmètre national.');
     }
 
     /**
-     * Un administrateur qui choisit une coopérative ne voit qu'elle — et
-     * seulement les achats saisis par ses DÉLÉGUÉS.
+     * Un profil national qui consulte une coopérative voit TOUS ses achats.
      *
-     * ⚠️ Le filtre « type = delegue » est propre à cette branche. Un achat saisi
-     * par un autre profil de la même coopérative (un superviseur, par exemple)
-     * n'apparaît PAS. C'est le comportement actuel ; on le fige tel quel.
+     * ⚠️ « TOUS » VEUT DIRE : Y COMPRIS CEUX SAISIS PAR UN SUPERVISEUR, et pas
+     * seulement par les délégués de terrain. C'est déjà ce que faisait CONSEIL ;
+     * ADMINISTRATEUR le fait désormais aussi, puisque les deux profils sont
+     * équivalents.
+     *
+     * ⚠️ C'est un CHANGEMENT par rapport à l'existant : avant, un administrateur
+     * consultant une coopérative ne comptait que les achats des « delegue ». Deux
+     * comptes de supervision regardant la même coopérative pouvaient donc lire
+     * deux chiffres différents — ce qui était en soi le défaut.
      */
-    public function test_un_administrateur_borne_a_une_cooperative_ne_voit_que_ses_delegues(): void
+    public function test_un_profil_national_consultant_une_cooperative_voit_tous_ses_achats(): void
     {
         $superviseur = User::factory()->create([
             'type' => 'COOPERATIVE-SUPERVISEUR',
@@ -338,43 +350,41 @@ class PurchaseTableScopeTest extends TestCase
         $this->achat($superviseur, 'ACH-NORD-SUPERVISEUR');
 
         $admin = $this->utilisateurAvecRole('ADMINISTRATEUR', ['type' => 'ADMIN']);
+        $conseil = User::factory()->create(['type' => 'CONSEIL']);
 
-        $vues = $this->referencesVues($admin, ['agribusiness_id' => $this->coopNord->id]);
+        foreach (['ADMINISTRATEUR' => $admin, 'CONSEIL' => $conseil] as $nom => $user) {
+            $vues = $this->referencesVues($user, ['agribusiness_id' => $this->coopNord->id]);
 
-        $this->assertContains('ACH-NORD-1', $vues);
-        $this->assertNotContains('ACH-SUD-1', $vues);
-        $this->assertNotContains('ACH-NORD-SUPERVISEUR', $vues, "Cette branche ne retient que les achats des délégués.");
+            $this->assertContains('ACH-NORD-1', $vues, "{$nom} ne voit pas l'achat du délégué.");
+            $this->assertContains('ACH-NORD-SUPERVISEUR', $vues, "{$nom} ne voit pas l'achat du superviseur.");
+            $this->assertNotContains('ACH-SUD-1', $vues, "{$nom} déborde la coopérative consultée.");
+        }
     }
 
     /**
-     * Une campagne explicitement choisie (year_purchase_id) fait tomber
-     * l'administrateur dans une branche différente, qui NE filtre PAS sur
-     * « delegue ».
+     * ⚠️ CHOISIR UNE CAMPAGNE NE CHANGE PLUS LE PÉRIMÈTRE.
      *
-     * Deux branches voisines, deux périmètres différents : c'est exactement le
-     * genre d'écart qu'une fusion hâtive effacerait.
+     * La session porte une valeur « year_purchase_id ». Elle ne servait qu'à
+     * faire basculer l'administrateur d'une branche à une autre — deux branches
+     * au périmètre différent, ce qui était incompréhensible pour l'utilisateur :
+     * choisir une campagne faisait apparaître ou disparaître les achats des
+     * superviseurs, sans rapport avec les campagnes.
+     *
+     * Ces branches ayant disparu, la valeur n'a plus aucun effet. Ce test le
+     * vérifie plutôt que de faire confiance à la lecture du code.
      */
-    public function test_une_campagne_choisie_change_la_branche_de_l_administrateur(): void
+    public function test_choisir_une_campagne_ne_change_pas_le_perimetre(): void
     {
-        $superviseur = User::factory()->create([
-            'type' => 'COOPERATIVE-SUPERVISEUR',
-            'agribusiness_id' => $this->coopNord->id,
-        ]);
-        $this->achat($superviseur, 'ACH-NORD-SUPERVISEUR');
-
         $admin = $this->utilisateurAvecRole('ADMINISTRATEUR', ['type' => 'ADMIN']);
 
-        $vues = $this->referencesVues($admin, [
+        $sansCampagne = $this->referencesVues($admin, ['agribusiness_id' => $this->coopNord->id]);
+
+        $avecCampagne = $this->referencesVues($admin, [
             'agribusiness_id' => $this->coopNord->id,
             'year_purchase_id' => $this->campagne->id,
         ]);
 
-        $this->assertContains('ACH-NORD-1', $vues);
-        $this->assertContains(
-            'ACH-NORD-SUPERVISEUR',
-            $vues,
-            'Avec une campagne choisie, tous les profils de la coopérative comptent.'
-        );
+        $this->assertSame($sansCampagne, $avecCampagne);
     }
 
     // ------------------------------------------------------------------------
