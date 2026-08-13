@@ -2,6 +2,7 @@
 
 namespace App\Services\Purchase;
 
+use App\Models\Agribusiness;
 use App\Models\Farmer;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
@@ -111,6 +112,40 @@ class PurchaseListService
     /** Les profils dont le périmètre est le pays entier. */
     private const PROFILS_GLOBAUX = ['ADMIN', 'DEVELOPER', 'PANELYS'];
 
+    /**
+     * ============================================================================
+     *  QUI SAISIT LES ACHATS QU'ON REGARDE
+     * ============================================================================
+     *
+     * Un achat n'est PAS rattaché directement à une coopérative : il l'est à
+     * l'UTILISATEUR qui l'a saisi (purchases.user_id). Le périmètre d'un écran se
+     * calcule donc toujours en deux temps — quelle organisation, puis quels
+     * comptes DE cette organisation.
+     *
+     * Le second temps n'est pas un détail : la table « users » contient aussi bien
+     * les agents de terrain que les comptes de gestion, et TOUS peuvent techniquement
+     * enregistrer un achat.
+     *
+     * ⚠️ RÈGLE MÉTIER : côté coopérative, seuls les achats saisis par un DÉLÉGUÉ
+     * comptent. Ceux enregistrés par un compte de gestion (COOPERATIVE,
+     * COOPERATIVE-SUPERVISEUR, MAGASINIER, ADG) n'apparaissent pas — ils existent
+     * en base, ce ne sont pas des ventes bord champ.
+     */
+    private const TYPE_DELEGUE = 'DELEGUE';
+
+    /** Côté acheteur, ce sont les PISTEURS qui collectent. */
+    private const TYPE_PISTEUR = 'PISTEUR';
+
+    /**
+     * ⚠️ LE PRÉFIXE QUI DISTINGUE UN ACHETEUR D'UNE COOPÉRATIVE.
+     *
+     * Les deux vivent dans la MÊME table « agribusinesses » et ne se distinguent
+     * que par la première lettre de leur référence : « A… » pour un acheteur,
+     * « S… » (SC) pour une coopérative. C'est la convention qu'appliquent déjà
+     * Buyer\BuyerTable et Pisteur\PisteurTable.
+     */
+    private const PREFIXE_ACHETEUR = 'A';
+
     private User $user;
 
     /** La coopérative consultée : paramètre d'URL, ou session, selon l'appelant. */
@@ -118,6 +153,9 @@ class PurchaseListService
 
     /** La spéculation choisie, ou la chaîne « tout ». */
     private $speculationId;
+
+    /** Mémoire de estUnAcheteur() : identifiant d'organisation -> vrai/faux. */
+    private array $acheteursConnus = [];
 
     /**
      * ⚠️ IL N'Y A PLUS DE PARAMÈTRE « year_purchase_id », ET C'EST VOLONTAIRE.
@@ -173,14 +211,25 @@ class PurchaseListService
     /**
      * 🔐 QUI A LE DROIT DE VOIR QUELS ACHATS.
      *
+     * ⚠️ LE PÉRIMÈTRE SE CALCULE EN DEUX TEMPS, et les confondre est la principale
+     * source d'erreur de cet écran :
+     *
+     *   1. **QUELLE ORGANISATION** — toute une délégation, une coopérative précise,
+     *      un acheteur, ou le pays entier. C'est ce que décide cette méthode.
+     *   2. **QUELS AGENTS DE CETTE ORGANISATION** — les délégués pour une
+     *      coopérative, les pisteurs pour un acheteur. C'est ce que décide
+     *      bornerAuxAgentsDe(), et cela s'applique à TOUS les profils sans
+     *      exception. Un achat enregistré par un compte de gestion n'apparaît
+     *      jamais, pour personne.
+     *
      * Les cas sont évalués DANS CET ORDRE, et l'ordre fait partie du
      * comportement : un compte peut satisfaire plusieurs conditions à la fois, et
      * c'est la première vraie qui gagne.
      *
-     *   1. DELEGATION -> les coopératives de sa délégation, ou la coopérative
+     *   1. DELEGATION -> les coopératives de sa délégation, ou l'organisation
      *      consultée si l'écran en désigne une ;
-     *   2. profil NATIONAL -> le pays entier, ou la coopérative consultée ;
-     *   3. une coopérative est déterminée -> ses seuls DÉLÉGUÉS ;
+     *   2. profil NATIONAL -> le pays entier, ou l'organisation consultée ;
+     *   3. une organisation est déterminée -> elle seule ;
      *   4. aucun des cas ci-dessus -> RIEN.
      *
      * ⚠️ DELEGATION EST TESTÉ EN PREMIER, ET C'EST VOULU. Un compte régional qui
@@ -196,22 +245,22 @@ class PurchaseListService
     private function requeteCloisonnee(): Builder
     {
         $query = $this->requeteDeBase();
-        $cooperative = $this->cooperativeCiblee();
+        $organisation = $this->cooperativeCiblee();
 
         if ($this->user->type === 'DELEGATION') {
-            return $cooperative
-                ? $this->bornerAuxUtilisateursDe($query, $cooperative)
+            return $organisation
+                ? $this->bornerAuxAgentsDe($query, $organisation)
                 : $this->bornerALaDelegation($query, $this->user->delegation_id);
         }
 
         if ($this->estProfilNational()) {
-            return $cooperative
-                ? $this->bornerAuxUtilisateursDe($query, $cooperative)
-                : $query;
+            return $organisation
+                ? $this->bornerAuxAgentsDe($query, $organisation)
+                : $this->bornerAuxDelegues($query);
         }
 
-        if ($cooperative) {
-            return $this->bornerAuxUtilisateursDe($query, $cooperative, 'delegue');
+        if ($organisation) {
+            return $this->bornerAuxAgentsDe($query, $organisation);
         }
 
         return $query->whereRaw('1 = 0');
@@ -301,25 +350,117 @@ class PurchaseListService
     }
 
     /**
-     * Borne aux achats saisis par les utilisateurs d'une coopérative.
+     * ============================================================================
+     *  BORNE AUX ACHATS SAISIS PAR LES AGENTS DE TERRAIN D'UNE ORGANISATION
+     * ============================================================================
      *
-     * @param string|null $type Si fourni, ne retient que ce type d'utilisateur
-     *                          (« delegue » : les agents de terrain).
+     * ⚠️ **LE TYPE D'AGENT DÉPEND DE CE QU'ON REGARDE, PAS DE QUI REGARDE.**
+     *
+     *      une COOPÉRATIVE (réf. « S… ») -> ses DÉLÉGUÉS
+     *      un ACHETEUR      (réf. « A… ») -> ses PISTEURS
+     *
+     * C'est une seule règle, et elle se lit dans les deux sens : un compte
+     * ACHETEUR regarde son propre acheteur, donc voit des pisteurs ; un
+     * administrateur qui consulte ce même acheteur voit exactement la même chose.
+     *
+     * On aurait pu décider du type d'agent d'après le PROFIL DU VISITEUR — c'était
+     * la formulation spontanée de la règle. Elle produit une incohérence : un
+     * administrateur consultant un acheteur aurait alors cherché des délégués chez
+     * un acheteur qui n'en a pas, et lu une page presque vide sans comprendre
+     * pourquoi.
      */
-    private function bornerAuxUtilisateursDe(Builder $query, $cooperativeId, ?string $type = null): Builder
+    private function bornerAuxAgentsDe(Builder $query, $organisationId): Builder
     {
-        if (empty($cooperativeId)) {
+        if (empty($organisationId)) {
             return $query->whereRaw('1 = 0');
         }
 
-        return $query->whereIn('purchases.user_id', function ($sous) use ($cooperativeId, $type) {
+        if ($this->estUnAcheteur($organisationId)) {
+            return $this->bornerAuxPisteursDe($query, $organisationId);
+        }
+
+        return $query->whereIn('purchases.user_id', function ($sous) use ($organisationId) {
             $sous->select('id')
                 ->from('users')
-                ->where('agribusiness_id', $cooperativeId);
+                ->where('agribusiness_id', $organisationId)
+                ->where('type', self::TYPE_DELEGUE);
+        });
+    }
 
-            if ($type !== null) {
-                $sous->where('type', $type);
-            }
+    /**
+     * Borne aux achats saisis par les PISTEURS d'un acheteur.
+     *
+     * ⚠️ LA POPULATION « PISTEUR » EST HÉTÉROGÈNE, ET IL FAUT LES DEUX FORMES.
+     *
+     * Certains comptes portent le type « PISTEUR ». D'autres, plus anciens, ont été
+     * enregistrés comme « DELEGUE » alors qu'ils sont rattachés à un acheteur —
+     * c'est-à-dire à une agribusiness dont la référence commence par « A ».
+     *
+     * Ne retenir que le type « PISTEUR » ferait disparaître les transactions de ces
+     * comptes historiques, sans aucun signal. C'est exactement la définition
+     * qu'encode déjà Pisteur\PisteurTable : on la reprend telle quelle plutôt que
+     * d'en inventer une seconde qui s'en écarterait avec le temps.
+     */
+    private function bornerAuxPisteursDe(Builder $query, $acheteurId): Builder
+    {
+        return $query->whereIn('purchases.user_id', function ($sous) use ($acheteurId) {
+            $sous->select('users.id')
+                ->from('users')
+                ->join('agribusinesses', 'agribusinesses.id', '=', 'users.agribusiness_id')
+                ->where('users.agribusiness_id', $acheteurId)
+                ->where(function ($q) {
+                    $q->where('users.type', self::TYPE_PISTEUR)
+                        ->orWhere(function ($ancien) {
+                            $ancien->where('users.type', self::TYPE_DELEGUE)
+                                ->where('agribusinesses.reference', 'like', self::PREFIXE_ACHETEUR . '%');
+                        });
+                });
+        });
+    }
+
+    /**
+     * Cette organisation est-elle un acheteur ?
+     *
+     * ⚠️ Le résultat est MÉMORISÉ : query() est appelée plusieurs fois par rendu
+     * (une fois pour la page, une fois pour le comptage), et cette question ne
+     * change pas entre deux appels.
+     */
+    private function estUnAcheteur($organisationId): bool
+    {
+        /**
+         * ⚠️ LA CONVERSION EN CHAÎNE N'EST PAS DÉCORATIVE.
+         *
+         * Un identifiant venu de Livewire ou d'une session est souvent un OBJET
+         * (LazyUuidFromString), pas une chaîne. Une clé de tableau PHP ne peut être
+         * qu'un entier ou une chaîne : sans cette conversion, array_key_exists()
+         * lève « must be a valid array offset type » — rencontré ici même. Le
+         * dépôt connaît déjà ce piège ailleurs, avec des symptômes différents à
+         * chaque fois.
+         */
+        $cle = (string) $organisationId;
+
+        if (! array_key_exists($cle, $this->acheteursConnus)) {
+            $reference = Agribusiness::where('id', $cle)->value('reference');
+
+            $this->acheteursConnus[$cle] = is_string($reference)
+                && strncasecmp($reference, self::PREFIXE_ACHETEUR, 1) === 0;
+        }
+
+        return $this->acheteursConnus[$cle];
+    }
+
+    /**
+     * Borne aux achats saisis par un DÉLÉGUÉ, sans restriction d'organisation.
+     *
+     * C'est le périmètre d'un profil national : tout le pays, mais les ventes bord
+     * champ seulement.
+     */
+    private function bornerAuxDelegues(Builder $query): Builder
+    {
+        return $query->whereIn('purchases.user_id', function ($sous) {
+            $sous->select('id')
+                ->from('users')
+                ->where('type', self::TYPE_DELEGUE);
         });
     }
 
@@ -340,7 +481,8 @@ class PurchaseListService
             $sous->select('users.id')
                 ->from('users')
                 ->join('agribusinesses', 'agribusinesses.id', '=', 'users.agribusiness_id')
-                ->where('agribusinesses.delegation_id', $delegationId);
+                ->where('agribusinesses.delegation_id', $delegationId)
+                ->where('users.type', self::TYPE_DELEGUE);
         });
     }
 

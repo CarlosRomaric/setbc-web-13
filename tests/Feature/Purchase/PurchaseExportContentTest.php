@@ -99,7 +99,7 @@ class PurchaseExportContentTest extends TestCase
         $this->coop = Agribusiness::factory()->forDelegation($delegation)->create();
 
         $this->delegue = User::factory()->create([
-            'type' => 'delegue',
+            'type' => 'DELEGUE',
             'agribusiness_id' => $this->coop->id,
             'lastname' => 'KOUAME',
             'firstname' => 'Yao',

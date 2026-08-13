@@ -99,9 +99,11 @@ class PurchaseTableScopeTest extends TestCase
         $this->coopNord = Agribusiness::factory()->forDelegation($this->nord)->create();
         $this->coopSud = Agribusiness::factory()->forDelegation($this->sud)->create();
 
-        // ⚠️ « delegue » en minuscules : c'est la valeur que trois des branches
-        // de query() exigent (where('type', 'delegue')). Avec « DELEGUE », les
-        // achats existent en base mais aucune de ces branches ne les voit.
+        // ⚠️ « DELEGUE » en MAJUSCULES : c'est la valeur que l'application écrit
+        // réellement (Delegue\CreateDelegue). L'ancien code filtrait « delegue »
+        // en minuscules et ne fonctionnait que parce que MySQL comme SQL Server
+        // comparent sans tenir compte de la casse par défaut — une configuration,
+        // pas une garantie.
         $this->delegueNord = $this->delegue($this->coopNord, $this->nord);
         $this->delegueSud = $this->delegue($this->coopSud, $this->sud);
 
@@ -117,7 +119,7 @@ class PurchaseTableScopeTest extends TestCase
     private function delegue(Agribusiness $coop, Delegation $delegation): User
     {
         return User::factory()->create([
-            'type' => 'delegue',
+            'type' => 'DELEGUE',
             'agribusiness_id' => $coop->id,
             'delegation_id' => $delegation->id,
         ]);
@@ -329,26 +331,10 @@ class PurchaseTableScopeTest extends TestCase
     }
 
     /**
-     * Un profil national qui consulte une coopérative voit TOUS ses achats.
-     *
-     * ⚠️ « TOUS » VEUT DIRE : Y COMPRIS CEUX SAISIS PAR UN SUPERVISEUR, et pas
-     * seulement par les délégués de terrain. C'est déjà ce que faisait CONSEIL ;
-     * ADMINISTRATEUR le fait désormais aussi, puisque les deux profils sont
-     * équivalents.
-     *
-     * ⚠️ C'est un CHANGEMENT par rapport à l'existant : avant, un administrateur
-     * consultant une coopérative ne comptait que les achats des « delegue ». Deux
-     * comptes de supervision regardant la même coopérative pouvaient donc lire
-     * deux chiffres différents — ce qui était en soi le défaut.
+     * Un profil national qui consulte une coopérative ne voit qu'elle.
      */
-    public function test_un_profil_national_consultant_une_cooperative_voit_tous_ses_achats(): void
+    public function test_un_profil_national_consultant_une_cooperative_ne_voit_qu_elle(): void
     {
-        $superviseur = User::factory()->create([
-            'type' => 'COOPERATIVE-SUPERVISEUR',
-            'agribusiness_id' => $this->coopNord->id,
-        ]);
-        $this->achat($superviseur, 'ACH-NORD-SUPERVISEUR');
-
         $admin = $this->utilisateurAvecRole('ADMINISTRATEUR', ['type' => 'ADMIN']);
         $conseil = User::factory()->create(['type' => 'CONSEIL']);
 
@@ -356,9 +342,196 @@ class PurchaseTableScopeTest extends TestCase
             $vues = $this->referencesVues($user, ['agribusiness_id' => $this->coopNord->id]);
 
             $this->assertContains('ACH-NORD-1', $vues, "{$nom} ne voit pas l'achat du délégué.");
-            $this->assertContains('ACH-NORD-SUPERVISEUR', $vues, "{$nom} ne voit pas l'achat du superviseur.");
             $this->assertNotContains('ACH-SUD-1', $vues, "{$nom} déborde la coopérative consultée.");
         }
+    }
+
+    // ------------------------------------------------------------------------
+    // ⚠️ LE TYPE D'AGENT QUI A SAISI L'ACHAT — LA SECONDE MOITIÉ DU PÉRIMÈTRE
+    // ------------------------------------------------------------------------
+
+    /**
+     * ============================================================================
+     *  ⚠️ SEULS LES ACHATS SAISIS PAR UN DÉLÉGUÉ COMPTENT — POUR TOUT LE MONDE.
+     * ============================================================================
+     *
+     * Un achat n'est pas rattaché à une coopérative : il l'est à l'UTILISATEUR qui
+     * l'a saisi. Or la table « users » contient aussi bien les agents de terrain
+     * que les comptes de gestion, et tous peuvent techniquement enregistrer un
+     * achat — c'est constatable en base.
+     *
+     * La règle métier ne retient que les DÉLÉGUÉS : les autres saisies existent en
+     * base, mais ce ne sont pas des ventes bord champ.
+     *
+     * ⚠️ Ce test boucle sur TOUS les profils exprès. Ce filtre n'est pas une
+     * particularité d'un écran ou d'un profil : il s'applique partout, sans
+     * exception. Le poser dans une seule branche — ce que faisait l'ancien code —
+     * faisait lire deux chiffres différents à deux comptes de supervision
+     * regardant la même coopérative.
+     */
+    public function test_seuls_les_achats_saisis_par_un_delegue_apparaissent(): void
+    {
+        // Quatre comptes de gestion de la même coopérative, chacun avec un achat.
+        foreach (['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'MAGASINIER', 'ADG'] as $profil) {
+            $gestionnaire = User::factory()->create([
+                'type' => $profil,
+                'agribusiness_id' => $this->coopNord->id,
+            ]);
+
+            $this->achat($gestionnaire, 'ACH-GESTION-' . $profil);
+        }
+
+        $profils = [
+            'ADMINISTRATEUR' => $this->utilisateurAvecRole('ADMINISTRATEUR', ['type' => 'ADMIN']),
+            'PANELYS' => $this->utilisateurAvecRole('PANELYS', ['type' => 'PANELYS']),
+            'CONSEIL' => User::factory()->create(['type' => 'CONSEIL']),
+            'DELEGATION' => User::factory()->create(['type' => 'DELEGATION', 'delegation_id' => $this->nord->id]),
+            'COOPERATIVE' => User::factory()->create([
+                'type' => 'COOPERATIVE',
+                'agribusiness_id' => $this->coopNord->id,
+            ]),
+        ];
+
+        foreach ($profils as $nom => $user) {
+            $vues = $this->referencesVues($user);
+
+            $this->assertContains('ACH-NORD-1', $vues, "{$nom} ne voit pas l'achat du délégué.");
+
+            foreach (['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'MAGASINIER', 'ADG'] as $profil) {
+                $this->assertNotContains(
+                    'ACH-GESTION-' . $profil,
+                    $vues,
+                    "{$nom} voit un achat saisi par un compte {$profil}, qui n'est pas un délégué."
+                );
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // LE MONDE ACHETEUR — PISTEURS AU LIEU DE DÉLÉGUÉS
+    // ------------------------------------------------------------------------
+
+    /**
+     * ============================================================================
+     *  ⚠️ CHEZ UN ACHETEUR, CE SONT LES PISTEURS QUI COLLECTENT.
+     * ============================================================================
+     *
+     * Acheteurs et coopératives vivent dans la MÊME table « agribusinesses » et ne
+     * se distinguent que par la première lettre de leur référence : « A… » pour un
+     * acheteur, « S… » pour une coopérative.
+     *
+     * Le type d'agent retenu suit donc l'ORGANISATION REGARDÉE, et non le profil de
+     * celui qui regarde. Un compte ACHETEUR regarde son propre acheteur, et voit
+     * des pisteurs ; un administrateur qui consulte ce même acheteur voit
+     * exactement la même chose (test suivant).
+     */
+    public function test_un_acheteur_voit_les_achats_de_ses_pisteurs(): void
+    {
+        [$acheteur, $pisteur] = $this->acheteurAvecPisteur('A0001');
+
+        $this->achat($pisteur, 'ACH-PISTEUR-1');
+
+        $gerant = User::factory()->create([
+            'type' => 'ACHETEUR',
+            'agribusiness_id' => $acheteur->id,
+        ]);
+
+        $vues = $this->referencesVues($gerant);
+
+        $this->assertContains('ACH-PISTEUR-1', $vues);
+        $this->assertNotContains('ACH-NORD-1', $vues, "Un acheteur ne voit pas les achats d'une coopérative.");
+    }
+
+    /**
+     * ⚠️ LA POPULATION « PISTEUR » EST HÉTÉROGÈNE : IL FAUT LES DEUX FORMES.
+     *
+     * Certains comptes portent le type « PISTEUR ». D'autres, plus anciens, ont été
+     * enregistrés comme « DELEGUE » tout en étant rattachés à un acheteur. C'est la
+     * définition qu'encode déjà Pisteur\PisteurTable, et elle est reprise telle
+     * quelle : ne retenir que « PISTEUR » ferait disparaître les transactions des
+     * comptes historiques, sans aucun signal.
+     */
+    public function test_un_ancien_pisteur_enregistre_comme_delegue_compte_aussi(): void
+    {
+        [$acheteur] = $this->acheteurAvecPisteur('A0002');
+
+        $ancien = User::factory()->create([
+            'type' => 'DELEGUE',
+            'agribusiness_id' => $acheteur->id,
+        ]);
+        $this->achat($ancien, 'ACH-PISTEUR-HISTORIQUE');
+
+        $gerant = User::factory()->create([
+            'type' => 'ACHETEUR',
+            'agribusiness_id' => $acheteur->id,
+        ]);
+
+        $this->assertContains('ACH-PISTEUR-HISTORIQUE', $this->referencesVues($gerant));
+    }
+
+    /** Un acheteur ne voit pas les pisteurs d'un autre acheteur. */
+    public function test_un_acheteur_ne_voit_pas_les_pisteurs_d_un_autre_acheteur(): void
+    {
+        [$acheteurA, $pisteurA] = $this->acheteurAvecPisteur('A0003');
+        [$acheteurB, $pisteurB] = $this->acheteurAvecPisteur('A0004');
+
+        $this->achat($pisteurA, 'ACH-PISTEUR-A');
+        $this->achat($pisteurB, 'ACH-PISTEUR-B');
+
+        $gerant = User::factory()->create([
+            'type' => 'ACHETEUR',
+            'agribusiness_id' => $acheteurA->id,
+        ]);
+
+        $vues = $this->referencesVues($gerant);
+
+        $this->assertContains('ACH-PISTEUR-A', $vues);
+        $this->assertNotContains('ACH-PISTEUR-B', $vues);
+    }
+
+    /**
+     * ⚠️ UN PROFIL NATIONAL CONSULTANT UN ACHETEUR VOIT SES PISTEURS.
+     *
+     * C'est la conséquence directe du choix « le type d'agent suit l'organisation
+     * regardée ». Si le filtre avait suivi le PROFIL DU VISITEUR — la formulation
+     * spontanée de la règle — l'administrateur aurait cherché des délégués chez un
+     * acheteur qui n'en a pas, et lu une page vide sans comprendre pourquoi.
+     */
+    public function test_un_profil_national_consultant_un_acheteur_voit_ses_pisteurs(): void
+    {
+        [$acheteur, $pisteur] = $this->acheteurAvecPisteur('A0005');
+
+        $this->achat($pisteur, 'ACH-PISTEUR-CONSULTE');
+
+        $admin = $this->utilisateurAvecRole('ADMINISTRATEUR', ['type' => 'ADMIN']);
+
+        $vues = $this->referencesVues($admin, ['agribusiness_id' => $acheteur->id]);
+
+        $this->assertContains('ACH-PISTEUR-CONSULTE', $vues);
+    }
+
+    /**
+     * Un acheteur et son pisteur.
+     *
+     * ⚠️ La référence commence par « A » : c'est elle, et elle seule, qui distingue
+     * un acheteur d'une coopérative dans la table « agribusinesses ». Avec la
+     * référence « AGB… » de la factory par défaut, le test passerait pour la
+     * mauvaise raison — « AGB » commence aussi par A.
+     *
+     * @return array{0: Agribusiness, 1: User}
+     */
+    private function acheteurAvecPisteur(string $reference): array
+    {
+        $acheteur = Agribusiness::factory()->forDelegation($this->nord)->create([
+            'reference' => $reference,
+        ]);
+
+        $pisteur = User::factory()->create([
+            'type' => 'PISTEUR',
+            'agribusiness_id' => $acheteur->id,
+        ]);
+
+        return [$acheteur, $pisteur];
     }
 
     /**
