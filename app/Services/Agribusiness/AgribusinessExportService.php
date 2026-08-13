@@ -2,6 +2,7 @@
 
 namespace App\Services\Agribusiness;
 
+use App\Exports\StreamingXlsxWriter;
 use App\Models\Agribusiness;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -71,6 +72,16 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class AgribusinessExportService
 {
+    /**
+     * La taille des paquets de lecture.
+     *
+     * ⚠️ C'est un curseur entre mémoire et nombre d'allers-retours, pas un
+     * réglage à maximiser. 500 lignes, c'est une douzaine de requêtes pour 5 000
+     * coopératives — et une empreinte qui ne dépend plus du total. L'augmenter
+     * beaucoup ramènerait le problème qu'on vient de résoudre.
+     */
+    private const TAILLE_PAQUET = 500;
+
     /** Les profils bornés à LEUR SEULE coopérative. */
     private const PROFILS_COOPERATIVE = ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'];
 
@@ -144,7 +155,27 @@ class AgribusinessExportService
             // vivent dans la même table. Le retirer les ferait apparaître dans le
             // fichier sans la moindre erreur visible.
             ->where('agribusinesses.reference', 'like', AgribusinessListService::PREFIXE_REFERENCE . '%')
-            ->orderByDesc('agribusinesses.created_at');
+            /**
+             * ⚠️ LE DÉPARTAGE PAR « id » N'EST PAS COSMÉTIQUE : SANS LUI, DES
+             * LIGNES PEUVENT MANQUER DANS LE FICHIER.
+             *
+             * L'export ne lit pas tout d'un coup : il avance par paquets, et
+             * chaque paquet est une requête « LIMIT n OFFSET m ». Or « created_at »
+             * n'est PAS unique — des coopératives créées par un même import en
+             * masse partagent la seconde près la même date.
+             *
+             * Une base est libre de renvoyer des ex æquo dans l'ordre qui l'arrange,
+             * et cet ordre peut CHANGER d'une requête à l'autre. Deux paquets
+             * successifs peuvent donc se recouvrir : une coopérative apparaît deux
+             * fois pendant qu'une autre n'apparaît JAMAIS dans le fichier.
+             *
+             * Le symptôme est particulièrement vicieux — un fichier qui a l'air
+             * normal, avec le bon nombre de lignes, mais dont une coopérative est
+             * absente. En ajoutant l'identifiant, unique, l'ordre devient total :
+             * il n'y a plus d'ex æquo à départager, donc plus de recouvrement.
+             */
+            ->orderByDesc('agribusinesses.created_at')
+            ->orderBy('agribusinesses.id');
 
         $this->appliquerCloisonnement($query);
         $this->appliquerPeriode($query);
@@ -203,13 +234,105 @@ class AgribusinessExportService
     // ------------------------------------------------------------------------
 
     /**
-     * Les lignes telles qu'elles seront écrites dans le classeur.
+     * Les en-têtes du classeur, dans l'ordre des colonnes.
      *
-     * ⚠️ Les intitulés servent AUSSI d'en-têtes : ExportExcel les déduit des clés
-     * de la première ligne (« array_keys($data[0]) »). Les renommer renomme donc
-     * les colonnes du fichier reçu par les utilisateurs — y compris la coquille
-     * historique « Delegation régionale », conservée telle quelle pour ne pas
-     * casser les traitements que quelqu'un aurait pu bâtir dessus.
+     * ⚠️ CE SONT LES INTITULÉS QUE REÇOIVENT LES UTILISATEURS. Les renommer
+     * renomme les colonnes du fichier, et casse les traitements que quelqu'un
+     * aurait pu bâtir dessus — y compris la coquille historique « Delegation
+     * régionale », conservée telle quelle pour cette raison.
+     */
+    public const ENTETES = [
+        'Identifiant',
+        'Sigle',
+        'Nom Coopérative',
+        'Delegation régionale',
+        'Contact',
+        'Qté en stock (Kg)',
+        'Qté achetée (Kg)',
+    ];
+
+    /**
+     * UNE ligne du fichier, à partir d'une coopérative.
+     *
+     * ⚠️ C'est le SEUL endroit où les cellules sont fabriquées. Le classeur est
+     * écrit ligne par ligne, en flux (voir App\Exports\AgribusinessExport), et
+     * cette méthode est appelée pour chacune : elle ne doit donc JAMAIS
+     * interroger la base. Toutes les valeurs dont elle a besoin sont déjà
+     * portées par la requête (voir query() et AgribusinessMetrics).
+     *
+     * Les clés sont conservées — elles ne servent plus d'en-têtes, mais elles
+     * rendent la ligne lisible en test et à la relecture.
+     *
+     * @return array<string, string|null>
+     */
+    public function ligne($row): array
+    {
+        return [
+            'Identifiant' => $row->reference,
+            'Sigle' => $row->sigle,
+            'Nom Coopérative' => $row->name,
+            'Delegation régionale' => $row->delegation_name,
+            'Contact' => $this->formaterTelephone($row->phone),
+            // Le stock est une SOUSTRACTION : acheté par les délégués moins
+            // chargé par les ADG. Voir AgribusinessMetrics::boughtWeight().
+            'Qté en stock (Kg)' => format_amount($row->bought_weight - $row->loaded_weight),
+            // ⚠️ L'espace final vient du code d'origine. Il est conservé : ces
+            // cellules sont du texte de toute façon (format_amount sépare les
+            // milliers par une espace), et modifier le contenu d'un fichier que
+            // des gens retraitent n'est pas une décision de refactorisation.
+            'Qté achetée (Kg)' => format_amount($row->purchased_weight) . ' ',
+        ];
+    }
+
+    /**
+     * ============================================================================
+     *  ÉCRIT LE CLASSEUR, LIGNE PAR LIGNE, À MÉMOIRE CONSTANTE
+     * ============================================================================
+     *
+     * C'est LE chemin de production. Rien n'est accumulé : une coopérative lue,
+     * une ligne écrite sur le disque.
+     *
+     * ⚠️ **NE JAMAIS REMPLACER CETTE BOUCLE PAR « rows() ».** Cette dernière
+     * ramène tout en mémoire, ce qui faisait mourir l'export au-delà de ~7 500
+     * coopératives sur un worker limité à 128 Mo. Voir StreamingXlsxWriter pour
+     * les mesures et les trois autres pistes écartées.
+     *
+     * ⚠️ « lazy() » plutôt que « cursor() » : les lignes défilent par paquets, ce
+     * qui laisse la connexion libre entre deux paquets. Sur SQL Server, lancer
+     * une requête pendant qu'un curseur est ouvert sur la même connexion est un
+     * échec classique du pilote, pas un simple ralentissement.
+     *
+     * @return int Le nombre de coopératives écrites.
+     */
+    public function ecrireClasseur(string $cheminDestination): int
+    {
+        $classeur = new StreamingXlsxWriter('Coopératives');
+        $classeur->ecrireEntetes(self::ENTETES);
+
+        $ecrites = 0;
+
+        foreach ($this->query()->lazy(self::TAILLE_PAQUET) as $row) {
+            $classeur->ecrireLigne(array_values($this->ligne($row)));
+            $ecrites++;
+        }
+
+        $classeur->fermer($cheminDestination);
+
+        return $ecrites;
+    }
+
+    /**
+     * ⚠️ TOUTES LES LIGNES EN MÉMOIRE, D'UN SEUL COUP — À N'UTILISER QUE POUR
+     * VÉRIFIER LE CONTENU.
+     *
+     * **Le fichier réel ne passe PAS par ici** : il est écrit en flux, ligne par
+     * ligne (App\Exports\AgribusinessExport). Cette méthode existe pour les
+     * tests, où quelques dizaines de coopératives tiennent sans difficulté.
+     *
+     * S'en servir dans du code de production ramènerait le plafond mémoire qu'on
+     * vient justement de faire sauter : mesuré, l'ancienne version qui empilait
+     * ainsi toutes les lignes puis fabriquait le classeur en mémoire mourait
+     * au-delà de ~7500 coopératives, sur un worker limité à 128 Mo.
      *
      * ⚠️ « lazy(500) » plutôt que « cursor() » : les lignes défilent par paquets,
      * ce qui laisse la connexion libre entre deux paquets. Sur SQL Server, lancer
@@ -221,36 +344,7 @@ class AgribusinessExportService
         $data = [];
 
         foreach ($this->query()->lazy(500) as $row) {
-            $data[] = [
-                'Identifiant' => $row->reference,
-                'Sigle' => $row->sigle,
-                'Nom Coopérative' => $row->name,
-                'Delegation régionale' => $row->delegation_name,
-                'Contact' => $this->formaterTelephone($row->phone),
-                // Le stock est une SOUSTRACTION : acheté par les délégués moins
-                // chargé par les ADG. Voir AgribusinessMetrics::boughtWeight().
-                'Qté en stock (Kg)' => format_amount($row->bought_weight - $row->loaded_weight),
-                // ⚠️ L'espace final vient du code d'origine. Il est conservé : ces
-                // cellules sont du texte de toute façon (format_amount sépare les
-                // milliers par une espace), et modifier le contenu d'un fichier que
-                // des gens retraitent n'est pas une décision de refactorisation.
-                'Qté achetée (Kg)' => format_amount($row->purchased_weight) . ' ',
-            ];
-        }
-
-        // Aucune coopérative : une ligne vide, pour que le classeur porte quand
-        // même ses en-têtes. Sans elle, ExportExcel ne sait pas les déduire et
-        // l'utilisateur reçoit un fichier totalement muet.
-        if (empty($data)) {
-            $data[] = [
-                'Identifiant' => '',
-                'Sigle' => '',
-                'Nom Coopérative' => '',
-                'Delegation régionale' => '',
-                'Contact' => '',
-                'Qté en stock (Kg)' => '',
-                'Qté achetée (Kg)' => '',
-            ];
+            $data[] = $this->ligne($row);
         }
 
         return $data;

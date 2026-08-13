@@ -709,7 +709,7 @@ return [
                     'file' => 'tests/Feature/Agribusiness/AgribusinessExportServiceTest.php',
                     'filter' => 'AgribusinessExportServiceTest',
                     'type' => 'feature',
-                    'count' => 8,
+                    'count' => 9,
                     'what' => "Ce qu'il y a DANS les cellules du fichier : la quantité achetée, le stock, "
                         . "le contact, la délégation, les bornes de période, et la ligne d'en-têtes quand "
                         . "aucune coopérative ne correspond.",
@@ -740,9 +740,57 @@ return [
                             . '($row->delegation->delegation_name sans garde, colonne nullable en base). '
                             . "Côté queue, cela ne produit pas un message : le job repart en file "
                             . "d'attente et l'utilisateur attend un mail qui n'arrivera jamais.",
-                        "⚠️ La ligne vide renvoyée quand aucune coopérative ne correspond n'est PAS un "
-                            . "détail : ExportExcel déduit les en-têtes des CLÉS DE LA PREMIÈRE LIGNE. "
-                            . "Sans elle, l'utilisateur reçoit un classeur totalement muet.",
+                        "⚠️ UN TEST DE BOUT EN BOUT écrit le VRAI fichier puis le relit avec "
+                            . "PhpSpreadsheet : requête cloisonnée, calcul des colonnes, écriture en flux. "
+                            . "Il vérifie au passage que les cellules suivent l'ordre des intitulés — "
+                            . "en-têtes et valeurs viennent de deux méthodes différentes (ENTETES et "
+                            . "ligne()), et les désynchroniser donnerait un fichier d'apparence normale "
+                            . "aux colonnes DÉCALÉES, qui se lit comme une donnée fausse et non comme une "
+                            . "erreur.",
+                        "⚠️ LES EN-TÊTES NE DÉPENDENT PLUS DES DONNÉES. L'ancienne version les déduisait "
+                            . "des CLÉS DE LA PREMIÈRE LIGNE : sans donnée, le classeur partait sans "
+                            . "aucun en-tête, d'où la ligne vide qu'il fallait inventer pour porter des "
+                            . "clés. Un export vide donne désormais un fichier avec ses colonnes et zéro "
+                            . "ligne.",
+                        "⚠️ NE JAMAIS REMPLACER ecrireClasseur() PAR rows() : cette dernière ramène tout "
+                            . "en mémoire et ne sert qu'aux tests. Voir xlsx-streaming-writer.",
+                    ],
+                ],
+                'xlsx-streaming-writer' => [
+                    'name' => 'Écriture Excel en flux (StreamingXlsxWriter)',
+                    'file' => 'tests/Feature/Agribusiness/StreamingXlsxWriterTest.php',
+                    'filter' => 'StreamingXlsxWriterTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "La classe qui fabrique le fichier .xlsx elle-même, ligne par ligne, sans "
+                        . "passer par PhpSpreadsheet : validité du fichier, en-tête en gras, échappement "
+                        . "XML, nommage des colonnes au-delà de Z, et empreinte mémoire.",
+                    'why' => "L'export des coopératives mourait au-delà de ~7 500 lignes sur un worker "
+                        . "limité à 128 Mo, parce que PhpSpreadsheet garde CHAQUE CELLULE en mémoire. "
+                        . "Mesuré : 1 000 -> 70 Mo, 5 000 -> 110 Mo, 7 000 -> 124 Mo, 8 000 -> crash. Le "
+                        . "nombre de coopératives ne fait qu'augmenter : c'était une date d'expiration.",
+                    'guards' => [
+                        "⚠️ MÉTHODE DE VÉRIFICATION : chaque test écrit un fichier puis le ROUVRE avec "
+                            . "PhpSpreadsheet, un lecteur indépendant. On ne se relit pas soi-même — "
+                            . "depuis qu'on fabrique le XLSX à la main, plus personne ne valide le format "
+                            . "à notre place.",
+                        "⚠️ LE TEST QUI JUSTIFIE LA CLASSE : écrire 20 000 lignes ne doit pas coûter plus "
+                            . "de 4 Mo de plus que 200. Si l'empreinte se remet à suivre le volume, le "
+                            . "plafond est de retour et l'export finira par tuer le worker.",
+                        "⚠️ UN XLSX INVALIDE NE S'OUVRE PAS « À MOITIÉ » : Excel refuse le fichier ENTIER "
+                            . "en annonçant seulement qu'il est corrompu. D'où les cas tordus testés "
+                            . "explicitement — une esperluette dans un nom de coopérative (ça existe), un "
+                            . "caractère de contrôle collé depuis un autre logiciel, plus de 26 colonnes. "
+                            . "Chacun est un moyen de produire un fichier que personne ne pourra ouvrir.",
+                        "L'en-tête en gras est vérifié en interrogeant la police relue, pas en supposant "
+                            . "que styles.xml est correct : un index de style mal référencé passerait "
+                            . "autrement inaperçu.",
+                        "⚠️ APRÈS Z VIENT AA, PAS BA. La numérotation des colonnes d'Excel n'est pas une "
+                            . "base 26 ordinaire — il n'y a pas de « chiffre zéro ». Se tromper d'un cran "
+                            . "décale les références de cellules et invalide le fichier.",
+                        "⚠️ CES TESTS EXIGENT L'EXTENSION PHP « zip » (ils s'ignorent proprement sinon). "
+                            . "Elle est activée dans C:\\tools\\php83\\php.ini ; la production l'a "
+                            . "forcément, PhpSpreadsheet en dépendait déjà.",
                     ],
                 ],
                 'fees-api' => [
