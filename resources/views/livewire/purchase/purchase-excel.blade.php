@@ -15,7 +15,9 @@
     <x-slot name="content">
         <div class="w-full px-3 mb-4">
             <div class="p-3 text-sm text-blue-800 rounded-lg bg-blue-50">
-                <strong>Information :</strong> Veuillez renseigner votre adresse e-mail et la date de début de l’extraction. Un e-mail vous sera envoyé contenant les données correspondant à une période de sept (7) jours à compter de la date sélectionnée.
+                <strong>Information :</strong> Renseignez votre adresse e-mail et la période souhaitée.
+                Le fichier vous sera envoyé par e-mail une fois prêt, et reprendra exactement ce que
+                l’écran affiche : coopérative, type d’achat, recherche et filtres en cours.
             </div>
         </div>
 
@@ -52,17 +54,43 @@
             <label class="block mb-2 text-xs font-bold tracking-wide text-gray-700 uppercase" for="endDate">
                 Date de fin <span class="text-red-500">*</span>
             </label>
+            {{-- ⚠️ Ce champ était en « readonly » : la date de fin était imposée à
+                 sept jours après le début, ce qui obligeait à répéter l'extraction
+                 des dizaines de fois pour couvrir une campagne. La protection ne
+                 tient plus au nombre de jours mais au NOMBRE DE LIGNES, compté
+                 ci-dessous avant l'envoi. --}}
             <input
                 class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ !empty($dateError) ? ' border-red-500' : '' }} rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white"
                 wire:model.lazy="endDate"
                 type="date"
                 id="endDate"
-                readonly
                 required>
             @if(!empty($dateError))
                 <p class="text-sm text-red-500">{{ $dateError }}</p>
             @endif
         </div>
+
+        {{-- Le volume demandé, annoncé AVANT de valider : l'utilisateur sait ce
+             qu'il déclenche, et pourquoi c'est refusé le cas échéant. --}}
+        @if(!is_null($lignesEstimees))
+            <div class="w-full px-3 mt-3">
+                @if($lignesEstimees === 0)
+                    <div class="p-3 text-sm text-yellow-800 rounded-lg bg-yellow-50">
+                        Aucun achat sur cette période.
+                    </div>
+                @elseif($lignesEstimees > $this->plafond)
+                    <div class="p-3 text-sm text-red-800 rounded-lg bg-red-50">
+                        <strong>{{ number_format($lignesEstimees, 0, ',', ' ') }} achats</strong> sur cette période,
+                        au-delà du maximum de {{ number_format($this->plafond, 0, ',', ' ') }}.
+                        Réduisez la période, ou choisissez une coopérative.
+                    </div>
+                @else
+                    <div class="p-3 text-sm text-green-800 rounded-lg bg-green-50">
+                        <strong>{{ number_format($lignesEstimees, 0, ',', ' ') }} achats</strong> seront extraits.
+                    </div>
+                @endif
+            </div>
+        @endif
     </x-slot>
     <x-slot name="buttons">
        <div class="flex justify-between mt-4">

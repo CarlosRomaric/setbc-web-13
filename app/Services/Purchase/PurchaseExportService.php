@@ -157,6 +157,33 @@ class PurchaseExportService
     }
 
     /**
+     * ============================================================================
+     *  COMBIEN DE LIGNES CETTE EXTRACTION PRODUIRAIT-ELLE ?
+     * ============================================================================
+     *
+     * Appelée AVANT de mettre le job en file, pour refuser tout de suite une
+     * demande hors de portée — et l'expliquer — au lieu de laisser l'utilisateur
+     * attendre un mail qui n'arriverait jamais.
+     *
+     * ⚠️ « reorder() » N'EST PAS UNE COQUETTERIE : IL ÉVITE UNE ERREUR SQL SERVER.
+     *
+     * La requête se termine par « ORDER BY created_at DESC, id ». Or « count() »
+     * de Laravel, contrairement à « paginate() », NE RETIRE PAS les tris avant de
+     * poser son agrégat. SQL Server refuse alors la requête :
+     *
+     *     Column 'purchases.created_at' is invalid in the ORDER BY clause because
+     *     it is not contained in either an aggregate function or the GROUP BY
+     *
+     * MySQL, lui, l'accepte sans broncher. Le défaut serait donc INVISIBLE en
+     * développement et systématique en production — le pire des profils. On retire
+     * le tri explicitement ; compter n'en a de toute façon aucun besoin.
+     */
+    public function nombreDeLignes(): int
+    {
+        return $this->query()->reorder()->count();
+    }
+
+    /**
      * Une ligne du fichier, dans l'ordre des en-têtes.
      *
      * ⚠️ LE MONTANT TOTAL EST CELUI DES SACS, PAS CELUI DE L'ÉCRAN.

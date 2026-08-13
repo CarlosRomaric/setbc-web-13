@@ -44,4 +44,51 @@ return [
 
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Extractions Excel
+    |--------------------------------------------------------------------------
+    |
+    | ⚠️ POURQUOI UN PLAFOND EN LIGNES, ET NON EN JOURS
+    |
+    | L'extraction des achats imposait une période de SEPT JOURS, non modifiable
+    | (le champ « date de fin » était en lecture seule). C'était fastidieux, et
+    | surtout c'était un mauvais garde-fou : borner en jours ne dit rien du VOLUME
+    | réellement demandé.
+    |
+    | Une délégation de trois coopératives sur six mois, c'est quelques centaines
+    | de lignes. Le Conseil sur trois mois à l'échelle nationale, c'est des dizaines
+    | de milliers. La même limite en jours brime les uns et protège mal les autres.
+    |
+    | On compte donc les lignes AVANT de lancer l'extraction, et on refuse en
+    | expliquant. L'utilisateur lit « votre sélection représente 120 000 achats »
+    | et sait quoi faire — au lieu d'attendre un mail qui n'arrivera jamais.
+    |
+    */
+
+    'exports' => [
+
+        /*
+        | Nombre maximum de lignes acceptées pour une extraction d'achats.
+        |
+        | Repère de calibrage, mesuré en local (MySQL, 3 sacs par achat) :
+        |
+        |       5 000 lignes -> 2,5 s      15 000 -> 10 s      30 000 -> 21 s
+        |
+        | soit environ 0,7 ms par ligne. À ce rythme, 100 000 lignes demandent
+        | ~70 s ; le worker d'export dispose de 600 s (voir config/horizon.php,
+        | superviseur « supervisor-exports »), ce qui laisse de la marge même si la
+        | production — SQL Server, et un purchase_items autrement plus gros — se
+        | révèle plusieurs fois plus lente.
+        |
+        | ⚠️ La mémoire n'entre PAS dans ce calcul : depuis l'écriture en flux
+        | (StreamingXlsxWriter), elle est constante quel que soit le volume. Le seul
+        | facteur limitant est désormais le TEMPS.
+        |
+        | Ajustable sans toucher au code, par le fichier .env.
+        */
+        'purchase_max_rows' => (int) env('SETBC_EXPORT_PURCHASE_MAX_ROWS', 100000),
+
+    ],
+
 ];
