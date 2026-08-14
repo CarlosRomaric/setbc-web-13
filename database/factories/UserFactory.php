@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Hash;
 
 class UserFactory extends Factory
 {
+    use Concerns\GenereUnNumeroIvoirien;
+
     protected $model = User::class;
 
     public function definition(): array
@@ -18,7 +20,7 @@ class UserFactory extends Factory
             'lastname' => $this->faker->lastName(),
             'firstname' => $this->faker->firstName(),
             'username' => $this->faker->unique()->userName(),
-            'phone' => $this->faker->numerify('##########'),
+            'phone' => $this->numeroIvoirien(),
             'email' => $this->faker->unique()->safeEmail(),
             'password' => Hash::make('password'),
             // type = rôle métier de scoping (COOPERATIVE, DELEGATION, PANELYS…).

@@ -1103,6 +1103,44 @@ return [
                             . "extractions légitimes, en annonçant un volume qui n'existe pas.",
                     ],
                 ],
+                'donnees-de-test-realistes' => [
+                    'name' => 'Fidélité des données de test — numéros de téléphone',
+                    'file' => 'tests/Unit/Support/NumerosDeTestRealistesTest.php',
+                    'filter' => 'NumerosDeTestRealistesTest',
+                    'type' => 'unit',
+                    'count' => 3,
+                    'what' => "Les numéros produits par les factories (producteur, utilisateur, "
+                        . "coopérative, délégation) : dix chiffres, et un préfixe qui existe "
+                        . "réellement en Côte d'Ivoire — 01 Moov, 05 MTN, 07 Orange.",
+                    'why' => "🐞 Les factories tiraient « numerify('##########') », soit DIX CHIFFRES "
+                        . "QUELCONQUES : elles fabriquaient des numéros impossibles en production. Une "
+                        . "fois sur mille le tirage commençait par « 225 » ; la normalisation Mobile "
+                        . "Money retire cet indicatif en tête, le numéro tombait à sept chiffres, "
+                        . "« digits:10 » le refusait, et MobileMoneyOtpVerifyTest échouait AU HASARD "
+                        . "(constaté 1 fois sur ~6 passages complets). Un test qui échoue au hasard est "
+                        . "pire qu'un test manquant : il apprend à l'équipe à ignorer le rouge.",
+                    'guards' => [
+                        "⚠️ CE N'EST PAS UN CONTOURNEMENT. On aurait pu « réparer » la normalisation à "
+                            . "la place ; le vrai défaut était que la factory mettait le code face à "
+                            . "une donnée qui ne peut pas exister. Une factory doit produire des "
+                            . "données FIDÈLES AU RÉEL. Bénéfice au-delà du test qui a levé le lièvre : "
+                            . "tous les tests manipulant un numéro travaillent désormais sur des "
+                            . "numéros plausibles.",
+                        "⚠️ « 22 » N'EST PAS UN PRÉFIXE ATTRIBUÉ en Côte d'Ivoire. C'est ce qui rend la "
+                            . "normalisation sûre en production — et c'est pourquoi il ne faut pas "
+                            . "l'ajouter à la liste blanche : on réintroduirait le tirage instable.",
+                        "⚠️ LE TEST « aucun numéro en 225 » EST DOCUMENTAIRE, PAS PROTECTEUR : un 225 "
+                            . "ne sort qu'une fois sur mille, il passerait au vert 8 fois sur 10 même "
+                            . "avec l'ancien générateur (vérifié). Ce qui protège vraiment, c'est la "
+                            . "LISTE BLANCHE de préfixes, qui échoue au premier numéro impossible.",
+                        "⚠️ Rappel : la base LOCALE contient des numéros factices et hors format "
+                            . "(≈ 11 000 producteurs sur 248 000 n'ont pas dix chiffres). En PROD et en "
+                            . "QA, farmers.phone fait dix chiffres. Ne jamais conclure sur la "
+                            . "production à partir d'une sonde locale.",
+                        "N'écrit rien en base (« make() », pas « create() ») : le test vit dans la "
+                            . "suite unitaire et reste instantané malgré 240 tirages.",
+                    ],
+                ],
                 'fees-api' => [
                     'name' => 'Frais — API mobile',
                     'file' => 'tests/Feature/Api/FeesApiTest.php',
