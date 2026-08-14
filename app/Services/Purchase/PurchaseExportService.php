@@ -114,46 +114,34 @@ class PurchaseExportService
         $service = new PurchaseListService(
             $user,
             $this->criteres['agribusiness_id'] ?? null,
-            $this->criteres['speculation_id'] ?? null
+            $this->criteres['speculation_id'] ?? null,
+            /**
+             * ⚠️⚠️ LA CAMPAGNE IMPOSÉE — LE CRITÈRE LE PLUS SENSIBLE DE L'EXPORT.
+             *
+             * Renseignée, elle BORNE le fichier à cette campagne et à aucune
+             * autre, quelle que soit la spéculation. C'est ce qui distingue
+             * l'extraction d'une campagne PASSÉE de celle de la campagne en cours
+             * — et c'est la seule chose qui les distingue, colonnes et périmètre
+             * étant par ailleurs identiques.
+             *
+             * ⚠️ Se tromper ici ne produit AUCUNE erreur : le fichier part, il est
+             * bien formé, ses totaux s'additionnent — ils décrivent simplement une
+             * autre année. Et un fichier envoyé par mail ne se rattrape pas.
+             *
+             *   - Year\PurchaseTable envoie la campagne de la route -> imposée.
+             *   - Purchase\PurchaseTable n'envoie rien -> déduite de la spéculation.
+             *   - Purchase\PurchaseUserTable envoie les campagnes qu'il a calculées.
+             */
+            $this->criteres['year_id'] ?? null
         );
 
-        $query = $service->query([
+        return $service->query([
             'search' => $this->criteres['search'] ?? null,
             'purchase_type' => $this->criteres['purchase_type'] ?? 'TOUT',
             'advanced_filters' => $this->criteres['advanced_filters'] ?? [],
             'start_date' => $this->criteres['start_date'] ?? null,
             'end_date' => $this->criteres['end_date'] ?? null,
         ]);
-
-        return $this->restreindreAuxCampagnes($query);
-    }
-
-    /**
-     * Restriction supplémentaire par campagne, quand l'appelant en impose une.
-     *
-     * ⚠️ ELLE EXISTE POUR UN SECOND APPELANT, ET NON POUR L'HISTORIQUE DES ACHATS.
-     *
-     * Purchase\PurchaseUserTable — un autre écran, non refactorisé à ce jour —
-     * partage ce job et lui transmet une clé « year_id » qu'il a calculée
-     * lui-même. L'ancien service l'appliquait ; la retirer changerait donc son
-     * fichier à lui, sans que personne ne l'ait demandé.
-     *
-     * PurchaseTable, lui, n'envoie pas cette clé : ses campagnes sont déduites de
-     * la spéculation, exactement comme à l'écran.
-     */
-    private function restreindreAuxCampagnes(Builder $query): Builder
-    {
-        $campagnes = $this->criteres['year_id'] ?? null;
-
-        if (is_array($campagnes)) {
-            return $query->whereIn('purchases.year_id', $campagnes);
-        }
-
-        if (! is_null($campagnes)) {
-            return $query->where('purchases.year_id', $campagnes);
-        }
-
-        return $query;
     }
 
     /**

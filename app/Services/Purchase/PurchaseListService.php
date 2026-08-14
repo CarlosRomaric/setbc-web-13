@@ -154,26 +154,60 @@ class PurchaseListService
     /** La spéculation choisie, ou la chaîne « tout ». */
     private $speculationId;
 
+    /**
+     * La campagne imposée par l'appelant, ou null.
+     *
+     * ⚠️ Voir l'avertissement du constructeur : renseignée, elle l'emporte sur
+     * TOUT calcul par spéculation.
+     */
+    private $campagneImposee;
+
     /** Mémoire de estUnAcheteur() : identifiant d'organisation -> vrai/faux. */
     private array $acheteursConnus = [];
 
     /**
-     * ⚠️ IL N'Y A PLUS DE PARAMÈTRE « year_purchase_id », ET C'EST VOLONTAIRE.
+     * ============================================================================
+     *  ⚠️⚠️ LA CAMPAGNE IMPOSÉE — LE PARAMÈTRE LE PLUS DANGEREUX DE CETTE CLASSE
+     * ============================================================================
      *
-     * La session porte bien une telle valeur, et l'ancien code la lisait — mais
-     * elle ne servait QU'À choisir une branche du cloisonnement réservée au rôle
-     * administrateur. Elle ne restreignait aucune campagne : le filtre appliqué
-     * était, dans tous les cas, celui déduit de la spéculation (voir campagnes()).
+     * Renseigné, il BORNE la requête à CETTE campagne et à aucune autre, quelle
+     * que soit la spéculation en session. C'est ce dont a besoin l'écran
+     * « historique d'une campagne » (Year\PurchaseTable), qu'on ouvre pour
+     * consulter une campagne PASSÉE.
      *
-     * Cette branche a disparu quand ADMINISTRATEUR a rejoint les profils
-     * nationaux. La valeur n'a donc plus aucun effet, et la garder dans la
-     * signature laisserait croire le contraire.
+     * ----------------------------------------------------------------------------
+     *  POURQUOI CE PARAMÈTRE MÉRITE UN AVERTISSEMENT
+     * ----------------------------------------------------------------------------
+     *
+     * Se tromper de campagne ne produit AUCUNE erreur. L'écran s'affiche, les
+     * chiffres sont plausibles, les totaux s'additionnent — ils décrivent
+     * simplement une autre année. C'est le pire des défauts : silencieux et faux.
+     *
+     * ⚠️ CELA S'EST DÉJÀ PRODUIT DANS CE DÉPÔT. Une méthode de statistiques
+     * filtrait sur une propriété renseignée avec la campagne EN COURS alors qu'on
+     * lui demandait une campagne passée. Elle a compté la mauvaise année pendant
+     * des mois, sans que rien ne le signale, et il a fallu un correctif dédié.
+     *
+     * ----------------------------------------------------------------------------
+     *  LES DEUX RÈGLES À NE PAS ENFREINDRE
+     * ----------------------------------------------------------------------------
+     *
+     *  1. **Une campagne imposée l'emporte TOUJOURS** sur le calcul par
+     *     spéculation. Voir campagnes() : c'est le tout premier test, et il doit
+     *     le rester.
+     *  2. **Elle ne se lit JAMAIS depuis la session.** Elle vient de la route,
+     *     remise par l'appelant. La session porte une valeur « year_purchase_id »
+     *     qui n'a rien à voir et ne doit pas servir ici.
+     *
+     * @param mixed $campagneImposee Identifiant de campagne, ou null pour laisser
+     *                               la spéculation décider.
      */
-    public function __construct(User $user, $agribusinessId = null, $speculationId = null)
+    public function __construct(User $user, $agribusinessId = null, $speculationId = null, $campagneImposee = null)
     {
         $this->user = $user;
         $this->agribusinessId = $agribusinessId;
         $this->speculationId = $speculationId;
+        $this->campagneImposee = $campagneImposee;
     }
 
     // ------------------------------------------------------------------------
@@ -516,16 +550,42 @@ class PurchaseListService
     // ------------------------------------------------------------------------
 
     /**
-     * Les campagnes retenues, déduites de la spéculation choisie :
+     * ============================================================================
+     *  ⚠️⚠️ QUELLE(S) CAMPAGNE(S) — LA DÉCISION LA PLUS SILENCIEUSE DE LA CLASSE
+     * ============================================================================
      *
-     *   - « tout »  -> toutes les campagnes EN COURS, toutes spéculations ;
-     *   - une spéculation -> sa campagne en cours ;
-     *   - aucune campagne en cours -> null, et l'écran ne montre alors RIEN.
+     * Deux cas, dans CET ORDRE, et l'ordre est la règle elle-même :
+     *
+     *   1. **Une campagne a été IMPOSÉE par l'appelant** -> c'est elle, un point
+     *      c'est tout. La spéculation en session n'a AUCUNE prise.
+     *   2. Sinon, on déduit de la spéculation choisie :
+     *        - « tout »        -> toutes les campagnes EN COURS ;
+     *        - une spéculation -> sa campagne en cours ;
+     *        - aucune en cours -> null, et l'écran ne montre RIEN.
+     *
+     * ----------------------------------------------------------------------------
+     *  ⚠️ NE JAMAIS INVERSER CES DEUX CAS
+     * ----------------------------------------------------------------------------
+     *
+     * L'écran « historique d'une campagne » sert à consulter une campagne PASSÉE.
+     * Si le calcul par spéculation passait en premier, cet écran afficherait la
+     * campagne EN COURS — sans erreur, sans message, avec des chiffres plausibles
+     * qui décrivent simplement une autre année.
+     *
+     * Le dépôt a déjà connu exactement ce défaut : une statistique filtrait sur la
+     * campagne en cours alors qu'on lui demandait une campagne passée, et a compté
+     * la mauvaise année pendant des mois. YearPurchaseTableScopeTest garde cette
+     * porte, profil par profil, en plaçant volontairement une campagne en cours
+     * comme leurre dans chaque test.
      *
      * @return string|string[]|null
      */
     public function campagnes()
     {
+        if (! empty($this->campagneImposee)) {
+            return $this->campagneImposee;
+        }
+
         $speculationId = $this->speculationId ?: optional(Speculation::first())->id;
 
         if ($speculationId === 'tout') {

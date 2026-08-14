@@ -1028,6 +1028,81 @@ return [
                             . "fichier — sinon l'utilisateur se fie à un chiffre faux pour décider.",
                     ],
                 ],
+                'year-purchase-table' => [
+                    'name' => 'Achats d\'une campagne — la bonne année',
+                    'file' => 'tests/Feature/Purchase/YearPurchaseTableScopeTest.php',
+                    'filter' => 'YearPurchaseTableScopeTest',
+                    'type' => 'feature',
+                    'count' => 11,
+                    'what' => "L'écran d'historique d'une campagne PASSÉE : la campagne affichée profil "
+                        . "par profil, l'indifférence à la spéculation de session, la recherche et les "
+                        . "filtres qui ne doivent pas la faire perdre, et l'absence d'effet de bord sur "
+                        . "la session.",
+                    'why' => "⚠️ SE TROMPER DE CAMPAGNE NE PRODUIT AUCUNE ERREUR : l'écran s'affiche, les "
+                        . "chiffres sont plausibles, les totaux s'additionnent — ils décrivent simplement "
+                        . "une autre année. Le dépôt a DÉJÀ connu ce défaut : une statistique filtrait "
+                        . "sur la campagne en cours alors qu'on lui demandait une campagne passée, et a "
+                        . "compté la mauvaise année pendant des mois. Il a fallu un correctif dédié.",
+                    'guards' => [
+                        "⚠️ CHAQUE TEST PLACE UNE CAMPAGNE EN COURS COMME LEURRE, à côté de la campagne "
+                            . "demandée, avec des achats dans les deux. Sans ce leurre, un code qui "
+                            . "retomberait sur « la campagne active » ne trouverait rien et paraîtrait "
+                            . "correct. Et chaque assertion vérifie les DEUX sens : voir la campagne "
+                            . "demandée, ET ne pas voir celle en cours — la première seule laisserait "
+                            . "passer un écran qui mélange les deux et double les totaux.",
+                        "🐞 PAGE BLANCHE CORRIGÉE : query() faisait « auth()->user()->agribusiness->id » "
+                            . "sans garde. Un compte ADMIN, DEVELOPER ou PANELYS n'ayant pas de "
+                            . "coopérative, l'écran leur renvoyait une erreur 500 — il leur était "
+                            . "purement inaccessible. Un test vérifie simplement que la page ne plante "
+                            . "pas pour ces trois profils.",
+                        "🐞 EFFET DE BORD SUR LA SESSION CORRIGÉ : la première ligne de query() faisait "
+                            . "« session()->put('agribusiness_id', …) ». AFFICHER une liste remplaçait "
+                            . "donc la coopérative consultée par celle du compte connecté (null pour un "
+                            . "admin) — et c'est cette valeur que l'extraction relit pour se borner. "
+                            . "Ouvrir l'écran élargissait silencieusement le périmètre du fichier lancé "
+                            . "ensuite. Leçon générale : une méthode de LECTURE appelée plusieurs fois "
+                            . "par rendu ne doit jamais modifier l'état partagé.",
+                        "⚠️ UN CALCUL DE CAMPAGNE MORT, MAIS PIÉGEUX, a été supprimé : query() déduisait "
+                            . "une campagne de la spéculation — sans même filtrer sur « state » — puis "
+                            . "l'écrasait aussitôt par celle de la route. Supprimer l'écrasement en "
+                            . "croyant retirer un doublon aurait fait basculer l'écran sur une autre "
+                            . "année. Un test fige le fait que la spéculation n'a aucune prise.",
+                    ],
+                ],
+                'year-purchase-export' => [
+                    'name' => 'Extraction des achats d\'une campagne',
+                    'file' => 'tests/Feature/Purchase/YearPurchaseExportTest.php',
+                    'filter' => 'YearPurchaseExportTest',
+                    'type' => 'feature',
+                    'count' => 12,
+                    'what' => "L'extraction d'une campagne passée, de bout en bout : la campagne qui "
+                        . "traverse l'écran, la fenêtre, la file d'attente et le service ; le "
+                        . "cloisonnement ; le contenu du fichier ; la période libre et le garde-fou.",
+                    'why' => "YearPurchaseExportService DUPLIQUAIT le service des achats — mêmes seize "
+                        . "colonnes, mêmes valeurs, et les mêmes défauts : périmètre calculé depuis une "
+                        . "session ABSENTE en worker, « if (empty(\$values)) return \$query; » qui "
+                        . "ABANDONNAIT le filtre au lieu de l'appliquer, et classeur monté en mémoire. "
+                        . "La campagne n'étant qu'un critère de plus, les deux extractions passent "
+                        . "désormais par le même service ; le doublon (306 lignes) et son job ont été "
+                        . "supprimés.",
+                    'guards' => [
+                        "⚠️ LA CAMPAGNE IMPOSÉE L'EMPORTE SUR LA SPÉCULATION, TOUJOURS. Un test demande "
+                            . "la campagne passée du Cacao tout en posant le Café en session : si le "
+                            . "calcul par spéculation reprenait la main — l'inversion la plus facile à "
+                            . "commettre en relisant le service — le fichier basculerait sur une autre "
+                            . "année sans le moindre signal.",
+                        "⚠️ LA CHAÎNE COMPLÈTE EST VÉRIFIÉE : la clé « year_id » traverse l'écran, la "
+                            . "fenêtre, la charge du job, puis le service. Un seul maillon qui la filtre "
+                            . "ou la renomme suffit à produire un fichier décrivant l'année en cours, "
+                            . "sans erreur nulle part. Deux tests couvrent les extrémités.",
+                        "⚠️ UN TEST NE POSE AUCUNE SESSION, délibérément : il reproduit les conditions "
+                            . "réelles du worker. Un service qui se remettrait à lire la session "
+                            . "échouerait immédiatement.",
+                        "Le comptage annoncé à l'utilisateur ne doit compter QUE la campagne demandée : "
+                            . "un comptage qui déborderait sur la campagne en cours refuserait des "
+                            . "extractions légitimes, en annonçant un volume qui n'existe pas.",
+                    ],
+                ],
                 'fees-api' => [
                     'name' => 'Frais — API mobile',
                     'file' => 'tests/Feature/Api/FeesApiTest.php',

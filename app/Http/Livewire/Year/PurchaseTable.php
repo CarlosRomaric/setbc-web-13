@@ -2,28 +2,68 @@
 
 namespace App\Http\Livewire\Year;
 
-use App\Models\User;
-use App\Models\Year;
-use App\Models\Purchase;
-use App\Models\Speculation;
-use App\Models\Agribusiness;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
-use Maatwebsite\Excel\Facades\Excel;
+use App\Services\Purchase\PurchaseListService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use App\Http\Livewire\ExportExcel\ExportExcel;
-use Rappasoft\LaravelLivewireTables\Views\Column;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
+use Rappasoft\LaravelLivewireTables\Views\Column;
 
-
+/**
+ * ============================================================================
+ *  L'HISTORIQUE DES ACHATS D'UNE CAMPAGNE
+ * ============================================================================
+ *
+ * Le jumeau de Purchase\PurchaseTable, avec UNE différence qui change tout : il
+ * est borné à une campagne PRÉCISE, celle que la route lui remet — en pratique
+ * une campagne PASSÉE, qu'on vient consulter après coup.
+ *
+ * ----------------------------------------------------------------------------
+ *  ⚠️⚠️ LA CAMPAGNE VIENT DE LA ROUTE, ET DE NULLE PART AILLEURS
+ * ----------------------------------------------------------------------------
+ *
+ * « $this->year » est la seule source. Ni la session, ni la spéculation choisie,
+ * ni une campagne « active » ne doivent intervenir.
+ *
+ * Se tromper de campagne ne produit AUCUNE erreur : l'écran s'affiche, les
+ * chiffres sont plausibles, ils décrivent simplement une autre année. Le dépôt a
+ * déjà connu ce défaut ailleurs, et il a fallu un correctif dédié.
+ *
+ * ----------------------------------------------------------------------------
+ *  🐞 CE QUE CETTE RÉÉCRITURE A CORRIGÉ
+ * ----------------------------------------------------------------------------
+ *
+ *  1. **PAGE BLANCHE POUR TOUT ADMINISTRATEUR.** query() faisait
+ *     « auth()->user()->agribusiness->id » sans garde : un compte ADMIN,
+ *     DEVELOPER ou PANELYS n'a pas de coopérative rattachée, d'où un
+ *     « Attempt to read property id on null » et une erreur 500. Cet écran était
+ *     donc inaccessible à ces profils.
+ *
+ *  2. **L'ÉCRAN ÉCRIVAIT DANS LA SESSION.** Sa première ligne était :
+ *
+ *         session()->put('agribusiness_id', auth()->user()->agribusiness_id);
+ *
+ *     c'est-à-dire qu'AFFICHER une liste REMPLAÇAIT la coopérative consultée par
+ *     celle du compte connecté — null pour un administrateur. Or c'est cette même
+ *     valeur que l'extraction relit pour se borner : ouvrir cet écran élargissait
+ *     silencieusement le périmètre du fichier qu'on lançait ensuite.
+ *
+ *  3. **Un calcul de campagne mort, mais piégeux.** query() déduisait une
+ *     campagne de la spéculation (sans même filtrer sur « state »), puis
+ *     l'écrasait aussitôt par celle de la route. Supprimer la ligne d'écrasement
+ *     en croyant retirer un doublon aurait fait basculer l'écran sur une autre
+ *     année.
+ *
+ *  4. **Huit méthodes quasi identiques**, chacune reposant la condition de
+ *     campagne à sa façon — tantôt le paramètre reçu, tantôt « $this->year->id ».
+ *     Deux sources pour une même donnée, c'est une divergence qui attend.
+ */
 class PurchaseTable extends DataTableComponent
 {
     use LivewireAlert;
-    //permet de masquer le champ de recherche par defaut
-    public bool $showSearch = false;
 
+    /** Le champ de recherche par défaut du socle est masqué : l'écran a le sien. */
+    public bool $showSearch = false;
 
     protected int $defaultPerPage = 25;
 
@@ -37,18 +77,23 @@ class PurchaseTable extends DataTableComponent
         'triggerExport' => 'exportSelected',
     ];
 
+    /**
+     * ⚠️ LA CAMPAGNE CONSULTÉE. Remise par la route. Source unique.
+     *
+     * @var \App\Models\Year
+     */
     public $year;
+
+    /** La coopérative consultée, quand l'écran en désigne une. */
     public $agribusiness_id;
+
     public $selectedTypePurchase = 'TOUT';
 
-    // Propriétés pour les filtres multi-critères
     public $startDate;
     public $endDate;
-    public $speculationFilter;
-    public $paymentStatusFilter;
     public $searchText;
 
-    // Propriété pour les filtres avancés (multi-critères) - identique à Purchase/PurchaseTable
+    /** Les critères du panneau « recherche multicritère ». */
     public $advancedFilters = [];
 
     public array $sortNames = [
@@ -57,23 +102,19 @@ class PurchaseTable extends DataTableComponent
 
     public array $bulkActions = [];
 
-    public function exportSelected()
-    {
-        $queryPurchase = [
-            'userId' => auth()->user()->id,
-            'year_id' => $this->year->id,
-            'purchase_type' => $this->selectedTypePurchase,
-            'user_id' => auth()->user()->id,
-        ];
+    /**
+     * ⚠️ NOM DE TABLE EXPLICITE. Le socle nomme « table » par défaut ; toutes les
+     * listes de l'application partageraient alors la même clé de session pour
+     * « lignes par page ».
+     */
+    protected string $tableName = 'year_purchases';
 
+    /** @var PurchaseListService|null */
+    private $service = null;
 
-        if (!is_null(session()->get('agribusiness_id'))) {
-            $queryPurchase['agribusiness_id'] = session()->get('agribusiness_id');
-        }
-
-
-        $this->emit('openModal', 'year.purchase-excel', ['queryPurchase' => $queryPurchase]);
-    }
+    // ------------------------------------------------------------------------
+    // LES ACTIONS DE L'ÉCRAN
+    // ------------------------------------------------------------------------
 
     public function applyAdvancedFilters($filters)
     {
@@ -84,13 +125,12 @@ class PurchaseTable extends DataTableComponent
     public function resetAdvancedFilters()
     {
         $this->advancedFilters = [];
-        $this->setPage(1);
         $this->searchText = null;
+        $this->setPage(1);
     }
 
     public function resetTable()
     {
-        // Réinitialiser tous les filtres et revenir à l'état d'origine
         $this->advancedFilters = [];
         $this->selectedTypePurchase = 'TOUT';
         $this->startDate = null;
@@ -99,6 +139,31 @@ class PurchaseTable extends DataTableComponent
         $this->setPage(1);
     }
 
+    /**
+     * Ouvre la fenêtre d'extraction, en lui remettant TOUT ce qui décrit l'écran.
+     *
+     * ⚠️ « year_id » EST LA CLÉ LA PLUS IMPORTANTE DE CETTE LISTE. C'est elle qui
+     * garantit que le fichier porte sur la campagne consultée, et non sur celle en
+     * cours. Elle vient de la route, jamais de la session.
+     */
+    public function exportSelected()
+    {
+        $this->emit('openModal', 'year.purchase-excel', [
+            'queryPurchase' => [
+                'userId' => auth()->id(),
+                'year_id' => $this->year->id,
+                'agribusiness_id' => $this->cooperativeConsultee(),
+                'purchase_type' => $this->selectedTypePurchase,
+                'search' => $this->searchText,
+                'advanced_filters' => $this->advancedFilters,
+            ],
+        ]);
+    }
+
+    // ------------------------------------------------------------------------
+    // LES COLONNES
+    // ------------------------------------------------------------------------
+
     public function columns(): array
     {
         return [
@@ -106,404 +171,173 @@ class PurchaseTable extends DataTableComponent
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.reference', compact('row'));
                 }),
+
             Column::make('Date', 'created_at')
                 ->format(function ($value, $column, $row) {
                     return date('d-m-Y', strtotime($row->created_at));
                 }),
+
             Column::make('Quantité achetée (Kg)/ spéculation', 'id')
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.quantity', compact('row'));
                 })->addClass('text-center'),
+
             Column::make("Type d'achat/statut", 'origin')
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.origin', compact('row'));
                 }),
+
             Column::make('Montant (FCFA)', 'id')
                 ->format(function ($value, $column, $row) {
-                    // return format_amount($row->purchaseItems->reduce(function ($total, $item) {
-                    //     return $total + $item->amount;
-                    // }, 0));
                     return format_amount($row->purchaseItems->sum('amount'));
                 }),
+
             Column::make('Montant réglé : carte / espèce (FCFA)', 'amount_push')
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.amount', compact('row'));
                 }),
+
             Column::make('Producteur', 'id')
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.fullname', compact('row'));
                 })
                 ->asHtml(),
+
             Column::make('Délégué', 'id')
                 ->format(function ($value, $column, $row) {
-                    //return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
                     return view('backend.purchase.fullnameDelegue', compact('row'));
                 }),
+
             Column::make('Actions', 'id')
                 ->format(function ($value, $column, $row) {
-                    $nameOne = "";
-                    $linkOne = "";
-                    $nameTwo = "";
-                    $linkTwo = "";
-                    $nameThree = "";
-                    $linkThree = "";
-                    $nameFour = "";
-                    $linkFour = "";
-                    $nameFive = "";
-                    $linkFive = "";
-
-                    if (Gate::check('ACHAT DETAIL')) {
-
-                        $nameTwo = "Consulter";
-                        $linkTwo = route('backend.purchases.show', ['purchase' => $value]);
-                        $nameFive = "Imprimer";
-                        $linkFive = 'year.purchase-print';
-                        return view('backend.purchase.actions', compact('nameTwo', 'linkTwo', 'nameFive', 'linkFive',  'row'));
+                    if (! Gate::check('ACHAT DETAIL')) {
+                        return null;
                     }
-                    return null;
-                })
+
+                    $nameTwo = 'Consulter';
+                    $linkTwo = route('backend.purchases.show', ['purchase' => $value]);
+                    $nameFive = 'Imprimer';
+                    $linkFive = 'year.purchase-print';
+
+                    return view(
+                        'backend.purchase.actions',
+                        compact('nameTwo', 'linkTwo', 'nameFive', 'linkFive', 'row')
+                    );
+                }),
         ];
     }
 
+    // ------------------------------------------------------------------------
+    // LA REQUÊTE
+    // ------------------------------------------------------------------------
+
+    /**
+     * Les achats de la campagne consultée.
+     *
+     * ⚠️ CETTE MÉTHODE NE DOIT RIEN MODIFIER. L'ancienne version écrivait dans la
+     * SESSION dès sa première ligne, alors qu'elle est appelée plusieurs fois par
+     * rendu. Une méthode de lecture qui modifie l'état partagé de l'application
+     * produit des effets que personne ne sait reproduire — ici, un élargissement
+     * silencieux du périmètre de l'extraction lancée ensuite.
+     */
     public function query(): Builder
     {
-        session()->put('agribusiness_id', auth()->user()->agribusiness_id);
-        $agribusiness_id = session()->get('agribusiness_id');
-
-        $year_id = $this->year->id;
-        $year_purchase_id = $this->year->id;
-
-        $user_type = auth()->user()->type;
-
-        if (!in_array($user_type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
-            $agribusiness_id = auth()->user()->agribusiness->id;
-        } else {
-            $agribusiness_id = $this->agribusiness_id;
-        }
-
-        $speculation_id = session()->get('speculation_id');
-        if (is_null($speculation_id)) {
-            $speculation_id = Speculation::first()->id;
-        }
-
-        if ($speculation_id !== 'tout') {
-            $year_id = Year::where('speculation_id', $speculation_id)->get()->first()->id;
-        } else {
-            $years = Year::get()->pluck('id')->toArray();
-            $year_id = $years;
-        }
-
-        $year_id = $this->year->id;
-
-        // Construction de la query de base selon le type d'utilisateur
-        if (auth()->user()->type == "DELEGATION") {
-            $query = $this->handleDelegationType($year_purchase_id);
-        } elseif (auth()->user()->type == "CONSEIL") {
-            $query = $this->handleConseilType();
-        } elseif (isset($year_purchase_id) && !is_null($year_purchase_id) && auth()->user()->isAdmin()) {
-            $query = $this->handleAdminWithYearPurchase($year_purchase_id, $agribusiness_id);
-        } elseif (isset($year_id) && !is_null($year_id) && auth()->user()->isAdmin()) {
-            $query = $this->handleAdminWithYear($year_id);
-        } elseif (isset($agribusiness_id) && !is_null($agribusiness_id)) {
-            $query = $this->handleAgribusiness($agribusiness_id);
-        } elseif (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-            $query = $this->handleAdminDeveloperAgent();
-        } elseif (isset($year_purchase_id) && !is_null($year_purchase_id)) {
-            $query = $this->handleUserWithYearPurchase($year_purchase_id);
-        } else {
-            $query = $this->defaultPurchaseQuery();
-        }
-
-        // Application des filtres multi-critères
-        $query->when($this->startDate, function ($q, $startDate) {
-            $q->whereDate('created_at', '>=', $startDate);
-        })
-        ->when($this->endDate, function ($q, $endDate) {
-            $q->whereDate('created_at', '<=', $endDate);
-        });
-
-        // Application du filtre type d'achat
-        $this->applyTypePurchaseFilter($query);
-
-        // Application de la recherche textuelle
-        $this->applySearchFilters($query);
-
-        return $query;
-    }
-
-
-    private function handleDelegationType($year_purchase_id): Builder
-    {
-        $purchases = Purchase::query()
-            ->with('user', 'farmer', 'purchaseItems', 'year', 'year.speculation')
-            ->latest('created_at');
-
-        if (isset($year_purchase_id) && !is_null($year_purchase_id)) {
-            $purchases->where('year_id', $year_purchase_id);
-        } else {
-            $purchases->whereHas('year', function ($query) {
-                $query->where('state', '=', 1);
-            });
-        }
-
-        $purchases->whereHas('user', function ($query) {
-            $query->whereHas('agribusiness', function ($query) {
-                $query->where('delegation_id', '=', auth()->user()->delegation_id);
-            });
-        });
-
-        return $purchases;
-    }
-
-    private function handleConseilType(): Builder
-    {
-        $purchases = Purchase::query()
-            ->with('user', 'farmer', 'purchaseItems', 'year', 'year.speculation')
-            ->latest('created_at');
-
-        if (!is_null(session()->get('agribusiness_id'))) {
-            $purchases->whereHas('user', function ($q) {
-                $q->where('agribusiness_id', session()->get('agribusiness_id'));
-            });
-        }
-        $purchases->where('year_id', $this->year->id);
-
-        return $purchases;
-    }
-
-    private function handleAdminWithYearPurchase($year_purchase_id, $agribusiness_id): Builder
-    {
-        if ($year_purchase_id == 0) {
-            $year_purchase_id = Year::where('state', 1)->pluck('id')->toArray();
-        }
-
-
-        $users = User::where('agribusiness_id', $agribusiness_id)->pluck('id')->toArray();
-        $purchases = Purchase::query()
-            ->with('user', 'farmer', 'purchaseItems', 'year', 'year.speculation')
-            ->latest('created_at')
-            ->whereIn('year_id', $year_purchase_id)
-            ->WhereIn('user_id', $users);
-
-        return $purchases;
-    }
-
-    private function handleAdminWithYear($year_id): Builder
-    {
-        $users = User::where('agribusiness_id', session()->get('agribusiness_id'))->where('type', 'delegue')->pluck('id')->toArray();
-        $purchases = Purchase::query()
-            ->with('user', 'farmer', 'purchaseItems', 'year', 'year.speculation')
-            ->whereIn('user_id', $users)
-            ->latest('created_at')
-            ->where('year_id', '=', $this->year->id);
-
-        return $purchases;
-    }
-
-    private function handleAgribusiness($agribusiness_id): Builder
-    {
-        $users = User::where('agribusiness_id', $agribusiness_id)->where('type', 'delegue')->pluck('id')->toArray();
-
-        $purchases = Purchase::query()
-            ->with('user', 'farmer', 'purchaseItems', 'year', 'year.speculation')
-            ->where('year_id', $this->year->id)
-            ->latest('created_at')
-            ->WhereIn('user_id', $users);
-
-        return $purchases;
-    }
-
-    private function handleAdminDeveloperAgent(): Builder
-    {
-        $purchases = Purchase::query()
-            ->where('year_id', $this->year->id)
-            ->with('user', 'farmer', 'purchaseItems', 'year', 'year.speculation')
-            ->latest('created_at');
-
-        return $purchases;
-    }
-
-    private function handleUserWithYearPurchase($year_purchase_id): Builder
-    {
-
-        $purchases = Purchase::with('user', 'farmer', 'purchaseItems', 'year', 'year.speculation')
-            ->where('year_id', $this->year->id)
-            ->latest('created_at')
-            ->whereHas('user.agribusiness', function ($query) {
-                $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
-            });
-
-        return $purchases;
-    }
-
-    private function defaultPurchaseQuery(): Builder
-    {
-        $purchases = Purchase::query()
-            ->where('year_id', '=', $this->year->id)
-            ->with('user', 'farmer', 'purchaseItems', 'year', 'year.speculation')
-            ->latest('created_at')
-            ->whereHas('user', function ($query) {
-                $query->whereHas('agribusiness', function ($query) {
-                    $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
-                });
-            });
-
-        return $purchases;
+        return $this->service()->query([
+            'search' => $this->searchText,
+            'purchase_type' => $this->selectedTypePurchase,
+            'advanced_filters' => $this->advancedFilters,
+            'start_date' => $this->startDate,
+            'end_date' => $this->endDate,
+        ]);
     }
 
     /**
-     * Applique les filtres de recherche textuelle
+     * La coopérative consultée, ou null.
+     *
+     * ⚠️ Contrairement à l'écran des achats de la campagne en cours, celui-ci ne
+     * lit PAS la session : la coopérative lui est remise par la route, comme la
+     * campagne. C'est ce qui l'empêche d'hériter d'un périmètre laissé par un
+     * autre écran.
      */
-    private function applySearchFilters($query)
+    private function cooperativeConsultee()
     {
-        $search = $this->searchText;
+        return $this->agribusiness_id ?: null;
+    }
 
-        // Application de la recherche textuelle générale
-        if ($search) {
-            $phoneSearch = preg_replace('/[^0-9]/', '', $search);
-
-            $query->where(function($q) use ($search, $phoneSearch) {
-                $q->where('purchases.reference', 'like', '%' . $search . '%')
-                    ->orWhere('purchases.type', 'like', '%' . $search . '%')
-                    ->orWhere('purchases.origin', 'like', '%' . $search . '%')
-                    ->orWhere('purchases.status', 'like', '%' . $search . '%')
-                    ->orWhere('purchases.certifications', 'like', '%' . $search . '%')
-                    ->orWhereHas('purchaseItems', function ($q) use ($search) {
-                        $q->where('purchase_items.code', 'like', '%' . $search . '%');
-                    })
-                    ->orWhereHas('farmer', function ($q) use ($search, $phoneSearch) {
-                        $q->where(function($subQ) use ($search, $phoneSearch) {
-                            $subQ->where('farmers.lastname', 'like', '%' . $search . '%')
-                                ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
-                                ->orWhereRaw("farmers.phone LIKE ?", [$phoneSearch . '%'])
-                                ->orWhere('farmers.residence', 'like', '%' . $search . '%')
-                                ->orWhere('farmers.delegation', 'like', '%' . $search . '%');
-                        });
-                    })
-                    ->orWhereHas('user', function ($q) use ($search, $phoneSearch) {
-                        $q->where(function($subQ) use ($search, $phoneSearch) {
-                            $subQ->where('users.lastname', 'like', '%' . $search . '%')
-                                ->orWhere('users.firstname', 'like', '%' . $search . '%')
-                                ->orWhereRaw("users.phone LIKE ?", [$phoneSearch . '%'])
-                                ->orWhere('users.email', 'like', '%' . $search . '%')
-                                ->orWhere('users.username', 'like', '%' . $search . '%');
-                        });
-                    })
-                    ->orWhereHas('year', function ($q) use ($search) {
-                        $q->where('years.name', 'like', '%' . $search . '%')
-                            ->orWhere('years.price', 'like', '%' . $search . '%');
-                    });
-            });
+    /**
+     * Le service, mémorisé : query() est appelée plusieurs fois par rendu.
+     *
+     * ⚠️ LE QUATRIÈME ARGUMENT EST LA CAMPAGNE, ET IL EST LE POINT SENSIBLE DE
+     * TOUT CET ÉCRAN. Le retirer ferait basculer la liste sur la campagne déduite
+     * de la spéculation — donc, en pratique, sur la campagne EN COURS — sans la
+     * moindre erreur visible.
+     */
+    private function service(): PurchaseListService
+    {
+        if ($this->service === null) {
+            $this->service = new PurchaseListService(
+                auth()->user(),
+                $this->cooperativeConsultee(),
+                session()->get('speculation_id'),
+                $this->year->id
+            );
         }
 
-        // Application des filtres avancés multi-critères (identique à Purchase/PurchaseTable)
-        if (!empty($this->advancedFilters)) {
-            foreach ($this->advancedFilters as $filter => $value) {
-                if (empty($value)) continue;
+        return $this->service;
+    }
 
-                switch ($filter) {
-                    case 'reference':
-                        $query->where('purchases.reference', 'like', '%' . $value . '%');
-                        break;
-                    case 'type_achat':
-                        if ($value === 'TOUT') {
-                            break;
-                        }
-                        switch ($value) {
-                            case 'VENTE DIRECTE':
-                                $query->whereDoesntHave('depotventes');
-                                break;
-                            case 'DEPOT VENTE':
-                                $query->whereHas('depotventes');
-                                break;
-                            case 'PAIEMENT EN ATTENTE':
-                                $query->where('status', 'IMPAYE');
-                                break;
-                            case 'PAIEMENT EFFECTUÉ':
-                                $query->where('status', 'PAYE');
-                                break;
-                            case 'PAIEMENT NON EFFECTUÉ':
-                                $query->whereNull('status');
-                                break;
-                        }
-                        break;
-                    case 'periode':
-                        if (is_array($value)) {
-                            $startDate = $value['start'] ?? null;
-                            $endDate = $value['end'] ?? null;
-                            
-                            if ($startDate) {
-                                $query->whereDate('purchases.created_at', '>=', $startDate);
-                            }
-                            if ($endDate) {
-                                $query->whereDate('purchases.created_at', '<=', $endDate);
-                            }
-                        }
-                        break;
-                    case 'delegue_nom':
-                        $query->whereHas('user', function ($q) use ($value) {
-                            $q->where('users.lastname', 'like', '%' . $value . '%');
-                        });
-                        break;
-                    case 'delegue_prenom':
-                        $query->whereHas('user', function ($q) use ($value) {
-                            $q->where('users.firstname', 'like', '%' . $value . '%');
-                        });
-                        break;
-                    case 'delegue_telephone':
-                        $phoneValue = preg_replace('/[^0-9]/', '', $value);
-                        $query->whereHas('user', function ($q) use ($phoneValue) {
-                            $q->whereRaw("users.phone LIKE ?", [$phoneValue . '%']);
-                        });
-                        break;
-                    case 'producteur_nom':
-                        $query->whereHas('farmer', function ($q) use ($value) {
-                            $q->where('farmers.lastname', 'like', '%' . $value . '%');
-                        });
-                        break;
-                    case 'producteur_prenom':
-                        $query->whereHas('farmer', function ($q) use ($value) {
-                            $q->where('farmers.firstname', 'like', '%' . $value . '%');
-                        });
-                        break;
-                    case 'producteur_telephone':
-                        $phoneValue = preg_replace('/[^0-9]/', '', $value);
-                        $query->whereHas('farmer', function ($q) use ($phoneValue) {
-                            $q->whereRaw("farmers.phone LIKE ?", [$phoneValue . '%']);
-                        });
-                        break;
-                }
+    // ------------------------------------------------------------------------
+    // LE TRI DES EN-TÊTES
+    // ------------------------------------------------------------------------
+
+    /**
+     * 🐞 SANS CETTE MÉTHODE, CLIQUER UN EN-TÊTE NE FAIT RIEN.
+     *
+     * La requête du service se termine par « orderByDesc(created_at), orderBy(id) »
+     * et le socle AJOUTE ensuite le tri demandé. Comme l'identifiant est unique,
+     * il n'y a jamais d'ex æquo à départager : le tri de l'utilisateur n'a aucun
+     * effet visible.
+     *
+     * On inverse : le tri demandé d'abord, le reste en départage — reposé
+     * INCONDITIONNELLEMENT, faute de quoi un champ inconnu laisserait une requête
+     * paginée sans aucun ORDER BY, donc des lignes qui sautent d'une page à
+     * l'autre.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder  $query
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function applySorting($query)
+    {
+        if (! count($this->sorts)) {
+            return $query;
+        }
+
+        $query->reorder();
+
+        $departage = 'desc';
+
+        foreach ($this->sorts as $field => $direction) {
+            if (! in_array($direction, ['asc', 'desc'], true)) {
+                $direction = 'desc';
             }
-        }
-    }
 
-    /**
-     * Applique le filtre par type d'achat
-     */
-    private function applyTypePurchaseFilter($query)
-    {
-        if ($this->selectedTypePurchase === 'TOUT') {
-            return;
-        }
+            $column = $this->getColumn($field);
 
-        if ($this->selectedTypePurchase === 'VENTE DIRECTE') {
-            $query->whereDoesntHave('depotventes');
-        }
+            if (is_null($column)) {
+                continue;
+            }
 
-        if ($this->selectedTypePurchase === 'DEPOT VENTE') {
-            $query->whereHas('depotventes');
+            if ($column->hasSortCallback()) {
+                $query = app()->call($column->getSortCallback(), ['query' => $query, 'direction' => $direction]);
+            } else {
+                $query->orderBy($field, $direction);
+            }
+
+            $departage = $direction;
         }
 
-        if ($this->selectedTypePurchase === 'PAIEMENT EN ATTENTE') {
-            $query->where('status', 'IMPAYE');
-        }
-
-        if ($this->selectedTypePurchase === 'PAIEMENT EFFECTUÉ') {
-            $query->where('status', 'PAYE');
-        }
-
-        if ($this->selectedTypePurchase === 'PAIEMENT NON EFFECTUÉ') {
-            $query->whereNull('status');
-        }
+        return $query
+            ->orderBy('purchases.created_at', $departage)
+            ->orderBy('purchases.id', $departage);
     }
 }

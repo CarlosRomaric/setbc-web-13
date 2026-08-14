@@ -14,8 +14,10 @@
 
     <x-slot name="content">
         <div class="w-full px-3 mb-4">
-            <div class="bg-blue-50 text-blue-800 p-3 rounded-lg text-sm">
-                <strong>Information :</strong> La période d'extraction est automatiquement limitée à 1 semaine à partir de la date de début sélectionnée. La date de fin est calculée automatiquement et ne peut pas être modifiée.
+            <div class="p-3 text-sm text-blue-800 rounded-lg bg-blue-50">
+                <strong>Information :</strong> Renseignez votre adresse e-mail et la période souhaitée
+                <strong>à l’intérieur de la campagne consultée</strong>. Le fichier vous sera envoyé par
+                e-mail et reprendra exactement ce que l’écran affiche.
             </div>
         </div>
 
@@ -57,12 +59,32 @@
                 wire:model.lazy="endDate"
                 type="date"
                 id="endDate"
-                readonly
                 required>
             @if(!empty($dateError))
                 <p class="text-sm text-red-500">{{ $dateError }}</p>
             @endif
         </div>
+
+        {{-- Le volume demandé, annoncé AVANT de valider. --}}
+        @if(!is_null($lignesEstimees))
+            <div class="w-full px-3 mt-3">
+                @if($lignesEstimees === 0)
+                    <div class="p-3 text-sm text-yellow-800 rounded-lg bg-yellow-50">
+                        Aucun achat sur cette période, dans cette campagne.
+                    </div>
+                @elseif($lignesEstimees > $this->plafond)
+                    <div class="p-3 text-sm text-red-800 rounded-lg bg-red-50">
+                        <strong>{{ number_format($lignesEstimees, 0, ',', ' ') }} achats</strong> sur cette période,
+                        au-delà du maximum de {{ number_format($this->plafond, 0, ',', ' ') }}.
+                        Réduisez la période, ou choisissez une coopérative.
+                    </div>
+                @else
+                    <div class="p-3 text-sm text-green-800 rounded-lg bg-green-50">
+                        <strong>{{ number_format($lignesEstimees, 0, ',', ' ') }} achats</strong> seront extraits.
+                    </div>
+                @endif
+            </div>
+        @endif
     </x-slot>
     <x-slot name="buttons">
        <div class="flex justify-between mt-4">
