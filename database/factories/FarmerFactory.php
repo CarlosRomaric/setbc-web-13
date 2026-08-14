@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 
 class FarmerFactory extends Factory
 {
+    use Concerns\GenereUnNumeroIvoirien;
+
     protected $model = Farmer::class;
 
     public function definition(): array
@@ -16,7 +18,7 @@ class FarmerFactory extends Factory
             'identifier' => 'FRM' . strtoupper($this->faker->unique()->bothify('??#####')),
             'lastname' => $this->faker->lastName(),
             'firstname' => $this->faker->firstName(),
-            'phone' => $this->faker->numerify('##########'),
+            'phone' => $this->numeroIvoirien(),
             'sub_prefecture' => $this->faker->city(),
             'residence' => $this->faker->city(),
             'delegation' => null,

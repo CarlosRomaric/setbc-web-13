@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 
 class AgribusinessFactory extends Factory
 {
+    use Concerns\GenereUnNumeroIvoirien;
+
     protected $model = Agribusiness::class;
 
     public function definition(): array
@@ -18,7 +20,7 @@ class AgribusinessFactory extends Factory
             'name' => $this->faker->company(),
             'email' => $this->faker->safeEmail(),
             'city' => $this->faker->city(),
-            'phone' => $this->faker->numerify('##########'),
+            'phone' => $this->numeroIvoirien(),
             'delegation_id' => null,
             'departement' => $this->faker->city(),
             'status' => 1,

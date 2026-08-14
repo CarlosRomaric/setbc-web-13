@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 
 class DelegationFactory extends Factory
 {
+    use Concerns\GenereUnNumeroIvoirien;
+
     protected $model = Delegation::class;
 
     public function definition(): array
@@ -19,7 +21,7 @@ class DelegationFactory extends Factory
             'city' => $this->faker->city(),
             'manager_firstname' => $this->faker->firstName(),
             'manager_lastname' => $this->faker->lastName(),
-            'manager_phone' => $this->faker->numerify('##########'),
+            'manager_phone' => $this->numeroIvoirien(),
             'manager_email' => $this->faker->safeEmail(),
         ];
     }
