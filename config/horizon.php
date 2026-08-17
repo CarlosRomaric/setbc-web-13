@@ -177,6 +177,46 @@ return [
             'timeout' => 60,
             'nice' => 0,
         ],
+
+        /*
+        |----------------------------------------------------------------------
+        | Les extractions Excel, sur leur propre file
+        |----------------------------------------------------------------------
+        |
+        | ⚠️ POURQUOI UNE FILE À PART, ET NON UN TIMEOUT PLUS LONG SUR LA FILE
+        | COMMUNE.
+        |
+        | Une extraction est LONGUE par nature : elle parcourt des dizaines de
+        | milliers d'achats. Sur la file commune, elle occuperait un des cinq
+        | processus pendant tout ce temps, retardant les SMS, les mails et les
+        | synchronisations qui, eux, doivent partir tout de suite.
+        |
+        | ⚠️ « tries » = 1, ET C'EST DÉLIBÉRÉ.
+        |
+        | Avec les 3 tentatives de la file commune, une extraction trop longue
+        | était tuée à 60 s puis REJOUÉE DEUX FOIS — trois minutes de worker
+        | gaspillées, et l'utilisateur ne recevait ni fichier ni explication.
+        | Rejouer à l'identique un traitement déterministe qui a manqué de temps
+        | ne peut pas mieux se passer la fois suivante. On échoue donc une bonne
+        | fois, et PurchaseExportDataJob::failed() prévient le demandeur.
+        |
+        | ⚠️ Le « retry_after » de la connexion redis (config/queue.php) vaut 1250
+        | secondes : il DOIT rester supérieur à ce timeout, sans quoi la file
+        | redistribuerait le job à un second worker pendant qu'il travaille
+        | encore, et l'utilisateur recevrait deux fichiers identiques.
+        */
+        'supervisor-exports' => [
+            'connection' => 'redis',
+            'queue' => ['exports'],
+            'balance' => 'auto',
+            'maxProcesses' => 2,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 128,
+            'tries' => 1,
+            'timeout' => 600,
+            'nice' => 0,
+        ],
     ],
 
     'environments' => [

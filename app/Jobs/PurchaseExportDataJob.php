@@ -8,6 +8,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -62,6 +63,28 @@ class PurchaseExportDataJob implements ShouldQueue
 
     public $endDate;
 
+    /**
+     * ⚠️ UNE SEULE TENTATIVE, ET C'EST DÉLIBÉRÉ.
+     *
+     * La file commune rejoue trois fois. Pour une extraction, c'est le pire des
+     * réglages : un traitement déterministe qui a manqué de TEMPS ne se passera
+     * pas mieux à l'identique la fois suivante. On brûlait donc trois fois la
+     * durée du timeout, et l'utilisateur ne recevait ni fichier ni explication.
+     *
+     * On échoue une bonne fois, et failed() prévient le demandeur.
+     */
+    public $tries = 1;
+
+    /**
+     * Le temps accordé à l'écriture du fichier.
+     *
+     * ⚠️ Doit rester INFÉRIEUR au « retry_after » de la connexion redis
+     * (config/queue.php : 1250 s). Sinon la file redonnerait le job à un second
+     * worker pendant que le premier travaille encore, et le demandeur recevrait
+     * deux fichiers identiques.
+     */
+    public $timeout = 600;
+
     public function __construct($queryPurchase, $email, $filename, $startDate = null, $endDate = null)
     {
         $this->queryPurchase = $queryPurchase;
@@ -69,6 +92,17 @@ class PurchaseExportDataJob implements ShouldQueue
         $this->filename = $filename;
         $this->startDate = $startDate;
         $this->endDate = $endDate;
+
+        /**
+         * ⚠️ FILE DÉDIÉE : une extraction ne doit pas retarder les SMS.
+         *
+         * Elle parcourt des dizaines de milliers d'achats et occuperait sinon,
+         * pendant tout ce temps, l'un des cinq processus partagés par les mails,
+         * les SMS et les synchronisations — qui, eux, doivent partir tout de
+         * suite. Voir le superviseur « supervisor-exports » dans
+         * config/horizon.php.
+         */
+        $this->onQueue('exports');
     }
 
     /**
@@ -120,6 +154,47 @@ class PurchaseExportDataJob implements ShouldQueue
             });
         } finally {
             Storage::disk('local')->delete($chemin);
+        }
+    }
+
+    /**
+     * ⚠️ PRÉVENIR PLUTÔT QUE DE LAISSER ATTENDRE.
+     *
+     * Appelée par Laravel quand le job échoue définitivement — dépassement du
+     * temps imparti, base injoignable, serveur de mail en panne.
+     *
+     * Sans elle, l'échec est parfaitement SILENCIEUX du point de vue de
+     * l'utilisateur : il a vu « votre fichier est en cours de préparation », et
+     * puis plus rien. Au bout de quelques heures il relance la demande, ce qui
+     * échoue pareillement et charge le serveur davantage.
+     *
+     * ⚠️ L'envoi est lui-même enveloppé : si c'est le mail qui est en panne, cette
+     * méthode échouerait à son tour et masquerait la cause d'origine dans les
+     * journaux.
+     */
+    public function failed(\Throwable $erreur): void
+    {
+        Log::error("Extraction des achats en échec pour {$this->email}", [
+            'fichier' => $this->filename,
+            'periode' => [$this->startDate, $this->endDate],
+            'erreur' => $erreur->getMessage(),
+        ]);
+
+        try {
+            Mail::raw(
+                "Bonjour,\n\n"
+                    . "Votre extraction « {$this->filename} » n'a pas pu être générée.\n\n"
+                    . "La sélection demandée est probablement trop volumineuse. "
+                    . "Réessayez sur une période plus courte, ou en choisissant une coopérative.\n\n"
+                    . "SETBC",
+                function ($message) {
+                    $message->to($this->email)->subject("SETBC | Votre extraction n'a pas abouti");
+                }
+            );
+        } catch (\Throwable $envoiEnEchec) {
+            Log::error("Impossible de prévenir {$this->email} de l'échec de son extraction", [
+                'erreur' => $envoiEnEchec->getMessage(),
+            ]);
         }
     }
 

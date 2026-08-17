@@ -18,6 +18,21 @@
         </include>
     </coverage>
     <php>
+        <!--
+            ⚠️ MÉMOIRE DU LANCEUR DE TESTS — À NE PAS CONFONDRE AVEC CELLE DU WORKER.
+
+            PHPUnit exécute toute la suite dans UN SEUL processus PHP, et la
+            consommation s'y accumule d'un test à l'autre. Passé quelques centaines
+            de tests, les 128 Mo du php.ini ne suffisent plus : la suite mourait en
+            plein milieu sur un « Allowed memory size exhausted », sans rapport avec
+            le code testé.
+
+            ⚠️ Cela n'affaiblit AUCUN test de consommation mémoire. Ceux-ci mesurent
+            un ÉCART (memory_get_usage avant/après), pas une valeur absolue : voir
+            StreamingXlsxWriterTest et PurchaseExportVolumeTest. Le plafond réel du
+            worker de production reste défini dans config/horizon.php.
+        -->
+        <ini name="memory_limit" value="512M"/>
         <server name="APP_ENV" value="testing"/>
         <server name="BCRYPT_ROUNDS" value="4"/>
         <server name="CACHE_DRIVER" value="array"/>

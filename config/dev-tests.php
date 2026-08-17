@@ -1007,6 +1007,162 @@ return [
                             . "schéma réel sans le recopier dans le test.",
                     ],
                 ],
+                'purchase-export-guard' => [
+                    'name' => 'Extraction des achats — période libre et garde-fou',
+                    'file' => 'tests/Feature/Purchase/PurchaseExportPeriodGuardTest.php',
+                    'filter' => 'PurchaseExportPeriodGuardTest',
+                    'type' => 'feature',
+                    'count' => 9,
+                    'what' => "La fenêtre d'extraction : la période désormais libre, le comptage des "
+                        . "lignes affiché avant validation, le refus au-delà du plafond, le cas « aucun "
+                        . "achat », et l'envoi sur la file dédiée.",
+                    'why' => "La période était FIGÉE À SEPT JOURS (champ de fin en lecture seule) : "
+                        . "extraire une campagne demandait une cinquantaine d'allers-retours. Et ce "
+                        . "n'était même pas un bon garde-fou — borner en JOURS ne dit rien du VOLUME. "
+                        . "Une délégation de trois coopératives sur six mois pèse quelques centaines de "
+                        . "lignes ; le Conseil sur trois mois à l'échelle nationale en pèse des dizaines "
+                        . "de milliers. La protection porte maintenant sur le NOMBRE DE LIGNES, compté "
+                        . "avant de mettre quoi que ce soit en file.",
+                    'guards' => [
+                        "⚠️ LE PLAFOND N'EST PLUS UNE QUESTION DE MÉMOIRE. Depuis l'écriture en flux "
+                            . "elle est constante ; le seul facteur limitant est le TEMPS face au "
+                            . "timeout du worker. Mesuré en local avec 3 sacs par achat : 5 000 lignes "
+                            . "-> 2,5 s, 15 000 -> 10 s, 30 000 -> 21 s, soit ~0,7 ms par ligne. Le "
+                            . "plafond (config/setbc.php, surchargeable par .env) est calibré là-dessus.",
+                        "⚠️ LE COMPTAGE RETIRE LE TRI, ET C'EST VITAL POUR LA PRODUCTION. count() de "
+                            . "Laravel, contrairement à paginate(), NE RETIRE PAS les ORDER BY avant de "
+                            . "poser son agrégat. SQL Server refuse alors la requête (« invalid in the "
+                            . "ORDER BY clause ») là où MySQL l'accepte : le défaut serait INVISIBLE en "
+                            . "développement et systématique en production. Le test ne peut pas "
+                            . "reproduire l'erreur sur MySQL, il vérifie donc la propriété qui protège — "
+                            . "la requête comptée ne porte aucun tri.",
+                        "⚠️ LIMITE ASSUMÉE DU TEST : la seconde moitié de l'ancienne contrainte vivait "
+                            . "dans le GABARIT (attribut readonly sur le champ de fin). Aucun test "
+                            . "Livewire ne peut l'atteindre — set() écrit la propriété sans passer par "
+                            . "le navigateur. Le test qui fige la suppression des 7 jours vise donc "
+                            . "updatedStartDate(), la seule moitié atteignable.",
+                        "Vérifie que le job part sur la file « exports ». Le supprimer ne casserait rien "
+                            . "de visible, mais une extraction occuperait de nouveau un des processus "
+                            . "partagés pendant plusieurs minutes, retardant les SMS des délégués.",
+                        "Une période sans achat est annoncée au lieu d'envoyer un classeur ne contenant "
+                            . "que ses en-têtes : l'utilisateur croirait à une panne et recommencerait.",
+                        "Le nombre annoncé avant validation doit être EXACTEMENT celui écrit dans le "
+                            . "fichier — sinon l'utilisateur se fie à un chiffre faux pour décider.",
+                    ],
+                ],
+                'year-purchase-table' => [
+                    'name' => 'Achats d\'une campagne — la bonne année',
+                    'file' => 'tests/Feature/Purchase/YearPurchaseTableScopeTest.php',
+                    'filter' => 'YearPurchaseTableScopeTest',
+                    'type' => 'feature',
+                    'count' => 11,
+                    'what' => "L'écran d'historique d'une campagne PASSÉE : la campagne affichée profil "
+                        . "par profil, l'indifférence à la spéculation de session, la recherche et les "
+                        . "filtres qui ne doivent pas la faire perdre, et l'absence d'effet de bord sur "
+                        . "la session.",
+                    'why' => "⚠️ SE TROMPER DE CAMPAGNE NE PRODUIT AUCUNE ERREUR : l'écran s'affiche, les "
+                        . "chiffres sont plausibles, les totaux s'additionnent — ils décrivent simplement "
+                        . "une autre année. Le dépôt a DÉJÀ connu ce défaut : une statistique filtrait "
+                        . "sur la campagne en cours alors qu'on lui demandait une campagne passée, et a "
+                        . "compté la mauvaise année pendant des mois. Il a fallu un correctif dédié.",
+                    'guards' => [
+                        "⚠️ CHAQUE TEST PLACE UNE CAMPAGNE EN COURS COMME LEURRE, à côté de la campagne "
+                            . "demandée, avec des achats dans les deux. Sans ce leurre, un code qui "
+                            . "retomberait sur « la campagne active » ne trouverait rien et paraîtrait "
+                            . "correct. Et chaque assertion vérifie les DEUX sens : voir la campagne "
+                            . "demandée, ET ne pas voir celle en cours — la première seule laisserait "
+                            . "passer un écran qui mélange les deux et double les totaux.",
+                        "🐞 PAGE BLANCHE CORRIGÉE : query() faisait « auth()->user()->agribusiness->id » "
+                            . "sans garde. Un compte ADMIN, DEVELOPER ou PANELYS n'ayant pas de "
+                            . "coopérative, l'écran leur renvoyait une erreur 500 — il leur était "
+                            . "purement inaccessible. Un test vérifie simplement que la page ne plante "
+                            . "pas pour ces trois profils.",
+                        "🐞 EFFET DE BORD SUR LA SESSION CORRIGÉ : la première ligne de query() faisait "
+                            . "« session()->put('agribusiness_id', …) ». AFFICHER une liste remplaçait "
+                            . "donc la coopérative consultée par celle du compte connecté (null pour un "
+                            . "admin) — et c'est cette valeur que l'extraction relit pour se borner. "
+                            . "Ouvrir l'écran élargissait silencieusement le périmètre du fichier lancé "
+                            . "ensuite. Leçon générale : une méthode de LECTURE appelée plusieurs fois "
+                            . "par rendu ne doit jamais modifier l'état partagé.",
+                        "⚠️ UN CALCUL DE CAMPAGNE MORT, MAIS PIÉGEUX, a été supprimé : query() déduisait "
+                            . "une campagne de la spéculation — sans même filtrer sur « state » — puis "
+                            . "l'écrasait aussitôt par celle de la route. Supprimer l'écrasement en "
+                            . "croyant retirer un doublon aurait fait basculer l'écran sur une autre "
+                            . "année. Un test fige le fait que la spéculation n'a aucune prise.",
+                    ],
+                ],
+                'year-purchase-export' => [
+                    'name' => 'Extraction des achats d\'une campagne',
+                    'file' => 'tests/Feature/Purchase/YearPurchaseExportTest.php',
+                    'filter' => 'YearPurchaseExportTest',
+                    'type' => 'feature',
+                    'count' => 12,
+                    'what' => "L'extraction d'une campagne passée, de bout en bout : la campagne qui "
+                        . "traverse l'écran, la fenêtre, la file d'attente et le service ; le "
+                        . "cloisonnement ; le contenu du fichier ; la période libre et le garde-fou.",
+                    'why' => "YearPurchaseExportService DUPLIQUAIT le service des achats — mêmes seize "
+                        . "colonnes, mêmes valeurs, et les mêmes défauts : périmètre calculé depuis une "
+                        . "session ABSENTE en worker, « if (empty(\$values)) return \$query; » qui "
+                        . "ABANDONNAIT le filtre au lieu de l'appliquer, et classeur monté en mémoire. "
+                        . "La campagne n'étant qu'un critère de plus, les deux extractions passent "
+                        . "désormais par le même service ; le doublon (306 lignes) et son job ont été "
+                        . "supprimés.",
+                    'guards' => [
+                        "⚠️ LA CAMPAGNE IMPOSÉE L'EMPORTE SUR LA SPÉCULATION, TOUJOURS. Un test demande "
+                            . "la campagne passée du Cacao tout en posant le Café en session : si le "
+                            . "calcul par spéculation reprenait la main — l'inversion la plus facile à "
+                            . "commettre en relisant le service — le fichier basculerait sur une autre "
+                            . "année sans le moindre signal.",
+                        "⚠️ LA CHAÎNE COMPLÈTE EST VÉRIFIÉE : la clé « year_id » traverse l'écran, la "
+                            . "fenêtre, la charge du job, puis le service. Un seul maillon qui la filtre "
+                            . "ou la renomme suffit à produire un fichier décrivant l'année en cours, "
+                            . "sans erreur nulle part. Deux tests couvrent les extrémités.",
+                        "⚠️ UN TEST NE POSE AUCUNE SESSION, délibérément : il reproduit les conditions "
+                            . "réelles du worker. Un service qui se remettrait à lire la session "
+                            . "échouerait immédiatement.",
+                        "Le comptage annoncé à l'utilisateur ne doit compter QUE la campagne demandée : "
+                            . "un comptage qui déborderait sur la campagne en cours refuserait des "
+                            . "extractions légitimes, en annonçant un volume qui n'existe pas.",
+                    ],
+                ],
+                'donnees-de-test-realistes' => [
+                    'name' => 'Fidélité des données de test — numéros de téléphone',
+                    'file' => 'tests/Unit/Support/NumerosDeTestRealistesTest.php',
+                    'filter' => 'NumerosDeTestRealistesTest',
+                    'type' => 'unit',
+                    'count' => 3,
+                    'what' => "Les numéros produits par les factories (producteur, utilisateur, "
+                        . "coopérative, délégation) : dix chiffres, et un préfixe qui existe "
+                        . "réellement en Côte d'Ivoire — 01 Moov, 05 MTN, 07 Orange.",
+                    'why' => "🐞 Les factories tiraient « numerify('##########') », soit DIX CHIFFRES "
+                        . "QUELCONQUES : elles fabriquaient des numéros impossibles en production. Une "
+                        . "fois sur mille le tirage commençait par « 225 » ; la normalisation Mobile "
+                        . "Money retire cet indicatif en tête, le numéro tombait à sept chiffres, "
+                        . "« digits:10 » le refusait, et MobileMoneyOtpVerifyTest échouait AU HASARD "
+                        . "(constaté 1 fois sur ~6 passages complets). Un test qui échoue au hasard est "
+                        . "pire qu'un test manquant : il apprend à l'équipe à ignorer le rouge.",
+                    'guards' => [
+                        "⚠️ CE N'EST PAS UN CONTOURNEMENT. On aurait pu « réparer » la normalisation à "
+                            . "la place ; le vrai défaut était que la factory mettait le code face à "
+                            . "une donnée qui ne peut pas exister. Une factory doit produire des "
+                            . "données FIDÈLES AU RÉEL. Bénéfice au-delà du test qui a levé le lièvre : "
+                            . "tous les tests manipulant un numéro travaillent désormais sur des "
+                            . "numéros plausibles.",
+                        "⚠️ « 22 » N'EST PAS UN PRÉFIXE ATTRIBUÉ en Côte d'Ivoire. C'est ce qui rend la "
+                            . "normalisation sûre en production — et c'est pourquoi il ne faut pas "
+                            . "l'ajouter à la liste blanche : on réintroduirait le tirage instable.",
+                        "⚠️ LE TEST « aucun numéro en 225 » EST DOCUMENTAIRE, PAS PROTECTEUR : un 225 "
+                            . "ne sort qu'une fois sur mille, il passerait au vert 8 fois sur 10 même "
+                            . "avec l'ancien générateur (vérifié). Ce qui protège vraiment, c'est la "
+                            . "LISTE BLANCHE de préfixes, qui échoue au premier numéro impossible.",
+                        "⚠️ Rappel : la base LOCALE contient des numéros factices et hors format "
+                            . "(≈ 11 000 producteurs sur 248 000 n'ont pas dix chiffres). En PROD et en "
+                            . "QA, farmers.phone fait dix chiffres. Ne jamais conclure sur la "
+                            . "production à partir d'une sonde locale.",
+                        "N'écrit rien en base (« make() », pas « create() ») : le test vit dans la "
+                            . "suite unitaire et reste instantané malgré 240 tirages.",
+                    ],
+                ],
                 'fees-api' => [
                     'name' => 'Frais — API mobile',
                     'file' => 'tests/Feature/Api/FeesApiTest.php',
