@@ -1028,6 +1028,58 @@ return [
                             . "fichier — sinon l'utilisateur se fie à un chiffre faux pour décider.",
                     ],
                 ],
+                'purchase-export-stable-window' => [
+                    'name' => 'Extraction des achats — un ensemble figé',
+                    'file' => 'tests/Feature/Purchase/PurchaseExportStableWindowTest.php',
+                    'filter' => 'PurchaseExportStableWindowTest',
+                    'type' => 'feature',
+                    'count' => 3,
+                    'what' => 'Le comportement de l\'extraction quand un achat est enregistré PENDANT '
+                        . 'qu\'elle tourne : aucune ligne en double, aucun achat postérieur au '
+                        . 'lancement, et une période close toujours extraite en entier.',
+                    'why' => "Le défaut ne produisait AUCUNE erreur : le fichier partait, s'ouvrait, "
+                        . "ses colonnes étaient bonnes — il contenait simplement une ligne DEUX FOIS. "
+                        . "Trois faits se combinaient. lazy() ne tient pas un curseur ouvert mais "
+                        . "enchaîne des « OFFSET n LIMIT 500 » ; le tri est « created_at DESC », donc "
+                        . "un achat qui vient d'être saisi s'insère EN TÊTE ; et la borne de fin va "
+                        . "jusqu'à 23:59:59, donc les achats du jour entrent dans la sélection. "
+                        . "Chaque achat saisi pendant l'extraction décalait l'ensemble d'un rang, et "
+                        . "la ligne qui fermait un paquet ouvrait le suivant. En pleine campagne de "
+                        . "collecte, sur une extraction nationale de plusieurs minutes, ce n'était "
+                        . "pas une hypothèse.",
+                    'guards' => [
+                        "⚠️ LE DÉPARTAGE PAR IDENTIFIANT NE COUVRAIT PAS CE CAS, contrairement à ce "
+                            . "qu'affirmait le commentaire du service. Le tri « created_at DESC, id » "
+                            . "règle les EX ÆQUO — deux achats de même horodatage ne permutent plus "
+                            . "d'une requête à l'autre. Il ne dit rien d'un ensemble qui GRANDIT sous "
+                            . "le curseur. Les deux protections sont nécessaires, garder les deux.",
+                        "⚠️ LA BORNE DE GEL EST À LA MINUTE, PAS À LA SECONDE. Le parcours réel de "
+                            . "création (API\\PurchaseController) écrit « Carbon::now()->format('Ymd "
+                            . "H:i') » : les secondes valent toujours zéro. Un achat synchronisé à "
+                            . "14:35:50 est enregistré à 14:35:00 et repasserait sous une borne posée "
+                            . "à 14:35:30 — qui ne figerait donc rien. La comparaison est STRICTE.",
+                        "⚠️ LE TEMPS EST FIGÉ PAR Carbon::setTestNow(), ET CE N'EST PAS UN CONFORT. "
+                            . "Sans lui, un passage à cheval sur un changement de minute verrait "
+                            . "l'intrus daté d'une minute et la borne calculée sur la suivante : un "
+                            . "test capricieux de plus, qui use la confiance dans la suite.",
+                        "⚠️ IL FAUT 600 ACHATS, PAS DIX. Le doublon naît au passage d'un paquet à "
+                            . "l'autre ; sous les 500 de TAILLE_PAQUET, il n'y a qu'un seul paquet et "
+                            . "le défaut n'a pas lieu d'être. L'achat concurrent est inséré par "
+                            . "l'écoute des requêtes, juste après la lecture du PREMIER paquet — le "
+                            . "seul instant où il peut décaler le second.",
+                        "⚠️ LA RELECTURE NE PORTE QUE SUR LA COLONNE A, via un IReadFilter. Le LECTEUR "
+                            . "de PhpSpreadsheet a le même défaut que l'ancien écrivain : un objet par "
+                            . "cellule. Le filtre ramène la charge au seizième.",
+                        "Le test « l'achat concurrent ne figure pas dans le fichier » est "
+                            . "DOCUMENTAIRE : il passait déjà avant le correctif, l'intrus se plaçant "
+                            . "en tête d'un paquet déjà lu. Il garde le SENS du fichier — si le tri "
+                            . "passait un jour en ordre croissant, l'intrus serait écrit, et il le "
+                            . "dirait. C'est le test des doublons qui attrape le défaut.",
+                        "Le fichier est désormais une PHOTOGRAPHIE prise au lancement : les achats de "
+                            . "la minute en cours n'y figurent pas. Prix assumé — ils sont concurrents "
+                            . "de l'extraction, les inclure à moitié serait pire.",
+                    ],
+                ],
                 'year-purchase-table' => [
                     'name' => 'Achats d\'une campagne — la bonne année',
                     'file' => 'tests/Feature/Purchase/YearPurchaseTableScopeTest.php',
