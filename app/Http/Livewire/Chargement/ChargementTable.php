@@ -5,9 +5,7 @@ namespace App\Http\Livewire\Chargement;
 use App\Services\Chargement\ChargementListService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Rappasoft\LaravelLivewireTables\Views\Filter;
@@ -30,8 +28,6 @@ use Rappasoft\LaravelLivewireTables\Views\Filter;
  */
 class ChargementTable extends DataTableComponent
 {
-    use LivewireAlert;
-
     protected $listeners = [
         'refreshList' => 'query',
         'getStatus',
@@ -52,18 +48,20 @@ class ChargementTable extends DataTableComponent
     public array $bulkActions = [];
 
     /**
-     * ⚠️ « lots » N'EST PAS LA TABLE LUE. Dans le socle rappasoft, cette
-     * propriété ne sert que de PRÉFIXE aux préférences d'écran mises en session
-     * (lignes par page, colonnes affichées). Elle a été recopiée depuis l'écran
-     * des lots, et trois écrans de la famille chargement la partagent — ils se
-     * marchent donc dessus sur ces préférences.
+     * ⚠️ CE N'EST PAS UN NOM DE TABLE, MALGRÉ SON NOM.
      *
-     * 🔴 PLUS GRAVE : destroySelected() plus bas l'utilise comme un NOM DE TABLE
-     * et supprime dans « lots », c'est-à-dire chez les SCELLÉS. Le défaut est
-     * laissé en l'état par cette tranche, qui ne change aucun comportement ; il
-     * est le premier point de la suivante.
+     * Dans le socle rappasoft, cette propriété ne sert qu'à PRÉFIXER les
+     * préférences d'écran mises en session : lignes par page, colonnes
+     * affichées, ordre de tri. Elle ne désigne rien en base.
+     *
+     * Elle valait « lots » — la table des SCELLÉS — parce que ce composant avait
+     * été recopié depuis l'écran des lots. Deux conséquences : trois écrans de
+     * la famille chargement partageaient les mêmes préférences en session, et
+     * surtout destroySelected() lisait cette valeur comme une vraie table et
+     * supprimait chez les scellés. La méthode a été retirée, la valeur corrigée.
+     * Garde : ChargementTableMassDeleteTest.
      */
-    protected string $tableName = 'lots';
+    protected string $tableName = 'chargements';
 
     public function __construct()
     {
@@ -115,33 +113,15 @@ class ChargementTable extends DataTableComponent
         $this->emit('openModal', 'chargement.chargement-excel', ['queryChargement' => $queryChargement]);
     }
 
-    /**
-     * 🔴 NE SUPPRIME PAS DES CHARGEMENTS — voir la note sur $tableName.
+    /*
+     * destroySelected() A ÉTÉ RETIRÉE. Ne pas la remettre sans lire la note de
+     * $tableName et ChargementTableMassDeleteTest : elle supprimait dans la
+     * table des scellés, et n'avait aucun contrôle de permission.
      *
-     * Cette méthode vise « lots » (les scellés) avec des identifiants de
-     * chargements. Aucun bouton ne l'appelle ($bulkActions est vide), mais une
-     * méthode publique de composant Livewire reste appelable depuis le
-     * navigateur, sans aucun contrôle de permission ici. Conservée à
-     * l'identique par cette tranche à comportement constant.
+     * La suppression d'UN chargement passe par le chemin prévu — le bouton
+     * « Supprimer » de la colonne Actions, gardé par CHARGEMENT SUPPRESSION,
+     * qui appelle la route backend.chargements.destroy.
      */
-    public function destroySelected()
-    {
-        if ($this->selectedKeys() < 1) {
-            $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
-                'position' => 'top-end',
-                'timer' => 3000,
-                'toast' => true,
-                'text' => '',
-                'width' => '300',
-            ]);
-        } else {
-            DB::table($this->tableName)
-                ->whereIn('id', $this->selectedKeys())
-                ->delete();
-        }
-
-        $this->resetAll();
-    }
 
     public function columns(): array
     {
