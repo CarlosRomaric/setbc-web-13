@@ -338,6 +338,43 @@ class ChargementTableScopeTest extends TestCase
         $this->assertContains('CHG-TERMINE', $vues);
     }
 
+    /**
+     * DÉFAUT FIGÉ — les DEUX menus déroulants sont décoratifs hors coopérative.
+     *
+     * Le filtre de statut et celui de campagne ne sont appliqués que dans la
+     * branche coopérative. Pour un compte DELEGATION, MAGASINIER ou
+     * administrateur, choisir « Terminé » ou une campagne ne change RIEN à
+     * l'écran — et rien ne le signale.
+     *
+     * ⚠️ Ce défaut ne s'attrape pas en testant les filtres sur un seul profil :
+     * c'est le croisement « filtre × branche » qui le révèle. Il a d'ailleurs
+     * failli m'échapper, et c'est en réécrivant la requête que je l'ai vu.
+     */
+    public function test_les_menus_statut_et_campagne_sont_sans_effet_hors_cooperative(): void
+    {
+        $agent = $this->compte('DELEGATION', null, ['delegation_id' => $this->nord->id]);
+
+        $this->chargement($this->agentNord, 'CHG-TERMINE', ['status' => 'Terminé']);
+
+        $vues = $this->referencesVues($agent, ['selectedStatus' => 'terminé']);
+
+        $this->assertContains(
+            'CHG-NORD-1',
+            $vues,
+            'DÉFAUT FIGÉ : le menu de statut ne filtre rien hors branche coopérative — '
+            . "CHG-NORD-1 est « En attente » et remonte quand même."
+        );
+
+        $vues = $this->referencesVues($agent, ['selectedYear' => $this->campagnePassee->id]);
+
+        $this->assertContains(
+            'CHG-NORD-1',
+            $vues,
+            'DÉFAUT FIGÉ : le menu de campagne ne filtre rien hors branche coopérative — '
+            . 'CHG-NORD-1 est sur la campagne EN COURS et remonte quand même.'
+        );
+    }
+
     // ------------------------------------------------------------------------
     // LE FILTRE DE CAMPAGNE ET LES BORNES DE DATE
     // ------------------------------------------------------------------------

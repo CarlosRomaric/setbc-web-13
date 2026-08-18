@@ -898,7 +898,7 @@ return [
                     'file' => 'tests/Feature/Chargement/ChargementTableScopeTest.php',
                     'filter' => 'ChargementTableScopeTest',
                     'type' => 'feature',
-                    'count' => 10,
+                    'count' => 11,
                     'what' => "Le cloisonnement de la liste des chargements et ses filtres : les trois "
                         . "types coopérative (COOPERATIVE, COOPERATIVE-SUPERVISEUR, ADG) bornés à leur "
                         . "coopérative, tous les autres profils sans aucune restriction, plus le menu "
@@ -934,6 +934,30 @@ return [
                         "⚠️ LES BORNES DE DATE PORTENT SUR created_at, pas sur la colonne date du "
                             . "chargement. Deux dates différentes aux noms presque identiques : les "
                             . "confondre décale silencieusement tout le filtrage.",
+                    ],
+                ],
+                'chargement-table-cost' => [
+                    'name' => 'Liste des chargements — coût en requêtes',
+                    'file' => 'tests/Feature/Chargement/ChargementTableQueryCountTest.php',
+                    'filter' => 'ChargementTableQueryCountTest',
+                    'type' => 'feature',
+                    'count' => 1,
+                    'what' => "Le nombre de requêtes SQL nécessaires pour afficher une page de 10 "
+                        . "chargements, colonne « Quantité chargée » rendue.",
+                    'why' => "🐞 TROIS colonnes de cet écran (quantité chargée, statut, actions) somment "
+                        . "les poids de chargementItems, et la relation n'était PAS préchargée : une "
+                        . "requête par ligne affichée. Le préchargement a été ajouté au service ; ce "
+                        . "test empêche qu'on l'en retire.",
+                    'guards' => [
+                        "⚠️ IL GARDE AUSSI CONTRE UNE FAUSSE SIMPLIFICATION : remplacer la somme en "
+                            . "mémoire par un sum('weight') sur la relation redonnerait exactement le "
+                            . "même affichage tout en repartant en base à chaque ligne.",
+                        "⚠️ LE DÉCOR DOIT ÊTRE ASSEZ RICHE. Chaque chargement porte une ligne de "
+                            . "chargement ET un magasin : sans ligne, la relation vide se lit sans "
+                            . "requête et le test passerait pour la mauvaise raison.",
+                        "⚠️ On COMPTE les requêtes, on ne chronomètre pas : une durée dépend de la "
+                            . "machine et rendrait le test instable. Le compte se transpose à SQL "
+                            . "Server, PAS la durée.",
                     ],
                 ],
                 'purchase-export-scope' => [
