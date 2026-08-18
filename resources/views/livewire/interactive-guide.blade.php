@@ -1,6 +1,6 @@
 {{--
     ========================================================================
-     LE VOLET DU GUIDE INTERACTIF (vue)
+     LE VOLET D'AIDE (vue)
     ========================================================================
 
     Un seul élément racine pour Livewire (le <div> extérieur). À l'intérieur, du
@@ -237,7 +237,7 @@
             </button>
 
             {{-- Panneau --}}
-            <div class="guide-panel" role="dialog" aria-label="Guide interactif">
+            <div class="guide-panel" role="dialog" aria-label="Aide et assistance">
 
                 <div class="guide-head">
                     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
@@ -247,7 +247,7 @@
                     </svg>
                     <div>
                         <div class="guide-title">
-                            Guide interactif
+                            Aide et assistance
                             @if (! empty($isPreview))
                                 <span class="guide-badge">Aperçu</span>
                             @endif
