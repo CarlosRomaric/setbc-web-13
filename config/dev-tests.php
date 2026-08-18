@@ -936,6 +936,34 @@ return [
                             . "confondre décale silencieusement tout le filtrage.",
                     ],
                 ],
+                'chargement-mass-delete' => [
+                    'name' => 'Liste des chargements — pas de suppression de masse',
+                    'file' => 'tests/Feature/Chargement/ChargementTableMassDeleteTest.php',
+                    'filter' => 'ChargementTableMassDeleteTest',
+                    'type' => 'feature',
+                    'count' => 2,
+                    'what' => "L'absence de destroySelected() sur l'écran des chargements, et le fait "
+                        . "que le préfixe des préférences d'écran ne soit plus « lots ».",
+                    'why' => "🔴 Le composant avait été RECOPIÉ depuis l'écran des lots et en avait gardé "
+                        . "deux choses. D'une part tableName = 'lots' — or dans le socle rappasoft cette "
+                        . "propriété ne désigne AUCUNE table, elle ne fait que préfixer les préférences "
+                        . "d'écran en session. D'autre part un destroySelected() qui la lisait comme un "
+                        . "vrai nom de table : la suppression de masse de l'écran des chargements "
+                        . "effaçait donc dans les SCELLÉS, avec des identifiants de chargements.",
+                    'guards' => [
+                        "⚠️ « AUCUN BOUTON NE L'APPELLE » N'EST PAS UNE PROTECTION. La liste des actions "
+                            . "groupées était vide et aucune vue n'appelait la méthode, ce qui la faisait "
+                            . "passer pour du code mort. Toute méthode PUBLIQUE d'un composant Livewire "
+                            . "est appelable depuis le navigateur — c'est le fonctionnement normal du "
+                            . "framework — et il n'y avait ici aucun contrôle de permission.",
+                        "⚠️ UN TEST D'ABSENCE, ASSUMÉ. Il paraît vide ; il garde une suppression. Si "
+                            . "quelqu'un recopie de nouveau un composant voisin — c'est exactement ainsi "
+                            . "que celui-ci est né — le test le dit immédiatement.",
+                        "🔴 LE MÊME DÉFAUT EXISTE ENCORE SUR ChargementItem\\ChargementItemTable "
+                            . "(tableName = 'lots' + destroySelected). Il n'est pas couvert ici : c'est "
+                            . "un autre écran, à traiter dans sa propre tranche.",
+                    ],
+                ],
                 'chargement-table-cost' => [
                     'name' => 'Liste des chargements — coût en requêtes',
                     'file' => 'tests/Feature/Chargement/ChargementTableQueryCountTest.php',
