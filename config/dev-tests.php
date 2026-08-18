@@ -893,6 +893,49 @@ return [
                             . "Attention, il se transpose à SQL Server, PAS la durée.",
                     ],
                 ],
+                'chargement-table-scope' => [
+                    'name' => 'Liste des chargements — qui voit quoi',
+                    'file' => 'tests/Feature/Chargement/ChargementTableScopeTest.php',
+                    'filter' => 'ChargementTableScopeTest',
+                    'type' => 'feature',
+                    'count' => 10,
+                    'what' => "Le cloisonnement de la liste des chargements et ses filtres : les trois "
+                        . "types coopérative (COOPERATIVE, COOPERATIVE-SUPERVISEUR, ADG) bornés à leur "
+                        . "coopérative, tous les autres profils sans aucune restriction, plus le menu "
+                        . "de statut, le filtre de campagne et les deux bornes de date.",
+                    'why' => "Filet de CARACTÉRISATION posé avant de sortir la logique du composant vers "
+                        . "un service. Le rattachement à une coopérative est INDIRECT — la table "
+                        . "chargements ne porte pas de agribusiness_id, elle porte un user_id, et c'est "
+                        . "sur users.agribusiness_id que le périmètre se calcule. Une refactorisation "
+                        . "qui perd ce chemin élargit l'écran sans aucune erreur visible.",
+                    'guards' => [
+                        "🐞 DÉFAUT FIGÉ — LA RECHERCHE FAIT TOMBER LE CLOISONNEMENT. query() enchaîne "
+                            . "when(recherche) puis whereIn(user_id) ; le when de Laravel N'OUVRE PAS de "
+                            . "parenthèse, et en SQL le AND lie plus fort que le OR. Résultat : la "
+                            . "restriction ne porte que sur le dernier terme, et un compte coopérative "
+                            . "voit les chargements des AUTRES coopératives dès qu'il tape quelque "
+                            . "chose. Le test l'affirme en assertContains : quand la fuite sera "
+                            . "corrigée, il échouera — retourner alors l'assertion, délibérément.",
+                        "🐞 DÉFAUT FIGÉ — LA RECHERCHE PLANTE POUR TOUT PROFIL NON-COOPÉRATIVE. La "
+                            . "branche « autres profils » filtre sur delegation_name, colonne qui "
+                            . "n'existe pas sur chargements : erreur 500 garantie. Le test ATTEND "
+                            . "l'exception, ce qui est inconfortable à lire — c'est ce que vit "
+                            . "l'utilisateur.",
+                        "🐞 DÉFAUT FIGÉ — un compte DELEGATION voit la totalité du pays. Le périmètre "
+                            . "cible est tranché (DELEGATION = sa délégation ; ADMINISTRATEUR, CONSEIL, "
+                            . "DEVELOPER, PANELYS = le pays ; les autres = leur coopérative) mais n'est "
+                            . "PAS appliqué par cette tranche : elle installe le filet, pas le "
+                            . "correctif.",
+                        "⚠️ LE MENU DE STATUT NE FAIT PAS UNE ÉGALITÉ. Il envoie « en attente » et "
+                            . "« terminé » en minuscules quand la base stocke « En attente » et "
+                            . "« Terminé » : la traduction est écrite en dur, valeur par valeur. Et "
+                            . "toute valeur inconnue retombe sur « En pause » — un else sans garde, "
+                            . "juste par accident aujourd'hui.",
+                        "⚠️ LES BORNES DE DATE PORTENT SUR created_at, pas sur la colonne date du "
+                            . "chargement. Deux dates différentes aux noms presque identiques : les "
+                            . "confondre décale silencieusement tout le filtrage.",
+                    ],
+                ],
                 'purchase-export-scope' => [
                     'name' => 'Extraction des achats — périmètre',
                     'file' => 'tests/Feature/Purchase/PurchaseExportScopeTest.php',
