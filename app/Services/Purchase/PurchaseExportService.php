@@ -80,8 +80,13 @@ class PurchaseExportService
      *
      * Compromis : trop petit, on multiplie les requêtes ; trop grand, on remonte
      * le pic mémoire qu'on cherche justement à supprimer.
+     *
+     * ⚠️ PUBLIQUE PARCE QU'ELLE SE MESURE. La commande purchases:measure-export
+     * en a besoin pour situer chaque paquet dans le parcours (paquet n° k = un
+     * décalage de k x TAILLE_PAQUET lignes) : sans elle, le tableau de mesure ne
+     * saurait pas de quel décalage il parle.
      */
-    private const TAILLE_PAQUET = 500;
+    public const TAILLE_PAQUET = 500;
 
     /** Les critères transmis par l'écran. Voir PurchaseTable::exportSelected(). */
     private array $criteres;
@@ -249,6 +254,36 @@ class PurchaseExportService
     // ------------------------------------------------------------------------
 
     /**
+     * ============================================================================
+     *  L'INSTANT AUQUEL L'EXTRACTION FIGE CE QU'ELLE VA LIRE
+     * ============================================================================
+     *
+     * ⚠️ POURQUOI LA MINUTE, ET NON LA SECONDE.
+     *
+     * Le parcours réel de création d'un achat — API\PurchaseController, celui que
+     * le mobile emprunte — enregistre :
+     *
+     *     'created_at' => Carbon::now()->format('Ymd H:i')
+     *
+     * c'est-à-dire un horodatage TRONQUÉ À LA MINUTE, dont les secondes valent
+     * toujours zéro. Une borne posée à la seconde ne figerait donc rien : un achat
+     * synchronisé à 14:35:50 est enregistré à 14:35:00, et repasserait sous une
+     * borne fixée à 14:35:30.
+     *
+     * On se cale sur la granularité de la donnée, et on compare STRICTEMENT : à
+     * partir de la minute en cours, plus aucun achat ne peut entrer dans
+     * l'ensemble déjà commencé.
+     *
+     * ⚠️ Le prix, assumé : les achats de la minute en cours ne figurent pas dans
+     * le fichier. Ils sont de toute façon concurrents de l'extraction — les
+     * inclure « à moitié » serait pire que de les omettre franchement.
+     */
+    private function instantDeGel(): string
+    {
+        return now()->startOfMinute()->format('Y-m-d H:i:s');
+    }
+
+    /**
      * Écrit le classeur et rend le nombre de lignes de données.
      *
      * ⚠️ « lazy() » NE CHARGE JAMAIS PLUS D'UN PAQUET EN MÉMOIRE — c'est la moitié
@@ -256,10 +291,37 @@ class PurchaseExportService
      * cellules. Remplacer l'un des deux par un « get() » ou un classeur monté en
      * mémoire ramènerait le plafond.
      *
-     * ⚠️ La pagination de « lazy() » se fait par DÉCALAGE : elle EXIGE un ordre
-     * de tri unique, faute de quoi des lignes sont sautées ou dupliquées. Le
-     * départage par identifiant est posé dans PurchaseListService — ne pas le
-     * retirer en croyant simplifier.
+     * ----------------------------------------------------------------------------
+     *  ⚠️⚠️ POURQUOI ON BORNE LA LECTURE À UN INSTANT — LE DÉFAUT QUI N'EN AVAIT
+     *  PAS L'AIR
+     * ----------------------------------------------------------------------------
+     *
+     * « lazy() » ne tient PAS un curseur ouvert : il enchaîne des requêtes
+     * indépendantes « OFFSET n LIMIT 500 » (framework, BuildsQueries -> forPage).
+     * Entre deux paquets, la base vit sa vie.
+     *
+     * Or l'extraction trie par « created_at DESC » : un achat qui vient d'être
+     * enregistré porte la date la plus récente et s'insère donc EN TÊTE. Tout
+     * l'ensemble glisse alors d'un rang, et la ligne qui fermait un paquet ouvre
+     * le suivant — elle est écrite DEUX FOIS.
+     *
+     * En pleine campagne de collecte, sur une extraction nationale qui dure
+     * plusieurs minutes, ce n'est pas une hypothèse : c'est le fonctionnement
+     * normal du système. Et le fichier ne montre RIEN — il s'ouvre, ses colonnes
+     * sont bonnes, ses totaux s'additionnent. Ils sont simplement faux.
+     *
+     * ⚠️ LE DÉPARTAGE PAR IDENTIFIANT NE COUVRE PAS CE CAS, contrairement à ce que
+     * ce commentaire affirmait avant. Le tri « created_at DESC, id » posé dans
+     * PurchaseListService règle les EX ÆQUO — deux achats de même horodatage ne
+     * peuvent plus permuter d'une requête à l'autre. Il ne dit rien d'un ensemble
+     * qui GRANDIT sous le curseur. Les deux protections sont nécessaires, et il
+     * faut garder les deux.
+     *
+     * Le fichier est donc une PHOTOGRAPHIE prise au lancement. Un fichier cohérent
+     * qui s'arrête à un instant connu vaut mieux qu'un fichier qui contient « à
+     * peu près » les achats du jour, doublons compris.
+     *
+     * Gardé par PurchaseExportStableWindowTest.
      */
     public function ecrireClasseur(string $cheminDestination): int
     {
@@ -268,7 +330,9 @@ class PurchaseExportService
 
         $ecrites = 0;
 
-        foreach ($this->query()->lazy(self::TAILLE_PAQUET) as $achat) {
+        $requete = $this->query()->where('purchases.created_at', '<', $this->instantDeGel());
+
+        foreach ($requete->lazy(self::TAILLE_PAQUET) as $achat) {
             $classeur->ecrireLigne($this->ligne($achat));
             $ecrites++;
         }

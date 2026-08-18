@@ -1050,6 +1050,102 @@ return [
                             . "fichier — sinon l'utilisateur se fie à un chiffre faux pour décider.",
                     ],
                 ],
+                'purchase-export-stable-window' => [
+                    'name' => 'Extraction des achats — un ensemble figé',
+                    'file' => 'tests/Feature/Purchase/PurchaseExportStableWindowTest.php',
+                    'filter' => 'PurchaseExportStableWindowTest',
+                    'type' => 'feature',
+                    'count' => 3,
+                    'what' => 'Le comportement de l\'extraction quand un achat est enregistré PENDANT '
+                        . 'qu\'elle tourne : aucune ligne en double, aucun achat postérieur au '
+                        . 'lancement, et une période close toujours extraite en entier.',
+                    'why' => "Le défaut ne produisait AUCUNE erreur : le fichier partait, s'ouvrait, "
+                        . "ses colonnes étaient bonnes — il contenait simplement une ligne DEUX FOIS. "
+                        . "Trois faits se combinaient. lazy() ne tient pas un curseur ouvert mais "
+                        . "enchaîne des « OFFSET n LIMIT 500 » ; le tri est « created_at DESC », donc "
+                        . "un achat qui vient d'être saisi s'insère EN TÊTE ; et la borne de fin va "
+                        . "jusqu'à 23:59:59, donc les achats du jour entrent dans la sélection. "
+                        . "Chaque achat saisi pendant l'extraction décalait l'ensemble d'un rang, et "
+                        . "la ligne qui fermait un paquet ouvrait le suivant. En pleine campagne de "
+                        . "collecte, sur une extraction nationale de plusieurs minutes, ce n'était "
+                        . "pas une hypothèse.",
+                    'guards' => [
+                        "⚠️ LE DÉPARTAGE PAR IDENTIFIANT NE COUVRAIT PAS CE CAS, contrairement à ce "
+                            . "qu'affirmait le commentaire du service. Le tri « created_at DESC, id » "
+                            . "règle les EX ÆQUO — deux achats de même horodatage ne permutent plus "
+                            . "d'une requête à l'autre. Il ne dit rien d'un ensemble qui GRANDIT sous "
+                            . "le curseur. Les deux protections sont nécessaires, garder les deux.",
+                        "⚠️ LA BORNE DE GEL EST À LA MINUTE, PAS À LA SECONDE. Le parcours réel de "
+                            . "création (API\\PurchaseController) écrit « Carbon::now()->format('Ymd "
+                            . "H:i') » : les secondes valent toujours zéro. Un achat synchronisé à "
+                            . "14:35:50 est enregistré à 14:35:00 et repasserait sous une borne posée "
+                            . "à 14:35:30 — qui ne figerait donc rien. La comparaison est STRICTE.",
+                        "⚠️ LE TEMPS EST FIGÉ PAR Carbon::setTestNow(), ET CE N'EST PAS UN CONFORT. "
+                            . "Sans lui, un passage à cheval sur un changement de minute verrait "
+                            . "l'intrus daté d'une minute et la borne calculée sur la suivante : un "
+                            . "test capricieux de plus, qui use la confiance dans la suite.",
+                        "⚠️ IL FAUT 600 ACHATS, PAS DIX. Le doublon naît au passage d'un paquet à "
+                            . "l'autre ; sous les 500 de TAILLE_PAQUET, il n'y a qu'un seul paquet et "
+                            . "le défaut n'a pas lieu d'être. L'achat concurrent est inséré par "
+                            . "l'écoute des requêtes, juste après la lecture du PREMIER paquet — le "
+                            . "seul instant où il peut décaler le second.",
+                        "⚠️ LA RELECTURE NE PORTE QUE SUR LA COLONNE A, via un IReadFilter. Le LECTEUR "
+                            . "de PhpSpreadsheet a le même défaut que l'ancien écrivain : un objet par "
+                            . "cellule. Le filtre ramène la charge au seizième.",
+                        "Le test « l'achat concurrent ne figure pas dans le fichier » est "
+                            . "DOCUMENTAIRE : il passait déjà avant le correctif, l'intrus se plaçant "
+                            . "en tête d'un paquet déjà lu. Il garde le SENS du fichier — si le tri "
+                            . "passait un jour en ordre croissant, l'intrus serait écrit, et il le "
+                            . "dirait. C'est le test des doublons qui attrape le défaut.",
+                        "Le fichier est désormais une PHOTOGRAPHIE prise au lancement : les achats de "
+                            . "la minute en cours n'y figurent pas. Prix assumé — ils sont concurrents "
+                            . "de l'extraction, les inclure à moitié serait pire.",
+                    ],
+                ],
+                'purchase-export-measure' => [
+                    'name' => 'Extraction des achats — la commande de mesure',
+                    'file' => 'tests/Feature/Purchase/MeasurePurchaseExportCommandTest.php',
+                    'filter' => 'MeasurePurchaseExportCommandTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => 'La commande « purchases:measure-export » : volume annoncé, tableau des '
+                        . 'paquets, projection, refus de projeter sous 3 paquets, compte inconnu, '
+                        . 'et surtout l\'absence totale d\'envoi de mail.',
+                    'why' => "Le plafond de 100 000 lignes est calibré sur un raisonnement FAUX : il "
+                        . "suppose un coût CONSTANT par ligne, alors que la lecture par décalage fait "
+                        . "croître le coût en N² (30 000 lignes -> 915 000 parcourues ; 100 000 -> "
+                        . "10 050 000). La mesure d'origine vient en plus de MySQL en local, alors que "
+                        . "QA et PROD tournent sur SQL Server. Cette commande va mesurer LÀ OÙ ÇA "
+                        . "COMPTE, en appelant le vrai code de production.",
+                    'guards' => [
+                        "⚠️ LE TEST LE PLUS IMPORTANT EST CELUI DU MAIL. Cette commande est faite pour "
+                            . "tourner EN PRODUCTION sur des achats réels, et elle appelle le même "
+                            . "service que le job qui expédie le fichier. Si quelqu'un la "
+                            . "« factorisait » un jour pour réutiliser le job, elle enverrait des "
+                            . "données de production par mail. Mail::assertNothingSent() l'interdit.",
+                        "⚠️ SUR UN MULTIPLE EXACT, IL Y A UN PAQUET DE PLUS QU'ON NE CROIT. 1 500 "
+                            . "lignes par paquets de 500 en font QUATRE : lazy() ne s'arrête que "
+                            . "lorsqu'un paquet rend MOINS que la taille demandée, donc quand le "
+                            . "volume tombe juste il lance une requête finale à vide. Elle porte le "
+                            . "décalage le PLUS GRAND du parcours : elle fait parcourir puis jeter "
+                            . "toute la sélection, pour zéro ligne écrite.",
+                        "⚠️ LE VOLUME DU TEST (1 500) N'EST PAS DÉCORATIF : sous 3 paquets, ni le "
+                            . "tableau ni la projection ne s'affichent. Les données locales (47 achats "
+                            . "dans le périmètre national) ne les atteignaient pas — sans ce volume, "
+                            . "on livrerait du code jamais exécuté.",
+                        "⚠️ « expectsOutputToContain() » N'EXISTE QU'À PARTIR DE LARAVEL 9, et ce "
+                            . "dépôt est en 8.65. « expectsOutput() » exige une ligne EXACTE, "
+                            . "inutilisable sur une sortie contenant des durées. On passe donc par "
+                            . "Artisan::call() + Artisan::output().",
+                        "La commande vise un profil NATIONAL par défaut (CONSEIL, sinon rôle "
+                            . "ADMINISTRATEUR) : c'est le pire cas, donc le seul sur lequel un plafond "
+                            . "puisse se calibrer. Mesurer sur une coopérative donnerait un chiffre "
+                            . "rassurant et faux.",
+                        "Un compte inconnu ARRÊTE la commande (code 1) au lieu de retomber sur le "
+                            . "compte par défaut : sinon elle mesurerait un autre périmètre que celui "
+                            . "demandé, en l'annonçant comme étant le bon.",
+                    ],
+                ],
                 'year-purchase-table' => [
                     'name' => 'Achats d\'une campagne — la bonne année',
                     'file' => 'tests/Feature/Purchase/YearPurchaseTableScopeTest.php',
