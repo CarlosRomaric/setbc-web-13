@@ -18,18 +18,44 @@ use Illuminate\Database\Eloquent\Builder;
  * parcourir par paquets.
  *
  * ----------------------------------------------------------------------------
+ *  LE PÉRIMÈTRE, EN UN TABLEAU
+ * ----------------------------------------------------------------------------
+ *
+ *   profil                                        périmètre
+ *   -------------------------------------------   -------------------------
+ *   type DELEGATION                               sa seule délégation
+ *   type CONSEIL, rôle ADMINISTRATEUR,            le pays entier
+ *      rôle DEVELOPER, rôle PANELYS
+ *   tout autre compte rattaché à une coopérative  sa seule coopérative
+ *   tout autre compte SANS coopérative            rien
+ *
+ * ⚠️ L'ORDRE EST DU COMPORTEMENT. DELEGATION est évalué EN PREMIER : un compte
+ * régional qui porterait aussi un rôle d'administration reste borné à sa
+ * délégation. Le profil le plus restrictif l'emporte. Déplacer ce test après
+ * celui des profils nationaux ouvrirait le pays à ce compte sans qu'aucune
+ * règle n'ait été réécrite — un test le garde.
+ *
+ * ⚠️ CE QUI N'A PAS ÉTÉ REPRIS DE L'ÉCRAN DES ACHATS. Là-bas, le périmètre se
+ * calcule en DEUX temps : quelle organisation, puis quels AGENTS de cette
+ * organisation — et seuls les achats saisis par un DÉLÉGUÉ comptent. Cette
+ * seconde règle ne se transpose PAS ici : un chargement est demandé par un ADG
+ * ou un compte coopérative, jamais par un délégué. La recopier aurait vidé tous
+ * les écrans. Ne pas déduire une règle de cloisonnement du comportement d'un
+ * autre écran : ce dépôt a déjà payé cette erreur sur le profil CONSEIL.
+ *
+ * ----------------------------------------------------------------------------
  *  ⚠️ LE RATTACHEMENT À UNE COOPÉRATIVE EST INDIRECT
  * ----------------------------------------------------------------------------
  *
  * La table « chargements » ne porte PAS de agribusiness_id. Elle porte un
- * « user_id » : celui du compte qui a demandé le chargement. La coopérative se
- * lit donc sur l'AUTEUR :
+ * « user_id » : celui du compte qui a demandé le chargement. La coopérative, et
+ * au-delà la délégation, se lisent donc sur l'AUTEUR :
  *
- *      chargement -> user_id -> users.agribusiness_id
+ *      chargement -> user_id -> users.agribusiness_id -> agribusinesses.delegation_id
  *
- * C'est le chemin que suit le cloisonnement, et c'est lui qu'une refactorisation
- * distraite ferait disparaître — sans la moindre erreur, en élargissant
- * simplement ce que l'écran montre.
+ * ⚠️ La délégation se lit sur la COOPÉRATIVE de l'auteur, PAS sur la colonne
+ * delegation_id de l'auteur lui-même. Les deux colonnes existent et ne disent
+ * pas la même chose.
  *
  * ----------------------------------------------------------------------------
  *  ⚠️ CETTE CLASSE NE LIT NI LA SESSION NI L'UTILISATEUR CONNECTÉ
@@ -44,36 +70,40 @@ use Illuminate\Database\Eloquent\Builder;
  *
  * Une classe qui ne peut pas se construire sans ses valeurs ne peut pas commettre
  * cette erreur.
- *
- * ----------------------------------------------------------------------------
- *  ⚠️ CE QUE CETTE CLASSE NE CORRIGE PAS (ENCORE)
- * ----------------------------------------------------------------------------
- *
- * Cette extraction est à comportement CONSTANT : elle déplace la logique, elle
- * ne la répare pas. Trois défauts sont donc reproduits À L'IDENTIQUE, chacun
- * figé par un test de ChargementTableScopeTest :
- *
- *   1. la recherche fait tomber le cloisonnement (voir rechercher()) ;
- *   2. la branche « autres profils » ne pose aucune restriction de périmètre ;
- *   3. et sa recherche vise une colonne inexistante.
- *
- * Les corriger ici, en douce, aurait rendu la refactorisation invérifiable : on
- * n'aurait plus su si un écart venait du déplacement ou de la correction.
  */
 class ChargementListService
 {
     /**
      * Les relations préchargées.
      *
-     * ⚠️ « chargementItems » n'était PAS de la liste, alors que TROIS colonnes de
-     * l'écran la lisent (quantité chargée, statut, actions) : c'était une requête
-     * par ligne affichée. L'ajouter ne change aucun résultat, seulement le nombre
-     * de requêtes — voir ChargementTableQueryCountTest.
+     * ⚠️ « chargementItems » est indispensable : TROIS colonnes de l'écran la
+     * lisent (quantité chargée, statut, actions). Sans elle, c'est une requête
+     * par ligne affichée — voir ChargementTableQueryCountTest.
      */
     public const RELATIONS = ['speculation', 'storages', 'year', 'chargementItems'];
 
-    /** Les types de compte dont le périmètre est leur seule coopérative. */
-    public const TYPES_COOPERATIVE = ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'];
+    /** Le seul profil borné à un TERRITOIRE. Évalué en premier. */
+    public const TYPE_DELEGATION = 'DELEGATION';
+
+    /**
+     * Le profil national identifié par son « type » et non par un rôle.
+     *
+     * ⚠️ Les trois autres profils nationaux (ADMINISTRATEUR, DEVELOPER,
+     * PANELYS) sont reconnus par leur RÔLE. Mélanger « type » et rôles n'est pas
+     * élégant, mais c'est ainsi que le reste de l'application identifie CONSEIL
+     * — voir AgribusinessController, qui écrit à quatre reprises
+     * in_array(type, ['CONSEIL', 'DEVELOPER', 'PANELYS', 'ADMIN']).
+     */
+    public const TYPE_CONSEIL = 'CONSEIL';
+
+    /**
+     * Les rôles qui valent périmètre national.
+     *
+     * Ce sont les noms exacts de la table « roles » : isAdmin() correspond à
+     * ADMINISTRATEUR, pas à « ADMIN ». Une faute de frappe ne produirait aucune
+     * erreur — seulement un compte silencieusement borné à sa coopérative.
+     */
+    public const ROLES_NATIONAUX = ['ADMINISTRATEUR', 'DEVELOPER', 'PANELYS'];
 
     /**
      * La valeur « aucun filtre » du menu de statut ET du menu de campagne.
@@ -84,26 +114,22 @@ class ChargementListService
     /**
      * La traduction du menu de statut vers ce qui est réellement stocké.
      *
-     * ⚠️ CE N'EST PAS UNE ÉGALITÉ. Le menu envoie « en attente » et « terminé »
-     * en minuscules, la base stocke « En attente » et « Terminé ». Toute valeur
-     * absente de cette table retombe sur STATUT_PAR_DEFAUT — voir plus bas.
+     * ⚠️ CE N'EST PAS UNE ÉGALITÉ. Le menu envoie « en attente », « terminé » et
+     * « en pause » en minuscules, la base stocke « En attente », « Terminé » et
+     * « En pause ». Une valeur absente de cette table ne restreint RIEN.
+     *
+     * Le code remplacé avait ici un « sinon » sans garde qui envoyait toute
+     * valeur inconnue sur « En pause ». Le menu n'émettant que des valeurs
+     * connues, le résultat était juste par accident ; un menu enrichi ou un
+     * paramètre forgé filtrait silencieusement sur un statut que personne
+     * n'avait demandé.
      */
     public const STATUTS = [
         'en attente' => 'En attente',
         'terminé' => 'Terminé',
         'Démarré' => 'Démarré',
+        'en pause' => 'En pause',
     ];
-
-    /**
-     * ⚠️ LE « SINON » D'ORIGINE, REPRODUIT TEL QUEL.
-     *
-     * Le code remplacé testait « en attente », puis « terminé », puis
-     * « Démarré », et envoyait TOUT LE RESTE sur « En pause ». Le menu n'émet
-     * aujourd'hui que « en pause », donc le résultat est juste — par accident.
-     * Une valeur inconnue filtrerait silencieusement sur « En pause » au lieu de
-     * ne rien filtrer. Comportement figé par un test ; à trancher avec le reste.
-     */
-    public const STATUT_PAR_DEFAUT = 'En pause';
 
     /** Le compte qui regarde l'écran. C'est lui qui détermine le périmètre. */
     private User $utilisateur;
@@ -138,18 +164,11 @@ class ChargementListService
     }
 
     /**
-     * La requête complète : périmètre, recherche, puis filtres.
+     * La requête de l'écran : cloisonnée, puis filtrée.
      *
-     * ⚠️ L'ORDRE DES APPELS FAIT PARTIE DU COMPORTEMENT. La recherche est posée
-     * AVANT le périmètre, comme dans le code d'origine, parce que cet ordre est
-     * visible dans le SQL produit (voir rechercher()).
-     *
-     * 🔴 DÉFAUT REPRODUIT — LES DEUX MENUS NE MARCHENT QUE POUR UNE COOPÉRATIVE.
-     * Le code d'origine appliquait le filtre de statut et celui de campagne
-     * UNIQUEMENT dans sa branche coopérative : pour tout autre profil, les deux
-     * menus déroulants de l'écran sont décoratifs. On choisit, rien ne bouge, et
-     * aucune erreur ne le signale. Comportement figé par deux tests ; à corriger
-     * avec le périmètre, dans la même tranche.
+     * ⚠️ L'ORDRE DES DEUX ÉTAPES EST LA SÉCURITÉ DE CET ÉCRAN. Le cloisonnement
+     * D'ABORD, les critères ensuite — et la recherche toujours enfermée dans un
+     * groupe (voir rechercher()).
      */
     public function query(): Builder
     {
@@ -157,22 +176,14 @@ class ChargementListService
             ->orderByDesc('created_at')
             ->with(self::RELATIONS);
 
-        $this->rechercher($requete);
         $this->limiterAuPerimetre($requete);
-        $this->filtrerSurLesDates($requete);
 
-        if ($this->estUnProfilCooperative()) {
-            $this->filtrerSurLeStatut($requete);
-            $this->filtrerSurLaCampagne($requete);
-        }
+        $this->rechercher($requete);
+        $this->filtrerSurLesDates($requete);
+        $this->filtrerSurLeStatut($requete);
+        $this->filtrerSurLaCampagne($requete);
 
         return $requete;
-    }
-
-    /** Ce compte voit-il par le périmètre « une seule coopérative » ? */
-    public function estUnProfilCooperative(): bool
-    {
-        return in_array($this->utilisateur->type, self::TYPES_COOPERATIVE, true);
     }
 
     // ------------------------------------------------------------------------
@@ -182,38 +193,105 @@ class ChargementListService
     /**
      * Restreindre aux chargements que ce compte a le droit de voir.
      *
-     * 🔴 DÉFAUT REPRODUIT — pour tout profil qui n'est PAS coopérative, il n'y a
-     * AUCUNE restriction : la totalité des chargements du pays remonte, y compris
-     * pour un compte DELEGATION, MAGASINIER ou ADMIN. ACHETEUR. Le périmètre
-     * cible est tranché (DELEGATION = sa délégation ; ADMINISTRATEUR, CONSEIL,
-     * DEVELOPER, PANELYS = le pays ; les autres = leur coopérative), mais il sera
-     * posé dans une tranche dédiée, avec ses propres tests vus rouges d'abord.
+     * ⚠️ NE PAS RÉORDONNER CES TROIS BRANCHES — voir l'avertissement en tête de
+     * classe. Le plus restrictif passe en premier.
      */
     private function limiterAuPerimetre(Builder $requete): void
     {
-        if (! $this->estUnProfilCooperative()) {
+        if ($this->utilisateur->type === self::TYPE_DELEGATION) {
+            $this->bornerALaDelegation($requete, $this->utilisateur->delegation_id);
+
             return;
         }
 
-        /*
-         * ⚠️ UNE SOUS-REQUÊTE, PAS UNE LISTE D'IDENTIFIANTS.
-         *
-         * Le code d'origine chargeait TOUS les utilisateurs de la coopérative en
-         * mémoire (« User::where(...)->get() »), puis les parcourait pour en
-         * extraire les identifiants, pour finir par les réinjecter un par un dans
-         * un « whereIn ». Trois inconvénients, aucun avantage :
-         *
-         *   - autant d'objets User construits que la coopérative a de comptes,
-         *     et une grosse coopérative en compte des centaines ;
-         *   - autant de paramètres liés dans la requête, alors que SQL Server
-         *     refuse au-delà de 2100 ;
-         *   - la liste est calculée même quand elle ne sert pas.
-         *
-         * La sous-requête laisse la base faire la jointure, sans rien ramener.
-         */
+        if ($this->estUnProfilNational()) {
+            return;
+        }
+
+        $this->bornerALaCooperative($requete, $this->utilisateur->agribusiness_id);
+    }
+
+    /**
+     * Les profils dont le périmètre est le pays entier.
+     *
+     * ⚠️ ADMINISTRATEUR, CONSEIL, DEVELOPER ET PANELYS SONT ÉQUIVALENTS ICI. Le
+     * seul profil borné à un territoire, c'est DELEGATION. La confusion entre
+     * les deux a déjà coûté cher dans ce dépôt : rangé par erreur parmi les
+     * profils régionaux, le Conseil s'était retrouvé privé de la quasi-totalité
+     * de son export.
+     *
+     * ⚠️ ON LIT LA RELATION, PAS isAdmin() / isDeveloper() / isPanelysAgent().
+     *
+     * Ces trois aides passent par « hasRole() », qui interroge la base À CHAQUE
+     * APPEL (« roles()->pluck('name') », la forme constructeur de requête, qui
+     * ignore la relation déjà chargée). Les enchaîner coûtait donc TROIS
+     * requêtes par appel — et le socle rappasoft appelle query() plusieurs fois
+     * par rendu.
+     *
+     * Ce n'est pas une optimisation théorique : c'est exactement ce que le test
+     * de coût a attrapé quand cette méthode a été écrite avec les trois aides.
+     * Lire « ->roles » (la PROPRIÉTÉ, pas la méthode) charge une fois et garde
+     * le résultat sur le modèle pour toute la requête HTTP.
+     */
+    private function estUnProfilNational(): bool
+    {
+        if ($this->utilisateur->type === self::TYPE_CONSEIL) {
+            return true;
+        }
+
+        return $this->utilisateur->roles
+            ->pluck('name')
+            ->intersect(self::ROLES_NATIONAUX)
+            ->isNotEmpty();
+    }
+
+    /**
+     * Les chargements demandés depuis les coopératives de cette délégation.
+     *
+     * 🔐 PORTE FERMÉE SI LA DÉLÉGATION EST INCONNUE. Un périmètre qu'on ne sait
+     * pas calculer ne doit jamais se traduire par « alors tout » : c'est ainsi
+     * que ce dépôt s'est déjà retrouvé avec des restrictions qui DISPARAISSENT
+     * au lieu de s'appliquer. Un écran vide se remarque et se signale ; un écran
+     * trop plein, non.
+     */
+    private function bornerALaDelegation(Builder $requete, $delegationId): void
+    {
+        if (empty($delegationId)) {
+            $requete->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $requete->whereIn('user_id', function ($sous) use ($delegationId) {
+            $sous->select('users.id')
+                ->from('users')
+                ->join('agribusinesses', 'agribusinesses.id', '=', 'users.agribusiness_id')
+                ->where('agribusinesses.delegation_id', $delegationId);
+        });
+    }
+
+    /**
+     * Les chargements demandés depuis cette coopérative.
+     *
+     * ⚠️ UNE SOUS-REQUÊTE, PAS UNE LISTE D'IDENTIFIANTS. Le code d'origine
+     * chargeait TOUS les comptes de la coopérative en mémoire, les parcourait
+     * pour en extraire les identifiants, puis les réinjectait un par un dans un
+     * « whereIn ». Autant d'objets construits que la coopérative a de comptes,
+     * autant de paramètres liés — et SQL Server en refuse au-delà de 2100.
+     *
+     * 🔐 Porte fermée, là aussi, si le compte n'a pas de coopérative.
+     */
+    private function bornerALaCooperative(Builder $requete, $agribusinessId): void
+    {
+        if (empty($agribusinessId)) {
+            $requete->whereRaw('1 = 0');
+
+            return;
+        }
+
         $requete->whereIn('user_id', User::query()
             ->select('id')
-            ->where('agribusiness_id', '=', $this->utilisateur->agribusiness_id));
+            ->where('agribusiness_id', '=', $agribusinessId));
     }
 
     // ------------------------------------------------------------------------
@@ -221,25 +299,34 @@ class ChargementListService
     // ------------------------------------------------------------------------
 
     /**
-     * 🔴 DÉFAUT REPRODUIT VOLONTAIREMENT — LA RECHERCHE PERCE LE CLOISONNEMENT.
+     * 🔐 TOUTES LES CONDITIONS DE RECHERCHE SONT DANS UN SEUL GROUPE.
      *
-     * Les conditions ci-dessous ne sont PAS regroupées entre parenthèses, et le
-     * périmètre est ajouté APRÈS. Le SQL produit est plat :
+     * Le « where(function ($sous) { ... }) » ouvre une PARENTHÈSE dans le SQL.
+     * C'est ce qui empêche la recherche de percer le cloisonnement, et ce n'est
+     * pas une précaution théorique :
+     *
+     * Le code d'origine enchaînait « ->when(recherche, ...) » puis
+     * « ->whereIn('user_id', ...) ». Le « when » de Laravel n'ouvre AUCUNE
+     * parenthèse — il exécute simplement la fonction sur le même constructeur.
+     * Le SQL produit était donc plat :
      *
      *   where reference like ? or quantity like ? or load_quantity like ?
      *      or exists(spéculation...) or exists(magasin...) and user_id in (...)
      *
-     * En SQL, AND lie plus fort que OR : la restriction de périmètre ne porte que
-     * sur le DERNIER terme. Un compte coopérative voit donc les chargements des
-     * autres coopératives dès qu'il tape quelque chose.
+     * Or en SQL, AND lie plus fort que OR : la restriction de périmètre ne
+     * portait que sur le DERNIER terme. Un compte coopérative qui cherchait la
+     * référence d'un chargement d'une autre coopérative le voyait — et ne voyait
+     * que lui.
      *
-     * 🔧 LA CORRECTION TIENT EN UN MOT — « where(function ($sous) { ... }) »
-     * autour du bloc — mais elle CHANGE ce que l'écran affiche. Elle relève donc
-     * de la tranche suivante, avec un test retourné en connaissance de cause.
+     * ⚠️ NE JAMAIS SORTIR UN « orWhere » DE CE GROUPE, quelle que soit la
+     * raison. Un test le vérifie en cherchant explicitement la référence d'un
+     * chargement hors périmètre.
      *
-     * 🔴 SECOND DÉFAUT REPRODUIT — pour un profil non-coopérative, la recherche
-     * porte sur « delegation_name », colonne que « chargements » n'a pas : la
-     * requête est refusée par le moteur et l'écran renvoie une erreur 500.
+     * ⚠️ La branche « autres profils » cherchait auparavant dans une colonne
+     * « delegation_name » que « chargements » ne possède pas : la requête était
+     * refusée par le moteur, et l'écran renvoyait une erreur 500 dès qu'un
+     * administrateur ou une délégation tapait quoi que ce soit. Il n'y a plus
+     * qu'une seule recherche, la même pour tous.
      */
     private function rechercher(Builder $requete): void
     {
@@ -249,21 +336,17 @@ class ChargementListService
 
         $terme = '%' . $this->recherche . '%';
 
-        if (! $this->estUnProfilCooperative()) {
-            $requete->where('delegation_name', 'like', $terme);
-
-            return;
-        }
-
-        $requete->where('reference', 'like', $terme)
-            ->orWhere('quantity', 'like', $terme)
-            ->orWhere('load_quantity', 'like', $terme)
-            ->orWhereHas('speculation', function ($sous) use ($terme) {
-                $sous->where('speculation_name', 'like', $terme);
-            })
-            ->orWhereHas('storages', function ($sous) use ($terme) {
-                $sous->where('name', 'like', $terme);
-            });
+        $requete->where(function ($sous) use ($terme) {
+            $sous->where('reference', 'like', $terme)
+                ->orWhere('quantity', 'like', $terme)
+                ->orWhere('load_quantity', 'like', $terme)
+                ->orWhereHas('speculation', function ($speculation) use ($terme) {
+                    $speculation->where('speculation_name', 'like', $terme);
+                })
+                ->orWhereHas('storages', function ($magasin) use ($terme) {
+                    $magasin->where('name', 'like', $terme);
+                });
+        });
     }
 
     // ------------------------------------------------------------------------
@@ -288,18 +371,19 @@ class ChargementListService
         }
     }
 
+    /** Une valeur inconnue ne restreint RIEN — voir la note de STATUTS. */
     private function filtrerSurLeStatut(Builder $requete): void
     {
-        if ($this->statut === self::AUCUN_FILTRE) {
+        if (! isset(self::STATUTS[$this->statut])) {
             return;
         }
 
-        $requete->where('status', '=', self::STATUTS[$this->statut] ?? self::STATUT_PAR_DEFAUT);
+        $requete->where('status', '=', self::STATUTS[$this->statut]);
     }
 
     private function filtrerSurLaCampagne(Builder $requete): void
     {
-        if ($this->campagne === self::AUCUN_FILTRE) {
+        if ($this->campagne === self::AUCUN_FILTRE || $this->campagne === '') {
             return;
         }
 

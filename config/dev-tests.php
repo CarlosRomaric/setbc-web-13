@@ -898,39 +898,50 @@ return [
                     'file' => 'tests/Feature/Chargement/ChargementTableScopeTest.php',
                     'filter' => 'ChargementTableScopeTest',
                     'type' => 'feature',
-                    'count' => 11,
-                    'what' => "Le cloisonnement de la liste des chargements et ses filtres : les trois "
-                        . "types coopérative (COOPERATIVE, COOPERATIVE-SUPERVISEUR, ADG) bornés à leur "
-                        . "coopérative, tous les autres profils sans aucune restriction, plus le menu "
-                        . "de statut, le filtre de campagne et les deux bornes de date.",
-                    'why' => "Filet de CARACTÉRISATION posé avant de sortir la logique du composant vers "
-                        . "un service. Le rattachement à une coopérative est INDIRECT — la table "
-                        . "chargements ne porte pas de agribusiness_id, elle porte un user_id, et c'est "
-                        . "sur users.agribusiness_id que le périmètre se calcule. Une refactorisation "
-                        . "qui perd ce chemin élargit l'écran sans aucune erreur visible.",
+                    'count' => 17,
+                    'what' => "Le cloisonnement de la liste des chargements et ses filtres. DELEGATION "
+                        . "est borné à sa seule délégation ; CONSEIL (par son type) et les rôles "
+                        . "ADMINISTRATEUR, DEVELOPER, PANELYS voient le pays ; tout autre compte est "
+                        . "borné à sa coopérative, et ne voit RIEN s'il n'en a pas. Plus la recherche, "
+                        . "le menu de statut, le filtre de campagne et les deux bornes de date.",
+                    'why' => "Ce fichier a commencé comme un filet de CARACTÉRISATION avant l'extraction "
+                        . "vers ChargementListService : il figeait les défauts pour qu'on puisse "
+                        . "déplacer la logique sans rien changer par accident. Les tests qui figeaient "
+                        . "un comportement faux ont ensuite été RETOURNÉS un par un, correctif sous les "
+                        . "yeux — c'était le but. Le rattachement à une coopérative est INDIRECT : la "
+                        . "table chargements ne porte pas de agribusiness_id, elle porte un user_id, et "
+                        . "le périmètre remonte user -> agribusiness -> delegation.",
                     'guards' => [
-                        "🐞 DÉFAUT FIGÉ — LA RECHERCHE FAIT TOMBER LE CLOISONNEMENT. query() enchaîne "
-                            . "when(recherche) puis whereIn(user_id) ; le when de Laravel N'OUVRE PAS de "
-                            . "parenthèse, et en SQL le AND lie plus fort que le OR. Résultat : la "
-                            . "restriction ne porte que sur le dernier terme, et un compte coopérative "
-                            . "voit les chargements des AUTRES coopératives dès qu'il tape quelque "
-                            . "chose. Le test l'affirme en assertContains : quand la fuite sera "
-                            . "corrigée, il échouera — retourner alors l'assertion, délibérément.",
-                        "🐞 DÉFAUT FIGÉ — LA RECHERCHE PLANTE POUR TOUT PROFIL NON-COOPÉRATIVE. La "
-                            . "branche « autres profils » filtre sur delegation_name, colonne qui "
-                            . "n'existe pas sur chargements : erreur 500 garantie. Le test ATTEND "
-                            . "l'exception, ce qui est inconfortable à lire — c'est ce que vit "
-                            . "l'utilisateur.",
-                        "🐞 DÉFAUT FIGÉ — un compte DELEGATION voit la totalité du pays. Le périmètre "
-                            . "cible est tranché (DELEGATION = sa délégation ; ADMINISTRATEUR, CONSEIL, "
-                            . "DEVELOPER, PANELYS = le pays ; les autres = leur coopérative) mais n'est "
-                            . "PAS appliqué par cette tranche : elle installe le filet, pas le "
-                            . "correctif.",
-                        "⚠️ LE MENU DE STATUT NE FAIT PAS UNE ÉGALITÉ. Il envoie « en attente » et "
-                            . "« terminé » en minuscules quand la base stocke « En attente » et "
-                            . "« Terminé » : la traduction est écrite en dur, valeur par valeur. Et "
-                            . "toute valeur inconnue retombe sur « En pause » — un else sans garde, "
-                            . "juste par accident aujourd'hui.",
+                        "🔐 LA RECHERCHE NE PERCE PAS LE CLOISONNEMENT. Le test cherche explicitement la "
+                            . "référence d'un chargement d'une AUTRE coopérative. Le défaut a existé : "
+                            . "when(recherche) puis whereIn(user_id) produisait un SQL plat, et comme "
+                            . "AND lie plus fort que OR, la restriction ne portait que sur le dernier "
+                            . "terme. Le correctif est un groupe — where(function ...) — autour des "
+                            . "conditions de recherche. Ne JAMAIS en sortir un orWhere.",
+                        "⚠️ L'ORDRE DES BRANCHES EST DU COMPORTEMENT. DELEGATION est évalué AVANT les "
+                            . "profils nationaux : un compte régional qui porte aussi le rôle "
+                            . "ADMINISTRATEUR reste borné à sa délégation. Un test dédié le vérifie ; "
+                            . "réordonner les branches lui ouvrirait le pays sans qu'aucune règle n'ait "
+                            . "été réécrite.",
+                        "⚠️ CONSEIL EST NATIONAL ET S'IDENTIFIE PAR SON « type », les trois autres "
+                            . "profils nationaux par leur RÔLE. Le mélange est assumé : c'est ainsi que "
+                            . "le reste de l'application procède. La confusion CONSEIL / DELEGATION a "
+                            . "déjà réduit l'export du Conseil à presque rien.",
+                        "🔐 PORTE FERMÉE SUR PÉRIMÈTRE INDÉTERMINÉ. Un compte sans coopérative et sans "
+                            . "profil national ne voit RIEN, une délégation sans delegation_id non "
+                            . "plus. Ce dépôt a déjà connu l'inverse — une restriction qui DISPARAÎT au "
+                            . "lieu de s'appliquer. Un écran vide se signale ; un écran trop plein, non.",
+                        "⚠️ CE QUI N'A PAS ÉTÉ REPRIS DES ACHATS : là-bas seuls les achats saisis par un "
+                            . "DÉLÉGUÉ comptent. Un chargement est demandé par un ADG ou un compte "
+                            . "coopérative, jamais par un délégué : recopier ce second filtre aurait "
+                            . "vidé tous les écrans.",
+                        "⚠️ LE MENU DE STATUT NE FAIT PAS UNE ÉGALITÉ. Il envoie « en attente », "
+                            . "« terminé », « en pause » en minuscules quand la base stocke « En "
+                            . "attente », « Terminé », « En pause ». Une valeur inconnue ne restreint "
+                            . "plus rien — avant, un else sans garde la faisait retomber sur « En "
+                            . "pause ». Et les deux menus filtrent désormais pour TOUS les profils : "
+                            . "ils n'étaient appliqués que dans la branche coopérative, donc décoratifs "
+                            . "ailleurs.",
                         "⚠️ LES BORNES DE DATE PORTENT SUR created_at, pas sur la colonne date du "
                             . "chargement. Deux dates différentes aux noms presque identiques : les "
                             . "confondre décale silencieusement tout le filtrage.",
@@ -986,6 +997,12 @@ return [
                         "⚠️ On COMPTE les requêtes, on ne chronomètre pas : une durée dépend de la "
                             . "machine et rendrait le test instable. Le compte se transpose à SQL "
                             . "Server, PAS la durée.",
+                        "🐞 IL A DÉJÀ SERVI. En posant le périmètre national, estUnProfilNational() "
+                            . "avait été écrite avec isAdmin() / isDeveloper() / isPanelysAgent() : "
+                            . "chacune passe par hasRole(), qui interroge la base À CHAQUE APPEL. Trois "
+                            . "requêtes de plus par appel de query(), que le socle appelle plusieurs "
+                            . "fois par rendu. Le test l'a attrapé immédiatement ; la méthode lit "
+                            . "désormais la RELATION ->roles, chargée une seule fois.",
                     ],
                 ],
                 'purchase-export-scope' => [
