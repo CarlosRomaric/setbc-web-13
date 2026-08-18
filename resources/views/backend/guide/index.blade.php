@@ -1,7 +1,7 @@
 @extends('backend.layouts.app')
 
 @section('section-title')
-    <b class="uppercase">Guide interactif</b>
+    <b class="uppercase">Aide et assistance</b>
 @endsection
 
 @section('content')
