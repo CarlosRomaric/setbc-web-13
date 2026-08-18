@@ -97,7 +97,7 @@ class GuideAudience
     /**
      * Cet utilisateur peut-il GÉRER le contenu du guide ?
      *
-     * C'est la porte du lien « Guide interactif », de la page /guide et de chaque
+     * C'est la porte du lien « Aide et assistance », de la page /guide et de chaque
      * écriture. Pilotée par la permission GUIDE GESTION (attribuée d'office au
      * rôle DEVELOPER par le seeder, mais qu'un admin peut donner à un autre rôle).
      */

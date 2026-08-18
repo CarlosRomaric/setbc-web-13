@@ -1302,7 +1302,7 @@ return [
 
         // ====================================================================
         'guide' => [
-            'label' => 'Guide interactif',
+            'label' => 'Aide et assistance',
             'icon' => 'fa-question-circle',
             'summary' => "Une FAQ intégrée pour les utilisateurs coopérative et ADG, qui maîtrisent mal "
                 . "le système : un volet flottant présente des questions ciblées par public, avec lecture "
