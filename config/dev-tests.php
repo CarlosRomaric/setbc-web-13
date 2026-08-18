@@ -1080,6 +1080,50 @@ return [
                             . "de l'extraction, les inclure à moitié serait pire.",
                     ],
                 ],
+                'purchase-export-measure' => [
+                    'name' => 'Extraction des achats — la commande de mesure',
+                    'file' => 'tests/Feature/Purchase/MeasurePurchaseExportCommandTest.php',
+                    'filter' => 'MeasurePurchaseExportCommandTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => 'La commande « purchases:measure-export » : volume annoncé, tableau des '
+                        . 'paquets, projection, refus de projeter sous 3 paquets, compte inconnu, '
+                        . 'et surtout l\'absence totale d\'envoi de mail.',
+                    'why' => "Le plafond de 100 000 lignes est calibré sur un raisonnement FAUX : il "
+                        . "suppose un coût CONSTANT par ligne, alors que la lecture par décalage fait "
+                        . "croître le coût en N² (30 000 lignes -> 915 000 parcourues ; 100 000 -> "
+                        . "10 050 000). La mesure d'origine vient en plus de MySQL en local, alors que "
+                        . "QA et PROD tournent sur SQL Server. Cette commande va mesurer LÀ OÙ ÇA "
+                        . "COMPTE, en appelant le vrai code de production.",
+                    'guards' => [
+                        "⚠️ LE TEST LE PLUS IMPORTANT EST CELUI DU MAIL. Cette commande est faite pour "
+                            . "tourner EN PRODUCTION sur des achats réels, et elle appelle le même "
+                            . "service que le job qui expédie le fichier. Si quelqu'un la "
+                            . "« factorisait » un jour pour réutiliser le job, elle enverrait des "
+                            . "données de production par mail. Mail::assertNothingSent() l'interdit.",
+                        "⚠️ SUR UN MULTIPLE EXACT, IL Y A UN PAQUET DE PLUS QU'ON NE CROIT. 1 500 "
+                            . "lignes par paquets de 500 en font QUATRE : lazy() ne s'arrête que "
+                            . "lorsqu'un paquet rend MOINS que la taille demandée, donc quand le "
+                            . "volume tombe juste il lance une requête finale à vide. Elle porte le "
+                            . "décalage le PLUS GRAND du parcours : elle fait parcourir puis jeter "
+                            . "toute la sélection, pour zéro ligne écrite.",
+                        "⚠️ LE VOLUME DU TEST (1 500) N'EST PAS DÉCORATIF : sous 3 paquets, ni le "
+                            . "tableau ni la projection ne s'affichent. Les données locales (47 achats "
+                            . "dans le périmètre national) ne les atteignaient pas — sans ce volume, "
+                            . "on livrerait du code jamais exécuté.",
+                        "⚠️ « expectsOutputToContain() » N'EXISTE QU'À PARTIR DE LARAVEL 9, et ce "
+                            . "dépôt est en 8.65. « expectsOutput() » exige une ligne EXACTE, "
+                            . "inutilisable sur une sortie contenant des durées. On passe donc par "
+                            . "Artisan::call() + Artisan::output().",
+                        "La commande vise un profil NATIONAL par défaut (CONSEIL, sinon rôle "
+                            . "ADMINISTRATEUR) : c'est le pire cas, donc le seul sur lequel un plafond "
+                            . "puisse se calibrer. Mesurer sur une coopérative donnerait un chiffre "
+                            . "rassurant et faux.",
+                        "Un compte inconnu ARRÊTE la commande (code 1) au lieu de retomber sur le "
+                            . "compte par défaut : sinon elle mesurerait un autre périmètre que celui "
+                            . "demandé, en l'annonçant comme étant le bon.",
+                    ],
+                ],
                 'year-purchase-table' => [
                     'name' => 'Achats d\'une campagne — la bonne année',
                     'file' => 'tests/Feature/Purchase/YearPurchaseTableScopeTest.php',

@@ -80,8 +80,13 @@ class PurchaseExportService
      *
      * Compromis : trop petit, on multiplie les requêtes ; trop grand, on remonte
      * le pic mémoire qu'on cherche justement à supprimer.
+     *
+     * ⚠️ PUBLIQUE PARCE QU'ELLE SE MESURE. La commande purchases:measure-export
+     * en a besoin pour situer chaque paquet dans le parcours (paquet n° k = un
+     * décalage de k x TAILLE_PAQUET lignes) : sans elle, le tableau de mesure ne
+     * saurait pas de quel décalage il parle.
      */
-    private const TAILLE_PAQUET = 500;
+    public const TAILLE_PAQUET = 500;
 
     /** Les critères transmis par l'écran. Voir PurchaseTable::exportSelected(). */
     private array $criteres;
