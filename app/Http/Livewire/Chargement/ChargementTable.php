@@ -89,28 +89,44 @@ class ChargementTable extends DataTableComponent
     }
 
     /**
-     * Ouvre le popup d'extraction en lui remettant l'état de l'écran.
+     * L'état de l'écran, tel qu'il part vers l'extraction.
      *
-     * ⚠️ Le périmètre voyage sous forme d'IDENTIFIANT D'UTILISATEUR, pas de
+     * ⚠️ LE PÉRIMÈTRE VOYAGE SOUS FORME D'IDENTIFIANT D'UTILISATEUR, pas de
      * session : le job tourne dans un worker, où la session n'existe pas. C'est
-     * le job (ExportChargementDataJob) qui recalcule le périmètre — il en a
-     * aujourd'hui sa PROPRE copie, qui diverge de celle de l'écran. Les réunir
-     * derrière ChargementListService est le sujet d'une tranche à part : le job
-     * n'a pas exactement les mêmes règles, et les aligner CHANGE ce que
-     * contiennent les fichiers déjà diffusés.
+     * ChargementExportService qui recharge le compte et redemande le périmètre à
+     * ChargementListService — la MÊME classe que cet écran.
+     *
+     * 🐞 DEUX DÉFAUTS CORRIGÉS ICI, ET ILS SE TENAIENT.
+     *
+     * 1. On envoyait « year_id », lu dans la SESSION
+     *    (year_purchase_id ?? year_id) : la campagne de l'écran des ACHATS,
+     *    qui n'a rien à voir avec celle choisie ici.
+     * 2. Le job ne lisait de toute façon JAMAIS cette clé. Le filtre de campagne
+     *    était donc transmis et ignoré, et le fichier contenait toutes les
+     *    campagnes quelle que soit celle affichée à l'écran.
+     *
+     * On transmet désormais la valeur du menu déroulant, et le service
+     * l'applique. Extraite dans sa propre méthode pour être vérifiable sans
+     * monter le composant complet.
      */
-    public function exportSelected()
+    public function criteresExport(): array
     {
-        $queryChargement = [
+        return [
             'search' => $this->getFilter('search'),
             'start_date' => $this->getFilter('start_date'),
             'end_date' => $this->getFilter('end_date'),
-            'year_id' => session()->get('year_purchase_id') ?? session()->get('year_id'),
             'userId' => auth()->id(),
             'selectedStatus' => $this->selectedStatus,
+            'selectedYear' => $this->selectedYear,
         ];
+    }
 
-        $this->emit('openModal', 'chargement.chargement-excel', ['queryChargement' => $queryChargement]);
+    /** Ouvre le popup d'extraction en lui remettant l'état de l'écran. */
+    public function exportSelected()
+    {
+        $this->emit('openModal', 'chargement.chargement-excel', [
+            'queryChargement' => $this->criteresExport(),
+        ]);
     }
 
     /*

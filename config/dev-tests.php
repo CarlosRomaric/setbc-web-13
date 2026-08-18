@@ -947,6 +947,44 @@ return [
                             . "confondre décale silencieusement tout le filtrage.",
                     ],
                 ],
+                'chargement-export-scope' => [
+                    'name' => 'Extraction des chargements — périmètre et contenu',
+                    'file' => 'tests/Feature/Chargement/ChargementExportScopeTest.php',
+                    'filter' => 'ChargementExportScopeTest',
+                    'type' => 'feature',
+                    'count' => 12,
+                    'what' => "Le fichier d'extraction dit la même chose que l'écran : même périmètre "
+                        . "(délégation, profils nationaux, coopérative, porte fermée si indéterminé), "
+                        . "mêmes filtres (recherche, statut, campagne, période), et les neuf en-têtes "
+                        . "avec les valeurs d'une ligne.",
+                    'why' => "🐞 LE JOB AVAIT SA PROPRE COPIE DU CLOISONNEMENT et elle divergeait : "
+                        . "il écrivait if (user && user->agribusiness_id) puis bornait à la "
+                        . "coopérative. Le filtre ne s'appliquait donc QUE si le demandeur avait une "
+                        . "coopérative — un compte DELEGATION, CONSEIL ou administrateur n'en a pas, et "
+                        . "recevait la TOTALITÉ des chargements du pays. Une restriction qui DISPARAÎT "
+                        . "au lieu de s'appliquer, sur un fichier qui part par mail et ne se rattrape "
+                        . "pas. L'écart est devenu franc le jour où l'écran a été cloisonné.",
+                    'guards' => [
+                        "⚠️ AUCUN TEST DE CE FICHIER NE POSE DE SESSION (sauf celui qui vérifie "
+                            . "justement qu'elle n'est PAS lue). C'est délibéré : le job tourne dans un "
+                            . "worker, où il n'y a pas de session. Un service qui s'en remettrait à une "
+                            . "session les ferait échouer immédiatement.",
+                        "🔐 UN DEMANDEUR INTROUVABLE N'EXPORTE RIEN. Un job peut s'exécuter longtemps "
+                            . "après sa mise en file et le compte a pu être supprimé. Sans ce garde-fou "
+                            . "on ne planterait même pas : on retomberait sur « aucun filtre ».",
+                        "🐞 LE FILTRE DE CAMPAGNE ÉTAIT TRANSMIS ET IGNORÉ. L'écran envoyait un year_id "
+                            . "lu dans session('year_purchase_id') — la campagne de l'écran des ACHATS "
+                            . "— et le job ne lisait jamais cette clé. Un test vérifie que la valeur du "
+                            . "menu part bien, et que celle de la session ne part plus.",
+                        "⚠️ LES NEUF EN-TÊTES SONT FIGÉS, « statut » EN MINUSCULE COMPRIS. Des "
+                            . "destinataires ont des tableurs et des imports calés dessus.",
+                        "🔴 LA COLONNE « Date » N'EST VÉRIFIÉE QUE PAR SON FORMAT, et le commentaire du "
+                            . "test explique pourquoi : sur cette base la colonne s'appelle DATE en "
+                            . "MAJUSCULES, donc l'accesseur getDateAttribute() reçoit null et "
+                            . "Carbon::parse(null) rend MAINTENANT. Question ouverte pour la "
+                            . "production, qui est sur SQL Server.",
+                    ],
+                ],
                 'chargement-mass-delete' => [
                     'name' => 'Liste des chargements — pas de suppression de masse',
                     'file' => 'tests/Feature/Chargement/ChargementTableMassDeleteTest.php',
