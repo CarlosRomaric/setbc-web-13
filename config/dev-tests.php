@@ -915,6 +915,156 @@ return [
                             . "Attention, il se transpose à SQL Server, PAS la durée.",
                     ],
                 ],
+                'chargement-table-scope' => [
+                    'name' => 'Liste des chargements — qui voit quoi',
+                    'file' => 'tests/Feature/Chargement/ChargementTableScopeTest.php',
+                    'filter' => 'ChargementTableScopeTest',
+                    'type' => 'feature',
+                    'count' => 17,
+                    'what' => "Le cloisonnement de la liste des chargements et ses filtres. DELEGATION "
+                        . "est borné à sa seule délégation ; CONSEIL (par son type) et les rôles "
+                        . "ADMINISTRATEUR, DEVELOPER, PANELYS voient le pays ; tout autre compte est "
+                        . "borné à sa coopérative, et ne voit RIEN s'il n'en a pas. Plus la recherche, "
+                        . "le menu de statut, le filtre de campagne et les deux bornes de date.",
+                    'why' => "Ce fichier a commencé comme un filet de CARACTÉRISATION avant l'extraction "
+                        . "vers ChargementListService : il figeait les défauts pour qu'on puisse "
+                        . "déplacer la logique sans rien changer par accident. Les tests qui figeaient "
+                        . "un comportement faux ont ensuite été RETOURNÉS un par un, correctif sous les "
+                        . "yeux — c'était le but. Le rattachement à une coopérative est INDIRECT : la "
+                        . "table chargements ne porte pas de agribusiness_id, elle porte un user_id, et "
+                        . "le périmètre remonte user -> agribusiness -> delegation.",
+                    'guards' => [
+                        "🔐 LA RECHERCHE NE PERCE PAS LE CLOISONNEMENT. Le test cherche explicitement la "
+                            . "référence d'un chargement d'une AUTRE coopérative. Le défaut a existé : "
+                            . "when(recherche) puis whereIn(user_id) produisait un SQL plat, et comme "
+                            . "AND lie plus fort que OR, la restriction ne portait que sur le dernier "
+                            . "terme. Le correctif est un groupe — where(function ...) — autour des "
+                            . "conditions de recherche. Ne JAMAIS en sortir un orWhere.",
+                        "⚠️ L'ORDRE DES BRANCHES EST DU COMPORTEMENT. DELEGATION est évalué AVANT les "
+                            . "profils nationaux : un compte régional qui porte aussi le rôle "
+                            . "ADMINISTRATEUR reste borné à sa délégation. Un test dédié le vérifie ; "
+                            . "réordonner les branches lui ouvrirait le pays sans qu'aucune règle n'ait "
+                            . "été réécrite.",
+                        "⚠️ CONSEIL EST NATIONAL ET S'IDENTIFIE PAR SON « type », les trois autres "
+                            . "profils nationaux par leur RÔLE. Le mélange est assumé : c'est ainsi que "
+                            . "le reste de l'application procède. La confusion CONSEIL / DELEGATION a "
+                            . "déjà réduit l'export du Conseil à presque rien.",
+                        "🔐 PORTE FERMÉE SUR PÉRIMÈTRE INDÉTERMINÉ. Un compte sans coopérative et sans "
+                            . "profil national ne voit RIEN, une délégation sans delegation_id non "
+                            . "plus. Ce dépôt a déjà connu l'inverse — une restriction qui DISPARAÎT au "
+                            . "lieu de s'appliquer. Un écran vide se signale ; un écran trop plein, non.",
+                        "⚠️ CE QUI N'A PAS ÉTÉ REPRIS DES ACHATS : là-bas seuls les achats saisis par un "
+                            . "DÉLÉGUÉ comptent. Un chargement est demandé par un ADG ou un compte "
+                            . "coopérative, jamais par un délégué : recopier ce second filtre aurait "
+                            . "vidé tous les écrans.",
+                        "⚠️ LE MENU DE STATUT NE FAIT PAS UNE ÉGALITÉ. Il envoie « en attente », "
+                            . "« terminé », « en pause » en minuscules quand la base stocke « En "
+                            . "attente », « Terminé », « En pause ». Une valeur inconnue ne restreint "
+                            . "plus rien — avant, un else sans garde la faisait retomber sur « En "
+                            . "pause ». Et les deux menus filtrent désormais pour TOUS les profils : "
+                            . "ils n'étaient appliqués que dans la branche coopérative, donc décoratifs "
+                            . "ailleurs.",
+                        "⚠️ LES BORNES DE DATE PORTENT SUR created_at, pas sur la colonne date du "
+                            . "chargement. Deux dates différentes aux noms presque identiques : les "
+                            . "confondre décale silencieusement tout le filtrage.",
+                    ],
+                ],
+                'chargement-export-scope' => [
+                    'name' => 'Extraction des chargements — périmètre et contenu',
+                    'file' => 'tests/Feature/Chargement/ChargementExportScopeTest.php',
+                    'filter' => 'ChargementExportScopeTest',
+                    'type' => 'feature',
+                    'count' => 12,
+                    'what' => "Le fichier d'extraction dit la même chose que l'écran : même périmètre "
+                        . "(délégation, profils nationaux, coopérative, porte fermée si indéterminé), "
+                        . "mêmes filtres (recherche, statut, campagne, période), et les neuf en-têtes "
+                        . "avec les valeurs d'une ligne.",
+                    'why' => "🐞 LE JOB AVAIT SA PROPRE COPIE DU CLOISONNEMENT et elle divergeait : "
+                        . "il écrivait if (user && user->agribusiness_id) puis bornait à la "
+                        . "coopérative. Le filtre ne s'appliquait donc QUE si le demandeur avait une "
+                        . "coopérative — un compte DELEGATION, CONSEIL ou administrateur n'en a pas, et "
+                        . "recevait la TOTALITÉ des chargements du pays. Une restriction qui DISPARAÎT "
+                        . "au lieu de s'appliquer, sur un fichier qui part par mail et ne se rattrape "
+                        . "pas. L'écart est devenu franc le jour où l'écran a été cloisonné.",
+                    'guards' => [
+                        "⚠️ AUCUN TEST DE CE FICHIER NE POSE DE SESSION (sauf celui qui vérifie "
+                            . "justement qu'elle n'est PAS lue). C'est délibéré : le job tourne dans un "
+                            . "worker, où il n'y a pas de session. Un service qui s'en remettrait à une "
+                            . "session les ferait échouer immédiatement.",
+                        "🔐 UN DEMANDEUR INTROUVABLE N'EXPORTE RIEN. Un job peut s'exécuter longtemps "
+                            . "après sa mise en file et le compte a pu être supprimé. Sans ce garde-fou "
+                            . "on ne planterait même pas : on retomberait sur « aucun filtre ».",
+                        "🐞 LE FILTRE DE CAMPAGNE ÉTAIT TRANSMIS ET IGNORÉ. L'écran envoyait un year_id "
+                            . "lu dans session('year_purchase_id') — la campagne de l'écran des ACHATS "
+                            . "— et le job ne lisait jamais cette clé. Un test vérifie que la valeur du "
+                            . "menu part bien, et que celle de la session ne part plus.",
+                        "⚠️ LES NEUF EN-TÊTES SONT FIGÉS, « statut » EN MINUSCULE COMPRIS. Des "
+                            . "destinataires ont des tableurs et des imports calés dessus.",
+                        "🔴 LA COLONNE « Date » N'EST VÉRIFIÉE QUE PAR SON FORMAT, et le commentaire du "
+                            . "test explique pourquoi : sur cette base la colonne s'appelle DATE en "
+                            . "MAJUSCULES, donc l'accesseur getDateAttribute() reçoit null et "
+                            . "Carbon::parse(null) rend MAINTENANT. Question ouverte pour la "
+                            . "production, qui est sur SQL Server.",
+                    ],
+                ],
+                'chargement-mass-delete' => [
+                    'name' => 'Liste des chargements — pas de suppression de masse',
+                    'file' => 'tests/Feature/Chargement/ChargementTableMassDeleteTest.php',
+                    'filter' => 'ChargementTableMassDeleteTest',
+                    'type' => 'feature',
+                    'count' => 2,
+                    'what' => "L'absence de destroySelected() sur l'écran des chargements, et le fait "
+                        . "que le préfixe des préférences d'écran ne soit plus « lots ».",
+                    'why' => "🔴 Le composant avait été RECOPIÉ depuis l'écran des lots et en avait gardé "
+                        . "deux choses. D'une part tableName = 'lots' — or dans le socle rappasoft cette "
+                        . "propriété ne désigne AUCUNE table, elle ne fait que préfixer les préférences "
+                        . "d'écran en session. D'autre part un destroySelected() qui la lisait comme un "
+                        . "vrai nom de table : la suppression de masse de l'écran des chargements "
+                        . "effaçait donc dans les SCELLÉS, avec des identifiants de chargements.",
+                    'guards' => [
+                        "⚠️ « AUCUN BOUTON NE L'APPELLE » N'EST PAS UNE PROTECTION. La liste des actions "
+                            . "groupées était vide et aucune vue n'appelait la méthode, ce qui la faisait "
+                            . "passer pour du code mort. Toute méthode PUBLIQUE d'un composant Livewire "
+                            . "est appelable depuis le navigateur — c'est le fonctionnement normal du "
+                            . "framework — et il n'y avait ici aucun contrôle de permission.",
+                        "⚠️ UN TEST D'ABSENCE, ASSUMÉ. Il paraît vide ; il garde une suppression. Si "
+                            . "quelqu'un recopie de nouveau un composant voisin — c'est exactement ainsi "
+                            . "que celui-ci est né — le test le dit immédiatement.",
+                        "🔴 LE MÊME DÉFAUT EXISTE ENCORE SUR ChargementItem\\ChargementItemTable "
+                            . "(tableName = 'lots' + destroySelected). Il n'est pas couvert ici : c'est "
+                            . "un autre écran, à traiter dans sa propre tranche.",
+                    ],
+                ],
+                'chargement-table-cost' => [
+                    'name' => 'Liste des chargements — coût en requêtes',
+                    'file' => 'tests/Feature/Chargement/ChargementTableQueryCountTest.php',
+                    'filter' => 'ChargementTableQueryCountTest',
+                    'type' => 'feature',
+                    'count' => 1,
+                    'what' => "Le nombre de requêtes SQL nécessaires pour afficher une page de 10 "
+                        . "chargements, colonne « Quantité chargée » rendue.",
+                    'why' => "🐞 TROIS colonnes de cet écran (quantité chargée, statut, actions) somment "
+                        . "les poids de chargementItems, et la relation n'était PAS préchargée : une "
+                        . "requête par ligne affichée. Le préchargement a été ajouté au service ; ce "
+                        . "test empêche qu'on l'en retire.",
+                    'guards' => [
+                        "⚠️ IL GARDE AUSSI CONTRE UNE FAUSSE SIMPLIFICATION : remplacer la somme en "
+                            . "mémoire par un sum('weight') sur la relation redonnerait exactement le "
+                            . "même affichage tout en repartant en base à chaque ligne.",
+                        "⚠️ LE DÉCOR DOIT ÊTRE ASSEZ RICHE. Chaque chargement porte une ligne de "
+                            . "chargement ET un magasin : sans ligne, la relation vide se lit sans "
+                            . "requête et le test passerait pour la mauvaise raison.",
+                        "⚠️ On COMPTE les requêtes, on ne chronomètre pas : une durée dépend de la "
+                            . "machine et rendrait le test instable. Le compte se transpose à SQL "
+                            . "Server, PAS la durée.",
+                        "🐞 IL A DÉJÀ SERVI. En posant le périmètre national, estUnProfilNational() "
+                            . "avait été écrite avec isAdmin() / isDeveloper() / isPanelysAgent() : "
+                            . "chacune passe par hasRole(), qui interroge la base À CHAQUE APPEL. Trois "
+                            . "requêtes de plus par appel de query(), que le socle appelle plusieurs "
+                            . "fois par rendu. Le test l'a attrapé immédiatement ; la méthode lit "
+                            . "désormais la RELATION ->roles, chargée une seule fois.",
+                    ],
+                ],
                 'purchase-export-scope' => [
                     'name' => 'Extraction des achats — périmètre',
                     'file' => 'tests/Feature/Purchase/PurchaseExportScopeTest.php',

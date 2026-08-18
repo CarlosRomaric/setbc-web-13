@@ -2,18 +2,54 @@
 
 namespace App\Jobs;
 
-use App\Models\Storage;
-use App\Models\Chargement;
+use App\Http\Livewire\ExportExcel\ExportExcel;
+use App\Services\Chargement\ChargementExportService;
 use Illuminate\Bus\Queueable;
-use Maatwebsite\Excel\Facades\Excel;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
-use App\Http\Livewire\ExportExcel\ExportExcel;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Mail;
+use Maatwebsite\Excel\Facades\Excel;
 
+/**
+ * ============================================================================
+ *  L'EXPÉDITION DU FICHIER D'EXTRACTION DES CHARGEMENTS
+ * ============================================================================
+ *
+ * Ce job ne décide plus de RIEN sur le contenu : il demande ses lignes à
+ * ChargementExportService, en fait un classeur, et l'envoie. Le périmètre et les
+ * filtres viennent de ChargementListService, la même classe que l'écran.
+ *
+ * ----------------------------------------------------------------------------
+ *  🔐 POURQUOI CETTE SÉPARATION N'EST PAS COSMÉTIQUE
+ * ----------------------------------------------------------------------------
+ *
+ * Ce job portait sa PROPRE copie du cloisonnement, et elle ne disait pas la même
+ * chose que l'écran :
+ *
+ *     if ($user && $user->agribusiness_id) { ...borner à sa coopérative... }
+ *
+ * Le filtre ne s'appliquait donc QUE si le demandeur avait une coopérative. Un
+ * compte DELEGATION, CONSEIL ou administrateur n'en a pas : le fichier partait
+ * SANS AUCUN FILTRE, avec la totalité des chargements du pays. Une restriction
+ * qui disparaît au lieu de s'appliquer — et un fichier parti par mail ne se
+ * rattrape pas.
+ *
+ * ⚠️ CE QUI RESTE À FAIRE ICI, et qui n'est pas de ce chantier :
+ *
+ *   - le classeur est monté EN MÉMOIRE (Excel::raw sur un tableau complet). Le
+ *     dépôt sait où est le mur : Laravel Excel meurt vers 7 500 lignes, quel que
+ *     soit le format. La solution existe et a servi deux fois —
+ *     App\Exports\StreamingXlsxWriter, empreinte constante.
+ *   - la lecture par paquets se fait par DÉCALAGE, sur un tri « created_at »
+ *     seul : deux chargements de la même seconde peuvent permuter d'un paquet à
+ *     l'autre, ce qui saute une ligne et en duplique une autre.
+ *   - ce job n'a NI file dédiée, NI $timeout, NI $tries, NI failed(). Il part
+ *     donc sur la file « default » avec un délai de 60 secondes, et un échec ne
+ *     prévient personne. C'est exactement la configuration qui avait fait
+ *     échouer l'export des achats en silence.
+ */
 class ExportChargementDataJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
@@ -24,11 +60,6 @@ class ExportChargementDataJob implements ShouldQueue
     public $startDate;
     public $endDate;
 
-    /**
-     * Create a new job instance.
-     *
-     * @return void
-     */
     public function __construct($queryChargement, $email, $filename, $startDate = null, $endDate = null)
     {
         $this->queryChargement = $queryChargement;
@@ -38,124 +69,37 @@ class ExportChargementDataJob implements ShouldQueue
         $this->endDate = $endDate;
     }
 
-    /**
-     * Execute the job.
-     *
-     * @return void
-     */
     public function handle()
     {
-        $data = [];
+        $criteres = $this->queryChargement;
 
-        // Récupérer les paramètres de la requête
-        $chargementIds = $this->queryChargement['ids'] ?? [];
-        $search = $this->queryChargement['search'] ?? null;
-        $startDate = $this->startDate ?? $this->queryChargement['start_date'] ?? null;
-        $endDate = $this->endDate ?? $this->queryChargement['end_date'] ?? null;
-        $selectedStatus = $this->queryChargement['selectedStatus'] ?? null;
-        $userId = $this->queryChargement['userId'] ?? null;
+        // Les bornes saisies dans le popup l'emportent sur celles de l'écran :
+        // c'est la période que l'utilisateur vient de confirmer.
+        $criteres['start_date'] = $this->startDate ?? ($criteres['start_date'] ?? null);
+        $criteres['end_date'] = $this->endDate ?? ($criteres['end_date'] ?? null);
 
-        // Construire la requête
-        $query = Chargement::query()
-            ->with('speculation', 'storages', 'year')
-            ->orderByDesc('created_at');
-        
-        if (!empty($chargementIds)) {
-            $query->whereIn('id', $chargementIds);
-        }
-        
-        if ($search) {
-            $query->where('reference', 'like', '%' . $search . '%')
-                ->orWhere('quantity', 'like', '%' . $search . '%')
-                ->orWhere('load_quantity', 'like', '%' . $search . '%')
-                ->orWhereHas('speculation', function($subquery) use ($search) {
-                    $subquery->where('speculation_name', 'like', '%' . $search . '%');
-                })
-                ->orWhereHas('storages', function($subquery) use ($search) {
-                    $subquery->where('name', 'like', '%' . $search . '%');
-                });
+        $donnees = (new ChargementExportService($criteres))->donnees();
+
+        /*
+         * ⚠️ UN FICHIER VIDE DOIT QUAND MÊME AVOIR SES EN-TÊTES.
+         *
+         * ExportExcel déduit les intitulés des CLÉS de la première ligne : sans
+         * ligne, il n'écrit aucune en-tête et le destinataire reçoit un classeur
+         * entièrement vide, impossible à distinguer d'un bug. On envoie donc une
+         * ligne vide, mais complète.
+         */
+        if (empty($donnees)) {
+            $donnees[] = array_fill_keys(ChargementExportService::ENTETES, '');
         }
 
-        // Filtrer par date si les dates sont spécifiées
-        if ($startDate) {
-            $query->where('created_at', '>=', $startDate . ' 00:00:00');
-        }
-        
-        if ($endDate) {
-            $query->where('created_at', '<=', $endDate . ' 23:59:59');
-        }
+        $fichier = Excel::raw(new ExportExcel($donnees), \Maatwebsite\Excel\Excel::XLSX);
 
-        // Filtrer par statut si spécifié
-        if ($selectedStatus && $selectedStatus !== 'tout') {
-            if ($selectedStatus == 'en attente') {
-                $query->where('status', 'En attente');
-            } elseif ($selectedStatus == 'terminé') {
-                $query->where('status', 'Terminé');
-            } elseif ($selectedStatus == 'Démarré') {
-                $query->where('status', 'Démarré');
-            } else {
-                $query->where('status', 'En pause');
-            }
-        }
-
-        // Filtrer par utilisateur si spécifié
-        if ($userId) {
-            $user = \App\Models\User::find($userId);
-            if ($user && $user->agribusiness_id) {
-                $usersCoop = \App\Models\User::where('agribusiness_id', $user->agribusiness_id)->get();
-                $userCoopId = $usersCoop->pluck('id')->toArray();
-                $query->whereIn('user_id', $userCoopId);
-            }
-        }
-
-        // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
-        $query->lazy(500)->each(function ($row) use (&$data) {
-            $storage = '';
-            if (isset($row->storages[0])) {
-                $storage = Storage::where('id', '=', $row->storages[0]->id)->first();
-                $storage = $storage->name;
-            } else {
-                $storage = 'aucun magasin';
-            }
-
-            $data[] = [
-                'Référence' => $row->reference,
-                'Magasin' => $storage,
-                'Quantité demandée (Kg)' => $row->quantity,
-                'Quantité chargée (Kg)' => $row->chargementItems->reduce(function ($t, $item) {
-                    return $t + $item->weight;
-                }, 0),
-                'Produit' => $row->speculation->speculation_name,
-                'Campagne' => $row->year->name ?? '-',
-                'statut' => $row->status,
-                'Date' => date("d-m-Y", strtotime($row->date)),
-                'Heure' => date("H:i:s", strtotime($row->date)),
-            ];
-        });
-
-        if (empty($data)) {
-            $data[] = [
-                'Référence' => '',
-                'Magasin' => '',
-                'Quantité demandée (Kg)' => '',
-                'Quantité chargée (Kg)' => '',
-                'Produit' => '',
-                'Campagne' => '',
-                'statut' => '',
-                'Date' => '',
-                'Heure' => '',
-            ];
-        }
-        
-        $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
-
-        Mail::send([], [], function ($message) use ($filePath) {
-            $message->to([
-                    $this->email
-            ])->subject('SNT | Extraction en excel Cooperative')
-            ->attachData($filePath, $this->filename .'.xlsx', [
-                'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            ]);
+        Mail::send([], [], function ($message) use ($fichier) {
+            $message->to([$this->email])
+                ->subject('SNT | Extraction en excel Cooperative')
+                ->attachData($fichier, $this->filename . '.xlsx', [
+                    'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                ]);
         });
     }
 }
