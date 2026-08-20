@@ -1596,6 +1596,39 @@ return [
                             . "ces méthodes avec auth()->user(), qui vaut null hors session.",
                     ],
                 ],
+
+                'user-manual-manage' => [
+                    'name' => 'Liste, dépôt et téléchargement des guides',
+                    'file' => 'tests/Feature/UserManual/ManageUserManualsTest.php',
+                    'filter' => 'ManageUserManualsTest',
+                    'type' => 'feature',
+                    'count' => 15,
+                    'what' => "Le tableau des documents et le formulaire de dépôt : déposer un PDF, corriger "
+                        . "sa fiche, le remplacer, le supprimer, le télécharger. Plus les droits de chacun "
+                        . "sur chacun de ces gestes.",
+                    'why' => "Ces documents sont mis en téléchargement depuis un écran officiel de la "
+                        . "plateforme : ce qu'on y sert porte la caution de l'application. Et les fichiers "
+                        . "vivent hors de la base — sans surveillance, la ligne et le fichier divergent.",
+                    'guards' => [
+                        "⚠️ LE TEST QUI A DÉJÀ TROUVÉ QUELQUE CHOSE : un exécutable renommé « manuel.pdf » "
+                            . "franchissait la règle « mimes:pdf ». Sous Livewire, « mimes » ne regarde que "
+                            . "l'EXTENSION du fichier temporaire, jamais son contenu. D'où App\Rules\RealPdfFile, "
+                            . "qui lit l'en-tête réel du fichier.",
+                        "Le téléchargement est refusé sans permission. Les PDF sont sur un disque PRIVÉ et "
+                            . "cette route est le seul chemin vers eux : si elle cesse de vérifier, les "
+                            . "documents deviennent lisibles par tout utilisateur connecté, sans que rien "
+                            . "ne se voie à l'écran.",
+                        "Un lecteur ne peut ni déposer ni supprimer, même en appelant les méthodes du "
+                            . "composant directement — masquer un bouton n'a jamais protégé quoi que ce soit.",
+                        "Le fichier est rangé sous un nom TIRÉ AU HASARD : deux dépôts homonymes "
+                            . "s'écraseraient, et un nom fabriqué (« ../../.env ») ferait écrire ailleurs.",
+                        "Supprimer une ligne efface son PDF ; remplacer un PDF efface l'ancien. Sinon le "
+                            . "disque se remplit d'orphelins que plus rien ne référence.",
+                        "Corriger un titre ne redemande PAS le fichier : sans cela, la moindre coquille "
+                            . "coûterait un envoi de 8 Mo, et beaucoup renonceraient à corriger.",
+                        "Un PDF disparu du disque répond 404, pas une erreur 500 illisible.",
+                    ],
+                ],
             ],
         ],
     ],

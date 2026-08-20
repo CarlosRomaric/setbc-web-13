@@ -339,6 +339,11 @@
             // composants Livewire qui viendront ensuite.
             Route::prefix('guide-utilisateur')->group(function () {
                 Route::get('/', [\App\Http\Controllers\Admin\UserManualController::class, 'index'])->name('user-manuals.index');
+
+                // Le SEUL chemin vers un PDF : les fichiers sont sur un disque
+                // privé, aucune URL ne mène directement à eux. Cette route vérifie
+                // le droit à chaque appel — voir UserManualController::download.
+                Route::get('/{userManual}/telecharger', [\App\Http\Controllers\Admin\UserManualController::class, 'download'])->name('user-manuals.download');
             });
 
             Route::get('/deployment-logs', function () {
