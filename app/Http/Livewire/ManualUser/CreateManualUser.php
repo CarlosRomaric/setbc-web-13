@@ -4,6 +4,7 @@ namespace App\Http\Livewire\ManualUser;
 
 use App\Models\UserManual;
 use App\Rules\RealPdfFile;
+use App\Support\UploadLimit;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Livewire\WithFileUploads;
 use LivewireUI\Modal\ModalComponent;
@@ -55,6 +56,20 @@ class CreateManualUser extends ModalComponent
     /** Le nom du fichier déjà en place, affiché à l'édition. */
     public ?string $currentFileName = null;
 
+    /**
+     * La taille maximale RÉELLEMENT acceptée, en kilo-octets.
+     *
+     * ⚠️ PAS config('setbc.user_manuals.max_size_kb') DIRECTEMENT. Ce réglage
+     * dit ce qu'on VOUDRAIT accepter ; le php.ini du serveur, lui, dit ce qui
+     * passe. Quand le second est plus bas, c'est lui qui gagne — et l'écran doit
+     * annoncer sa valeur, pas la nôtre. Voir UploadLimit, écrit après avoir
+     * rencontré exactement ce cas.
+     */
+    private function maxKilobytes(): int
+    {
+        return UploadLimit::maxKilobytes((int) config('setbc.user_manuals.max_size_kb'));
+    }
+
     protected function rules(): array
     {
         return [
@@ -79,7 +94,7 @@ class CreateManualUser extends ModalComponent
                 $this->editingId === null ? 'required' : 'nullable',
                 'file',
                 'mimes:pdf',
-                'max:' . config('setbc.user_manuals.max_size_kb'),
+                'max:' . $this->maxKilobytes(),
                 $this->document ? new RealPdfFile() : null,
             ]),
         ];
@@ -87,13 +102,30 @@ class CreateManualUser extends ModalComponent
 
     protected function messages(): array
     {
-        $maxMo = round(((int) config('setbc.user_manuals.max_size_kb')) / 1024, 1);
+        $maxMo = round($this->maxKilobytes() / 1024, 1);
 
         return [
             'title.required' => 'Donnez un titre au guide.',
             'title.max' => 'Le titre est trop long (190 caractères au maximum).',
             'description.max' => 'La description est trop longue (1 000 caractères au maximum).',
-            'document.required' => 'Choisissez le fichier PDF à déposer.',
+
+            /**
+             * ⚠️ CE MESSAGE PARLE DE DEUX SITUATIONS, ET C'EST VOULU.
+             *
+             * « required » se déclenche aussi quand l'utilisateur A choisi un
+             * fichier, mais que celui-ci n'est jamais arrivé jusqu'ici : PHP le
+             * rejette AVANT le formulaire quand il dépasse upload_max_filesize.
+             * Le serveur ne peut pas distinguer les deux cas — il voit un champ
+             * vide, un point c'est tout.
+             *
+             * Dire seulement « Choisissez le fichier PDF à déposer » accuse alors
+             * l'utilisateur de ne pas avoir fait ce qu'il vient de faire, et le
+             * laisse recommencer indéfiniment. C'est exactement ce qui s'est
+             * produit, avec un PDF de plus de 2 Mo.
+             */
+            'document.required' => "Aucun fichier n'est arrivé. Choisissez un PDF — et s'il en dépasse "
+                . "{$maxMo} Mo, il a été refusé par le serveur avant d'arriver ici.",
+
             'document.mimes' => 'Le document doit être un fichier PDF.',
             'document.max' => "Le fichier est trop volumineux ({$maxMo} Mo au maximum).",
         ];
@@ -179,6 +211,12 @@ class CreateManualUser extends ModalComponent
 
     public function render()
     {
-        return view('livewire.manual-user.create-manual-user');
+        return view('livewire.manual-user.create-manual-user', [
+            // La vue affiche la limite RÉELLE, et signale à un administrateur
+            // que c'est le serveur qui bride — sinon il chercherait longtemps
+            // dans le .env une valeur qui n'y changera rien.
+            'maxMegabytes' => UploadLimit::maxMegabytes((int) config('setbc.user_manuals.max_size_kb')),
+            'cappedByServer' => UploadLimit::isCappedByServer((int) config('setbc.user_manuals.max_size_kb')),
+        ]);
     }
 }
