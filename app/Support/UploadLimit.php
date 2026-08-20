@@ -9,8 +9,8 @@ namespace App\Support;
  *
  * ⚠️ LE DÉFAUT QUE CETTE CLASSE CORRIGE, ET IL A ÉTÉ RENCONTRÉ POUR DE VRAI.
  *
- * L'écran des guides annonçait « 10 Mo au maximum », d'après le réglage de
- * l'application (config/setbc.php). Mais le PHP qui sert le site était plafonné
+ * L'écran des guides annonçait « 10 Mo au maximum » (le réglage de l'application
+ * à ce moment-là ; il est depuis à 5 Mo). Mais le PHP qui sert le site était plafonné
  * à `upload_max_filesize = 2M`. Un PDF de 3 Mo était donc jeté par PHP LUI-MÊME,
  * avant que Livewire ou la validation ne voient quoi que ce soit : la propriété
  * du composant restait vide, et le formulaire répondait « Choisissez le fichier
