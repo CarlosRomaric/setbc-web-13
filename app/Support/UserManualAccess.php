@@ -7,122 +7,80 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * ============================================================================
- *  QUI PEUT FAIRE QUOI SUR LES GUIDES UTILISATEUR (PDF)
+ *  QUI PEUT VOIR LES GUIDES UTILISATEUR (PDF)
  * ============================================================================
  *
- * Le module « Guide utilisateur » met à disposition des manuels au format PDF.
- * QUATRE gestes distincts, donc QUATRE permissions — le même découpage que les
- * autres écrans de l'application (USER LISTE / AJOUT / EDITION / SUPPRESSION) :
+ * Le module « Guide utilisateur » présente des manuels PDF déposés dans un
+ * dossier du serveur (voir UserManualLibrary). Rien ne s'ajoute, ne se modifie
+ * ni ne se supprime depuis l'application : il n'y a donc QU'UN SEUL geste, et
+ * qu'une seule permission.
  *
- *   MANUEL UTILISATEUR CONSULTATION -> voir la liste, ouvrir/télécharger un PDF
- *   MANUEL UTILISATEUR AJOUT        -> déposer un nouveau guide
- *   MANUEL UTILISATEUR EDITION      -> corriger la fiche, remplacer le fichier
- *   MANUEL UTILISATEUR SUPPRESSION  -> retirer un guide (le PDF est effacé)
+ *   MANUEL UTILISATEUR CONSULTATION -> le lien du menu, la liste, « Consulter »
  *
- * POURQUOI SÉPARER, PLUTÔT QU'UN SEUL DROIT « GESTION ». Les trois gestes
- * d'écriture n'engagent pas la même chose. Déposer ajoute ; éditer remplace ;
- * supprimer efface le fichier du serveur, sans retour possible. Un découpage
- * unique obligerait à confier les trois à qui n'a besoin que du premier — et
- * c'est justement le troisième qu'on aurait voulu garder.
+ * ⚠️ CE QUE CETTE PERMISSION GARDE EXACTEMENT — et ce qu'elle ne garde pas.
  *
- * La même question est posée à plusieurs endroits (le contrôleur qui ouvre la
- * page, le tableau Livewire, le formulaire de dépôt, les vues qui affichent ou
- * masquent un bouton). D'où cette classe : une seule définition, aucune
- * divergence possible entre eux.
+ * Les PDF sont dans la racine web (public/guides) : le navigateur y accède
+ * directement, sans passer par l'application. Cette permission masque donc le
+ * LIEN, pas le DOCUMENT. Quelqu'un qui connaît l'adresse d'un fichier le
+ * télécharge sans être connecté.
  *
- * ⚠️ POURQUOI CES NOMS-LÀ, ET POURQUOI ILS NE CHANGERONT PLUS.
+ * C'est un choix assumé, pris parce que ces guides ont vocation à être
+ * largement diffusés. Mais il faut le savoir avant de déposer dans ce dossier un
+ * document qui, lui, ne devrait pas circuler : ce n'est pas l'endroit.
  *
- * Ces chaînes sont des IDENTIFIANTS : elles vivent dans la table `permissions`
- * de CHAQUE environnement (voir AuthServiceProvider, qui transforme chaque ligne
- * de cette table en capacité Gate). Les renommer ici sans les renommer en base
+ * ⚠️ POURQUOI CE NOM-LÀ, ET POURQUOI IL NE CHANGERA PLUS.
+ *
+ * Cette chaîne est un IDENTIFIANT : elle vit dans la table `permissions` de
+ * CHAQUE environnement (voir AuthServiceProvider, qui transforme chaque ligne de
+ * cette table en capacité Gate). La renommer ici sans la renommer en base
  * couperait l'accès à tout le monde en production, silencieusement — sans
- * erreur, sans message : le bouton disparaîtrait, voilà tout.
+ * erreur, sans message : le lien disparaîtrait, voilà tout.
  *
- * Elles disent « MANUEL » et non « GUIDE » exprès : il existe déjà un module
- * voisin, « Aide et assistance » (la FAQ), avec les permissions GUIDE
- * CONSULTATION / GUIDE GESTION. Des noms qui se ressemblent dans l'écran
- * d'assignation des rôles, c'est une erreur d'attribution qui attend son tour.
- * Le libellé affiché à l'écran, lui, reste bien « Guide utilisateur ».
+ * Elle dit « MANUEL » et non « GUIDE » exprès : il existe déjà un module voisin,
+ * « Aide et assistance » (la FAQ), avec les permissions GUIDE CONSULTATION /
+ * GUIDE GESTION. Des noms qui se ressemblent dans l'écran d'assignation des
+ * rôles, c'est une erreur d'attribution qui attend son tour. Le libellé affiché
+ * à l'écran, lui, reste bien « Guide utilisateur ».
  */
 class UserManualAccess
 {
-    /** Permission pour consulter et télécharger les guides. */
+    /** Permission pour voir la liste des guides et les ouvrir. */
     public const PERMISSION_CONSULT = 'MANUEL UTILISATEUR CONSULTATION';
 
-    /** Permission pour déposer un nouveau guide. */
-    public const PERMISSION_CREATE = 'MANUEL UTILISATEUR AJOUT';
-
-    /** Permission pour corriger la fiche d'un guide ou remplacer son fichier. */
-    public const PERMISSION_EDIT = 'MANUEL UTILISATEUR EDITION';
-
-    /** Permission pour retirer un guide — le PDF est effacé du serveur. */
-    public const PERMISSION_DELETE = 'MANUEL UTILISATEUR SUPPRESSION';
-
-    /** Les quatre, dans l'ordre où on les présente. Sert au menu latéral. */
+    /**
+     * Les permissions du module. Une seule aujourd'hui.
+     *
+     * On garde la constante malgré tout : le menu latéral et le seeder la
+     * lisent, et le jour où une seconde apparaîtrait, il n'y aurait qu'un
+     * endroit à modifier — pas trois listes écrites à la main qui divergent.
+     */
     public const ALL = [
         self::PERMISSION_CONSULT,
-        self::PERMISSION_CREATE,
-        self::PERMISSION_EDIT,
-        self::PERMISSION_DELETE,
     ];
 
     /**
-     * Cet utilisateur peut-il OUVRIR l'écran des guides ?
-     *
-     * N'IMPORTE LAQUELLE des quatre permissions suffit. Un gestionnaire qui n'a
-     * reçu que le droit de dépôt doit tout de même voir l'écran, sinon il
-     * déposerait à l'aveugle, sans savoir ce qui est déjà en ligne. On ne
-     * l'oblige donc pas à cumuler la consultation par-dessus.
-     */
-    public static function canView(?User $user): bool
-    {
-        return self::canConsult($user)
-            || self::canCreate($user)
-            || self::canEdit($user)
-            || self::canDelete($user);
-    }
-
-    /**
-     * Cet utilisateur peut-il consulter et télécharger les guides ?
+     * Cet utilisateur peut-il ouvrir l'écran des guides ?
      *
      * Gate::forUser plutôt que Gate::allows : la question doit pouvoir être
      * posée sur un utilisateur donné (dans un test, par exemple), pas seulement
      * sur celui qui est connecté.
+     *
+     * Le garde contre l'utilisateur absent (null) n'est pas décoratif : les vues
+     * appellent cette méthode avec auth()->user(), qui vaut null hors session —
+     * sans lui, ce serait une erreur fatale de rendu.
      */
     public static function canConsult(?User $user): bool
     {
-        return self::allows($user, self::PERMISSION_CONSULT);
-    }
-
-    /** Cet utilisateur peut-il déposer un nouveau guide ? */
-    public static function canCreate(?User $user): bool
-    {
-        return self::allows($user, self::PERMISSION_CREATE);
-    }
-
-    /** Cet utilisateur peut-il corriger une fiche ou remplacer un fichier ? */
-    public static function canEdit(?User $user): bool
-    {
-        return self::allows($user, self::PERMISSION_EDIT);
-    }
-
-    /** Cet utilisateur peut-il retirer un guide ? */
-    public static function canDelete(?User $user): bool
-    {
-        return self::allows($user, self::PERMISSION_DELETE);
+        return $user !== null && Gate::forUser($user)->allows(self::PERMISSION_CONSULT);
     }
 
     /**
-     * Le seul endroit qui interroge réellement le Gate.
-     *
-     * Les quatre méthodes ci-dessus passent toutes par ici : le garde contre
-     * l'utilisateur absent (null) n'existe donc qu'à UN endroit. Recopié quatre
-     * fois, c'est la copie oubliée qui provoquerait l'erreur fatale — et les
-     * vues appellent bien ces méthodes avec auth()->user(), qui vaut null hors
-     * session.
+     * Alias de canConsult, conservé parce qu'il se lit mieux là où la question
+     * est « a-t-il le droit d'ENTRER ? » plutôt que « de LIRE ? ». Les deux
+     * réponses sont la même tant qu'il n'y a qu'un seul geste possible.
      */
-    private static function allows(?User $user, string $permission): bool
+    public static function canView(?User $user): bool
     {
-        return $user !== null && Gate::forUser($user)->allows($permission);
+        return self::canConsult($user);
     }
 }

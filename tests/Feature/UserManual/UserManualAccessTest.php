@@ -13,22 +13,27 @@ use Tests\TestCase;
  *  L'ACCÈS AU MODULE « GUIDE UTILISATEUR » (PDF)
  * ============================================================================
  *
- * La porte d'entrée : le lien du menu latéral et la page qu'il ouvre. Les
- * gestes qui se font DANS la page (déposer, éditer, supprimer, télécharger)
- * sont couverts par ManageUserManualsTest.
+ * La porte d'entrée : le lien du menu latéral et la page qu'il ouvre. Ce que
+ * l'écran affiche ensuite est couvert par UserManualLibraryTest.
  *
- * Quatre permissions, quatre gestes distincts :
+ * Une seule permission, parce qu'il n'y a qu'un seul geste :
  *
- *   MANUEL UTILISATEUR CONSULTATION -> voir la liste, télécharger
- *   MANUEL UTILISATEUR AJOUT        -> déposer un nouveau guide
- *   MANUEL UTILISATEUR EDITION      -> corriger une fiche, remplacer le fichier
- *   MANUEL UTILISATEUR SUPPRESSION  -> retirer un guide
+ *   MANUEL UTILISATEUR CONSULTATION -> le lien du menu, la liste, « Consulter »
  *
- * ⚠️ CE QUE CES TESTS ATTRAPENT, ET QU'AUCUN AUTRE N'ATTRAPERAIT. Un lien de
- * menu absent et un lien de menu interdit ont exactement le même aspect à
- * l'écran : rien. Pas de message, pas d'erreur. Sans test, une porte grande
- * ouverte et une porte murée par erreur se ressemblent, et le défaut ne se voit
- * qu'en production, signalé par un utilisateur.
+ * Les manuels sont déposés dans un dossier du serveur ; rien ne s'ajoute, ne se
+ * modifie ni ne se supprime depuis l'application.
+ *
+ * ⚠️ CE QUE CETTE PERMISSION GARDE EXACTEMENT. Les PDF vivent dans la racine
+ * web : le navigateur y accède par leur URL, sans passer par l'application.
+ * Elle masque donc le LIEN, pas le DOCUMENT. Ces tests vérifient le lien — il
+ * n'y a rien d'autre à vérifier, et c'est justement ce qu'il faut avoir en tête
+ * avant de déposer dans ce dossier un document qui ne devrait pas circuler.
+ *
+ * ⚠️ CE QU'ILS ATTRAPENT, ET QU'AUCUN AUTRE N'ATTRAPERAIT. Un lien de menu
+ * absent et un lien de menu interdit ont exactement le même aspect à l'écran :
+ * rien. Pas de message, pas d'erreur. Sans test, une porte grande ouverte et une
+ * porte murée par erreur se ressemblent, et le défaut ne se voit qu'en
+ * production, signalé par un utilisateur.
  */
 class UserManualAccessTest extends TestCase
 {
@@ -36,19 +41,18 @@ class UserManualAccessTest extends TestCase
     use GrantsPermissions;
 
     /**
-     * Un utilisateur porteur de CETTE SEULE permission du module.
+     * Un utilisateur porteur de la permission du module.
      *
-     * ⚠️ UN RÔLE DIFFÉRENT PAR PERMISSION, ET C'EST INDISPENSABLE. Une permission
-     * s'attache à un RÔLE, pas à un compte (grantPermission -> $permission->roles()).
-     * Deux utilisateurs de test qui partagent le même rôle partagent donc leurs
-     * permissions : le lecteur héritait du droit de dépôt accordé au déposant, et
-     * les tests d'indépendance ci-dessous passaient pour de mauvaises raisons —
-     * ou échouaient sans qu'on comprenne pourquoi. C'est ce qui s'est produit.
+     * ⚠️ UN RÔLE DÉDIÉ, PAS UN RÔLE PARTAGÉ. Une permission s'attache à un RÔLE,
+     * pas à un compte (grantPermission -> $permission->roles()). Deux
+     * utilisateurs de test qui partagent le même rôle partagent donc leurs
+     * permissions, et un test « sans permission » se retrouverait à en avoir
+     * une. C'est arrivé.
      */
-    private function userWith(string $permission): User
+    private function lecteur(): User
     {
-        $user = $this->userWithRole('TEST MANUEL — ' . $permission);
-        $this->grantPermission($user, $permission);
+        $user = $this->userWithRole('TEST MANUEL — CONSULTATION');
+        $this->grantPermission($user, UserManualAccess::PERMISSION_CONSULT);
 
         return $user;
     }
@@ -57,84 +61,25 @@ class UserManualAccessTest extends TestCase
     // LA PAGE
     // ------------------------------------------------------------------------
 
-    public function test_la_route_refuse_sans_aucune_des_quatre_permissions(): void
+    public function test_la_route_refuse_sans_la_permission(): void
     {
         $this->actingAs($this->userWithRole('ADMIN. COOPERATIVE'))
             ->get(route('backend.user-manuals.index'))
             ->assertForbidden();
     }
 
-    /**
-     * N'IMPORTE LAQUELLE des quatre ouvre la page, et c'est délibéré. Quelqu'un
-     * qui n'a reçu que le droit de dépôt doit tout de même entrer — sinon il
-     * déposerait à l'aveugle, sans voir ce qui est déjà en ligne. On ne l'oblige
-     * donc pas à cumuler la consultation par-dessus.
-     *
-     * On les essaie toutes plutôt qu'une : c'est exactement le genre de liste
-     * qu'un ajout ultérieur laisse incomplète, et l'oubli ne se verrait nulle
-     * part ailleurs.
-     */
-    public function test_chacune_des_quatre_permissions_ouvre_la_page(): void
+    public function test_la_permission_ouvre_la_page(): void
     {
-        foreach (UserManualAccess::ALL as $permission) {
-            $this->actingAs($this->userWith($permission))
-                ->get(route('backend.user-manuals.index'))
-                ->assertOk("La permission « {$permission} » devrait ouvrir la page.");
-        }
-    }
-
-    // ------------------------------------------------------------------------
-    // LA DÉCISION, POSÉE DIRECTEMENT
-    // ------------------------------------------------------------------------
-
-    /**
-     * ⚠️ LE TEST QUI TIENT TOUT LE DÉCOUPAGE. Les quatre permissions sont
-     * INDÉPENDANTES : recevoir l'une n'en donne aucune autre. C'est tout
-     * l'intérêt de les avoir séparées — pouvoir confier le dépôt sans confier la
-     * suppression, qui efface le fichier du serveur sans retour possible.
-     *
-     * Si un jour quelqu'un « simplifiait » UserManualAccess en faisant répondre
-     * ces méthodes à un droit commun, c'est ici et nulle part ailleurs que ça se
-     * verrait : à l'écran, un bouton de trop ressemble à un bouton normal.
-     */
-    public function test_les_quatre_permissions_restent_independantes(): void
-    {
-        $lecteur = $this->userWith(UserManualAccess::PERMISSION_CONSULT);
-        $deposant = $this->userWith(UserManualAccess::PERMISSION_CREATE);
-        $editeur = $this->userWith(UserManualAccess::PERMISSION_EDIT);
-        $suppresseur = $this->userWith(UserManualAccess::PERMISSION_DELETE);
-
-        // Le lecteur lit, et rien d'autre.
-        $this->assertTrue(UserManualAccess::canConsult($lecteur));
-        $this->assertFalse(UserManualAccess::canCreate($lecteur));
-        $this->assertFalse(UserManualAccess::canEdit($lecteur));
-        $this->assertFalse(UserManualAccess::canDelete($lecteur));
-
-        // Le déposant dépose, mais ne corrige ni ne supprime.
-        $this->assertTrue(UserManualAccess::canCreate($deposant));
-        $this->assertFalse(UserManualAccess::canEdit($deposant));
-        $this->assertFalse(UserManualAccess::canDelete($deposant));
-
-        // L'éditeur corrige, mais ne dépose ni ne supprime.
-        $this->assertTrue(UserManualAccess::canEdit($editeur));
-        $this->assertFalse(UserManualAccess::canCreate($editeur));
-        $this->assertFalse(UserManualAccess::canDelete($editeur));
-
-        // Le suppresseur supprime, et ne dépose pas.
-        $this->assertTrue(UserManualAccess::canDelete($suppresseur));
-        $this->assertFalse(UserManualAccess::canCreate($suppresseur));
-
-        // Mais tous les quatre entrent dans l'écran.
-        foreach ([$lecteur, $deposant, $editeur, $suppresseur] as $user) {
-            $this->assertTrue(UserManualAccess::canView($user));
-        }
+        $this->actingAs($this->lecteur())
+            ->get(route('backend.user-manuals.index'))
+            ->assertOk();
     }
 
     /**
-     * Un utilisateur sans permission ne passe aucune des questions, et un
-     * visiteur non connecté (null) non plus. Ce dernier cas n'est pas
-     * théorique : les vues appellent ces méthodes avec auth()->user(), qui vaut
-     * null hors session — sans le garde, ce serait une erreur fatale de rendu.
+     * Un utilisateur sans permission est refusé, et un visiteur non connecté
+     * (null) aussi. Ce dernier cas n'est pas théorique : les vues appellent
+     * cette méthode avec auth()->user(), qui vaut null hors session — sans le
+     * garde, ce serait une erreur fatale de rendu.
      */
     public function test_un_utilisateur_sans_permission_et_un_visiteur_sont_refuses(): void
     {
@@ -142,11 +87,10 @@ class UserManualAccessTest extends TestCase
 
         foreach ([$sansDroit, null] as $user) {
             $this->assertFalse(UserManualAccess::canConsult($user));
-            $this->assertFalse(UserManualAccess::canCreate($user));
-            $this->assertFalse(UserManualAccess::canEdit($user));
-            $this->assertFalse(UserManualAccess::canDelete($user));
             $this->assertFalse(UserManualAccess::canView($user));
         }
+
+        $this->assertTrue(UserManualAccess::canConsult($this->lecteur()));
     }
 
     // ------------------------------------------------------------------------
@@ -158,22 +102,15 @@ class UserManualAccessTest extends TestCase
      * précisément ce que l'utilisateur voit ou ne voit pas, et c'est le seul
      * endroit où une faute de frappe dans le nom d'une permission se remarque :
      * @canany avec un nom inconnu ne lève rien, il répond simplement « non ».
-     *
-     * Les quatre sont essayées, parce que le @canany de la sidebar est une liste
-     * écrite à la main : y oublier un nom masquerait le lien à tout un groupe
-     * d'utilisateurs, sans la moindre erreur nulle part.
      */
-    public function test_le_lien_du_menu_apparait_pour_chacune_des_quatre_permissions(): void
+    public function test_le_lien_du_menu_apparait_pour_qui_a_le_droit(): void
     {
-        foreach (UserManualAccess::ALL as $permission) {
-            $this->actingAs($this->userWith($permission));
+        $this->actingAs($this->lecteur());
 
-            $this->assertStringContainsString(
-                'Guide utilisateur',
-                view('backend.partials.sidebar')->render(),
-                "Le lien devrait apparaître avec la permission « {$permission} »."
-            );
-        }
+        $this->assertStringContainsString(
+            'Guide utilisateur',
+            view('backend.partials.sidebar')->render()
+        );
     }
 
     public function test_le_lien_du_menu_est_masque_sans_permission(): void
@@ -206,7 +143,7 @@ class UserManualAccessTest extends TestCase
      */
     public function test_le_selecteur_de_speculation_ne_s_affiche_pas(): void
     {
-        $response = $this->actingAs($this->userWith(UserManualAccess::PERMISSION_CONSULT))
+        $response = $this->actingAs($this->lecteur())
             ->get(route('backend.user-manuals.index'));
 
         $response->assertOk();

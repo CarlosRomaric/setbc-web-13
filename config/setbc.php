@@ -96,51 +96,31 @@ return [
     | Guides utilisateur (PDF)
     |--------------------------------------------------------------------------
     |
-    | Où atterrissent les documents déposés depuis l'écran « Guide utilisateur ».
+    | Les manuels ne sont PAS envoyés depuis le navigateur : ils sont déposés
+    | directement dans un dossier du serveur, par SFTP ou au déploiement. Le
+    | dossier EST la liste — y poser un fichier le publie, l'en retirer le
+    | dépublie.
     |
-    | ⚠️ PAR DÉFAUT « local », ET CE N'EST PAS UN DÉTAIL. Le disque « public »
-    | expose ses fichiers par simple URL, SANS aucune vérification : n'importe qui
-    | connaissant l'adresse téléchargerait le PDF, permission ou pas. Tout le
-    | travail des permissions MANUEL UTILISATEUR serait contourné par un lien
-    | copié-collé. Sur « local », rien n'est joignable directement : le seul chemin
-    | vers le fichier passe par la route de téléchargement, qui vérifie le droit.
+    | POURQUOI. Ces documents pèsent plusieurs mégaoctets. Les faire passer par
+    | le navigateur imposait de relever les plafonds d'envoi de PHP et du serveur
+    | web sur chaque environnement — une intervention technique, à refaire à
+    | chaque nouveau serveur, pour un contenu qui change deux fois par an.
     |
-    | Pour passer sur s3 : SETBC_USER_MANUAL_DISK=s3 dans le .env, sans
-    | redéploiement. Les documents DÉJÀ déposés continuent d'être servis depuis
-    | leur disque d'origine — chaque ligne s'en souvient (colonne « disk »).
+    | ⚠️ LE DOSSIER EST DANS LA RACINE WEB, DONC LES PDF SONT PUBLICS. Le
+    | navigateur va droit au fichier sans passer par l'application : qui connaît
+    | l'adresse le télécharge SANS ÊTRE CONNECTÉ. La permission MANUEL
+    | UTILISATEUR CONSULTATION masque le LIEN, pas le DOCUMENT. Ce dossier
+    | convient donc à de la documentation destinée à être largement diffusée ;
+    | il ne convient PAS à un document réservé à certains rôles.
+    |
+    | Le chemin est RELATIF à public/ : on ne veut pas qu'une faute de frappe
+    | dans un .env fasse lister un dossier système.
     |
     */
 
     'user_manuals' => [
 
-        'disk' => env('SETBC_USER_MANUAL_DISK', 'local'),
-
-        /*
-        | Taille maximale d'un PDF, en kilo-octets (5 Mo par défaut).
-        |
-        | 5 Mo est un choix MÉTIER, pas une contrainte technique : un manuel
-        | illustré dépasse facilement 2 Mo, mais au-delà de 5 le téléchargement
-        | devient pénible pour un utilisateur en brousse, sur une connexion
-        | mobile — et c'est précisément le public de ces guides.
-        |
-        | ⚠️ CE RÉGLAGE DIT CE QU'ON VOUDRAIT ACCEPTER, PAS CE QUI PASSE. Deux
-        | autres plafonds se superposent, et c'est le PLUS BAS qui décide :
-        |
-        |   - Livewire, pour ses fichiers temporaires : 12 Mo par défaut
-        |     (config/livewire.php, temporary_file_upload) ;
-        |   - PHP lui-même : upload_max_filesize et post_max_size, dans le
-        |     php.ini du SERVEUR — souvent 2 Mo sur une installation par défaut.
-        |
-        | Le second n'est pas de notre ressort et change d'un environnement à
-        | l'autre. Relever la valeur ci-dessous ne sert donc à RIEN tant que le
-        | php.ini reste plus bas : le fichier est rejeté avant même d'arriver à
-        | l'application. C'est arrivé, avec un PDF de plus de 2 Mo, et le
-        | formulaire répondait « Choisissez le fichier PDF à déposer ».
-        |
-        | App\Support\UploadLimit calcule la limite RÉELLE à l'exécution, et
-        | c'est elle que l'écran annonce.
-        */
-        'max_size_kb' => (int) env('SETBC_USER_MANUAL_MAX_SIZE_KB', 5120),
+        'directory' => env('SETBC_USER_MANUAL_DIRECTORY', 'guides'),
 
     ],
 

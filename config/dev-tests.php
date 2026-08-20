@@ -1567,118 +1567,78 @@ return [
         'user-manual' => [
             'label' => 'Guide utilisateur',
             'icon' => 'fa-book',
-            'summary' => "Les manuels au format PDF mis à disposition des utilisateurs : on les dépose, "
-                . "on les corrige, on les retire, on les télécharge. QUATRE permissions distinctes, une "
-                . "par geste — on peut confier le dépôt sans confier la suppression.",
+            'summary' => "Les manuels au format PDF mis à disposition des utilisateurs. Il n'y a NI TABLE "
+                . "NI FORMULAIRE D'ENVOI : les fichiers sont déposés directement dans un dossier du "
+                . "serveur (public/guides), et le dossier EST la liste — y poser un fichier le publie, "
+                . "l'en retirer le dépublie.",
             'tests' => [
 
                 'user-manual-access' => [
-                    'name' => "L'accès au module (permissions MANUEL UTILISATEUR *)",
+                    'name' => "L'accès au module (permission MANUEL UTILISATEUR CONSULTATION)",
                     'file' => 'tests/Feature/UserManual/UserManualAccessTest.php',
                     'filter' => 'UserManualAccessTest',
                     'type' => 'feature',
-                    'count' => 7,
-                    'what' => "La porte d'entrée du module : le lien du menu latéral et la page qu'il ouvre. "
-                        . "Sans permission, la page renvoie 403 et le lien n'apparaît pas ; chacune des "
-                        . "QUATRE permissions (CONSULTATION, AJOUT, EDITION, SUPPRESSION) l'ouvre. Plus "
-                        . "ce que l'écran ne doit PAS afficher.",
-                    'why' => "Un lien de menu absent et un lien de menu interdit ont exactement le même aspect "
-                        . "à l'écran : rien. Pas de message, pas d'erreur. Sans test, une porte grande ouverte "
-                        . "et une porte murée par erreur se ressemblent, et le défaut ne se voit qu'en "
-                        . "production, signalé par un utilisateur.",
+                    'count' => 6,
+                    'what' => "La porte d'entrée : le lien du menu latéral et la page qu'il ouvre. Sans la "
+                        . "permission, la page renvoie 403 et le lien n'apparaît pas. Plus ce que l'écran "
+                        . "ne doit PAS afficher.",
+                    'why' => "Un lien de menu absent et un lien de menu interdit ont exactement le même "
+                        . "aspect à l'écran : rien. Pas de message, pas d'erreur. Sans test, une porte "
+                        . "grande ouverte et une porte murée par erreur se ressemblent, et le défaut ne se "
+                        . "voit qu'en production, signalé par un utilisateur.",
                     'guards' => [
-                        "Écrire implique voir : quelqu'un qui n'a reçu QUE le droit de dépôt entre quand "
-                            . "même, sinon il déposerait à l'aveugle sans voir ce qui est déjà en ligne.",
-                        "⚠️ LE TEST QUI TIENT LE DÉCOUPAGE : les quatre permissions restent INDÉPENDANTES. "
-                            . "Si quelqu'un « simplifiait » un jour UserManualAccess en les faisant répondre "
-                            . "à un droit commun, c'est ici et nulle part ailleurs que ça se verrait — à "
-                            . "l'écran, un bouton de trop ressemble à un bouton normal.",
-                        "Les QUATRE sont essayées sur le menu latéral : son @canany est une liste écrite à "
-                            . "la main, y oublier un nom masquerait le lien à tout un groupe d'utilisateurs.",
-                        "Le sélecteur « Sélectionner le produit » ne s'affiche PAS sur cet écran. Il vit "
-                            . "dans le layout partagé et apparaît PAR DÉFAUT — c'est une liste d'EXCLUSION "
-                            . "qui le retire, page par page. Un manuel PDF ne concerne aucune spéculation : "
-                            . "affiché, il proposerait un filtre qui ne filtre rien, l'utilisateur "
-                            . "changerait le produit, la liste ne bougerait pas, et il conclurait que "
-                            . "l'écran est cassé. ⚠️ La comparaison porte sur le segment d'URL ENTIER : "
-                            . "« guide » ne couvre pas « guide-utilisateur ».",
-                        "Le menu latéral est rendu pour de vrai et l'entrée y est cherchée — c'est le seul "
-                            . "endroit où une faute de frappe dans le nom d'une permission se remarque : "
-                            . "@canany avec un nom inconnu ne lève rien, il répond simplement « non ».",
+                        "⚠️ CE QUE LA PERMISSION GARDE EXACTEMENT : les PDF sont dans la racine web, donc "
+                            . "joignables par leur URL sans passer par l'application. Elle masque le LIEN, "
+                            . "pas le DOCUMENT. À savoir avant de déposer dans ce dossier un document qui "
+                            . "ne devrait pas circuler — ce n'est pas l'endroit.",
                         "Un visiteur non connecté (null) est refusé sans erreur fatale : les vues appellent "
                             . "ces méthodes avec auth()->user(), qui vaut null hors session.",
+                        "Le menu latéral est rendu pour de vrai — c'est le seul endroit où une faute de "
+                            . "frappe dans le nom d'une permission se remarque : @canany avec un nom "
+                            . "inconnu ne lève rien, il répond simplement « non ».",
+                        "Le sélecteur « Sélectionner le produit » ne s'affiche PAS sur cet écran. Il vit "
+                            . "dans le layout partagé et apparaît PAR DÉFAUT — c'est une liste d'EXCLUSION "
+                            . "qui le retire, page par page. ⚠️ La comparaison porte sur le segment d'URL "
+                            . "ENTIER : « guide » ne couvre pas « guide-utilisateur ».",
                     ],
                 ],
 
-                'user-manual-manage' => [
-                    'name' => 'Liste, dépôt et téléchargement des guides',
-                    'file' => 'tests/Feature/UserManual/ManageUserManualsTest.php',
-                    'filter' => 'ManageUserManualsTest',
+                'user-manual-library' => [
+                    'name' => 'Les guides lus depuis un dossier',
+                    'file' => 'tests/Feature/UserManual/UserManualLibraryTest.php',
+                    'filter' => 'UserManualLibraryTest',
                     'type' => 'feature',
-                    'count' => 18,
-                    'what' => "Le tableau des documents et le formulaire de dépôt : déposer un PDF, corriger "
-                        . "sa fiche, le remplacer, le supprimer, le télécharger. Plus le droit de chacun "
-                        . "sur chacun de ces gestes, pris séparément.",
-                    'why' => "Ces documents sont mis en téléchargement depuis un écran officiel de la "
-                        . "plateforme : ce qu'on y sert porte la caution de l'application. Et les fichiers "
-                        . "vivent hors de la base — sans surveillance, la ligne et le fichier divergent.",
+                    'count' => 10,
+                    'what' => "Le contenu du dossier tel que l'écran le reflète : quels fichiers sont "
+                        . "listés, sous quel titre, avec quel lien, et ce que donnent la recherche et le "
+                        . "tri.",
+                    'why' => "Quand la source de vérité est un système de fichiers, les défauts ne viennent "
+                        . "pas de la logique métier mais de la réalité des fichiers : un dossier absent, un "
+                        . "nom avec des espaces et des accents, un fichier qui n'est pas un PDF. Aucun de "
+                        . "ces cas ne lève d'exception — ils produisent une liste fausse ou un lien mort, "
+                        . "ce que personne ne remarque avant un utilisateur.",
                     'guards' => [
-                        "⚠️ LE TEST QUI A DÉJÀ TROUVÉ QUELQUE CHOSE : un exécutable renommé « manuel.pdf » "
-                            . "franchissait la règle « mimes:pdf ». Sous Livewire, « mimes » ne regarde que "
-                            . "l'EXTENSION du fichier temporaire, jamais son contenu. D'où App\Rules\RealPdfFile, "
-                            . "qui lit l'en-tête réel du fichier.",
-                        "Le téléchargement est refusé sans permission. Les PDF sont sur un disque PRIVÉ et "
-                            . "cette route est le seul chemin vers eux : si elle cesse de vérifier, les "
-                            . "documents deviennent lisibles par tout utilisateur connecté, sans que rien "
-                            . "ne se voie à l'écran.",
-                        "Un lecteur ne peut ni déposer, ni éditer, ni supprimer, même en appelant les "
-                            . "méthodes du composant directement — masquer un bouton n'a jamais protégé "
-                            . "quoi que ce soit.",
-                        "⚠️ LE PIÈGE DU POPUP PARTAGÉ : la MÊME fenêtre sert à déposer et à éditer. Avec "
-                            . "une garde unique « peut écrire », quelqu'un n'ayant que le droit de DÉPÔT "
-                            . "l'ouvrirait avec l'id d'un guide existant et le modifierait — rien à l'écran "
-                            . "ne le proposerait, la requête suffirait. D'où une garde qui change selon la "
-                            . "présence d'un id, dans mount() ET dans save().",
-                        "Chaque croisement est vérifié : un déposant n'édite pas, un éditeur ne supprime "
-                            . "pas, un suppresseur ne dépose pas.",
-                        "Le fichier est rangé sous un nom TIRÉ AU HASARD : deux dépôts homonymes "
-                            . "s'écraseraient, et un nom fabriqué (« ../../.env ») ferait écrire ailleurs.",
-                        "Supprimer une ligne efface son PDF ; remplacer un PDF efface l'ancien. Sinon le "
-                            . "disque se remplit d'orphelins que plus rien ne référence.",
-                        "Corriger un titre ne redemande PAS le fichier : sans cela, la moindre coquille "
-                            . "coûterait un envoi de 8 Mo, et beaucoup renonceraient à corriger.",
-                        "Un PDF disparu du disque répond 404, pas une erreur 500 illisible.",
-                    ],
-                ],
-
-                'upload-limit' => [
-                    'name' => 'La taille de fichier réellement acceptée',
-                    'file' => 'tests/Unit/Support/UploadLimitTest.php',
-                    'filter' => 'UploadLimitTest',
-                    'type' => 'unit',
-                    'count' => 5,
-                    'what' => "Trois plafonds se superposent sur un envoi de fichier — celui de "
-                        . "l'application (config/setbc.php), celui de Livewire pour ses fichiers "
-                        . "temporaires, et celui de PHP (upload_max_filesize, post_max_size, dans le "
-                        . "php.ini du serveur). Ces tests vérifient qu'on retient bien le PLUS BAS.",
-                    'why' => "⚠️ DÉFAUT RENCONTRÉ EN VRAI. L'écran annonçait « 10 Mo au maximum » d'après le "
-                        . "réglage de l'application, alors que le serveur était plafonné à 2 Mo. Un PDF de "
-                        . "3 Mo était jeté par PHP AVANT d'atteindre le formulaire : le champ arrivait "
-                        . "vide, et l'écran répondait « Choisissez le fichier PDF à déposer » — en accusant "
-                        . "l'utilisateur de ne pas avoir choisi le fichier qu'il venait de choisir.",
-                    'guards' => [
-                        "Une demande démesurée est ramenée au plafond RÉEL, et isCappedByServer() dit que "
-                            . "c'est le serveur qui bride — sans quoi un administrateur chercherait "
-                            . "longtemps dans le .env une valeur qui n'y changera rien.",
-                        "Une demande modeste passe telle quelle : une classe qui rabaisserait tout serait "
-                            . "pire que pas de classe du tout.",
-                        "La limite de Livewire compte aussi : elle s'applique AVANT nos propres règles, un "
-                            . "fichier qui la dépasse n'atteint jamais la validation du formulaire.",
-                        "Les méga-octets AFFICHÉS correspondent à la limite réelle — sinon on retombe "
-                            . "exactement dans le défaut d'origine, une promesse que le serveur ne tient pas.",
-                        "⚠️ upload_max_filesize ne peut PAS être changé depuis un test (PHP_INI_SYSTEM, "
-                            . "ini_set n'a aucun effet). On teste donc la RÈGLE de sélection et ce qu'on "
-                            . "pilote vraiment ; la lecture du php.ini reste un simple ini_get.",
+                        "⚠️ LE DÉFAUT LE PLUS PROBABLE DU MODULE : les guides portent des noms lisibles, "
+                            . "donc avec des espaces (« Manuel du délégué - v3.pdf »). Tel quel dans un "
+                            . "href, l'espace coupe l'URL et « Consulter » tombe en 404 — alors que le "
+                            . "fichier est bien là et que la liste l'affiche correctement. Le seul symptôme "
+                            . "est un lien mort, visible seulement en cliquant.",
+                        "Un dossier ABSENT donne une liste vide, pas une erreur : c'est l'état du tout "
+                            . "premier déploiement, avant que quiconque ait pu déposer quoi que ce soit.",
+                        "Tout ce qui n'est pas un PDF est ignoré. Ce dossier est alimenté à la main par "
+                            . "SFTP : il s'y glisse des notes, des archives, des fichiers temporaires. Les "
+                            . "proposer au téléchargement depuis un écran officiel leur donnerait la "
+                            . "caution de l'application.",
+                        "L'extension en MAJUSCULES (« .PDF ») est reconnue — sinon un guide déposé serait "
+                            . "invisible alors que le dépôt a « marché », un défaut sans symptôme.",
+                        "Une liste vide par recherche infructueuse est distinguée d'un dossier vide : le "
+                            . "même message pour les deux ferait conclure qu'aucun guide n'existe.",
+                        "Un critère de tri fabriqué retombe sur la valeur par défaut : « sort » arrive du "
+                            . "navigateur, donc de l'extérieur.",
+                        "⚠️ Les tests écrivent dans un VRAI dossier temporaire, pas dans un disque simulé : "
+                            . "la classe lit le disque avec glob() et filemtime(), que Storage::fake "
+                            . "n'intercepte pas. Le simuler donnerait des tests verts sur du code qui "
+                            . "échouerait en production.",
                     ],
                 ],
             ],
