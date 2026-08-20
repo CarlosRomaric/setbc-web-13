@@ -6,6 +6,7 @@ use App\Http\Livewire\ManualUser\CreateManualUser;
 use App\Http\Livewire\ManualUser\ManualUserTable;
 use App\Models\User;
 use App\Models\UserManual;
+use App\Support\UploadLimit;
 use App\Support\UserManualAccess;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
@@ -236,9 +237,18 @@ class ManageUserManualsTest extends TestCase
         $this->assertSame(0, UserManual::count());
     }
 
+    /**
+     * ⚠️ ON PART DE LA LIMITE EFFECTIVE, PAS DU RÉGLAGE DE L'APPLICATION.
+     *
+     * Le formulaire valide contre UploadLimit, qui retient le plus bas des trois
+     * plafonds (application, Livewire, php.ini). Écrire ce test contre
+     * config('setbc.user_manuals.max_size_kb') le ferait diverger de la règle
+     * réellement appliquée dès que le php.ini de la machine est plus serré — et
+     * c'est le cas courant, pas l'exception.
+     */
     public function test_un_pdf_trop_volumineux_est_refuse(): void
     {
-        $maxKb = (int) config('setbc.user_manuals.max_size_kb');
+        $maxKb = UploadLimit::maxKilobytes((int) config('setbc.user_manuals.max_size_kb'));
 
         Livewire::actingAs($this->creator())
             ->test(CreateManualUser::class)

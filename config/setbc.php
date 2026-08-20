@@ -116,7 +116,12 @@ return [
         'disk' => env('SETBC_USER_MANUAL_DISK', 'local'),
 
         /*
-        | Taille maximale d'un PDF, en kilo-octets (10 Mo par défaut).
+        | Taille maximale d'un PDF, en kilo-octets (5 Mo par défaut).
+        |
+        | 5 Mo est un choix MÉTIER, pas une contrainte technique : un manuel
+        | illustré dépasse facilement 2 Mo, mais au-delà de 5 le téléchargement
+        | devient pénible pour un utilisateur en brousse, sur une connexion
+        | mobile — et c'est précisément le public de ces guides.
         |
         | ⚠️ CE RÉGLAGE DIT CE QU'ON VOUDRAIT ACCEPTER, PAS CE QUI PASSE. Deux
         | autres plafonds se superposent, et c'est le PLUS BAS qui décide :
@@ -135,7 +140,7 @@ return [
         | App\Support\UploadLimit calcule la limite RÉELLE à l'exécution, et
         | c'est elle que l'écran annonce.
         */
-        'max_size_kb' => (int) env('SETBC_USER_MANUAL_MAX_SIZE_KB', 10240),
+        'max_size_kb' => (int) env('SETBC_USER_MANUAL_MAX_SIZE_KB', 5120),
 
     ],
 
