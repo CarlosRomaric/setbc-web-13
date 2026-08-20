@@ -25,8 +25,10 @@ class UserManualController extends Controller
 {
     public function index()
     {
-        // Consulter OU gérer suffit pour entrer ; c'est ce que fait canView.
-        // Les boutons d'action, eux, seront gassés séparément par canManage.
+        // N'IMPORTE LAQUELLE des quatre permissions du module suffit pour
+        // entrer ; c'est ce que fait canView. Chaque BOUTON de l'écran est
+        // ensuite gassé séparément par sa propre permission (AJOUT, EDITION,
+        // SUPPRESSION) — voir la vue et les composants Livewire.
         abort_unless(UserManualAccess::canView(auth()->user()), 403);
 
         return view('backend.user-manual.index');

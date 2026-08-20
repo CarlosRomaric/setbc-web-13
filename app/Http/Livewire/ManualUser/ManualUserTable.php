@@ -19,11 +19,14 @@ use Rappasoft\LaravelLivewireTables\Views\Column;
  * Il n'affiche QUE la liste : le dépôt d'un document se fait dans un popup
  * (CreateManualUser), ouvert par le bouton « Déposer un guide ».
  *
- * DEUX PUBLICS SUR LE MÊME ÉCRAN :
- *   - le LECTEUR (permission MANUEL UTILISATEUR CONSULTATION) voit la liste et
- *     télécharge ;
- *   - le GESTIONNAIRE (MANUEL UTILISATEUR GESTION) voit en plus les boutons de
- *     suppression.
+ * CHAQUE BOUTON A SA PERMISSION (voir UserManualAccess) :
+ *   - MANUEL UTILISATEUR CONSULTATION -> voir la liste, télécharger
+ *   - MANUEL UTILISATEUR EDITION      -> le bouton « Éditer »
+ *   - MANUEL UTILISATEUR SUPPRESSION  -> le bouton « Supprimer »
+ *
+ * Un même utilisateur peut donc n'en voir qu'une partie. Les boutons absents ne
+ * sont qu'un confort d'affichage : la vraie garde est plus bas, dans askDelete
+ * et performDelete.
  *
  * ⚠️ PAS DE SUPPRESSION DE MASSE ICI, ET C'EST DÉLIBÉRÉ. Le socle
  * DataTableComponent fournit un « destroySelected » qui supprime les lignes
@@ -57,6 +60,10 @@ class ManualUserTable extends DataTableComponent
 
     public function columns(): array
     {
+        $user = auth()->user();
+        $canEdit = UserManualAccess::canEdit($user);
+        $canDelete = UserManualAccess::canDelete($user);
+
         return [
             Column::make('Titre', 'title')
                 ->sortable()
@@ -80,10 +87,13 @@ class ManualUserTable extends DataTableComponent
                 ->sortable(),
 
             Column::make('Actions', 'id')
-                ->format(function ($value, $column, $row) {
+                ->format(function ($value, $column, $row) use ($canEdit, $canDelete) {
+                    // On pose les deux questions UNE fois pour la colonne, pas
+                    // une fois par ligne : la réponse est la même pour toutes.
                     return view('backend.user-manual.actions', [
                         'row' => $row,
-                        'canManage' => UserManualAccess::canManage(auth()->user()),
+                        'canEdit' => $canEdit,
+                        'canDelete' => $canDelete,
                     ]);
                 }),
         ];
@@ -112,7 +122,7 @@ class ManualUserTable extends DataTableComponent
      */
     public function askDelete(string $id): void
     {
-        $this->authorizeManager();
+        $this->authorizeDeleter();
 
         $this->pendingDeleteId = $id;
 
@@ -134,7 +144,10 @@ class ManualUserTable extends DataTableComponent
     /** Second temps : la suppression réelle, une fois la confirmation reçue. */
     public function performDelete(): void
     {
-        $this->authorizeManager();
+        // Reposée ici, et pas seulement dans askDelete : les deux méthodes sont
+        // appelables séparément depuis le navigateur. Garder la première sans la
+        // seconde laisserait la suppression réelle sans aucune vérification.
+        $this->authorizeDeleter();
 
         if (! $this->pendingDeleteId) {
             return;

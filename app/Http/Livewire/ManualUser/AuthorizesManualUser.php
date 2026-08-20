@@ -6,7 +6,7 @@ use App\Support\UserManualAccess;
 
 /**
  * ============================================================================
- *  LA GARDE D'ACCÈS AUX GUIDES UTILISATEUR (partagée)
+ *  LES GARDES D'ACCÈS AUX GUIDES UTILISATEUR (partagées)
  * ============================================================================
  *
  * ⚠️ LE PIÈGE QUE CE TRAIT DÉSAMORCE, ET IL N'EST PAS ÉVIDENT.
@@ -16,27 +16,41 @@ use App\Support\UserManualAccess;
  * qui appelle directement la méthode du composant — SANS repasser par la route du
  * contrôleur, donc sans son abort_unless. Protéger UserManualController ne protège
  * QUE l'ouverture de la page ; quelqu'un qui sait fabriquer la requête appelle
- * ensuite « delete » sans jamais avoir ouvert l'écran.
+ * ensuite « performDelete » sans jamais avoir ouvert l'écran.
+ *
+ * Et masquer un bouton dans une vue ne protège rien non plus : c'est un confort
+ * d'affichage. Les deux vont ensemble — le bouton caché pour ne pas proposer ce
+ * qui sera refusé, la garde serveur pour que le refus ait réellement lieu.
  *
  * Chaque composant reverrouille donc de son côté. Ils partagent ce trait plutôt
- * que de recopier la garde : deux copies finissent toujours par diverger, et
+ * que de recopier les gardes : deux copies finissent toujours par diverger, et
  * celle qu'on oublie de mettre à jour est justement celle qui laisse passer.
  *
- * Deux gardes, parce qu'il y a deux droits :
- *   authorizeViewer  -> lire la liste, télécharger  (consultation OU gestion)
- *   authorizeManager -> déposer, supprimer          (gestion seulement)
+ * Une garde par geste, comme les permissions (voir UserManualAccess).
  */
 trait AuthorizesManualUser
 {
-    /** Refuse (403) qui n'a le droit ni de consulter ni de gérer. */
+    /** Refuse (403) qui n'a aucune des quatre permissions du module. */
     protected function authorizeViewer(): void
     {
         abort_unless(UserManualAccess::canView(auth()->user()), 403);
     }
 
-    /** Refuse (403) qui n'a pas le droit de déposer ou de supprimer. */
-    protected function authorizeManager(): void
+    /** Refuse (403) qui n'a pas le droit de déposer un nouveau guide. */
+    protected function authorizeCreator(): void
     {
-        abort_unless(UserManualAccess::canManage(auth()->user()), 403);
+        abort_unless(UserManualAccess::canCreate(auth()->user()), 403);
+    }
+
+    /** Refuse (403) qui n'a pas le droit de corriger une fiche existante. */
+    protected function authorizeEditor(): void
+    {
+        abort_unless(UserManualAccess::canEdit(auth()->user()), 403);
+    }
+
+    /** Refuse (403) qui n'a pas le droit de retirer un guide. */
+    protected function authorizeDeleter(): void
+    {
+        abort_unless(UserManualAccess::canDelete(auth()->user()), 403);
     }
 }

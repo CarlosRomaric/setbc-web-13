@@ -25,7 +25,13 @@ use LivewireUI\Modal\ModalComponent;
  *
  * ⚠️ SÉCURITÉ : un composant Livewire reçoit ses propres requêtes réseau SANS
  * repasser par la route du contrôleur. On reprotège l'ouverture du popup ET
- * l'enregistrement avec la permission de gestion (voir AuthorizesManualUser).
+ * l'enregistrement (voir AuthorizesManualUser).
+ *
+ * Et comme le même popup sert aux deux gestes, la garde N'EST PAS LA MÊME selon
+ * le cas : MANUEL UTILISATEUR AJOUT pour un dépôt, MANUEL UTILISATEUR EDITION
+ * pour une correction. C'est la présence d'un id qui tranche — et il faut la
+ * lire AVANT de choisir la garde, sans quoi quelqu'un n'ayant que le droit de
+ * dépôt pourrait modifier une fiche existante en passant un id au montage.
  */
 class CreateManualUser extends ModalComponent
 {
@@ -95,7 +101,8 @@ class CreateManualUser extends ModalComponent
 
     public function mount(?string $manualId = null): void
     {
-        $this->authorizeManager();
+        // La garde dépend du geste : un id au montage = une édition.
+        $manualId === null ? $this->authorizeCreator() : $this->authorizeEditor();
 
         if ($manualId !== null) {
             $manual = UserManual::findOrFail($manualId);
@@ -109,7 +116,10 @@ class CreateManualUser extends ModalComponent
 
     public function save(): void
     {
-        $this->authorizeManager();
+        // On repose la question ici, sur l'état RÉEL du composant : entre le
+        // montage et l'enregistrement, editingId a pu être posé par une requête
+        // fabriquée. Le vérifier une seule fois au montage ne suffirait pas.
+        $this->editingId === null ? $this->authorizeCreator() : $this->authorizeEditor();
 
         $this->validate();
 

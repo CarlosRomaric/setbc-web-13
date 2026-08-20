@@ -1567,9 +1567,9 @@ return [
         'user-manual' => [
             'label' => 'Guide utilisateur',
             'icon' => 'fa-book',
-            'summary' => "Les manuels au format PDF mis à disposition des utilisateurs : un gestionnaire "
-                . "les dépose, les autres les consultent et les téléchargent. Deux permissions distinctes "
-                . "gardent ces deux gestes.",
+            'summary' => "Les manuels au format PDF mis à disposition des utilisateurs : on les dépose, "
+                . "on les corrige, on les retire, on les télécharge. QUATRE permissions distinctes, une "
+                . "par geste — on peut confier le dépôt sans confier la suppression.",
             'tests' => [
 
                 'user-manual-access' => [
@@ -1577,18 +1577,23 @@ return [
                     'file' => 'tests/Feature/UserManual/UserManualAccessTest.php',
                     'filter' => 'UserManualAccessTest',
                     'type' => 'feature',
-                    'count' => 7,
+                    'count' => 6,
                     'what' => "La porte d'entrée du module : le lien du menu latéral et la page qu'il ouvre. "
-                        . "Sans permission, la page renvoie 403 et le lien n'apparaît pas ; avec MANUEL "
-                        . "UTILISATEUR CONSULTATION ou MANUEL UTILISATEUR GESTION, la porte s'ouvre.",
+                        . "Sans permission, la page renvoie 403 et le lien n'apparaît pas ; chacune des "
+                        . "QUATRE permissions (CONSULTATION, AJOUT, EDITION, SUPPRESSION) l'ouvre.",
                     'why' => "Un lien de menu absent et un lien de menu interdit ont exactement le même aspect "
                         . "à l'écran : rien. Pas de message, pas d'erreur. Sans test, une porte grande ouverte "
                         . "et une porte murée par erreur se ressemblent, et le défaut ne se voit qu'en "
                         . "production, signalé par un utilisateur.",
                     'guards' => [
-                        "Gérer implique voir : un gestionnaire qui n'a reçu QUE le droit de dépôt entre "
-                            . "quand même, sinon il déposerait à l'aveugle sans voir ce qui est déjà en ligne.",
-                        "Les deux permissions restent INDÉPENDANTES : consulter n'autorise pas à déposer.",
+                        "Écrire implique voir : quelqu'un qui n'a reçu QUE le droit de dépôt entre quand "
+                            . "même, sinon il déposerait à l'aveugle sans voir ce qui est déjà en ligne.",
+                        "⚠️ LE TEST QUI TIENT LE DÉCOUPAGE : les quatre permissions restent INDÉPENDANTES. "
+                            . "Si quelqu'un « simplifiait » un jour UserManualAccess en les faisant répondre "
+                            . "à un droit commun, c'est ici et nulle part ailleurs que ça se verrait — à "
+                            . "l'écran, un bouton de trop ressemble à un bouton normal.",
+                        "Les QUATRE sont essayées sur le menu latéral : son @canany est une liste écrite à "
+                            . "la main, y oublier un nom masquerait le lien à tout un groupe d'utilisateurs.",
                         "Le menu latéral est rendu pour de vrai et l'entrée y est cherchée — c'est le seul "
                             . "endroit où une faute de frappe dans le nom d'une permission se remarque : "
                             . "@canany avec un nom inconnu ne lève rien, il répond simplement « non ».",
@@ -1602,10 +1607,10 @@ return [
                     'file' => 'tests/Feature/UserManual/ManageUserManualsTest.php',
                     'filter' => 'ManageUserManualsTest',
                     'type' => 'feature',
-                    'count' => 15,
+                    'count' => 18,
                     'what' => "Le tableau des documents et le formulaire de dépôt : déposer un PDF, corriger "
-                        . "sa fiche, le remplacer, le supprimer, le télécharger. Plus les droits de chacun "
-                        . "sur chacun de ces gestes.",
+                        . "sa fiche, le remplacer, le supprimer, le télécharger. Plus le droit de chacun "
+                        . "sur chacun de ces gestes, pris séparément.",
                     'why' => "Ces documents sont mis en téléchargement depuis un écran officiel de la "
                         . "plateforme : ce qu'on y sert porte la caution de l'application. Et les fichiers "
                         . "vivent hors de la base — sans surveillance, la ligne et le fichier divergent.",
@@ -1618,8 +1623,16 @@ return [
                             . "cette route est le seul chemin vers eux : si elle cesse de vérifier, les "
                             . "documents deviennent lisibles par tout utilisateur connecté, sans que rien "
                             . "ne se voie à l'écran.",
-                        "Un lecteur ne peut ni déposer ni supprimer, même en appelant les méthodes du "
-                            . "composant directement — masquer un bouton n'a jamais protégé quoi que ce soit.",
+                        "Un lecteur ne peut ni déposer, ni éditer, ni supprimer, même en appelant les "
+                            . "méthodes du composant directement — masquer un bouton n'a jamais protégé "
+                            . "quoi que ce soit.",
+                        "⚠️ LE PIÈGE DU POPUP PARTAGÉ : la MÊME fenêtre sert à déposer et à éditer. Avec "
+                            . "une garde unique « peut écrire », quelqu'un n'ayant que le droit de DÉPÔT "
+                            . "l'ouvrirait avec l'id d'un guide existant et le modifierait — rien à l'écran "
+                            . "ne le proposerait, la requête suffirait. D'où une garde qui change selon la "
+                            . "présence d'un id, dans mount() ET dans save().",
+                        "Chaque croisement est vérifié : un déposant n'édite pas, un éditeur ne supprime "
+                            . "pas, un suppresseur ne dépose pas.",
                         "Le fichier est rangé sous un nom TIRÉ AU HASARD : deux dépôts homonymes "
                             . "s'écraseraient, et un nom fabriqué (« ../../.env ») ferait écrire ailleurs.",
                         "Supprimer une ligne efface son PDF ; remplacer un PDF efface l'ancien. Sinon le "
