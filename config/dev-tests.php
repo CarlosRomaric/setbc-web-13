@@ -1610,8 +1610,8 @@ return [
                     'type' => 'feature',
                     'count' => 10,
                     'what' => "Le contenu du dossier tel que l'écran le reflète : quels fichiers sont "
-                        . "listés, sous quel titre, avec quel lien, et ce que donnent la recherche et le "
-                        . "tri.",
+                        . "listés, dans quel ordre, sous quel titre, avec quel lien, et ce que donne la "
+                        . "recherche.",
                     'why' => "Quand la source de vérité est un système de fichiers, les défauts ne viennent "
                         . "pas de la logique métier mais de la réalité des fichiers : un dossier absent, un "
                         . "nom avec des espaces et des accents, un fichier qui n'est pas un PDF. Aucun de "
@@ -1633,8 +1633,10 @@ return [
                             . "invisible alors que le dépôt a « marché », un défaut sans symptôme.",
                         "Une liste vide par recherche infructueuse est distinguée d'un dossier vide : le "
                             . "même message pour les deux ferait conclure qu'aucun guide n'existe.",
-                        "Un critère de tri fabriqué retombe sur la valeur par défaut : « sort » arrive du "
-                            . "navigateur, donc de l'extérieur.",
+                        "L'ordre est FIXE, du plus récent au plus ancien : il n'y a plus de tri à choisir "
+                            . "à l'écran, donc plus rien pour rattraper un ordre faux. Quelqu'un qui "
+                            . "tomberait d'abord sur la v1 d'un manuel n'aurait aucun moyen de s'apercevoir "
+                            . "qu'une v2 existe plus bas.",
                         "⚠️ Les tests écrivent dans un VRAI dossier temporaire, pas dans un disque simulé : "
                             . "la classe lit le disque avec glob() et filemtime(), que Storage::fake "
                             . "n'intercepte pas. Le simuler donnerait des tests verts sur du code qui "
