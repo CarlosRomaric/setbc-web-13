@@ -1577,10 +1577,11 @@ return [
                     'file' => 'tests/Feature/UserManual/UserManualAccessTest.php',
                     'filter' => 'UserManualAccessTest',
                     'type' => 'feature',
-                    'count' => 6,
+                    'count' => 7,
                     'what' => "La porte d'entrée du module : le lien du menu latéral et la page qu'il ouvre. "
                         . "Sans permission, la page renvoie 403 et le lien n'apparaît pas ; chacune des "
-                        . "QUATRE permissions (CONSULTATION, AJOUT, EDITION, SUPPRESSION) l'ouvre.",
+                        . "QUATRE permissions (CONSULTATION, AJOUT, EDITION, SUPPRESSION) l'ouvre. Plus "
+                        . "ce que l'écran ne doit PAS afficher.",
                     'why' => "Un lien de menu absent et un lien de menu interdit ont exactement le même aspect "
                         . "à l'écran : rien. Pas de message, pas d'erreur. Sans test, une porte grande ouverte "
                         . "et une porte murée par erreur se ressemblent, et le défaut ne se voit qu'en "
@@ -1594,6 +1595,13 @@ return [
                             . "l'écran, un bouton de trop ressemble à un bouton normal.",
                         "Les QUATRE sont essayées sur le menu latéral : son @canany est une liste écrite à "
                             . "la main, y oublier un nom masquerait le lien à tout un groupe d'utilisateurs.",
+                        "Le sélecteur « Sélectionner le produit » ne s'affiche PAS sur cet écran. Il vit "
+                            . "dans le layout partagé et apparaît PAR DÉFAUT — c'est une liste d'EXCLUSION "
+                            . "qui le retire, page par page. Un manuel PDF ne concerne aucune spéculation : "
+                            . "affiché, il proposerait un filtre qui ne filtre rien, l'utilisateur "
+                            . "changerait le produit, la liste ne bougerait pas, et il conclurait que "
+                            . "l'écran est cassé. ⚠️ La comparaison porte sur le segment d'URL ENTIER : "
+                            . "« guide » ne couvre pas « guide-utilisateur ».",
                         "Le menu latéral est rendu pour de vrai et l'entrée y est cherchée — c'est le seul "
                             . "endroit où une faute de frappe dans le nom d'une permission se remarque : "
                             . "@canany avec un nom inconnu ne lève rien, il répond simplement « non ».",

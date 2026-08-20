@@ -185,4 +185,31 @@ class UserManualAccessTest extends TestCase
             view('backend.partials.sidebar')->render()
         );
     }
+
+    // ------------------------------------------------------------------------
+    // CE QUE L'ÉCRAN NE DOIT PAS AFFICHER
+    // ------------------------------------------------------------------------
+
+    /**
+     * Le sélecteur « Sélectionner le produit » (la spéculation : cacao, café…)
+     * n'a rien à faire ici : un manuel PDF ne concerne pas une spéculation, et
+     * rien sur cet écran ne lit ce choix. Affiché, il proposerait un filtre qui
+     * ne filtre rien — l'utilisateur change le produit, la liste ne bouge pas,
+     * et il en conclut que l'écran est cassé.
+     *
+     * ⚠️ POURQUOI CE TEST EXISTE. Le sélecteur est posé dans le LAYOUT partagé,
+     * et il s'affiche PAR DÉFAUT : c'est une liste d'EXCLUSION (backend/layouts/
+     * app.blade.php) qui le retire, page par page. Un écran nouveau en hérite
+     * donc sans que personne l'ait demandé. Et la comparaison porte sur le
+     * segment d'URL ENTIER : « guide » ne couvre pas « guide-utilisateur ».
+     * Deux façons de le voir revenir sans que personne touche à ce module.
+     */
+    public function test_le_selecteur_de_speculation_ne_s_affiche_pas(): void
+    {
+        $response = $this->actingAs($this->userWith(UserManualAccess::PERMISSION_CONSULT))
+            ->get(route('backend.user-manuals.index'));
+
+        $response->assertOk();
+        $response->assertDontSee('Sélectionner le produit', false);
+    }
 }
