@@ -1650,6 +1650,37 @@ return [
                         "Un PDF disparu du disque répond 404, pas une erreur 500 illisible.",
                     ],
                 ],
+
+                'upload-limit' => [
+                    'name' => 'La taille de fichier réellement acceptée',
+                    'file' => 'tests/Unit/Support/UploadLimitTest.php',
+                    'filter' => 'UploadLimitTest',
+                    'type' => 'unit',
+                    'count' => 5,
+                    'what' => "Trois plafonds se superposent sur un envoi de fichier — celui de "
+                        . "l'application (config/setbc.php), celui de Livewire pour ses fichiers "
+                        . "temporaires, et celui de PHP (upload_max_filesize, post_max_size, dans le "
+                        . "php.ini du serveur). Ces tests vérifient qu'on retient bien le PLUS BAS.",
+                    'why' => "⚠️ DÉFAUT RENCONTRÉ EN VRAI. L'écran annonçait « 10 Mo au maximum » d'après le "
+                        . "réglage de l'application, alors que le serveur était plafonné à 2 Mo. Un PDF de "
+                        . "3 Mo était jeté par PHP AVANT d'atteindre le formulaire : le champ arrivait "
+                        . "vide, et l'écran répondait « Choisissez le fichier PDF à déposer » — en accusant "
+                        . "l'utilisateur de ne pas avoir choisi le fichier qu'il venait de choisir.",
+                    'guards' => [
+                        "Une demande démesurée est ramenée au plafond RÉEL, et isCappedByServer() dit que "
+                            . "c'est le serveur qui bride — sans quoi un administrateur chercherait "
+                            . "longtemps dans le .env une valeur qui n'y changera rien.",
+                        "Une demande modeste passe telle quelle : une classe qui rabaisserait tout serait "
+                            . "pire que pas de classe du tout.",
+                        "La limite de Livewire compte aussi : elle s'applique AVANT nos propres règles, un "
+                            . "fichier qui la dépasse n'atteint jamais la validation du formulaire.",
+                        "Les méga-octets AFFICHÉS correspondent à la limite réelle — sinon on retombe "
+                            . "exactement dans le défaut d'origine, une promesse que le serveur ne tient pas.",
+                        "⚠️ upload_max_filesize ne peut PAS être changé depuis un test (PHP_INI_SYSTEM, "
+                            . "ini_set n'a aucun effet). On teste donc la RÈGLE de sélection et ce qu'on "
+                            . "pilote vraiment ; la lecture du php.ini reste un simple ini_get.",
+                    ],
+                ],
             ],
         ],
     ],

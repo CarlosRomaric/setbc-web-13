@@ -53,21 +53,54 @@
                     </p>
                 @endif
 
-                <input type="file" wire:model="document" id="document" accept="application/pdf"
-                    class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('document') ? ' border-red-500' : '' }} rounded py-3 px-4 leading-tight focus:outline-none focus:bg-white">
+                {{-- ⚠️ x-data / x-on:livewire-upload-error : LE SEUL ENDROIT OÙ
+                     L'ÉCHEC D'UN ENVOI SE VOIT.
 
-                <p class="text-xs text-gray-400 mt-1">
-                    Format PDF uniquement, {{ round(config('setbc.user_manuals.max_size_kb') / 1024, 1) }} Mo au maximum.
-                </p>
+                     Quand le fichier dépasse ce que le serveur accepte, il est
+                     rejeté AVANT d'arriver au composant : côté serveur, le champ
+                     est simplement vide, indiscernable d'un utilisateur qui
+                     n'aurait rien choisi. Livewire, lui, émet cet événement dans
+                     le navigateur au moment de l'échec. C'est la seule occasion
+                     de dire ce qui s'est réellement passé, au moment où ça se
+                     passe — au lieu d'attendre le clic sur « Déposer » pour
+                     afficher un message trompeur. --}}
+                <div x-data="{ uploadFailed: false }"
+                     x-on:livewire-upload-error="uploadFailed = true"
+                     x-on:livewire-upload-start="uploadFailed = false">
 
-                {{-- L'envoi d'un PDF de plusieurs mégaoctets n'est pas instantané.
-                     Sans ce témoin, l'utilisateur clique une deuxième fois en
-                     croyant que rien ne s'est passé. --}}
-                <div wire:loading wire:target="document" class="text-sm text-gray-500 mt-2">
-                    <i class="fa fa-spinner fa-spin" aria-hidden="true"></i> Envoi du fichier en cours…
+                    <input type="file" wire:model="document" id="document" accept="application/pdf"
+                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('document') ? ' border-red-500' : '' }} rounded py-3 px-4 leading-tight focus:outline-none focus:bg-white">
+
+                    <p class="text-xs text-gray-400 mt-1">
+                        Format PDF uniquement, <b>{{ $maxMegabytes }} Mo au maximum</b>.
+                    </p>
+
+                    @if ($cappedByServer)
+                        {{-- La limite affichée n'est pas celle de l'application :
+                             c'est le serveur qui bride. Le dire ici évite à un
+                             administrateur de chercher dans le .env une valeur
+                             qui n'y changera rien. --}}
+                        <p class="text-xs text-gray-500 mt-1">
+                            Cette limite est imposée par le serveur (<code>upload_max_filesize</code> dans
+                            son php.ini), et non par l'application : la relever demande une intervention
+                            technique.
+                        </p>
+                    @endif
+
+                    {{-- L'envoi d'un PDF de plusieurs mégaoctets n'est pas instantané.
+                         Sans ce témoin, l'utilisateur clique une deuxième fois en
+                         croyant que rien ne s'est passé. --}}
+                    <div wire:loading wire:target="document" class="text-sm text-gray-500 mt-2">
+                        <i class="fa fa-spinner fa-spin" aria-hidden="true"></i> Envoi du fichier en cours…
+                    </div>
+
+                    <p x-show="uploadFailed" x-cloak class="text-red-500 text-sm mt-2">
+                        Ce fichier n'a pas pu être envoyé : il dépasse {{ $maxMegabytes }} Mo.
+                        Choisissez-en un plus léger.
+                    </p>
+
+                    @error('document') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
                 </div>
-
-                @error('document') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
             </div>
         </x-slot>
 

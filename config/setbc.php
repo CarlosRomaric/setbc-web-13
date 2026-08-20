@@ -118,10 +118,22 @@ return [
         /*
         | Taille maximale d'un PDF, en kilo-octets (10 Mo par défaut).
         |
-        | ⚠️ Livewire a SA propre limite pour les fichiers temporaires, fixée à
-        | 12 Mo (config/livewire.php, temporary_file_upload). Un PDF au-delà de
-        | cette limite-là est rejeté AVANT d'arriver à notre validation, avec un
-        | message beaucoup moins clair. On reste donc en dessous.
+        | ⚠️ CE RÉGLAGE DIT CE QU'ON VOUDRAIT ACCEPTER, PAS CE QUI PASSE. Deux
+        | autres plafonds se superposent, et c'est le PLUS BAS qui décide :
+        |
+        |   - Livewire, pour ses fichiers temporaires : 12 Mo par défaut
+        |     (config/livewire.php, temporary_file_upload) ;
+        |   - PHP lui-même : upload_max_filesize et post_max_size, dans le
+        |     php.ini du SERVEUR — souvent 2 Mo sur une installation par défaut.
+        |
+        | Le second n'est pas de notre ressort et change d'un environnement à
+        | l'autre. Relever la valeur ci-dessous ne sert donc à RIEN tant que le
+        | php.ini reste plus bas : le fichier est rejeté avant même d'arriver à
+        | l'application. C'est arrivé, avec un PDF de plus de 2 Mo, et le
+        | formulaire répondait « Choisissez le fichier PDF à déposer ».
+        |
+        | App\Support\UploadLimit calcule la limite RÉELLE à l'exécution, et
+        | c'est elle que l'écran annonce.
         */
         'max_size_kb' => (int) env('SETBC_USER_MANUAL_MAX_SIZE_KB', 10240),
 
