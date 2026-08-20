@@ -1,24 +1,11 @@
 <div>
-    {{-- Barre de recherche et tri. Sur une liste courte, la recherche sert
-         surtout quand on connaît déjà le nom du manuel qu'on cherche. --}}
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div class="relative w-full sm:w-80">
-            <input type="text" wire:model.debounce.300ms="search"
-                   placeholder="Rechercher un guide…"
-                   class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-2 px-4 leading-tight focus:outline-none focus:bg-white">
-        </div>
-
-        <div class="flex items-center gap-2 text-sm">
-            <span class="text-gray-500">Trier par</span>
-            <button type="button" wire:click="sortBy('date')"
-                    class="px-3 py-1 rounded border {{ $sort === 'date' ? 'bg-customPrimary-normal text-white border-customPrimary-normal' : 'bg-white text-gray-700 border-gray-300' }}">
-                Date de dépôt
-            </button>
-            <button type="button" wire:click="sortBy('name')"
-                    class="px-3 py-1 rounded border {{ $sort === 'name' ? 'bg-customPrimary-normal text-white border-customPrimary-normal' : 'bg-white text-gray-700 border-gray-300' }}">
-                Nom
-            </button>
-        </div>
+    {{-- La recherche. Pas de tri à choisir : la liste va toujours du guide le
+         plus récemment déposé au plus ancien, ce qu'on vient chercher dans la
+         quasi-totalité des cas. --}}
+    <div class="w-full sm:w-80 mb-4">
+        <input type="text" wire:model.debounce.300ms="search"
+               placeholder="Rechercher un guide…"
+               class="block w-full px-4 py-2 leading-tight text-gray-700 bg-gray-100 border rounded appearance-none focus:outline-none focus:bg-white">
     </div>
 
     @if ($guides->isEmpty())
@@ -26,25 +13,25 @@
              les distinguer : un dossier sans guide, ou une recherche qui ne
              trouve rien. Le même message pour les deux laisserait quelqu'un
              conclure qu'aucun guide n'existe alors qu'il a juste mal tapé. --}}
-        <div class="bg-white rounded shadow p-8 text-center">
-            <i class="fa fa-file-pdf-o fa-2x text-gray-400" aria-hidden="true"></i>
+        <div class="p-8 text-center bg-white rounded shadow">
+            <i class="text-gray-400 fa fa-file-pdf-o fa-2x" aria-hidden="true"></i>
             @if (trim($search) !== '')
-                <p class="text-gray-600 mt-3">Aucun guide ne correspond à « {{ $search }} ».</p>
-                <button type="button" wire:click="$set('search', '')" class="text-sm underline text-gray-500 mt-2">
+                <p class="mt-3 text-gray-600">Aucun guide ne correspond à « {{ $search }} ».</p>
+                <button type="button" wire:click="$set('search', '')" class="mt-2 text-sm text-gray-500 underline">
                     Effacer la recherche
                 </button>
             @else
-                <p class="text-gray-600 mt-3">Aucun guide n'est disponible pour le moment.</p>
+                <p class="mt-3 text-gray-600">Aucun guide n'est disponible pour le moment.</p>
             @endif
         </div>
     @else
-        <div class="bg-white rounded shadow overflow-x-auto">
+        <div class="overflow-x-auto bg-white rounded shadow">
             <table class="min-w-full">
                 <thead>
-                    <tr class="text-left text-xs uppercase tracking-wide text-gray-500 border-b">
+                    <tr class="text-xs tracking-wide text-left text-gray-500 uppercase border-b">
                         <th class="px-4 py-3">Guide</th>
                         <th class="px-4 py-3">Taille</th>
-                        <th class="px-4 py-3">Déposé le</th>
+                        <th class="px-4 py-3">Ajouté le</th>
                         <th class="px-4 py-3 text-center">Action</th>
                     </tr>
                 </thead>
@@ -53,7 +40,7 @@
                         <tr class="border-b last:border-b-0 hover:bg-gray-50" wire:key="{{ $guide['file'] }}">
                             <td class="px-4 py-3">
                                 <span class="flex items-center gap-2">
-                                    <i class="fa fa-file-pdf-o text-red-600" aria-hidden="true"></i>
+                                    <i class="text-red-600 fa fa-file-pdf-o" aria-hidden="true"></i>
                                     <span class="text-gray-800">{{ $guide['name'] }}</span>
                                 </span>
                             </td>
@@ -71,7 +58,7 @@
                                      lui, la page ouverte garde une référence vers
                                      celle-ci et peut la faire naviguer ailleurs. --}}
                                 <a href="{{ $guide['url'] }}" target="_blank" rel="noopener"
-                                   class="btn-primary inline-block">
+                                   class="inline-block btn-primary">
                                     Consulter <i class="fa fa-external-link" aria-hidden="true"></i>
                                 </a>
                             </td>

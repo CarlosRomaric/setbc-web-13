@@ -231,17 +231,27 @@ class UserManualLibraryTest extends TestCase
     }
 
     /**
-     * « sort » arrive du navigateur, donc de l'extérieur. Sans liste blanche,
-     * une valeur fabriquée traverserait jusqu'au tri.
+     * L'ordre est FIXE : du plus récemment déposé au plus ancien. Il n'y a plus
+     * de tri à choisir à l'écran, donc plus rien pour rattraper un ordre faux —
+     * un utilisateur qui tomberait d'abord sur la v1 d'un manuel n'aurait aucun
+     * moyen de s'apercevoir qu'une v2 existe plus bas.
      */
-    public function test_un_critere_de_tri_inconnu_retombe_sur_la_valeur_par_defaut(): void
+    public function test_les_guides_sont_ordonnes_du_plus_recent_au_plus_ancien(): void
     {
-        Livewire::actingAs($this->lecteur())
-            ->test(ManualUserTable::class)
-            ->call('sortBy', 'name')
-            ->assertSet('sort', 'name')
-            ->call('sortBy', 'DROP TABLE')
-            ->assertSet('sort', 'date');
+        $ancien = $this->deposer('Ancien manuel.pdf');
+        $recent = $this->deposer('Manuel recent.pdf');
+
+        // On écarte franchement les deux dates : déposés dans la même seconde,
+        // les fichiers porteraient le même horodatage et le test deviendrait
+        // un tirage au sort.
+        touch($ancien, time() - 86400);
+        touch($recent, time());
+
+        clearstatcache();
+
+        $noms = $this->bibliotheque()->all()->pluck('name')->all();
+
+        $this->assertSame(['Manuel recent', 'Ancien manuel'], $noms);
     }
 
     // ------------------------------------------------------------------------
