@@ -1,0 +1,28 @@
+# ============================================================================
+#  LE DOSSIER DES GUIDES UTILISATEUR (PDF)
+# ============================================================================
+#
+# Les manuels sont déposés ICI, directement sur le serveur (SFTP), par l'équipe
+# technique. L'écran « Guide utilisateur » liste ce que contient ce dossier :
+# y poser un fichier le publie, l'en retirer le dépublie.
+#
+# LES PDF NE SONT PAS VERSIONNÉS, et c'est précisément le but de la manœuvre :
+# ces documents pèsent plusieurs mégaoctets et changent deux fois par an. Dans
+# git, chaque version resterait dans l'historique pour toujours, alourdissant
+# chaque clone du dépôt, définitivement.
+#
+# Ce fichier .gitignore, LUI, est versionné : c'est ce qui fait exister le
+# dossier après un clone ou un déploiement. Sans lui, git ne connaîtrait pas ce
+# dossier (il ne suit pas les dossiers vides), et l'écran chercherait un chemin
+# qui n'existe pas.
+#
+# ⚠️ AU DÉPLOIEMENT : vérifier que les PDF déjà déposés survivent. Un procédé
+# qui reconstruit public/ à partir du dépôt les effacerait sans prévenir — ils
+# n'y sont pas.
+#
+# ⚠️ CES FICHIERS SONT PUBLICS : ce dossier est dans la racine web, le
+# navigateur y accède par URL sans passer par l'application. N'y déposer que de
+# la documentation destinée à être largement diffusée.
+
+*
+!.gitignore

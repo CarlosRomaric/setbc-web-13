@@ -2,169 +2,94 @@
 
 namespace App\Http\Livewire\ManualUser;
 
-use App\Models\UserManual;
-use App\Support\UserManualAccess;
-use Illuminate\Database\Eloquent\Builder;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
+use App\Support\UserManualLibrary;
+use Illuminate\Support\Collection;
+use Livewire\Component;
 
 /**
  * ============================================================================
  *  LA LISTE DES GUIDES UTILISATEUR (PDF)
  * ============================================================================
  *
- * Un tableau de données (recherche, tri, pagination) bâti sur le même socle que
- * les autres listes de l'application — AdgTable, FeeTable, GuideQuestionTable.
- * Il n'affiche QUE la liste : le dépôt d'un document se fait dans un popup
- * (CreateManualUser), ouvert par le bouton « Déposer un guide ».
+ * ⚠️ CE COMPOSANT N'EST PAS UN DataTableComponent, CONTRAIREMENT AUX AUTRES
+ * LISTES DE L'APPLICATION (AdgTable, FeeTable…) — ET CE N'EST PAS UN OUBLI.
  *
- * CHAQUE BOUTON A SA PERMISSION (voir UserManualAccess) :
- *   - MANUEL UTILISATEUR CONSULTATION -> voir la liste, télécharger
- *   - MANUEL UTILISATEUR EDITION      -> le bouton « Éditer »
- *   - MANUEL UTILISATEUR SUPPRESSION  -> le bouton « Supprimer »
+ * Ce socle-là construit une requête Eloquent : il lui faut une table. Ici, il
+ * n'y en a pas. Les guides sont des FICHIERS déposés dans un dossier
+ * (UserManualLibrary), et la source de vérité est le dossier lui-même. Un
+ * composant Livewire ordinaire, qui lit ce dossier, dit exactement ce qui se
+ * passe ; forcer le socle habituel demanderait une table fantôme à tenir
+ * synchronisée avec le disque — c'est-à-dire le problème qu'on vient d'enlever.
  *
- * Un même utilisateur peut donc n'en voir qu'une partie. Les boutons absents ne
- * sont qu'un confort d'affichage : la vraie garde est plus bas, dans askDelete
- * et performDelete.
+ * Le tri et la recherche se font donc en PHP, sur la liste des fichiers. C'est
+ * assumé : on parle de quelques dizaines de manuels au plus, pas de dizaines de
+ * milliers de lignes. Le jour où ce dossier en contiendrait des milliers, la
+ * question à se poser ne serait pas « comment optimiser ce tri » mais « pourquoi
+ * y a-t-il des milliers de manuels ».
  *
- * ⚠️ PAS DE SUPPRESSION DE MASSE ICI, ET C'EST DÉLIBÉRÉ. Le socle
- * DataTableComponent fournit un « destroySelected » qui supprime les lignes
- * sélectionnées sans vérifier la moindre permission, et qui reste appelable
- * depuis le navigateur même sans bouton à l'écran. On laisse donc $bulkActions
- * vide ET on ne définit aucune méthode de suppression groupée : la seule
- * suppression possible est ligne par ligne, gardée et confirmée.
+ * ⚠️ La garde d'accès est ici ET dans le contrôleur : un composant Livewire
+ * reçoit ses propres requêtes réseau SANS repasser par la route. Protéger
+ * UserManualController ne protège que l'ouverture de la page.
  */
-class ManualUserTable extends DataTableComponent
+class ManualUserTable extends Component
 {
-    use LivewireAlert;
     use AuthorizesManualUser;
 
-    /**
-     * - refreshList : émis par le popup après un dépôt → on re-interroge la base
-     *   pour que le nouveau document apparaisse.
-     * - onConfirmed : émis par la boîte de confirmation de suppression.
-     */
-    protected $listeners = [
-        'refreshList' => 'query',
-        'onConfirmed' => 'performDelete',
-    ];
+    /** Le texte tapé dans la barre de recherche. */
+    public string $search = '';
 
-    /** Aucune action groupée : voir l'avertissement de l'en-tête. */
-    public array $bulkActions = [];
+    /** Le critère de tri : 'date' (par défaut) ou 'name'. */
+    public string $sort = 'date';
 
-    protected string $tableName = 'user_manuals';
-
-    /** Le document dont on attend la confirmation de suppression (sinon null). */
-    public ?string $pendingDeleteId = null;
-
-    public function columns(): array
+    public function mount(): void
     {
-        $user = auth()->user();
-        $canEdit = UserManualAccess::canEdit($user);
-        $canDelete = UserManualAccess::canDelete($user);
-
-        return [
-            Column::make('Titre', 'title')
-                ->sortable()
-                ->searchable(),
-
-            Column::make('Description', 'description')
-                ->searchable()
-                ->format(function ($value) {
-                    // Une description longue casserait la mise en page de la
-                    // ligne ; on la coupe ici, elle reste entière en base.
-                    return $value ? \Illuminate\Support\Str::limit($value, 80) : '—';
-                }),
-
-            Column::make('Fichier', 'original_name')
-                ->searchable()
-                ->format(function ($value, $column, $row) {
-                    return view('backend.user-manual.file-cell', ['row' => $row]);
-                }),
-
-            Column::make('Déposé le', 'created_at')
-                ->sortable(),
-
-            Column::make('Actions', 'id')
-                ->format(function ($value, $column, $row) use ($canEdit, $canDelete) {
-                    // On pose les deux questions UNE fois pour la colonne, pas
-                    // une fois par ligne : la réponse est la même pour toutes.
-                    return view('backend.user-manual.actions', [
-                        'row' => $row,
-                        'canEdit' => $canEdit,
-                        'canDelete' => $canDelete,
-                    ]);
-                }),
-        ];
-    }
-
-    public function query(): Builder
-    {
-        // Lire la liste demande déjà un droit : sans cette ligne, la requête
-        // Livewire répondrait à n'importe quel utilisateur connecté.
         $this->authorizeViewer();
-
-        return UserManual::query()
-            ->with('uploader')
-            // Le plus récent en tête : c'est presque toujours celui qu'on cherche
-            // (dernière version d'un manuel, note de version du jour).
-            ->orderByDesc('created_at');
     }
-
-    // ------------------------------------------------------------------------
-    // SUPPRESSION, EN DEUX TEMPS
-    // ------------------------------------------------------------------------
 
     /**
-     * Premier temps : on retient le document visé et on ouvre la confirmation.
-     * La vraie suppression n'a lieu qu'après le « Oui » (onConfirmed).
+     * Basculer le tri.
+     *
+     * Deux critères seulement, et une liste blanche : « sort » arrive du
+     * navigateur, donc de l'extérieur. Sans ce filtre, une valeur fabriquée
+     * traverserait jusqu'au tri.
      */
-    public function askDelete(string $id): void
+    public function sortBy(string $critere): void
     {
-        $this->authorizeDeleter();
-
-        $this->pendingDeleteId = $id;
-
-        $this->alert('warning', 'Supprimer ce guide ?', [
-            'position' => 'center',
-            'timer' => null,
-            'toast' => false,
-            'text' => "Le fichier PDF sera effacé du serveur. Cette action est irréversible : il faudra le redéposer.",
-            'showConfirmButton' => true,
-            'confirmButtonText' => 'Oui, supprimer',
-            'confirmButtonColor' => '#EF4444',
-            'showCancelButton' => true,
-            'cancelButtonText' => 'Annuler',
-            'allowOutsideClick' => false,
-            'onConfirmed' => 'onConfirmed',
-        ]);
+        $this->sort = in_array($critere, ['date', 'name'], true) ? $critere : 'date';
     }
 
-    /** Second temps : la suppression réelle, une fois la confirmation reçue. */
-    public function performDelete(): void
+    /** Les guides à afficher, après recherche et tri. */
+    public function getGuidesProperty(): Collection
     {
-        // Reposée ici, et pas seulement dans askDelete : les deux méthodes sont
-        // appelables séparément depuis le navigateur. Garder la première sans la
-        // seconde laisserait la suppression réelle sans aucune vérification.
-        $this->authorizeDeleter();
+        $guides = app(UserManualLibrary::class)->all();
 
-        if (! $this->pendingDeleteId) {
-            return;
+        $recherche = trim($this->search);
+
+        if ($recherche !== '') {
+            // Insensible à la casse ET aux accents laissés de côté : on compare
+            // en minuscules, ce qui suffit pour retrouver « délégué » en tapant
+            // « délégué » ou « Délégué ». Chercher sans accent du tout
+            // demanderait une translittération — pas nécessaire ici, les noms
+            // de fichiers sont courts et la liste est visible en entier.
+            $guides = $guides->filter(
+                fn (array $guide) => mb_stripos($guide['name'], $recherche) !== false
+            );
         }
 
-        // deleteWithFile efface le PDF PUIS la ligne — voir le modèle pour
-        // pourquoi cet ordre-là et pas l'inverse.
-        UserManual::findOrFail($this->pendingDeleteId)->deleteWithFile();
+        return $this->sort === 'name'
+            ? $guides->sortBy(fn (array $g) => mb_strtolower($g['name']))->values()
+            : $guides->sortByDesc('modified_at')->values();
+    }
 
-        $this->pendingDeleteId = null;
+    public function render()
+    {
+        // La garde est reposée à CHAQUE rendu, pas seulement au montage : une
+        // requête Livewire (frappe dans la recherche, clic sur un en-tête)
+        // rappelle render() sans repasser par mount().
+        $this->authorizeViewer();
 
-        $this->emit('refreshList');
-
-        $this->alert('success', 'Guide supprimé.', [
-            'position' => 'top-end',
-            'timer' => 3000,
-            'toast' => true,
+        return view('livewire.manual-user.manual-user-table', [
+            'guides' => $this->guides,
         ]);
     }
 }
