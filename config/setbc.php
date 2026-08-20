@@ -91,4 +91,40 @@ return [
 
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Guides utilisateur (PDF)
+    |--------------------------------------------------------------------------
+    |
+    | Où atterrissent les documents déposés depuis l'écran « Guide utilisateur ».
+    |
+    | ⚠️ PAR DÉFAUT « local », ET CE N'EST PAS UN DÉTAIL. Le disque « public »
+    | expose ses fichiers par simple URL, SANS aucune vérification : n'importe qui
+    | connaissant l'adresse téléchargerait le PDF, permission ou pas. Tout le
+    | travail des permissions MANUEL UTILISATEUR serait contourné par un lien
+    | copié-collé. Sur « local », rien n'est joignable directement : le seul chemin
+    | vers le fichier passe par la route de téléchargement, qui vérifie le droit.
+    |
+    | Pour passer sur s3 : SETBC_USER_MANUAL_DISK=s3 dans le .env, sans
+    | redéploiement. Les documents DÉJÀ déposés continuent d'être servis depuis
+    | leur disque d'origine — chaque ligne s'en souvient (colonne « disk »).
+    |
+    */
+
+    'user_manuals' => [
+
+        'disk' => env('SETBC_USER_MANUAL_DISK', 'local'),
+
+        /*
+        | Taille maximale d'un PDF, en kilo-octets (10 Mo par défaut).
+        |
+        | ⚠️ Livewire a SA propre limite pour les fichiers temporaires, fixée à
+        | 12 Mo (config/livewire.php, temporary_file_upload). Un PDF au-delà de
+        | cette limite-là est rejeté AVANT d'arriver à notre validation, avec un
+        | message beaucoup moins clair. On reste donc en dessous.
+        */
+        'max_size_kb' => (int) env('SETBC_USER_MANUAL_MAX_SIZE_KB', 10240),
+
+    ],
+
 ];
