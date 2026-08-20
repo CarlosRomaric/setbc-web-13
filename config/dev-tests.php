@@ -1562,5 +1562,41 @@ return [
                 ],
             ],
         ],
+
+        // ====================================================================
+        'user-manual' => [
+            'label' => 'Guide utilisateur',
+            'icon' => 'fa-book',
+            'summary' => "Les manuels au format PDF mis à disposition des utilisateurs : un gestionnaire "
+                . "les dépose, les autres les consultent et les téléchargent. Deux permissions distinctes "
+                . "gardent ces deux gestes.",
+            'tests' => [
+
+                'user-manual-access' => [
+                    'name' => "L'accès au module (permissions MANUEL UTILISATEUR *)",
+                    'file' => 'tests/Feature/UserManual/UserManualAccessTest.php',
+                    'filter' => 'UserManualAccessTest',
+                    'type' => 'feature',
+                    'count' => 7,
+                    'what' => "La porte d'entrée du module : le lien du menu latéral et la page qu'il ouvre. "
+                        . "Sans permission, la page renvoie 403 et le lien n'apparaît pas ; avec MANUEL "
+                        . "UTILISATEUR CONSULTATION ou MANUEL UTILISATEUR GESTION, la porte s'ouvre.",
+                    'why' => "Un lien de menu absent et un lien de menu interdit ont exactement le même aspect "
+                        . "à l'écran : rien. Pas de message, pas d'erreur. Sans test, une porte grande ouverte "
+                        . "et une porte murée par erreur se ressemblent, et le défaut ne se voit qu'en "
+                        . "production, signalé par un utilisateur.",
+                    'guards' => [
+                        "Gérer implique voir : un gestionnaire qui n'a reçu QUE le droit de dépôt entre "
+                            . "quand même, sinon il déposerait à l'aveugle sans voir ce qui est déjà en ligne.",
+                        "Les deux permissions restent INDÉPENDANTES : consulter n'autorise pas à déposer.",
+                        "Le menu latéral est rendu pour de vrai et l'entrée y est cherchée — c'est le seul "
+                            . "endroit où une faute de frappe dans le nom d'une permission se remarque : "
+                            . "@canany avec un nom inconnu ne lève rien, il répond simplement « non ».",
+                        "Un visiteur non connecté (null) est refusé sans erreur fatale : les vues appellent "
+                            . "ces méthodes avec auth()->user(), qui vaut null hors session.",
+                    ],
+                ],
+            ],
+        ],
     ],
 ];

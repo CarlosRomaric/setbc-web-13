@@ -332,6 +332,15 @@
                 Route::get('/', [\App\Http\Controllers\Admin\FeeController::class, 'index'])->name('fees.index');
             });
 
+            // Guide utilisateur — les manuels au format PDF mis à disposition des
+            // utilisateurs. Accès piloté par les permissions MANUEL UTILISATEUR
+            // CONSULTATION (lire, télécharger) et MANUEL UTILISATEUR GESTION
+            // (déposer, supprimer), vérifiées dans le contrôleur ET dans les
+            // composants Livewire qui viendront ensuite.
+            Route::prefix('guide-utilisateur')->group(function () {
+                Route::get('/', [\App\Http\Controllers\Admin\UserManualController::class, 'index'])->name('user-manuals.index');
+            });
+
             Route::get('/deployment-logs', function () {
                 return view('backend.deployment.index');
             })->name('deployment.logs');
