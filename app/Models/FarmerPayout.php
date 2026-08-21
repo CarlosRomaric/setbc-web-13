@@ -158,7 +158,11 @@ class FarmerPayout extends Model
             'receiverPrefix' => $this->receiver_prefix,
             'receiverReference' => $this->receiver_reference,
             'gateway' => $this->gateway,
-            'cardType' => 'VIRTUAL',
+            // cardType volontairement ABSENT : la gateway Panelys applique alors
+            // son défaut farmer-payout (CCC_PHYSICAL) — la même carte que celle
+            // créditée par le volet dépôt. L'ancien 'VIRTUAL' forcé ici faisait
+            // débiter le cash-out sur la carte virtuelle alors que le dépôt
+            // arrivait sur la CCC (incohérence de soldes, masquée par le mock).
             'transactionReason' => $this->transaction_reason ?: 'Paiement producteur SETBC',
             'metadata' => json_encode([
                 'farmerId' => $this->farmer_id,

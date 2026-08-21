@@ -43,3 +43,10 @@ bootstrap/cache/services.php
 **/.DS_Store
 /docs
 /performance-report.html
+
+# Exports de rapports coopératives générés par scripts/rapport_cooperatives_campagnes.py.
+# Ce sont des SORTIES, régénérables, et elles changent à chaque exécution : les suivre
+# ferait grossir le dépôt sans rien apporter. Même règle que scripts/.gitignore, mais
+# ciblée sur ce préfixe — un « *.csv » global masquerait bank.csv et pos.csv, qui sont
+# eux bel et bien suivis.
+/rapport_cooperatives_*

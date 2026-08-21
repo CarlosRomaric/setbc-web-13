@@ -31,6 +31,15 @@ class Kernel extends ConsoleKernel
 
         // Règlement des transferts mobile money producteurs (backoff géré par la commande)
         $schedule->command('farmer-payouts:check-status')->everyTwoMinutes()->withoutOverlapping();
+
+        // Filet de rattrapage de l'état du paiement producteur.
+        //
+        // Push nous le pousse par webhook, mais sans attendre d'accusé de réception :
+        // une livraison manquée ne serait rattrapée qu'au prochain basculement
+        // d'interrupteur, qui peut être dans plusieurs semaines. On relit donc
+        // périodiquement, faute de quoi une seule perte nous ferait afficher aux
+        // délégués l'inverse de la réalité pendant toute une campagne.
+        $schedule->command('push:sync-producer-payout-status')->everyFifteenMinutes()->withoutOverlapping();
         // $schedule->command('zip:allSealeds')->withoutOverlapping()->everyTenMinutes();
 
         // Purchase ZIP generation - Optimized with incremental updates
