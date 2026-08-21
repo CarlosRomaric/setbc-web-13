@@ -1584,5 +1584,88 @@ return [
                 ],
             ],
         ],
+
+        // ====================================================================
+        'user-manual' => [
+            'label' => 'Guide utilisateur',
+            'icon' => 'fa-book',
+            'summary' => "Les manuels au format PDF mis à disposition des utilisateurs. Il n'y a NI TABLE "
+                . "NI FORMULAIRE D'ENVOI : les fichiers sont déposés directement dans un dossier du "
+                . "serveur (public/guides), et le dossier EST la liste — y poser un fichier le publie, "
+                . "l'en retirer le dépublie.",
+            'tests' => [
+
+                'user-manual-access' => [
+                    'name' => "L'accès au module (permission MANUEL UTILISATEUR CONSULTATION)",
+                    'file' => 'tests/Feature/UserManual/UserManualAccessTest.php',
+                    'filter' => 'UserManualAccessTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "La porte d'entrée : le lien du menu latéral et la page qu'il ouvre. Sans la "
+                        . "permission, la page renvoie 403 et le lien n'apparaît pas. Plus ce que l'écran "
+                        . "ne doit PAS afficher.",
+                    'why' => "Un lien de menu absent et un lien de menu interdit ont exactement le même "
+                        . "aspect à l'écran : rien. Pas de message, pas d'erreur. Sans test, une porte "
+                        . "grande ouverte et une porte murée par erreur se ressemblent, et le défaut ne se "
+                        . "voit qu'en production, signalé par un utilisateur.",
+                    'guards' => [
+                        "⚠️ CE QUE LA PERMISSION GARDE EXACTEMENT : les PDF sont dans la racine web, donc "
+                            . "joignables par leur URL sans passer par l'application. Elle masque le LIEN, "
+                            . "pas le DOCUMENT. À savoir avant de déposer dans ce dossier un document qui "
+                            . "ne devrait pas circuler — ce n'est pas l'endroit.",
+                        "Un visiteur non connecté (null) est refusé sans erreur fatale : les vues appellent "
+                            . "ces méthodes avec auth()->user(), qui vaut null hors session.",
+                        "Le menu latéral est rendu pour de vrai — c'est le seul endroit où une faute de "
+                            . "frappe dans le nom d'une permission se remarque : @canany avec un nom "
+                            . "inconnu ne lève rien, il répond simplement « non ».",
+                        "Le sélecteur « Sélectionner le produit » ne s'affiche PAS sur cet écran. Il vit "
+                            . "dans le layout partagé et apparaît PAR DÉFAUT — c'est une liste d'EXCLUSION "
+                            . "qui le retire, page par page. ⚠️ La comparaison porte sur le segment d'URL "
+                            . "ENTIER : « guide » ne couvre pas « guide-utilisateur ».",
+                    ],
+                ],
+
+                'user-manual-library' => [
+                    'name' => 'Les guides lus depuis un dossier',
+                    'file' => 'tests/Feature/UserManual/UserManualLibraryTest.php',
+                    'filter' => 'UserManualLibraryTest',
+                    'type' => 'feature',
+                    'count' => 10,
+                    'what' => "Le contenu du dossier tel que l'écran le reflète : quels fichiers sont "
+                        . "listés, dans quel ordre, sous quel titre, avec quel lien, et ce que donne la "
+                        . "recherche.",
+                    'why' => "Quand la source de vérité est un système de fichiers, les défauts ne viennent "
+                        . "pas de la logique métier mais de la réalité des fichiers : un dossier absent, un "
+                        . "nom avec des espaces et des accents, un fichier qui n'est pas un PDF. Aucun de "
+                        . "ces cas ne lève d'exception — ils produisent une liste fausse ou un lien mort, "
+                        . "ce que personne ne remarque avant un utilisateur.",
+                    'guards' => [
+                        "⚠️ LE DÉFAUT LE PLUS PROBABLE DU MODULE : les guides portent des noms lisibles, "
+                            . "donc avec des espaces (« Manuel du délégué - v3.pdf »). Tel quel dans un "
+                            . "href, l'espace coupe l'URL et « Consulter » tombe en 404 — alors que le "
+                            . "fichier est bien là et que la liste l'affiche correctement. Le seul symptôme "
+                            . "est un lien mort, visible seulement en cliquant.",
+                        "Un dossier ABSENT donne une liste vide, pas une erreur : c'est l'état du tout "
+                            . "premier déploiement, avant que quiconque ait pu déposer quoi que ce soit.",
+                        "Tout ce qui n'est pas un PDF est ignoré. Ce dossier est alimenté à la main par "
+                            . "SFTP : il s'y glisse des notes, des archives, des fichiers temporaires. Les "
+                            . "proposer au téléchargement depuis un écran officiel leur donnerait la "
+                            . "caution de l'application.",
+                        "L'extension en MAJUSCULES (« .PDF ») est reconnue — sinon un guide déposé serait "
+                            . "invisible alors que le dépôt a « marché », un défaut sans symptôme.",
+                        "Une liste vide par recherche infructueuse est distinguée d'un dossier vide : le "
+                            . "même message pour les deux ferait conclure qu'aucun guide n'existe.",
+                        "L'ordre est FIXE, du plus récent au plus ancien : il n'y a plus de tri à choisir "
+                            . "à l'écran, donc plus rien pour rattraper un ordre faux. Quelqu'un qui "
+                            . "tomberait d'abord sur la v1 d'un manuel n'aurait aucun moyen de s'apercevoir "
+                            . "qu'une v2 existe plus bas.",
+                        "⚠️ Les tests écrivent dans un VRAI dossier temporaire, pas dans un disque simulé : "
+                            . "la classe lit le disque avec glob() et filemtime(), que Storage::fake "
+                            . "n'intercepte pas. Le simuler donnerait des tests verts sur du code qui "
+                            . "échouerait en production.",
+                    ],
+                ],
+            ],
+        ],
     ],
 ];

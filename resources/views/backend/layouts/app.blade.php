@@ -258,11 +258,24 @@
                 </div>
             </div>
 
+			{{-- LE SÉLECTEUR « Sélectionner le produit » (la spéculation : cacao,
+			     café…). Il s'affiche par DÉFAUT sur toute page, et disparaît
+			     seulement si le segment d'URL figure dans une des listes
+			     ci-dessous.
+
+			     ⚠️ C'est une liste d'EXCLUSION, donc un écran nouveau hérite du
+			     sélecteur sans que personne l'ait demandé — et il n'y filtre
+			     rien, puisque rien ne le lit. Y ajouter son URL fait partie de
+			     la création d'un écran qui ne concerne pas une spéculation.
+
+			     ⚠️ La comparaison porte sur le segment ENTIER, pas sur un
+			     préfixe : « guide » ne couvre pas « guide-utilisateur ». Les
+			     deux doivent être listés séparément. --}}
 			@php
 				$link = explode('/',url()->current())[5] ?? '';
 				$link2 =  explode('/',url()->current())[3] ?? '';
 				$link3 =  explode('/',url()->current())[4] ?? '';
-				$link2_array = ['demandes-creations-delegues', 'users', 'chargements', 'historique-chargements', 'adgs', 'roles', 'acheteurs', 'historique-achat', 'generer-scelles', 'rechargements', 'alertes', 'campagnes','delegues', 'delegations', 'delegation', 'magasins', 'paiement-attente', 'magasiniers', 'alerte-recharges', 'fournisseurs', 'permissions', 'producteurs-importation', 'producteurs-ko', 'cooperatives', 'pisteurs', 'producteurs','certifications','gestion-scelles','producteurs-pre-enregistrer','backup','guide'];
+				$link2_array = ['demandes-creations-delegues', 'users', 'chargements', 'historique-chargements', 'adgs', 'roles', 'acheteurs', 'historique-achat', 'generer-scelles', 'rechargements', 'alertes', 'campagnes','delegues', 'delegations', 'delegation', 'magasins', 'paiement-attente', 'magasiniers', 'alerte-recharges', 'fournisseurs', 'permissions', 'producteurs-importation', 'producteurs-ko', 'cooperatives', 'pisteurs', 'producteurs','certifications','gestion-scelles','producteurs-pre-enregistrer','backup','guide','guide-utilisateur'];
 				$link_array = ['show', 'permissions'];
 				$link3_array = ['show', 'permissions', 'agribusinesses_sign'];
 			@endphp

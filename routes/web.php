@@ -332,6 +332,18 @@
                 Route::get('/', [\App\Http\Controllers\Admin\FeeController::class, 'index'])->name('fees.index');
             });
 
+            // Guide utilisateur — les manuels au format PDF déposés sur le serveur
+            // (public/guides). Accès piloté par la permission MANUEL UTILISATEUR
+            // CONSULTATION, vérifiée dans le contrôleur ET dans le composant
+            // Livewire de la liste.
+            //
+            // ⚠️ Pas de route de téléchargement : les fichiers sont dans la racine
+            // web, le navigateur y accède par leur URL. Une route gardée
+            // n'apporterait rien, le fichier resterait joignable à côté.
+            Route::prefix('guide-utilisateur')->group(function () {
+                Route::get('/', [\App\Http\Controllers\Admin\UserManualController::class, 'index'])->name('user-manuals.index');
+            });
+
             Route::get('/deployment-logs', function () {
                 return view('backend.deployment.index');
             })->name('deployment.logs');

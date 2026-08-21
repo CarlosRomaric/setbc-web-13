@@ -91,4 +91,37 @@ return [
 
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Guides utilisateur (PDF)
+    |--------------------------------------------------------------------------
+    |
+    | Les manuels ne sont PAS envoyés depuis le navigateur : ils sont déposés
+    | directement dans un dossier du serveur, par SFTP ou au déploiement. Le
+    | dossier EST la liste — y poser un fichier le publie, l'en retirer le
+    | dépublie.
+    |
+    | POURQUOI. Ces documents pèsent plusieurs mégaoctets. Les faire passer par
+    | le navigateur imposait de relever les plafonds d'envoi de PHP et du serveur
+    | web sur chaque environnement — une intervention technique, à refaire à
+    | chaque nouveau serveur, pour un contenu qui change deux fois par an.
+    |
+    | ⚠️ LE DOSSIER EST DANS LA RACINE WEB, DONC LES PDF SONT PUBLICS. Le
+    | navigateur va droit au fichier sans passer par l'application : qui connaît
+    | l'adresse le télécharge SANS ÊTRE CONNECTÉ. La permission MANUEL
+    | UTILISATEUR CONSULTATION masque le LIEN, pas le DOCUMENT. Ce dossier
+    | convient donc à de la documentation destinée à être largement diffusée ;
+    | il ne convient PAS à un document réservé à certains rôles.
+    |
+    | Le chemin est RELATIF à public/ : on ne veut pas qu'une faute de frappe
+    | dans un .env fasse lister un dossier système.
+    |
+    */
+
+    'user_manuals' => [
+
+        'directory' => env('SETBC_USER_MANUAL_DIRECTORY', 'guides'),
+
+    ],
+
 ];
