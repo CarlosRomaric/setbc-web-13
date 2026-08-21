@@ -1656,15 +1656,15 @@ return [
             'tests' => [
 
                 'sidebar-recharge-requests' => [
-                    'name' => "L'entrée « Demande de rechargement »",
+                    'name' => "L'entrée « Demande de rechargement délégué »",
                     'file' => 'tests/Feature/Sidebar/RechargeRequestMenuTest.php',
                     'filter' => 'RechargeRequestMenuTest',
                     'type' => 'feature',
                     'count' => 2,
-                    'what' => "Le lien du profil coopérative qui mène aux demandes de rechargement "
-                        . "(/alerte-recharges) s'appelait « Notifications ». Il porte désormais le nom de "
-                        . "l'écran qu'il ouvre. Le test fixe le nouveau libellé, et vérifie que l'autre "
-                        . "entrée n'a pas bougé.",
+                    'what' => "Le lien du profil coopérative qui mène aux demandes de rechargement des "
+                        . "délégués (/alerte-recharges) s'appelait « Notifications ». Il porte désormais le "
+                        . "nom de l'écran qu'il ouvre. Le test fixe le nouveau libellé, et vérifie que "
+                        . "l'autre entrée n'a pas bougé.",
                     'why' => "Le menu contient DEUX entrées voisines que rien ne distingue au premier "
                         . "regard : « Notification » au singulier (profils ADMIN / DEVELOPER / PANELYS, "
                         . "mène à l'activation des comptes délégués) et « Notifications » au pluriel "
@@ -1678,6 +1678,11 @@ return [
                             . "délégués — un écran par lequel passe chaque nouveau compte terrain.",
                         "Le test rend le menu POUR DE VRAI, pour chacun des deux profils : c'est le seul "
                             . "moyen de vérifier lequel des deux libellés a changé.",
+                        "⚠️ Le libellé est cherché EN ENTIER, « délégué » compris. Plus bas dans le menu, "
+                            . "le sous-menu « Rechargements » contient un lien (aujourd'hui commenté) "
+                            . "intitulé « Demande de rechargement » tout court, qui mène à un AUTRE écran. "
+                            . "Chercher la chaîne tronquée ferait passer le test même si les deux entrées "
+                            . "finissaient par porter le même nom — au moment précis où il devrait alerter.",
                         "⚠️ Le rôle ne suffit pas à faire apparaître une entrée, il faut aussi la "
                             . "PERMISSION : un ADMINISTRATEUR sans permission voit un menu entièrement "
                             . "vide, et un test négligent passerait alors pour la mauvaise raison.",

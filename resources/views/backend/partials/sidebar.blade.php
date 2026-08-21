@@ -110,9 +110,15 @@
 
                 	{{-- Le libellé disait « Notifications », alors que ce lien mène —
                 	     et n'a jamais mené qu'à — l'écran des demandes de
-                	     rechargement (backend.recharge-requests.index, /alerte-recharges).
-                	     La pastille rouge compte d'ailleurs des demandes de
-                	     rechargement, rien d'autre.
+                	     rechargement DES DÉLÉGUÉS (backend.recharge-requests.index,
+                	     /alerte-recharges). La pastille rouge compte d'ailleurs ces
+                	     demandes-là, rien d'autre.
+
+                	     ⚠️ Le mot « délégué » n'est pas décoratif : plus bas dans ce
+                	     fichier, le sous-menu « Rechargements » contient un lien
+                	     (aujourd'hui commenté) intitulé « Demande de rechargement »
+                	     tout court, qui mène ailleurs (backend.rechargements.index).
+                	     C'est le « délégué » qui distingue les deux.
 
                 	     ⚠️ Ne pas confondre avec l'entrée « Notification » (au
                 	     singulier) plus haut dans ce fichier : elle s'adresse aux
