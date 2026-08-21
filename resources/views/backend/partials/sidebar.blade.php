@@ -108,8 +108,19 @@
                                 C323.259,126.96,315.532,119.235,306.001,119.235z"/>
                 	</svg>
 
+                	{{-- Le libellé disait « Notifications », alors que ce lien mène —
+                	     et n'a jamais mené qu'à — l'écran des demandes de
+                	     rechargement (backend.recharge-requests.index, /alerte-recharges).
+                	     La pastille rouge compte d'ailleurs des demandes de
+                	     rechargement, rien d'autre.
+
+                	     ⚠️ Ne pas confondre avec l'entrée « Notification » (au
+                	     singulier) plus haut dans ce fichier : elle s'adresse aux
+                	     profils ADMIN / DEVELOPER / PANELYS, mène à l'activation des
+                	     comptes délégués, et n'a rien à voir avec les rechargements.
+                	     Les deux ne s'affichent jamais ensemble (@if / @elseif). --}}
                 	<span>
-                    	Notifications
+                    	Demande de rechargement délégué
                     	@php $data = App\Models\RechargeRequest::getAlertRechargeAgribusiness(auth()->user()->agribusiness_id) @endphp
                         @if($data>0)
 	                    	<span class="inline-block px-4 py-2 mx-1 text-xs font-semibold text-white bg-red-500 rounded-full blink">{{$data}}</span>

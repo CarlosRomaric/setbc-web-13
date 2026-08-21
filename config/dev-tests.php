@@ -1645,5 +1645,45 @@ return [
                 ],
             ],
         ],
+
+        // ====================================================================
+        'sidebar' => [
+            'label' => 'Menu latéral',
+            'icon' => 'fa-bars',
+            'summary' => "Les entrées du menu de gauche : qui les voit, et sous quel libellé. Le menu est "
+                . "intégralement piloté par @canany, et un lien absent ressemble en tout point à un lien "
+                . "interdit — c'est-à-dire à rien du tout.",
+            'tests' => [
+
+                'sidebar-recharge-requests' => [
+                    'name' => "L'entrée « Demande de rechargement »",
+                    'file' => 'tests/Feature/Sidebar/RechargeRequestMenuTest.php',
+                    'filter' => 'RechargeRequestMenuTest',
+                    'type' => 'feature',
+                    'count' => 2,
+                    'what' => "Le lien du profil coopérative qui mène aux demandes de rechargement "
+                        . "(/alerte-recharges) s'appelait « Notifications ». Il porte désormais le nom de "
+                        . "l'écran qu'il ouvre. Le test fixe le nouveau libellé, et vérifie que l'autre "
+                        . "entrée n'a pas bougé.",
+                    'why' => "Le menu contient DEUX entrées voisines que rien ne distingue au premier "
+                        . "regard : « Notification » au singulier (profils ADMIN / DEVELOPER / PANELYS, "
+                        . "mène à l'activation des comptes délégués) et « Notifications » au pluriel "
+                        . "(profil coopérative, mène aux rechargements). Même fichier, même icône, et "
+                        . "elles ne s'affichent JAMAIS ensemble — personne ne les voit côte à côte pour "
+                        . "s'apercevoir de la confusion.",
+                    'guards' => [
+                        "⚠️ L'entrée « Notification » des administrateurs est vérifiée INTACTE : un "
+                            . "rechercher-remplacer un peu large sur « Notification » emporterait les deux, "
+                            . "et le profil administrateur perdrait le chemin vers l'activation des "
+                            . "délégués — un écran par lequel passe chaque nouveau compte terrain.",
+                        "Le test rend le menu POUR DE VRAI, pour chacun des deux profils : c'est le seul "
+                            . "moyen de vérifier lequel des deux libellés a changé.",
+                        "⚠️ Le rôle ne suffit pas à faire apparaître une entrée, il faut aussi la "
+                            . "PERMISSION : un ADMINISTRATEUR sans permission voit un menu entièrement "
+                            . "vide, et un test négligent passerait alors pour la mauvaise raison.",
+                    ],
+                ],
+            ],
+        ],
     ],
 ];
