@@ -8,7 +8,7 @@ use Tests\TestCase;
 
 /**
  * ============================================================================
- *  L'ENTRÉE « DEMANDE DE RECHARGEMENT » DU MENU LATÉRAL
+ *  L'ENTRÉE « DEMANDE DE RECHARGEMENT DÉLÉGUÉ » DU MENU LATÉRAL
  * ============================================================================
  *
  * Ce lien s'appelait « Notifications », alors qu'il mène — et n'a jamais mené
@@ -60,11 +60,21 @@ class RechargeRequestMenuTest extends TestCase
         return view('backend.partials.sidebar')->render();
     }
 
-    public function test_le_profil_cooperative_voit_demande_de_rechargement(): void
+    public function test_le_profil_cooperative_voit_demande_de_rechargement_delegue(): void
     {
         $menu = $this->sidebarPour('ADMIN. COOPERATIVE');
 
-        $this->assertStringContainsString('Demande de rechargement', $menu);
+        /**
+         * Le libellé COMPLET, « délégué » compris.
+         *
+         * ⚠️ Ce mot n'est pas un détail : plus bas dans le menu, le sous-menu
+         * « Rechargements » contient un lien (aujourd'hui commenté) intitulé
+         * « Demande de rechargement » tout court, qui mène à un AUTRE écran.
+         * Chercher la chaîne tronquée ferait passer ce test même si les deux
+         * entrées finissaient par porter le même nom — c'est-à-dire au moment
+         * précis où il devrait alerter.
+         */
+        $this->assertStringContainsString('Demande de rechargement délégué', $menu);
 
         // Et l'ancien libellé a bien disparu pour ce profil.
         $this->assertStringNotContainsString('Notifications', $menu);
@@ -87,6 +97,6 @@ class RechargeRequestMenuTest extends TestCase
         $menu = $this->sidebarPour('ADMINISTRATEUR', 'NOTIFICATION ADMIN');
 
         $this->assertStringContainsString('Notification', $menu);
-        $this->assertStringNotContainsString('Demande de rechargement', $menu);
+        $this->assertStringNotContainsString('Demande de rechargement délégué', $menu);
     }
 }
