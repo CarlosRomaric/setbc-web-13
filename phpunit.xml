@@ -47,6 +47,16 @@
         <server name="DB_DATABASE" value="setbc_testing"/>
         <server name="DB_USERNAME" value="root"/>
         <server name="DB_PASSWORD" value=""/>
+        <!--
+            Reprise des agréments du Conseil : COUPÉE pendant les tests.
+            Le lecteur inerte est injecté, donc aucune connexion SQL Server n'est
+            jamais tentée, et aucun numéro n'est contrôlé chez Panelys. Ces deux
+            lignes rendent explicite ce qui n'était qu'un effet des valeurs par
+            défaut — une valeur par défaut peut changer, pas une intention écrite.
+        -->
+        <server name="CCC_IMPORT_ENABLED" value="false"/>
+        <server name="CCC_VERIFIER_PUSH" value="false"/>
+        <server name="CCC_DOCUMENTS_DRIVER" value=""/>
         <server name="MAIL_MAILER" value="array"/>
         <server name="QUEUE_CONNECTION" value="sync"/>
         <server name="SESSION_DRIVER" value="array"/>
