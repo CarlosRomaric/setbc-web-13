@@ -267,7 +267,7 @@ class PurchaseEvolutionChart extends Component
                  * différer entre MySQL (local) et SQL Server (QA/PROD).
                  */
                 'campaign_name' => $activeYears
-                    ->map(fn ($year) => trim(($year->name ?? '') . ' ' . ($year->type ?? '')))
+                    ->map(fn ($year) => trim(($year->name ?? '')))
                     ->filter()
                     ->implode(' + '),
 

@@ -1,6 +1,6 @@
 <div class="purchase-evolution-chart">
     <div class="p-6 bg-white rounded-lg shadow-md">
-        <h2 class="mb-4 text-2xl font-bold text-gray-800">Évolution des types d'Achats</h2>
+        <h2 class="mb-4 text-2xl font-bold text-gray-800">Évolution des volumes d'Achats</h2>
 
         <div class="mb-4">
             {{-- Ces trois valeurs sont écrites par le JavaScript plus bas, à partir
