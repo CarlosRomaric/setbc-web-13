@@ -4,8 +4,10 @@ namespace App\Http\Livewire\Purchase;
 
 use App\Models\Depotvente;
 use App\Models\Purchase;
+use App\Models\Speculation;
 use App\Models\PurchaseItem;
 use App\Models\Year;
+use App\Support\SpeculationScope;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -22,22 +24,39 @@ class PurchaseEvolutionChart extends Component
 
    public function loadChartData()
     {
-        // Récupérer TOUTES les campagnes actives (Cacao + Café)
-        $activeYears = Year::where('state', 1)->get();
+        /**
+         * LE GRAPHE SUIT LE SÉLECTEUR « SÉLECTIONNER LE PRODUIT » DU TABLEAU DE BORD.
+         *
+         * Cacao sélectionné -> campagnes cacao ; café -> campagnes café ;
+         * « TOUT » -> toutes. La règle (et le traitement du cas « aucun choix
+         * encore fait ») vit dans SpeculationScope, partagée avec StatsService
+         * qui alimente les tuiles de la même page.
+         *
+         * ⚠️ IL SUFFIT DE RESTREINDRE LES CAMPAGNES ICI. Tout le reste en
+         * découle : les bornes de la période, la liste des mois affichés en
+         * abscisse, et la requête des achats — qui filtre sur
+         * « purchases.year_id IN (ces campagnes) ». Ajouter un second filtre
+         * plus bas serait redondant, et surtout ce serait un deuxième endroit
+         * à penser à mettre à jour.
+         */
+        $speculationId = SpeculationScope::fromSession();
+        $activeYears = SpeculationScope::activeYears($speculationId);
 
         if ($activeYears->isEmpty()) {
-            $this->chartData = ['error' => 'Aucune campagne active trouvée'];
+            // On nomme le produit concerné : « aucune campagne active » tout
+            // court laisserait croire à une panne, alors qu'il s'agit le plus
+            // souvent d'un produit dont la campagne est simplement close.
+            $this->chartData = [
+                'error' => 'Aucune campagne active pour ' . $this->speculationLabel($speculationId),
+            ];
             return;
         }
 
         $activeYearIds = $activeYears->pluck('id')->toArray();
 
-        // Utiliser la plage la plus large parmi toutes les campagnes actives
+        // La plage la plus large parmi les campagnes RETENUES.
         $startDate = Carbon::parse($activeYears->min('year_start_at'));
         $endDate = Carbon::parse($activeYears->max('year_end_at'));
-
-        // Campagne principale pour l'affichage
-        $currentYear = $activeYears->first();
 
         // Générer la liste des mois dans la période
         $monthsInPeriod = [];
@@ -236,10 +255,46 @@ class PurchaseEvolutionChart extends Component
             'period' => [
                 'start' => $startDate->format('Y-m-d'),
                 'end' => $endDate->format('Y-m-d'),
-                'campaign_name' => ($currentYear->name ?? '') . ' ' . ($currentYear->type ?? '')
+
+                /**
+                 * TOUTES les campagnes retenues sont nommées, pas seulement la
+                 * première.
+                 *
+                 * ⚠️ Auparavant : « $activeYears->first() », sans tri. Quand
+                 * cacao et café étaient actifs, l'encadré annonçait UNE campagne
+                 * pendant que le graphe en agrégeait deux — et laquelle des deux
+                 * dépendait de l'ordre renvoyé par le moteur, donc pouvait
+                 * différer entre MySQL (local) et SQL Server (QA/PROD).
+                 */
+                'campaign_name' => $activeYears
+                    ->map(fn ($year) => trim(($year->name ?? '')))
+                    ->filter()
+                    ->implode(' + '),
+
+                // Le produit sélectionné, affiché tel quel : c'est ce qui rend
+                // le lien avec le sélecteur vérifiable d'un coup d'œil.
+                'speculation_name' => $this->speculationLabel($speculationId),
             ],
             'tabs' => $typesAchats
         ];
+    }
+
+    /**
+     * Le nom lisible du produit sélectionné, pour l'encadré d'en-tête.
+     *
+     * On repasse par SpeculationScope::resolve pour que « aucun choix » donne le
+     * même produit que celui que le sélecteur affiche comme sélectionné — sans
+     * quoi l'en-tête et le menu déroulant se contrediraient.
+     */
+    private function speculationLabel($speculationId): string
+    {
+        if ($speculationId === SpeculationScope::ALL) {
+            return 'Toutes les spéculations';
+        }
+
+        $speculation = Speculation::find(SpeculationScope::resolve($speculationId));
+
+        return $speculation->speculation_name ?? 'Spéculation inconnue';
     }
 
     public function render()
