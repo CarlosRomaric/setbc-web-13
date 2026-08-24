@@ -8,6 +8,14 @@ use App\Services\Auth\Rules\DisabledAgribusinessRule;
 use App\Services\Auth\Rules\ForbiddenRoleRule;
 use App\Services\Signup\RedisSignupDraftRepository;
 use App\Services\Signup\SignupDraftRepository;
+use App\Services\Ccc\CccDocumentFetcher;
+use App\Services\Ccc\CccDocumentIndisponibleFetcher;
+use App\Services\Ccc\CccDocumentStore;
+use App\Services\Ccc\CccIndisponibleReader;
+use App\Services\Ccc\CccReader;
+use App\Services\Ccc\CopieLocaleCccReader;
+use App\Services\Ccc\FilesystemCccDocumentFetcher;
+use App\Services\Ccc\LinkedServerCccReader;
 use App\Services\Sms\PanelysSmsGateway;
 use App\Services\Sms\SmsGateway;
 use Illuminate\Support\ServiceProvider;
@@ -102,6 +110,69 @@ class AppServiceProvider extends ServiceProvider
         // Tests\Support\FakeSmsGateway) : aucun SMS réel n'est jamais envoyé — ni
         // facturé — pendant la suite de tests.
         $this->app->bind(SmsGateway::class, PanelysSmsGateway::class);
+
+        $this->enregistrerLeReferentielDuConseil();
+    }
+
+    /**
+     * ------------------------------------------------------------------------
+     * 4) LE RÉFÉRENTIEL DU CONSEIL (SICOPS / SYDORE)
+     * ------------------------------------------------------------------------
+     *
+     * Deux liens, tous deux INERTES PAR DÉFAUT. Il faut une décision explicite
+     * dans le .env pour que quoi que ce soit sorte vers le Conseil.
+     *
+     * ⚠️ On lit config('database.connections.X.driver') plutôt que
+     * DB::connection(X)->getDriverName(). La différence est capitale : la
+     * seconde forme OUVRIRAIT LA CONNEXION ici même, à l'enregistrement des
+     * services — c'est-à-dire à chaque commande artisan, sur chaque poste, y
+     * compris sans VPN. « php artisan » deviendrait inutilisable en
+     * développement. Lire la configuration ne coûte rien et suffit.
+     */
+    private function enregistrerLeReferentielDuConseil(): void
+    {
+        $connexion = config('ccc.connexion');
+        $pilote = config("database.connections.{$connexion}.driver");
+
+        // En développement, une copie locale du référentiel remplace le serveur
+        // lié : le traitement tourne alors sur des données RÉELLES, sans VPN.
+        //
+        // ⚠️ Surtout pas de « return » ici : les liens du récupérateur de
+        // documents sont posés plus bas, et les sauter laisserait la commande
+        // sans aucune implémentation à résoudre.
+        if (config('ccc.copie_locale.active')) {
+            $this->app->bind(CccReader::class, fn () => new CopieLocaleCccReader(
+                (string) config('ccc.copie_locale.connexion'),
+                (string) config('ccc.copie_locale.sicops'),
+                (string) config('ccc.copie_locale.sydore')
+            ));
+        }
+        // La lecture n'a de sens que sur SQL Server : c'est lui, et lui seul, qui
+        // détient la passerelle vers le serveur lié.
+        elseif (config('ccc.enabled') && in_array($pilote, ['sqlsrv', 'dblib'], true)) {
+            $this->app->bind(CccReader::class, fn () => new LinkedServerCccReader(
+                (string) $connexion,
+                (string) config('ccc.serveur_lie')
+            ));
+        } else {
+            $this->app->bind(CccReader::class, CccIndisponibleReader::class);
+        }
+
+        // Tant que l'équipe DATA-VM-2 n'a pas ouvert l'accès au partage, le
+        // pilote reste vide : l'import tourne, rapporte, et ne crée rien.
+        if (config('ccc.documents.driver') === 'filesystem') {
+            $this->app->bind(CccDocumentFetcher::class, fn () => new FilesystemCccDocumentFetcher(
+                config('ccc.documents.racine'),
+                (string) config('ccc.documents.prefixe_distant')
+            ));
+        } else {
+            $this->app->bind(CccDocumentFetcher::class, CccDocumentIndisponibleFetcher::class);
+        }
+
+        $this->app->bind(CccDocumentStore::class, fn ($app) => new CccDocumentStore(
+            $app->make(CccDocumentFetcher::class),
+            (float) config('ccc.documents.taille_max_ko')
+        ));
     }
 
     /**

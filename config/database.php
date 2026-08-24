@@ -111,6 +111,38 @@ return [
             'prefix_indexes' => true,
         ],
 
+        /*
+        | Connexion dédiée à la reprise des agréments du Conseil (SICOPS/SYDORE).
+        |
+        | Elle vise le MÊME SQL Server que l'application en production : c'est là
+        | qu'est définie la passerelle vers le serveur lié DATA-VM-2, et on ne
+        | peut l'emprunter que depuis cette machine. La séparer n'en fait pas une
+        | autre base — elle lui donne ses PROPRES identifiants (idéalement un
+        | compte en lecture seule), son propre délai d'attente, et la possibilité
+        | d'être coupée sans toucher aux variables DB_* de l'application.
+        |
+        | ⚠️ AUCUNE VALEUR PAR DÉFAUT ICI, ET SURTOUT AUCUN MOT DE PASSE.
+        | La connexion « mysql_push » ci-dessus porte, elle, un identifiant et un
+        | mot de passe en clair écrits dans le dépôt. C'est un défaut, pas un
+        | modèle : tout ce qui est versionné est lu par tous ceux qui ont accès
+        | au dépôt, aujourd'hui et pour toujours. Ici, rien ne fonctionne tant
+        | que le .env du serveur n'a pas été renseigné — et c'est très bien ainsi.
+        |
+        | Le délai est généreux : le saut par le serveur lié n'est pas rapide,
+        | et la relecture complète de agrement_op passe par ce tuyau.
+        */
+        'sqlsrv_ccc' => [
+            'driver' => 'sqlsrv',
+            'host' => env('DB_CCC_HOST'),
+            'port' => env('DB_CCC_PORT', '1433'),
+            'database' => env('DB_CCC_DATABASE'),
+            'username' => env('DB_CCC_USERNAME'),
+            'password' => env('DB_CCC_PASSWORD'),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+        ],
+
     ],
 
     /*
