@@ -55,6 +55,20 @@ class OtpServiceTest extends TestCase
         ]);
     }
 
+    /**
+     * Envoie un OTP et rend la LIGNE enregistrée.
+     *
+     * ⚠️ send() ne renvoie plus l'OtpVerification directement mais un SentOtp,
+     * qui transporte en plus le code EN CLAIR (pour la recette — voir la classe
+     * SentOtp et config/otp.php). Ces tests-ci s'intéressent à la ligne, pas au
+     * code : ce helper évite de répandre « ->verification » sur vingt lignes, et
+     * garde un seul endroit à toucher si la signature rebouge.
+     */
+    private function envoyer(Farmer $farmer, string $mobileMoneyPhone, User $delegue): OtpVerification
+    {
+        return $this->service->send($farmer, $mobileMoneyPhone, $delegue)->verification;
+    }
+
     private function farmer(): Farmer
     {
         return Farmer::factory()->create(['phone' => '0500000000']);
@@ -73,7 +87,7 @@ class OtpServiceTest extends TestCase
     {
         $farmer = $this->farmer();
 
-        $otp = $this->service->send($farmer, '0700000001', $this->delegue());
+        $otp = $this->envoyer($farmer, '0700000001', $this->delegue());
 
         $this->assertCount(1, $this->sms->sent);
         // Le code part sur le téléphone DU PRODUCTEUR, pas sur le numéro Mobile
@@ -99,7 +113,7 @@ class OtpServiceTest extends TestCase
     {
         $farmer = $this->farmer();
 
-        $this->service->send($farmer, '0700000001', $this->delegue());
+        $this->envoyer($farmer, '0700000001', $this->delegue());
         $code = $this->sms->lastCode();
 
         $otp = OtpVerification::query()->where('farmer_id', $farmer->id)->first();
@@ -120,7 +134,7 @@ class OtpServiceTest extends TestCase
     {
         $farmer = $this->farmer();
 
-        $otp = $this->service->send($farmer, '0700000001', $this->delegue());
+        $otp = $this->envoyer($farmer, '0700000001', $this->delegue());
 
         $farmer->update(['phone' => '0599999999']);
 
@@ -132,7 +146,7 @@ class OtpServiceTest extends TestCase
     {
         $delegue = $this->delegue();
 
-        $otp = $this->service->send($this->farmer(), '0700000001', $delegue);
+        $otp = $this->envoyer($this->farmer(), '0700000001', $delegue);
 
         $this->assertSame((string) $delegue->id, (string) $otp->created_by);
     }
@@ -152,7 +166,7 @@ class OtpServiceTest extends TestCase
         $farmer = $this->farmer();
 
         try {
-            $this->service->send($farmer, '0700000001', $this->delegue());
+            $this->envoyer($farmer, '0700000001', $this->delegue());
             $this->fail("L'échec d'envoi aurait dû lever une exception.");
         } catch (SmsGatewayException $e) {
             // C'est le comportement attendu.
@@ -172,13 +186,13 @@ class OtpServiceTest extends TestCase
         $farmer = $this->farmer();
         $delegue = $this->delegue();
 
-        $premier = $this->service->send($farmer, '0700000001', $delegue);
+        $premier = $this->envoyer($farmer, '0700000001', $delegue);
         $codePremier = $this->sms->lastCode();
 
         // On recule la création pour passer le garde anti-renvoi.
         $premier->update(['created_at' => Carbon::now()->subMinutes(5)]);
 
-        $this->service->send($farmer, '0700000001', $delegue);
+        $this->envoyer($farmer, '0700000001', $delegue);
 
         $this->assertTrue($premier->fresh()->isExpired(), "L'ancien code est toujours vivant.");
 
@@ -193,10 +207,10 @@ class OtpServiceTest extends TestCase
         $farmer = $this->farmer();
         $delegue = $this->delegue();
 
-        $this->service->send($farmer, '0700000001', $delegue);
+        $this->envoyer($farmer, '0700000001', $delegue);
 
         $this->expectException(OtpThrottledException::class);
-        $this->service->send($farmer, '0700000001', $delegue);
+        $this->envoyer($farmer, '0700000001', $delegue);
     }
 
     // ------------------------------------------------------------------------
@@ -206,7 +220,7 @@ class OtpServiceTest extends TestCase
     public function test_le_bon_code_est_accepte_et_la_confirmation_enregistree(): void
     {
         $farmer = $this->farmer();
-        $otp = $this->service->send($farmer, '0700000001', $this->delegue());
+        $otp = $this->envoyer($farmer, '0700000001', $this->delegue());
 
         $resultat = $this->service->verify($farmer, '0700000001', $this->sms->lastCode());
 
@@ -228,7 +242,7 @@ class OtpServiceTest extends TestCase
         $farmer = $this->farmer();
         $this->assertNull($farmer->activeMobileMoneyNumber, 'Aucun numéro actif au départ.');
 
-        $this->service->send($farmer, '0700000001', $this->delegue());
+        $this->envoyer($farmer, '0700000001', $this->delegue());
         $this->service->verify($farmer, '0700000001', $this->sms->lastCode());
 
         // Le numéro confirmé devient le numéro Mobile Money ACTIF du producteur.
@@ -240,7 +254,7 @@ class OtpServiceTest extends TestCase
     {
         $farmer = $this->farmer();
 
-        $this->service->send($farmer, '0700000001', $this->delegue());
+        $this->envoyer($farmer, '0700000001', $this->delegue());
         $this->service->verify($farmer, '0700000001', '00000');
 
         $this->assertNull($farmer->fresh()->activeMobileMoneyNumber);
@@ -267,7 +281,7 @@ class OtpServiceTest extends TestCase
         $this->expectException(MobileMoneyPhoneTakenException::class);
 
         try {
-            $this->service->send($farmer, '0700000001', $this->delegue());
+            $this->envoyer($farmer, '0700000001', $this->delegue());
         } finally {
             $this->assertCount(0, $this->sms->sent, 'Aucun SMS ne doit partir pour un numéro déjà pris.');
         }
@@ -283,7 +297,7 @@ class OtpServiceTest extends TestCase
             'status' => FarmerMobileMoneyNumber::STATUS_ACTIVE,
         ]);
 
-        $otp = $this->service->send($farmer, '0700000001', $this->delegue());
+        $otp = $this->envoyer($farmer, '0700000001', $this->delegue());
 
         $this->assertSame('0700000001', $otp->mobile_money_phone);
         $this->assertCount(1, $this->sms->sent);
@@ -292,7 +306,7 @@ class OtpServiceTest extends TestCase
     public function test_un_mauvais_code_est_refuse_et_decompte_un_essai(): void
     {
         $farmer = $this->farmer();
-        $otp = $this->service->send($farmer, '0700000001', $this->delegue());
+        $otp = $this->envoyer($farmer, '0700000001', $this->delegue());
 
         $resultat = $this->service->verify($farmer, '0700000001', '00000');
 
@@ -313,7 +327,7 @@ class OtpServiceTest extends TestCase
     public function test_un_code_expire_est_refuse_avec_son_propre_verdict(): void
     {
         $farmer = $this->farmer();
-        $otp = $this->service->send($farmer, '0700000001', $this->delegue());
+        $otp = $this->envoyer($farmer, '0700000001', $this->delegue());
         $code = $this->sms->lastCode();
 
         $otp->update(['expires_at' => Carbon::now()->subMinute()]);
@@ -334,7 +348,7 @@ class OtpServiceTest extends TestCase
     public function test_apres_trois_essais_rates_le_bon_code_ne_marche_plus(): void
     {
         $farmer = $this->farmer();
-        $this->service->send($farmer, '0700000001', $this->delegue());
+        $this->envoyer($farmer, '0700000001', $this->delegue());
         $bonCode = $this->sms->lastCode();
 
         $this->service->verify($farmer, '0700000001', '00001');
@@ -364,7 +378,7 @@ class OtpServiceTest extends TestCase
     public function test_un_code_ne_confirme_que_le_numero_pour_lequel_il_a_ete_emis(): void
     {
         $farmer = $this->farmer();
-        $this->service->send($farmer, '0700000001', $this->delegue());
+        $this->envoyer($farmer, '0700000001', $this->delegue());
         $code = $this->sms->lastCode();
 
         $resultat = $this->service->verify($farmer, '0788888888', $code);
@@ -378,7 +392,7 @@ class OtpServiceTest extends TestCase
         $farmer = $this->farmer();
         $autre = Farmer::factory()->create(['phone' => '0511111111']);
 
-        $this->service->send($farmer, '0700000001', $this->delegue());
+        $this->envoyer($farmer, '0700000001', $this->delegue());
         $code = $this->sms->lastCode();
 
         $resultat = $this->service->verify($autre, '0700000001', $code);

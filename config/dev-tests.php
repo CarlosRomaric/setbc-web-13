@@ -398,6 +398,47 @@ return [
                             . "zip:farmer — parcours de tous les producteurs, écriture d'un JSON et d'un ZIP.",
                     ],
                 ],
+                'mobile-money-otp-send' => [
+                    'name' => "Envoi de l'OTP Mobile Money",
+                    'file' => 'tests/Feature/Api/MobileMoneyOtpSendTest.php',
+                    'filter' => 'MobileMoneyOtpSendTest',
+                    'type' => 'feature',
+                    'count' => 13,
+                    'what' => "POST /api/v1/mobile-money/otp/send : à qui part le code, ce que contient le "
+                        . "SMS, ce que contient la RÉPONSE, et tous les refus (numéro déjà pris, "
+                        . "producteur inconnu, envoi en rafale, panne de la passerelle, appel non "
+                        . "authentifié).",
+                    'why' => "Avant qu'un franc ne parte, on veut la preuve que le PRODUCTEUR a bien "
+                        . "désigné ce numéro Mobile Money. Le code part donc sur SON téléphone, jamais sur "
+                        . "le numéro saisi : envoyer le code au numéro à confirmer ne prouverait que la "
+                        . "détention d'une SIM.",
+                    'guards' => [
+                        "⚠️ LA RÉPONSE NE CONTIENT PAS LE CODE PAR DÉFAUT. S'il y figurait, le délégué le "
+                            . "lirait sans que le producteur ait rien reçu, et confirmerait le numéro tout "
+                            . "seul — y compris le sien. Toute la sécurité du dispositif tient à cette "
+                            . "absence.",
+                        "Le réglage OTP_EXPOSE_CODE ajoute le code à la réponse POUR LA RECETTE : les "
+                            . "testeurs déroulent le parcours sans attendre un SMS ni disposer du téléphone "
+                            . "du producteur. Le mobile n'affiche pas ce champ.",
+                        "⚠️ ET SURTOUT : ce réglage est SANS EFFET en production, garanti par un second "
+                            . "test. Un OTP_EXPOSE_CODE=true qui y arriverait par erreur — copie d'un .env "
+                            . "de QA — n'exposerait rien. Sans cette seconde condition, la panne serait "
+                            . "invisible : un champ de plus dans la réponse, rien qui plante, et le "
+                            . "dispositif vidé de son sens en silence.",
+                        "Le code part au téléphone du PRODUCTEUR, pas au numéro Mobile Money saisi — "
+                            . "inverser les deux variables ne casserait aucun test de forme.",
+                        "Un seul destinataire : un numéro en dur qui se glisserait dans l'envoi serait "
+                            . "attrapé.",
+                        "Une panne de la passerelle est annoncée franchement (502) : sans quoi on "
+                            . "répondrait « code envoyé » et le délégué attendrait, avec le producteur, un "
+                            . "SMS qui n'arrivera jamais.",
+                        "Un appel non authentifié est refusé. Le groupe « v1/ » de routes/api.php ne porte "
+                            . "AUCUN middleware d'authentification : chaque contrôleur doit le déclarer "
+                            . "lui-même, et l'oublier rend l'endpoint public — n'importe qui ferait envoyer "
+                            . "des SMS à n'importe qui, aux frais de la plateforme.",
+                    ],
+                ],
+
                 'mobile-money-archive' => [
                     'name' => 'Numéro Mobile Money → archive ZIP (chaîne complète)',
                     'file' => 'tests/Feature/Farmer/MobileMoneyArchiveRegenerationTest.php',

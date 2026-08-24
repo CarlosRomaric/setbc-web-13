@@ -61,4 +61,32 @@ return [
 
     'resend_delay_seconds' => env('OTP_RESEND_DELAY_SECONDS', 60),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Renvoyer le code dans la réponse de l'API — POUR LES TESTS UNIQUEMENT
+    |--------------------------------------------------------------------------
+    |
+    | Quand ce réglage est actif, POST /api/v1/mobile-money/otp/send ajoute le
+    | code en clair dans « data.otp_code ». Les testeurs de la Qualité peuvent
+    | ainsi dérouler le parcours complet sans attendre un SMS, ni disposer du
+    | téléphone du producteur.
+    |
+    | ⚠️ CE RÉGLAGE EST SANS EFFET EN PRODUCTION, ET C'EST DÉLIBÉRÉ.
+    |
+    | Le code part sur le téléphone DU PRODUCTEUR, jamais sur le numéro Mobile
+    | Money saisi. C'est ce qui prouve que le producteur est présent et d'accord.
+    | S'il figurait aussi dans la réponse, l'application du délégué l'aurait
+    | directement : un délégué pourrait alors confirmer seul un numéro Mobile
+    | Money — y compris le sien — et détourner le paiement d'un producteur qui
+    | n'aurait rien reçu ni rien su.
+    |
+    | Mettre OTP_EXPOSE_CODE=true dans le .env de production ne suffit donc PAS :
+    | le contrôleur vérifie AUSSI l'environnement. Il faut les deux, et l'un des
+    | deux ne peut pas être vrai en production. Un test le vérifie
+    | (MobileMoneyOtpSendTest).
+    |
+    */
+
+    'expose_code' => (bool) env('OTP_EXPOSE_CODE', false),
+
 ];

@@ -10,6 +10,7 @@ use App\Models\OtpVerification;
 use App\Services\MobileMoney\MobileMoneyPhoneTakenException;
 use App\Services\MobileMoney\OtpResult;
 use App\Services\MobileMoney\OtpService;
+use App\Services\MobileMoney\SentOtp;
 use App\Services\MobileMoney\OtpThrottledException;
 use App\Services\Sms\SmsGatewayException;
 use Illuminate\Http\JsonResponse;
@@ -82,7 +83,7 @@ class MobileMoneyOtpController extends Controller
         }
 
         try {
-            $otp = $service->send(
+            $sent = $service->send(
                 $farmer,
                 $data['mobile_money_phone'],
                 $request->user()
@@ -123,15 +124,7 @@ class MobileMoneyOtpController extends Controller
             // ferait attendre le délégué devant le mauvais téléphone.
             'message' => "Un code à " . (int) config('otp.length') . " chiffres a été envoyé au "
                 . "{$farmer->phone} (téléphone du producteur). Demandez-le-lui.",
-            'data' => [
-                // ⚠️ Le code ne figure PAS ici, et ne doit JAMAIS y figurer : il ne
-                // voyage que par SMS. S'il apparaissait dans cette réponse, le
-                // délégué le lirait sans que le producteur ait rien reçu — et
-                // confirmerait le numéro tout seul. Toute la sécurité du dispositif
-                // tient à cette absence.
-                'expires_at' => $this->isoDate($otp),
-                'attempts_left' => (int) config('otp.max_attempts'),
-            ],
+            'data' => $this->sendPayload($sent),
         ], 200);
     }
 
@@ -224,6 +217,46 @@ class MobileMoneyOtpController extends Controller
      *
      * En formatant ici, la réponse ne dépend plus du moteur de base de données.
      */
+    /**
+     * Le bloc « data » de la réponse d'envoi.
+     *
+     * ⚠️ LE CODE N'Y FIGURE QUE POUR LES TESTS, ET JAMAIS EN PRODUCTION.
+     *
+     * Le principe d'un OTP est qu'il voyage par un canal SÉPARÉ — le SMS, reçu
+     * par le seul producteur. C'est ce qui prouve qu'il est présent et d'accord.
+     * S'il figure aussi dans cette réponse, l'application du délégué l'a
+     * directement : le délégué peut confirmer seul un numéro Mobile Money, y
+     * compris le sien, et détourner le paiement d'un producteur qui n'aura rien
+     * reçu ni rien su.
+     *
+     * D'où DEUX conditions, pas une :
+     *
+     *   1. le réglage otp.expose_code (OTP_EXPOSE_CODE dans le .env) ;
+     *   2. un environnement qui n'est PAS la production.
+     *
+     * La seconde ne se contourne pas par un .env. Poser OTP_EXPOSE_CODE=true sur
+     * le serveur de production — par erreur, par copie d'un .env de QA — ne
+     * suffirait pas à faire sortir le code. C'est exactement le genre d'erreur
+     * qui arrive, et le genre dont on ne s'aperçoit jamais : la réponse
+     * contiendrait un champ de plus, rien ne planterait, et le dispositif serait
+     * vidé de son sens en silence.
+     *
+     * Deux tests fixent les deux conditions (MobileMoneyOtpSendTest).
+     */
+    private function sendPayload(SentOtp $sent): array
+    {
+        $payload = [
+            'expires_at' => $this->isoDate($sent->verification),
+            'attempts_left' => (int) config('otp.max_attempts'),
+        ];
+
+        if (config('otp.expose_code') && ! app()->environment('production')) {
+            $payload['otp_code'] = $sent->plainCode;
+        }
+
+        return $payload;
+    }
+
     private function isoDate(OtpVerification $otp): string
     {
         return $otp->expires_at->toIso8601String();
