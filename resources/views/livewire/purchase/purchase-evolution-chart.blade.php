@@ -3,7 +3,20 @@
         <h2 class="mb-4 text-2xl font-bold text-gray-800">Évolution des types d'Achats</h2>
 
         <div class="mb-4">
+            {{-- Ces trois valeurs sont écrites par le JavaScript plus bas, à partir
+                 de chartData.period. Les <span> arrivent donc vides côté serveur.
+
+                 ⚠️ « x-ref » est une directive ALPINE, et il n'y a pas d'x-data ici :
+                 le script s'en sert comme d'un simple attribut, via
+                 document.querySelector('[x-ref="…"]'). Ça fonctionne, mais ça
+                 ressemble à de l'Alpine sans en être — à ne pas prendre pour une
+                 portée Alpine si vous touchez à ce bloc. --}}
             <div class="p-3 mb-3 border-l-4 border-blue-500 bg-blue-50">
+                {{-- Le produit vient du sélecteur « Sélectionner le produit » du
+                     tableau de bord. L'afficher ici rend le lien vérifiable d'un
+                     coup d'œil : si l'en-tête et le sélecteur se contredisent, le
+                     graphe ne montre pas ce qu'on croit. --}}
+                <p class="text-sm text-blue-700"><strong>Produit:</strong> <span x-ref="speculationInfo"></span></p>
                 <p class="text-sm text-blue-700"><strong>Campagne:</strong> <span x-ref="campaignInfo"></span></p>
                 <p class="text-sm text-blue-700"><strong>Période:</strong> <span x-ref="periodInfo"></span></p>
             </div>
@@ -225,8 +238,10 @@
 
         // Mettre à jour les infos campagne
         if (chartData.period) {
+            const speculationSpan = document.querySelector('[x-ref="speculationInfo"]');
             const campaignSpan = document.querySelector('[x-ref="campaignInfo"]');
             const periodSpan = document.querySelector('[x-ref="periodInfo"]');
+            if (speculationSpan) speculationSpan.textContent = chartData.period.speculation_name || 'N/A';
             if (campaignSpan) campaignSpan.textContent = chartData.period.campaign_name || 'N/A';
             if (periodSpan) periodSpan.textContent = `${chartData.period.start} au ${chartData.period.end}`;
         }

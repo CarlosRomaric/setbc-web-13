@@ -1690,5 +1690,52 @@ return [
                 ],
             ],
         ],
+
+        // ====================================================================
+        'dashboard-chart' => [
+            'label' => 'Graphe des achats',
+            'icon' => 'fa-line-chart',
+            'summary' => "Le graphe « Évolution des types d'Achats » du tableau de bord et son "
+                . "rattachement au sélecteur « Sélectionner le produit ».",
+            'tests' => [
+
+                'chart-speculation-scope' => [
+                    'name' => 'Le graphe suit le sélecteur de produit',
+                    'file' => 'tests/Feature/Purchase/PurchaseEvolutionChartScopeTest.php',
+                    'filter' => 'PurchaseEvolutionChartScopeTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "Cacao sélectionné → campagnes cacao ; café → café ; TOUT → les deux. Plus le "
+                        . "cas où personne n'a encore touché au sélecteur, et celui d'un produit dont la "
+                        . "campagne est close.",
+                    'why' => "⚠️ LE GRAPHE IGNORAIT LE SÉLECTEUR : il additionnait toutes les campagnes "
+                        . "actives quel que soit le produit choisi. La page annonçait « Cacao » en tête et "
+                        . "montrait un graphe cacao + café en dessous. Un graphe qui refuse de s'afficher, "
+                        . "on le signale ; un graphe qui affiche des tonnages plausibles pour le mauvais "
+                        . "périmètre, on le lit, on en tire une conclusion, et on décide dessus.",
+                    'guards' => [
+                        "Les trois choix du sélecteur sont vérifiés séparément — c'est le seul moyen de "
+                            . "distinguer « le filtre marche » de « le filtre ne filtre jamais rien ».",
+                        "⚠️ LE CAS LE PLUS PIÉGEUX : session vide ≠ « tout ». Le sélecteur affiche la "
+                            . "PREMIÈRE spéculation comme sélectionnée tant que personne n'y a touché ; "
+                            . "répondre « tout » remettrait un graphe à deux produits sous un sélecteur qui "
+                            . "en annonce un seul.",
+                        "Les BORNES de la période sont vérifiées, pas seulement le libellé : elles prouvent "
+                            . "que la restriction s'est propagée jusqu'au calcul des mois et à la requête "
+                            . "des achats, et pas seulement au texte d'en-tête.",
+                        "L'en-tête nomme TOUTES les campagnes retenues. Avant, il prenait "
+                            . "la première campagne de la liste, sans tri : quelle campagne s'affichait dépendait de "
+                            . "l'ordre du moteur, donc pouvait différer entre MySQL (local) et SQL Server "
+                            . "(QA/PROD).",
+                        "Un produit sans campagne active le DIT en nommant le produit : « aucune campagne "
+                            . "active » tout court ferait ouvrir un ticket pour une situation normale.",
+                        "⚠️ Les dates des campagnes sont posées à la main dans le test : YearFactory met "
+                            . "« 2025 » dans year_start_at (une ANNÉE) là où la production stocke une DATE "
+                            . "(« 2026-03-01 »). Le graphe fait Carbon::parse() dessus — s'appuyer sur la "
+                            . "fabrique testerait une forme de donnée qui n'existe nulle part.",
+                    ],
+                ],
+            ],
+        ],
     ],
 ];
