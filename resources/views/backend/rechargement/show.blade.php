@@ -4,7 +4,26 @@
 @endsection
 @section('content')
 	<div class="py-5">
-		<div class="d-flex pt-2 pb-4 gap-2" style="float:right">
+		{{-- « flex », pas « d-flex ».
+
+		     d-flex et me-2 sont des classes BOOTSTRAP, et Bootstrap n'est pas
+		     chargé ici (vérifié dans public/css/app.css et custom.css : aucune
+		     des deux n'y figure). Ce conteneur n'était donc PAS un conteneur
+		     flex : les trois boutons étaient posés comme du texte, alignés sur
+		     leur ligne de base. Le bouton « Exporter » est en inline-flex, ses
+		     voisins sont des <a> en inline — trois façons différentes de calculer
+		     une ligne de base, donc un décalage vertical.
+
+		     Effet de bord : « gap-2 » ne servait à rien non plus, une gouttière
+		     n'existant que dans un vrai conteneur flex ou grid. C'est pour ça que
+		     l'espacement était rattrapé à la main par un « mx-2 » sur un seul des
+		     liens — retiré, la gouttière s'en charge désormais pour les trois, de
+		     façon uniforme.
+
+		     Le float:right est conservé : il place le groupe à droite et laisse le
+		     filtre de statut remonter à sa gauche. Un élément flotté reste une
+		     boîte de bloc, display:flex s'y applique sans rien déranger. --}}
+		<div class="flex items-center gap-2 pt-2 pb-4" style="float:right">
 			<button
                 onclick="Livewire.emit('triggerExport')"
                 type="button"
@@ -29,7 +48,7 @@
                 </svg>
                 Exporter
             </button>
-			<a onclick="Livewire.emit('openModal', 'rechargement.rib-panelys')" class="btn-primary me-2 mx-2">Obtenir un RIB <i class="fa fa-plus"></i></a>
+			<a onclick="Livewire.emit('openModal', 'rechargement.rib-panelys')" class="btn-primary">Obtenir un RIB <i class="fa fa-plus"></i></a>
 			<a onclick="Livewire.emit('openModal', 'rechargement.create-rechargement')" class="btn-primary">Demander rechargement <i class="fa fa-plus"></i></a>
 		</div>
 		
