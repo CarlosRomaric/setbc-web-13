@@ -463,10 +463,24 @@
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Stock chargé</p>
-                            <div class="flex items-center space-x-4">
-                                <h1 class="text-base font-semibold g-title-s loading-message-total-loaded-stock">Chargement en cours...<small>&nbsp; T</small></h1>
-                                <h1 class="text-base font-semibold g-title-s result-container-total-loaded-stock"><small>&nbsp; T</small></h1>
-                            </div>
+                            {{-- ⚠️ PAS DE « flex space-x-4 » AUTOUR DE CES DEUX TITRES.
+
+                                 Ils ne coexistent jamais : le premier affiche « Chargement
+                                 en cours… », le second le résultat, et le JS masque le
+                                 premier dès que la réponse arrive (public/js/stats.js).
+
+                                 Or « space-x-4 » de Tailwind pose une marge gauche sur tout
+                                 enfant SUIVANT le premier, via le sélecteur
+                                 « > :not([hidden]) ~ :not([hidden]) ». Ce sélecteur regarde
+                                 l'ATTRIBUT hidden, pas l'affichage réel — et jQuery .hide()
+                                 pose « display:none », pas cet attribut. La marge restait
+                                 donc appliquée, et le total s'affichait décalé de 16 px vers
+                                 la droite par rapport à son libellé.
+
+                                 Les deux titres sont maintenant des enfants directs, comme
+                                 dans toutes les autres cartes du tableau de bord. --}}
+                            <h1 class="text-base font-semibold g-title-s loading-message-total-loaded-stock">Chargement en cours...<small>&nbsp; T</small></h1>
+                            <h1 class="text-base font-semibold g-title-s result-container-total-loaded-stock"><small>&nbsp; T</small></h1>
                         </div>
                     </div>
                      <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
@@ -484,10 +498,24 @@
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Nombre de chargements</p>
-                            <div class="flex items-center space-x-4">
-                                <h1 class="text-base font-semibold g-title-s loading-message-number-of-chargements">Chargement en cours...</h1>
-                                <h1 class="text-base font-semibold g-title-s result-container-number-of-chargements"></h1>
-                            </div>
+                            {{-- ⚠️ PAS DE « flex space-x-4 » AUTOUR DE CES DEUX TITRES.
+
+                                 Ils ne coexistent jamais : le premier affiche « Chargement
+                                 en cours… », le second le résultat, et le JS masque le
+                                 premier dès que la réponse arrive (public/js/stats.js).
+
+                                 Or « space-x-4 » de Tailwind pose une marge gauche sur tout
+                                 enfant SUIVANT le premier, via le sélecteur
+                                 « > :not([hidden]) ~ :not([hidden]) ». Ce sélecteur regarde
+                                 l'ATTRIBUT hidden, pas l'affichage réel — et jQuery .hide()
+                                 pose « display:none », pas cet attribut. La marge restait
+                                 donc appliquée, et le total s'affichait décalé de 16 px vers
+                                 la droite par rapport à son libellé.
+
+                                 Les deux titres sont maintenant des enfants directs, comme
+                                 dans toutes les autres cartes du tableau de bord. --}}
+                            <h1 class="text-base font-semibold g-title-s loading-message-number-of-chargements">Chargement en cours...</h1>
+                            <h1 class="text-base font-semibold g-title-s result-container-number-of-chargements"></h1>
                         </div>
                     </div>
                 </div>
@@ -924,10 +952,13 @@
                     </div>
                     <div class="space-y-2">
                         <p class="text-xs text-gray-400 uppercase g-s"> Stock charger campagne en cours</p>
-                        <div class="flex items-center space-x-4">
-                            <h1 class="text-base font-semibold g-title-s loading-message-total-loaded-stock">Chargement en cours...<small>&nbsp; T</small></h1>
-                            <h1 class="text-base font-semibold g-title-s result-container-total-loaded-stock"><small>&nbsp; T</small></h1>
-                        </div>
+                        {{-- Même carte « Stock chargé » que plus haut — mêmes classes,
+                             donc remplie par le même sélecteur jQuery — rendue ici pour
+                             l'autre branche de la page. Le « flex space-x-4 » y produisait
+                             le même décalage de 16 px ; voir l'explication complète au-
+                             dessus de la première occurrence. --}}
+                        <h1 class="text-base font-semibold g-title-s loading-message-total-loaded-stock">Chargement en cours...<small>&nbsp; T</small></h1>
+                        <h1 class="text-base font-semibold g-title-s result-container-total-loaded-stock"><small>&nbsp; T</small></h1>
                     </div>
                 </div>
 
