@@ -21,11 +21,24 @@ class CccDocument
     /** @var string Le chemin d'origine chez le Conseil, pour les traces. */
     private $origine;
 
-    public function __construct(string $contenu, string $mime, string $origine = '')
+    /**
+     * Taille réelle du fichier, quand le contenu porté n'est qu'un extrait.
+     *
+     * Sert au cas du fichier trop volumineux : on ne rapatrie alors que ses
+     * premiers octets — de quoi reconnaître son type — mais on doit pouvoir
+     * dire sa vraie taille, sinon le motif de refus mentirait (« type
+     * invalide » au lieu de « trop volumineux »).
+     *
+     * @var int|null
+     */
+    private $tailleReelleOctets;
+
+    public function __construct(string $contenu, string $mime, string $origine = '', ?int $tailleReelleOctets = null)
     {
         $this->contenu = $contenu;
         $this->mime = $mime;
         $this->origine = $origine;
+        $this->tailleReelleOctets = $tailleReelleOctets;
     }
 
     public function contenu(): string
@@ -46,7 +59,7 @@ class CccDocument
     /** Taille en kilooctets — l'unité dans laquelle le formulaire exprime sa limite. */
     public function tailleKo(): float
     {
-        return strlen($this->contenu) / 1024;
+        return ($this->tailleReelleOctets ?? strlen($this->contenu)) / 1024;
     }
 
     /** L'extension qui correspond au type réel, ou null si le type n'est pas admis. */

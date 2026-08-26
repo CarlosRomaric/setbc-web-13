@@ -177,8 +177,26 @@ return [
     */
     'documents' => [
 
-        /* '' (inerte) · 'filesystem' (partage monté) · 'http' (service interne) */
+        /* '' (inerte) · 'sftp' (serveur du Conseil) · 'filesystem' (partage monté) */
         'driver' => env('CCC_DOCUMENTS_DRIVER', ''),
+
+        /*
+        | Le serveur SFTP du Conseil, sur lequel vivent les pièces justificatives.
+        |
+        | C'est la voie d'accès réelle : ni partage monté, ni service HTTP. Le
+        | port n'est pas celui par défaut.
+        |
+        | `racine` est le dossier de départ une fois connecté ; les chemins tirés
+        | de SICOPS y sont recollés après avoir été débarrassés de leur préfixe
+        | Windows. À laisser vide si la session s'ouvre déjà au bon endroit.
+        */
+        'sftp' => [
+            'hote' => env('CCC_SFTP_HOTE'),
+            'port' => (int) env('CCC_SFTP_PORT', 22),
+            'utilisateur' => env('CCC_SFTP_UTILISATEUR'),
+            'motdepasse' => env('CCC_SFTP_MOTDEPASSE'),
+            'racine' => env('CCC_SFTP_RACINE', ''),
+        ],
 
         /* Racine locale du partage, pour le pilote « filesystem ». */
         'racine' => env('CCC_DOCUMENTS_RACINE'),

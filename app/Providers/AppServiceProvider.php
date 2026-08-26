@@ -16,6 +16,7 @@ use App\Services\Ccc\CccReader;
 use App\Services\Ccc\CopieLocaleCccReader;
 use App\Services\Ccc\FilesystemCccDocumentFetcher;
 use App\Services\Ccc\LinkedServerCccReader;
+use App\Services\Ccc\SftpCccDocumentFetcher;
 use App\Services\Sms\PanelysSmsGateway;
 use App\Services\Sms\SmsGateway;
 use Illuminate\Support\ServiceProvider;
@@ -160,7 +161,16 @@ class AppServiceProvider extends ServiceProvider
 
         // Tant que l'équipe DATA-VM-2 n'a pas ouvert l'accès au partage, le
         // pilote reste vide : l'import tourne, rapporte, et ne crée rien.
-        if (config('ccc.documents.driver') === 'filesystem') {
+        if (config('ccc.documents.driver') === 'sftp') {
+            $this->app->bind(CccDocumentFetcher::class, fn () => new SftpCccDocumentFetcher([
+                'hote' => (string) config('ccc.documents.sftp.hote'),
+                'port' => (int) config('ccc.documents.sftp.port'),
+                'utilisateur' => (string) config('ccc.documents.sftp.utilisateur'),
+                'motdepasse' => (string) config('ccc.documents.sftp.motdepasse'),
+                'racine' => (string) config('ccc.documents.sftp.racine'),
+                'taille_max_ko' => (float) config('ccc.documents.taille_max_ko'),
+            ]));
+        } elseif (config('ccc.documents.driver') === 'filesystem') {
             $this->app->bind(CccDocumentFetcher::class, fn () => new FilesystemCccDocumentFetcher(
                 config('ccc.documents.racine'),
                 (string) config('ccc.documents.prefixe_distant')
