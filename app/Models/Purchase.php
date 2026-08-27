@@ -113,6 +113,113 @@ class Purchase extends Model
     }
 
     /**
+     * ========================================================================
+     *  RETROUVER L'OPÉRATION PANELYS D'UN ACHAT MOBILE MONEY
+     * ========================================================================
+     *
+     * ⚠️ IL N'Y A PAS DE CLÉ ÉTRANGÈRE, et ce n'est pas un oubli : farmer_payouts
+     * sert AUSSI les versements lancés hors achat (API /farmer-payouts), qui n'ont
+     * aucun achat à référencer. Le lien se lit donc dans le MOTIF de l'opération,
+     * que le contrôleur d'achat écrit « Achat <référence> ».
+     *
+     * Deux repères, parce qu'aucun ne suffit seul :
+     *
+     *   1. le motif, bâti sur la référence de l'achat AU MOMENT DE L'ACHAT. C'est
+     *      le repère qui fait foi — mais attention, cette référence-là est ensuite
+     *      REMPLACÉE sur la ligne d'achat par la référence de dépôt renvoyée par
+     *      Panelys ; seule setbc_reference garde l'originale. On essaie donc les
+     *      deux colonnes.
+     *   2. la référence de dépôt, qui devient justement purchases.reference quand
+     *      le dépôt aboutit. Elle rattrape les achats dont le motif serait absent.
+     *
+     * Le rapprochement est en plus BORNÉ AU PRODUCTEUR de l'achat : sans cela, deux
+     * opérations de même montant se ressembleraient assez pour se confondre, et on
+     * afficherait le paiement d'un producteur sur l'achat d'un autre.
+     *
+     * ⚠️ Requête à chaque appel, sans mise en cache : à n'utiliser que sur un écran
+     * de DÉTAIL, jamais dans une colonne de liste — ce serait un N+1 sur toute la
+     * page.
+     */
+    public const PAYOUT_REASON_PREFIX = 'Achat ';
+
+    /** L'opération Panelys de CET achat, ou null s'il n'y en a pas. */
+    public function farmerPayout(): ?FarmerPayout
+    {
+        if (! $this->isMobileMoney()) {
+            return null;
+        }
+
+        $reasons = [];
+        foreach ([$this->setbc_reference, $this->reference] as $reference) {
+            if (! empty($reference)) {
+                $reasons[] = self::PAYOUT_REASON_PREFIX . $reference;
+            }
+        }
+        $reasons = array_values(array_unique($reasons));
+
+        $depositReference = $this->reference;
+
+        if (empty($reasons) && empty($depositReference)) {
+            return null;
+        }
+
+        $query = FarmerPayout::query();
+
+        if (! empty($this->farmer_id)) {
+            $query->where('farmer_id', '=', $this->farmer_id);
+        }
+
+        return $query->where(function ($sub) use ($reasons, $depositReference) {
+            if (! empty($reasons)) {
+                $sub->whereIn('transaction_reason', $reasons);
+            }
+
+            if (! empty($depositReference)) {
+                $sub->orWhere('deposit_reference', '=', $depositReference);
+            }
+        })->orderByDesc('id')->first();
+    }
+
+    /**
+     * Le chemin INVERSE : l'achat à l'origine d'une opération Panelys, ou null si
+     * elle n'en vient pas (versement lancé depuis l'API /farmer-payouts).
+     *
+     * Même règle de rapprochement que farmerPayout(), lue dans l'autre sens. Les
+     * deux vivent ici, côte à côte, pour qu'on ne puisse pas en corriger une en
+     * oubliant l'autre.
+     */
+    public static function forFarmerPayout(FarmerPayout $payout): ?self
+    {
+        $reference = null;
+        $reason = (string) $payout->transaction_reason;
+
+        if (strpos($reason, self::PAYOUT_REASON_PREFIX) === 0) {
+            $reference = substr($reason, strlen(self::PAYOUT_REASON_PREFIX));
+        }
+
+        if (empty($reference) && empty($payout->deposit_reference)) {
+            return null;
+        }
+
+        $query = self::query();
+
+        if (! empty($payout->farmer_id)) {
+            $query->where('farmer_id', '=', $payout->farmer_id);
+        }
+
+        return $query->where(function ($sub) use ($reference, $payout) {
+            if (! empty($reference)) {
+                $sub->where('setbc_reference', '=', $reference)
+                    ->orWhere('reference', '=', $reference);
+            }
+
+            if (! empty($payout->deposit_reference)) {
+                $sub->orWhere('reference', '=', $payout->deposit_reference);
+            }
+        })->orderByDesc('created_at')->first();
+    }
+
+    /**
      * Filtre : les achats réglés par Mobile Money (gateway « MOBILE MONEY »).
      * Utilisable en requête via Purchase::paidByMobileMoney().
      */

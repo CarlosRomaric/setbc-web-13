@@ -17,6 +17,7 @@ use App\Nova\Filters\UnpaidPurchases;
 use App\Nova\Filters\PurchasesWithoutItems;
 use App\Nova\Actions\FailedPendingPaiement;
 use App\Nova\Actions\ValidateAndFixPurchaseItems;
+use App\Nova\Filters\PurchaseGateway;
 use Illuminate\Support\Facades\Redis;
 
 class Purchase extends Resource
@@ -41,7 +42,7 @@ class Purchase extends Resource
      * @var array
      */
     public static $search = [
-        'id', 'reference', 'amount_push'
+        'id', 'reference', 'amount_push', 'mobile_money_phone'
     ];
 
     public static $group = 'Achats';
@@ -95,6 +96,122 @@ class Purchase extends Resource
                     return number_format($value, 2, ".", " ");
                 })
                 ->sortable(),
+
+            // ================================================================
+            //  LE RÈGLEMENT DU PRODUCTEUR VERS SON MOBILE MONEY
+            // ================================================================
+            //
+            // Un achat se règle par l'un de DEUX canaux, et la répartition des
+            // montants ne se lit pas de la même façon dans les deux cas :
+            //
+            //   Direct       -> amount_push est crédité sur la carte push.
+            //                   deposit_amount est vide, et c'est normal.
+            //   Mobile Money -> la carte push n'est JAMAIS créditée (amount_push
+            //                   vaut 0) ; c'est deposit_amount qui part vers le
+            //                   compte Mobile Money du producteur.
+            //
+            // Sans le canal sous les yeux, un « Amount Push » à 0 se lit comme un
+            // paiement manquant alors que le producteur a bien été payé.
+
+            // ⚠️ Le badge se calcule, il ne lit PAS la colonne gateway telle quelle.
+            // Un achat direct ne porte aucune valeur (NULL), comme tout l'historique
+            // antérieur à cette fonctionnalité : mappé directement, ce NULL ne
+            // correspondrait à aucun type de badge et l'affichage partirait en
+            // vrille. On replie donc les deux cas sur deux clés toujours définies,
+            // exactement comme l'accesseur gateway_label du modèle.
+            // Le tri par canal se fait par le filtre « Canal de paiement », qui
+            // porte la même règle.
+            Badge::make('Canal', function () {
+                return $this->isMobileMoney() ? 'MOBILE_MONEY' : 'DIRECT';
+            })->map([
+                'MOBILE_MONEY' => 'success',
+                'DIRECT' => 'info',
+            ])->labels([
+                'MOBILE_MONEY' => \App\Models\Purchase::LABEL_MOBILE_MONEY,
+                'DIRECT' => \App\Models\Purchase::LABEL_DIRECT,
+            ]),
+
+            Text::make('Numéro Mobile Money', 'mobile_money_phone')
+                ->displayUsing(function ($value) {
+                    if (empty($value)) {
+                        return '—';
+                    }
+
+                    // L'opérateur se déduit du préfixe du numéro : on l'affiche à
+                    // côté pour que le support n'ait pas à le reconnaître de tête.
+                    $operator = $this->mobileMoneyOperator();
+
+                    return $operator ? $value . ' (' . $operator . ')' : $value;
+                })
+                ->help("La destination FIGÉE des fonds de cet achat : le numéro confirmé par le producteur au moment de l'achat. Il ne change pas s'il en désigne un autre plus tard."),
+
+            Text::make('Montant Mobile Money', 'deposit_amount')
+                ->displayUsing(function ($value) {
+                    return is_null($value) ? '—' : number_format((float) $value, 2, ".", " ");
+                })
+                ->hideFromIndex()
+                ->help("La part versée vers le compte Mobile Money. Vide sur un achat direct, où elle n'aurait pas de sens."),
+
+            Text::make('Montant total', 'total_amount_purchase')
+                ->displayUsing(function () {
+                    // displayTotalAmount() retombe sur la somme des sacs pesés pour
+                    // les achats antérieurs à cette colonne : sans ce repli, tout
+                    // l'historique afficherait 0.
+                    return number_format($this->displayTotalAmount(), 2, ".", " ");
+                })
+                ->sortable()
+                ->hideFromIndex(),
+
+            /**
+             * L'OPÉRATION PANELYS de cet achat — dépôt sur le compte push du
+             * producteur, puis transfert vers son Mobile Money.
+             *
+             * ⚠️ « Achat PAYE » ne veut PAS dire « transfert Mobile Money réglé ».
+             * L'achat passe à PAYE dès que le DÉPÔT aboutit : l'argent du producteur
+             * est sécurisé, mais le cash-out vers son opérateur suit sa propre
+             * machine à états, de façon asynchrone, et peut encore échouer. C'est
+             * cet écart que ce bloc rend visible — sans lui, un transfert en échec
+             * ressemble à un achat parfaitement payé.
+             *
+             * onlyOnDetail : le rapprochement est une requête par ligne (voir
+             * Purchase::farmerPayout()). Sur une liste, ce serait un N+1.
+             */
+            Text::make('Paiement Mobile Money', function () {
+                if (! $this->isMobileMoney()) {
+                    return '<span style="color: #999;">Achat direct — pas de transfert Mobile Money.</span>';
+                }
+
+                $payout = $this->farmerPayout();
+
+                if (! $payout) {
+                    return '<span style="color: #b45309;">Aucune opération Panelys rapprochée de cet achat. '
+                        . 'Achat antérieur au versement automatique, ou motif absent.</span>';
+                }
+
+                $colors = [
+                    \App\Models\FarmerPayout::STATE_PAID => '#16a34a',
+                    \App\Models\FarmerPayout::STATE_COMPLETED_PENDING_SETTLEMENT => '#b45309',
+                    \App\Models\FarmerPayout::STATE_PARTIAL => '#b45309',
+                    \App\Models\FarmerPayout::STATE_SENT => '#2563eb',
+                    \App\Models\FarmerPayout::STATE_DRAFT => '#2563eb',
+                ];
+                $color = $colors[$payout->state] ?? '#dc2626';
+
+                $url = '/admin/resources/farmer-payouts/' . $payout->id;
+
+                return '<div>'
+                    . '<div style="font-weight: 600; color: ' . $color . ';">' . e($payout->stateLabel()) . '</div>'
+                    . '<div style="margin-top: 4px;">Destinataire : ' . e($payout->receiver_reference)
+                    . ' — ' . e($payout->gateway) . '</div>'
+                    . '<div>Déposé : ' . number_format((float) $payout->deposit_amount, 0, ',', ' ') . ' FCFA'
+                    . ' | Transféré : ' . number_format((float) $payout->payout_amount, 0, ',', ' ') . ' FCFA</div>'
+                    . ($payout->panelys_message
+                        ? '<div style="margin-top: 4px; color: #666;">Panelys : ' . e($payout->panelys_message) . '</div>'
+                        : '')
+                    . '<div style="margin-top: 6px;"><a href="' . $url . '" class="no-underline dim" '
+                    . 'style="color: #3b82f6; font-weight: 600;">Voir l\'opération ' . e($payout->partner_reference) . '</a></div>'
+                    . '</div>';
+            })->asHtml()->onlyOnDetail(),
 
             Text::make('Total Purchase Items Amount', function () {
                 $total = $this->purchaseItems->sum('amount');
@@ -187,6 +304,7 @@ class Purchase extends Resource
         return [
             new PurchaseDate,
             new UnpaidPurchases,
+            new PurchaseGateway,
             new PurchasesWithoutItems,
             new Filters\CashAmountGreaterThan,
             new Filters\PurchasesWithSealedsOver100kg,

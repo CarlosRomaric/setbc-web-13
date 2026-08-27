@@ -448,6 +448,27 @@ class User extends Authenticatable
         return $pushClient->getSoldOfVirtualAccount($data, $sendErrorEmail);
     }
 
+    /**
+     * Solde du compte agent propre de l'utilisateur. La réponse Panelys peut
+     * contenir plusieurs comptes, et un username peut résoudre vers le compte
+     * manager (coopérative) : on ne retient que le compte non-manager
+     * correspondant à username_panelys.
+     */
+    public function getOwnSolde($sendErrorEmail = false): ?float
+    {
+        $object_solde = $this->getSoldeByUser($sendErrorEmail);
+
+        if (isset($object_solde->object) && is_array($object_solde->object)) {
+            foreach ($object_solde->object as $account) {
+                if (isset($account->username) && $account->username === $this->username_panelys && empty($account->isManager)) {
+                    return (float) ($account->balance ?? 0);
+                }
+            }
+        }
+
+        return null;
+    }
+
     public function rechargementUser($users, $amount): ?object
     {
         $pushClient = new PushClient();

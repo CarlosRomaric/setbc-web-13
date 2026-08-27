@@ -29,7 +29,18 @@ class RechargementController extends Controller
     public function rechargement_pos()
     {
         $this->authorize('RECHARGEMENT AJOUT');
-        return view('backend.rechargement.rechargement_pos');
+
+        // Le numéro PUSH affiché en tête de page est celui du PCA de la coopérative
+        // de l'utilisateur connecté — exactement la coopérative dont le tableau
+        // liste les rechargements (voir RechargementPosTable::query()).
+        //
+        // Il reste null pour un compte sans coopérative rattachée, ou pour une
+        // coopérative sans fiche d'inscription : la vue masque alors la ligne.
+        $agribusiness = auth()->user()->agribusiness;
+
+        return view('backend.rechargement.rechargement_pos', [
+            'cooperativePushPhone' => $agribusiness ? $agribusiness->pcaPhone() : null,
+        ]);
     }
 
     public function show()

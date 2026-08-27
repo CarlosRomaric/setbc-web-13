@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\Agribusiness;
 use App\Models\User;
 use App\Models\Rechargement;
+use App\Models\ProducerPayoutStatus;
 use Carbon\Carbon;
 
 class WebhookController extends Controller
@@ -34,6 +35,9 @@ class WebhookController extends Controller
                 break;
             case 'coop.bank_deposit_validated':
                 return $this->updateBankDepositStatus($request);
+                break;
+            case 'producer_payout.availability_changed':
+                return $this->producerPayoutAvailabilityChanged($request);
                 break;
             default:
                 return $this->eventNotFound();
@@ -133,6 +137,54 @@ class WebhookController extends Controller
                 'message' => 'User not found'
             ]);
         }
+    }
+
+    /**
+     * ------------------------------------------------------------------------
+     *  LE PAIEMENT PRODUCTEUR VIENT DE S'OUVRIR, DE SE FERMER, OU UN OPÉRATEUR
+     *  MOBILE MONEY VIENT DE CHANGER DE DISPONIBILITÉ
+     * ------------------------------------------------------------------------
+     *
+     * Un gestionnaire Panelys a basculé un interrupteur de l'écran Push
+     * « Paramétrages > Gestion des services > Transfert Producteur ».
+     *
+     * La charge utile est un INSTANTANÉ COMPLET (le service ET tous ses
+     * opérateurs), jamais un delta : la livraison webhook de Push part en
+     * « fire-and-forget » et sa file n'est pas ordonnée, donc un message peut se
+     * perdre ou arriver en retard. Un instantané perdu se répare tout seul au
+     * suivant ; un delta perdu nous laisserait durablement dans l'erreur.
+     *
+     * ⚠️ L'état est lu dans le CORPS (`object.paymentOpen`), jamais déduit de
+     * l'eventId : l'identifiant d'événement est un aiguillage, le corps est la
+     * vérité. Côté Push, les événements coop.lock/coop.unlock souffrent
+     * précisément d'avoir confondu les deux.
+     *
+     * On répond toujours 200, y compris en cas de rejet : un 4xx/5xx déclencherait
+     * trois nouvelles tentatives de Push pour un message que nous avons
+     * délibérément écarté.
+     */
+    public function producerPayoutAvailabilityChanged(Request $request)
+    {
+        $object = $request['object'];
+
+        if (!is_array($object)) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Missing object payload.'
+            ]);
+        }
+
+        $applied = ProducerPayoutStatus::applySnapshot($object, ProducerPayoutStatus::SOURCE_WEBHOOK);
+
+        // Non appliqué = instantané plus ancien que celui déjà enregistré (arrivée
+        // dans le désordre). Ce n'est pas une erreur : il n'y avait rien à faire.
+        return response()->json([
+            'status' => true,
+            'applied' => $applied,
+            'message' => $applied
+                ? 'Producer payout availability updated'
+                : 'Snapshot ignored (older than the stored one)'
+        ]);
     }
 
     public function updateBankDepositStatus(Request $request)

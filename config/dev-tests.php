@@ -298,6 +298,28 @@ return [
                         "Compte le nombre de requêtes SQL exécutées : si quelqu'un réintroduit un N+1, le test devient rouge.",
                     ],
                 ],
+                'cooperative-push-phone' => [
+                    'name' => 'Numéro PUSH de la coopérative',
+                    'file' => 'tests/Feature/Rechargement/CooperativePushPhoneTest.php',
+                    'filter' => 'CooperativePushPhoneTest|FormatPhoneTest',
+                    'type' => 'mixte',
+                    'count' => 10,
+                    'what' => "Le « Numéro PUSH Coopérative » affiché en tête de l'historique des "
+                        . "rechargements POS (/rechargements/pos). C'est le numéro du PCA, gardé sur la "
+                        . "fiche d'inscription de la coopérative, plus sa mise en forme à l'écran.",
+                    'why' => "Le rapprochement entre les deux tables ne passe PAS par un id mais par le "
+                        . "matricule, qui s'appelle « reference » d'un côté et « matricule » de l'autre. "
+                        . "Une erreur de clé afficherait le numéro d'UNE AUTRE coopérative — un délégué "
+                        . "rechargerait alors le mauvais compte.",
+                    'guards' => [
+                        "Vérifie que la fiche d'une autre coopérative n'est jamais retenue : c'est ce qui "
+                            . "tomberait si on inversait les deux colonnes du rapprochement.",
+                        "Vérifie qu'un phone_pca vide vaut null, pour que la vue masque le libellé au lieu "
+                            . "d'afficher « Numéro PUSH Coopérative : » suivi de rien.",
+                        "Vérifie qu'un numéro qui ne fait pas 10 chiffres est rendu tel quel, sans "
+                            . "découpage trompeur.",
+                    ],
+                ],
                 'purchase-total' => [
                     'name' => 'Montant total affiché d\'un achat',
                     'file' => 'tests/Unit/Purchase/DisplayTotalAmountTest.php',

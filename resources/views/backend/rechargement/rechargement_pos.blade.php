@@ -6,7 +6,17 @@
 	
 		
 	<div class="py-5">
-		<div class="flex justify-end pt-2 pb-4">
+		{{-- Le numéro PUSH de la coopérative — celui de son PCA. La ligne disparaît
+		     quand il est inconnu : compte sans coopérative rattachée, ou coopérative
+		     sans fiche d'inscription (les plus anciennes). Voir
+		     Agribusiness::pcaPhone(). --}}
+		<div class="flex flex-wrap items-center justify-between pt-2 pb-4 gap-y-3">
+			<div>
+				@if($cooperativePushPhone)
+					<span class="text-md">Numéro PUSH Coopérative :</span>
+					<span class="font-bold text-md">{{ format_phone($cooperativePushPhone) }}</span>
+				@endif
+			</div>
 			<button
 				onclick="Livewire.emit('triggerExport')"
 				type="button"

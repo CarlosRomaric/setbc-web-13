@@ -12,6 +12,7 @@ use App\Http\Controllers\API\FarmerHashController;
 use App\Http\Controllers\API\FeeController;
 use App\Http\Controllers\API\MobileMoneyOtpController;
 use App\Http\Controllers\API\PhoneCodeController;
+use App\Http\Controllers\API\ProducerPayoutStatusController;
 use App\Http\Controllers\API\PurchaseController;
 use App\Http\Controllers\API\PurchaseItemController;
 use App\Http\Controllers\API\RechargementController;
@@ -93,9 +94,20 @@ Route::get("checkSession/{matricule}", function ($matricule) {
 Route::prefix('v1/')->group(function () {
 
     Route::post('update-farmer-kyc', function () {
+        // Push (pc-acquirer NoPanelysService.updateFarmerKyc) envoie
+        // {matricule, customerReference, phoneNumber, kycOk} et attend {success:true}.
+        $d = request()->all();
+        $matricule = $d['matricule'] ?? null;
+        $kyc = (($d['kycOk'] ?? true)) ? '1' : '0';
+        $updated = 0;
+        if ($matricule) {
+            $updated = \App\Models\Farmer::where('identifier', $matricule)->update(['kyc' => $kyc]);
+        }
         return response()->json([
-            'status' => true,
-            'data' => request()->all()
+            'success' => true,
+            'updated' => $updated,
+            'matricule' => $matricule,
+            'kyc' => $kyc,
         ]);
     });
 
@@ -113,7 +125,10 @@ Route::prefix('v1/')->group(function () {
     Route::get('farmer/{identifier}', [FarmerController::class, 'findByIdentifier']);
     Route::post('farmers-synchronisation', [FarmerController::class, 'syncFarmer']);
     //Route::post('update-phone-farmer', [FarmerController::class, 'updatePhoneFarmer']);
-    Route::post('/webhook', [WebhookController::class, 'index']);
+    // La signature HMAC posée par Push est vérifiée ici. Le middleware se contente de
+    // journaliser les écarts tant que producer-payout.webhook_verify est faux : on ne
+    // rejette qu'une fois les journaux propres (voir config/producer-payout.php).
+    Route::post('/webhook', [WebhookController::class, 'index'])->middleware('push.webhook.signature');
 
     Route::get('purchases', [PurchaseController::class, 'index']);
     Route::middleware('custom_rate_limiter_sync')->post('purchase/store', [PurchaseController::class, 'store']); //TOMIGRATE
@@ -185,6 +200,17 @@ Route::prefix('v1/')->group(function () {
      * porte auth:api, pas ce groupe de routes.
      */
     Route::get('fees', [FeeController::class, 'index']);
+
+    /**
+     * Le paiement producteur est-il ouvert, et par quel opérateur Mobile Money ?
+     *
+     * ⚠️ Même remarque : c'est le contrôleur qui porte auth:api, pas ce groupe.
+     *
+     * L'état est poussé par Push via le webhook producer_payout.availability_changed
+     * (voir WebhookController) ; cet endpoint le sert à l'application mobile et va le
+     * relire à la source quand la copie locale est trop vieille.
+     */
+    Route::get('producer-payout-status', [ProducerPayoutStatusController::class, 'index']);
 
     Route::get('balance', [PushController::class, 'balance']);
     Route::post('transfer', [PushController::class, 'transfer']); //TOMIGRATE

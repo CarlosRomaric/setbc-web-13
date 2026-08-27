@@ -10,7 +10,7 @@ return [
         'al.diabate@panelys.com'
 
     ],
-    'Local'=> [
+    'local'=> [
         'i.fleifel@panelys.com',
         'c.nguetta@panelys.com'
     ],
