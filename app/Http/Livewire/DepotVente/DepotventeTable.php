@@ -2,17 +2,12 @@
 
 namespace App\Http\Livewire\DepotVente;
 
-use Carbon\Carbon;
 use App\Models\Year;
-use Livewire\Component;
 use App\Models\Depotvente;
 use App\Models\Speculation;
 use App\Actions\GetSelectedYear;
-use Illuminate\Support\Facades\Gate;
-use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Rappasoft\LaravelLivewireTables\Views\Filter;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
@@ -45,7 +40,7 @@ class DepotventeTable extends DataTableComponent
             'year_id' => session()->get('year_purchase_id') ?? session()->get('year_id'),
             'userId' => auth()->id()
         ];
-        
+
         $this->emit('openModal', 'depot-vente.depot-vente-excel', ['queryDepotVente' => $queryDepotVente]);
     }
 
@@ -59,50 +54,17 @@ class DepotventeTable extends DataTableComponent
         ];
     }
 
-    public function getDataForExport()
-    {
-        $data = [];
-        $statusPaiement = '';
-        foreach ($this->query()->get() as $row) {
-            if ($row->status == "1") {
-                $statusPaiement = "Paiement effectué";
-            } else {
-                $statusPaiement = "Paiement non effectué";
-            }
-
-            $data[] = [
-                'Date transaction' => date("d-m-Y", strtotime($row->purchase->created_at)),
-                'Heure transaction' => date("H:i:s", strtotime($row->purchase->created_at)),
-                'Réference' => $row->purchase->reference,
-                'producteur' => $row->farmer->civility . " " . $row->farmer->lastname . " " . $row->farmer->firstname . " " . $row->farmer->phone,  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
-                'Montant' => format_amount($row->purchase->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->amount;
-                }, 0)) . '  FCFA',
-                'Statut de paiement' => $statusPaiement,
-                'Quantité achetée (Kg)' => $row->purchase->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->weight;
-                }, 0),
-                'Date d\'échéance' => date("d-m-Y", strtotime($row->due_date)),
-                // Ajoutez d'autres colonnes ici si nécessaire
-            ];
-        }
-
-        return $data;
-    }
-
-    public function mout()
-    {
-        $this->year = (new GetSelectedYear())->run();
-    }
-
-
     public function columns(): array
     {
         return [
             Column::make('Date de Transaction')
                 ->format(function ($value, $column, $row) {
-                    return  date("d-m-Y H:i:s", strtotime($row->purchase->created_at));
-                }),
+                    // Mise en forme commune a toute l'application : la date, puis
+                    // l'heure en dessous. Voir format_date_two_lines() dans
+                    // app/Utilities/helpers.php.
+                    return format_date_two_lines(optional($row->purchase)->created_at);
+                })
+                ->asHtml(),
 
             Column::make('Réference', 'farmer_id')
                 ->format(function ($value, $column, $row) {
@@ -110,7 +72,7 @@ class DepotventeTable extends DataTableComponent
                 })
                 ->sortable()
                 ->addClass('ar'),
-            Column::make('producteur', 'farmer_id')
+            Column::make('producteur/contact', 'farmer_id')
                 ->format(function ($value, $column, $row) {
                     return view('backend.depot-vente.fullname', compact('row'));
                 })
@@ -125,6 +87,13 @@ class DepotventeTable extends DataTableComponent
 
                     return view('backend.actions.html', compact('data'));
                 })->addClass('am'),
+                  Column::make('Quantité achetée (Kg)')
+                ->format(function ($value, $column, $row) {
+                    $data =  $row->purchase->purchaseItems->reduce(function ($total, $item) {
+                        return $total + $item->weight;
+                    }, 0);
+                    return view('backend.actions.html', compact('data'));
+                }),
             Column::make('Statut du paiement', 'purchase_id')
                 ->format(function ($value, $column, $row) {
                     if ($row->status == "1") {
@@ -136,13 +105,7 @@ class DepotventeTable extends DataTableComponent
                     return view('backend.actions.html', compact('data'));
                 })
                 ->addClass('as'),
-            Column::make('Quantité achetée (Kg)')
-                ->format(function ($value, $column, $row) {
-                    $data =  $row->purchase->purchaseItems->reduce(function ($total, $item) {
-                        return $total + $item->weight;
-                    }, 0);
-                    return view('backend.actions.html', compact('data'));
-                }),
+
             Column::make('Date d\'echeance', 'date_due')
                 ->format(function ($value, $column, $row) {
                     return view('backend.depot-vente.due_date', compact('row'));
@@ -193,6 +156,75 @@ class DepotventeTable extends DataTableComponent
     //     });
     // }
 
+    /**
+     * ========================================================================
+     *  LA RECHERCHE DE L'ÉCRAN « DÉPÔT VENTE »
+     * ========================================================================
+     *
+     * Un seul champ, qui cherche à la fois dans le producteur (nom, prénom,
+     * civilité, téléphone) et dans la référence de l'achat.
+     *
+     * ------------------------------------------------------------------------
+     *  ⚠️ TOUT LE BLOC VIT DANS UN GROUPE, ET CE N'EST PAS COSMÉTIQUE
+     * ------------------------------------------------------------------------
+     *
+     * En SQL, le ET lie plus fort que le OU. Sans le « where(function … ) » qui
+     * entoure tout, le dernier « orWhereHas » se détachait du reste :
+     *
+     *     ... AND agribusiness_id = 12 AND EXISTS(producteur) OR EXISTS(reference)
+     *
+     * se lit par la base comme :
+     *
+     *     ( ... AND agribusiness_id = 12 AND EXISTS(producteur) ) OR EXISTS(reference)
+     *
+     * Autrement dit : dès qu'une référence d'achat correspondait au terme saisi,
+     * la ligne remontait SANS le filtre de coopérative, SANS le filtre de
+     * campagne et SANS « status = 0 ». Un utilisateur d'une coopérative pouvait
+     * ainsi voir les dépôts-ventes d'une AUTRE coopérative en tapant une
+     * référence — sans aucune erreur à l'écran pour le signaler. Le groupe
+     * referme cette porte.
+     *
+     * ------------------------------------------------------------------------
+     *  LE NUMÉRO DE TÉLÉPHONE EST COMPARÉ SANS SÉPARATEUR
+     * ------------------------------------------------------------------------
+     *
+     * En base, un numéro est stocké en chiffres collés (« 0576919999 »). Mais on
+     * le lit et on le dicte par paires — et c'est d'ailleurs ainsi que l'écran
+     * l'affiche, via format_phone(). Un utilisateur qui recopie ce qu'il voit
+     * tape donc « 05 76 91 99 99 », et l'ancienne recherche ne trouvait RIEN :
+     * les espaces partaient dans le LIKE tels quels.
+     *
+     * On retire donc tout ce qui n'est pas un chiffre du terme saisi avant de
+     * comparer. Le « +225 » et les tirets sont couverts par la même règle.
+     *
+     * ⚠️ Le terme d'origine est conservé pour les autres colonnes : normaliser
+     * la recherche entière casserait « KOUAME YAO ».
+     *
+     * Quand le terme ne contient aucun chiffre (une recherche par nom), la
+     * clause téléphone est simplement ABSENTE — et non comparée à une chaîne
+     * vide, qui correspondrait à tous les numéros.
+     */
+    private function appliquerRecherche(Builder $query, $recherche): void
+    {
+        $telephone = preg_replace('/[^0-9]/', '', $recherche);
+
+        $query->where(function (Builder $groupe) use ($recherche, $telephone) {
+            $groupe->whereHas('farmer', function (Builder $q) use ($recherche, $telephone) {
+                $q->where('lastname', 'like', '%' . $recherche . '%')
+                    ->orWhere('firstname', 'like', '%' . $recherche . '%')
+                    ->orWhere('civility', 'like', '%' . $recherche . '%');
+
+                if ($telephone !== '') {
+                    $q->orWhere('phone', 'like', '%' . $telephone . '%');
+                }
+            });
+
+            $groupe->orWhereHas('purchase', function (Builder $q) use ($recherche) {
+                $q->where('reference', 'like', '%' . $recherche . '%');
+            });
+        });
+    }
+
     public function query(): Builder
     {
 
@@ -213,15 +245,7 @@ class DepotventeTable extends DataTableComponent
                     $query->whereIn('year_id', $year_id);
                 })
                 ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->whereHas('farmer', function ($query) use ($search) {
-                        $query->where('lastname', 'like', '%' . $search . '%');
-                        $query->orWhere('firstname', 'like', '%' . $search . '%');
-                        $query->orWhere('phone', 'like', '%' . $search . '%');
-                        $query->orWhere('civility', 'like', '%' . $search . '%');
-                    });
-                    $query->orWhereHas('purchase', function ($query) use ($search) {
-                        $query->where('reference', 'like', '%' . $search . '%');
-                    });
+                    $this->appliquerRecherche($query, $search);
                 })->when($this->getFilter('start_date'), function ($query, $startDate) {
                     $query->whereDate('created_at', '>=', $startDate);
                 })
@@ -240,15 +264,7 @@ class DepotventeTable extends DataTableComponent
                     //$query->whereIn('year_id',$years);
                 })
                 ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->whereHas('farmer', function ($query) use ($search) {
-                        $query->where('lastname', 'like', '%' . $search . '%');
-                        $query->orWhere('firstname', 'like', '%' . $search . '%');
-                        $query->orWhere('phone', 'like', '%' . $search . '%');
-                        $query->orWhere('civility', 'like', '%' . $search . '%');
-                    });
-                    $query->orWhereHas('purchase', function ($query) use ($search) {
-                        $query->where('reference', 'like', '%' . $search . '%');
-                    });
+                    $this->appliquerRecherche($query, $search);
                 })->when($this->getFilter('start_date'), function ($query, $startDate) {
                     $query->whereDate('created_at', '>=', $startDate);
                 })

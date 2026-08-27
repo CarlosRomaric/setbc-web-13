@@ -1764,6 +1764,100 @@ return [
         ],
 
         // ====================================================================
+        // ====================================================================
+        'affichage' => [
+            'label' => "Mise en forme à l'écran",
+            'icon' => 'fa-eye',
+            'summary' => "Les fonctions partagées qui mettent les données en forme avant affichage. Elles "
+                . "sont appelées depuis des dizaines d'écrans : un test ici protège tous ces écrans "
+                . "d'un coup.",
+            'tests' => [
+
+                'date-deux-lignes' => [
+                    'name' => 'Date sur deux lignes (date puis heure)',
+                    'file' => 'tests/Unit/Utilities/FormatDateTwoLinesTest.php',
+                    'filter' => 'FormatDateTwoLinesTest',
+                    'type' => 'unit',
+                    'count' => 8,
+                    'what' => "format_date_two_lines() affiche un horodatage sur deux lignes : « 12-08-2026 » "
+                        . "puis « 14:32:07 » en dessous, en gris. C'est la mise en forme commune à toutes "
+                        . "les colonnes de date de l'application.",
+                    'why' => "Cette fonction est appelée depuis de nombreux tableaux et fiches. Une "
+                        . "régression ici ne casse pas un écran, elle en abîme des dizaines à la fois — et "
+                        . "silencieusement, puisqu'une date mal formée s'affiche quand même.",
+                    'guards' => [
+                        "⚠️ LA « DATE ZÉRO » MySQL : « 0000-00-00 00:00:00 » n'est PAS rejetée par "
+                            . "strtotime(), qui en fait le 30 novembre de l'an -1. Sans garde-fou, une "
+                            . "colonne jamais renseignée afficherait une date d'apparence sérieuse pour une "
+                            . "donnée qui n'existe pas. Le test vérifie que la case reste vide : une case "
+                            . "vide fait poser une question, une date fausse se lit et fait décider.",
+                        "Une valeur nulle, vide ou illisible rend une case vide, jamais « 01-01-1970 » — "
+                            . "ce que produirait strtotime() laissée seule.",
+                        "Le rendu est un HtmlString, donc Blade l'écrit tel quel avec {{ }}. Si ce test "
+                            . "tombe, tous les écrans afficheront « &lt;div&gt; » en toutes lettres. C'est "
+                            . "ce qui évite d'écrire {!! !!} au point d'appel — et {!! !!} pris comme "
+                            . "habitude finit un jour par entourer une saisie utilisateur, soit une faille XSS.",
+                        "Le contenu, lui, reste échappé : aucun chevron étranger n'atteint la page.",
+                        "Un objet Carbon est accepté au même titre qu'une chaîne — c'est la forme que "
+                            . "renvoient la plupart des colonnes Eloquent.",
+                    ],
+                ],
+                'depot-vente-recherche' => [
+                    'name' => 'Recherche « dépôt vente » — téléphone et cloisonnement',
+                    'file' => 'tests/Feature/DepotVente/DepotventeSearchTest.php',
+                    'filter' => 'DepotventeSearchTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "Le champ de recherche de l'écran /depot-ventes, qui cherche à la fois dans le "
+                        . "producteur (nom, prénom, civilité, téléphone) et dans la référence de l'achat.",
+                    'why' => "Deux sujets très différents dans le même bloc de code : le confort (un numéro "
+                        . "tapé avec des espaces doit trouver) et le CLOISONNEMENT entre coopératives.",
+                    'guards' => [
+                        "⚠️ LA FUITE ENTRE COOPÉRATIVES : le « orWhereHas » sur la référence d'achat n'était "
+                            . "pas groupé. En SQL le ET lie plus fort que le OU, donc il se détachait du "
+                            . "filtre de coopérative, de celui de campagne et du « status = 0 ». Taper la "
+                            . "référence d'une autre coopérative faisait remonter son dépôt-vente, sans "
+                            . "aucune erreur à l'écran. Le test vérifie qu'il ne remonte plus.",
+                        "Le numéro tapé avec des espaces — « 05 76 91 99 99 », exactement ce que l'écran "
+                            . "affiche via format_phone() — trouve le producteur. Avant, les espaces "
+                            . "partaient tels quels dans le LIKE et la liste restait vide.",
+                        "Les tirets, les points et le « +225 » passent par la même règle.",
+                        "La recherche par NOM continue de fonctionner : normaliser le terme entier "
+                            . "casserait « KOUAME YAO ». Seule la clause téléphone est normalisée.",
+                        "La référence de SA PROPRE coopérative reste trouvable — sans quoi le correctif "
+                            . "de cloisonnement aurait pu se contenter de tout bloquer.",
+                    ],
+                ],
+                'personne-contact' => [
+                    'name' => 'Personne et contact (nom au-dessus du numéro)',
+                    'file' => 'tests/Unit/Utilities/FormatPersonContactTest.php',
+                    'filter' => 'FormatPersonContactTest',
+                    'type' => 'unit',
+                    'count' => 8,
+                    'what' => "format_person_contact() alimente les colonnes « Producteur/Contact » et "
+                        . "« Délégué/Contact » : le nom sur une ligne, le numéro mis en forme en dessous.",
+                    'why' => "Elle remplace un découpage de numéro recopié à la main dans quatre colonnes "
+                        . "de PaiementFailedTable. Quatre copies, c'est quatre occasions de diverger — et "
+                        . "elles avaient déjà toutes le même défaut.",
+                    'guards' => [
+                        "⚠️ UN NUMÉRO INCOMPLET N'EST PLUS GROUPÉ. L'ancien code découpait par paires "
+                            . "quelle que soit la longueur : « 0576919 » ressortait « 05 76 91 9 », donc "
+                            . "avec l'apparence d'un numéro valide. Une donnée douteuse doit rester "
+                            . "visiblement douteuse.",
+                        "La couleur ne s'applique qu'au NUMÉRO. Sur l'écran des paiements en échec, le "
+                            . "numéro du délégué est en rouge ; avant, la couleur était posée sur la "
+                            . "colonne entière et aurait teint le nom, qui aurait eu l'air d'accuser.",
+                        "⚠️ Le nom est ÉCHAPPÉ : il vient de la base, donc d'une saisie humaine, et la "
+                            . "fonction rend du HTML non échappé par la vue.",
+                        "Une relation cassée (producteur ou délégué absent) rend un tiret au lieu de faire "
+                            . "tomber la page entière.",
+                        "L'indicatif « 225 » est écarté, comme le faisait l'ancien code à la main.",
+                    ],
+                ],
+            ],
+        ],
+
+        // ====================================================================
         'dashboard-chart' => [
             'label' => 'Graphe des achats',
             'icon' => 'fa-line-chart',

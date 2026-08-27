@@ -438,14 +438,6 @@
                 </span>
             @else
                 <span class="flex rounded-md shadow-sm sm:w-auto">
-                    <button class="px-6 py-2 bg-gray-200 btn-cancel" wire:click="$emit('closeModal')" type="button"
-                        {{ $awaitingConfirmation ? 'disabled' : '' }}
-                        style="{{ $awaitingConfirmation ? 'opacity:0.5; cursor:not-allowed;' : '' }}">
-                        {{ __('Fermer') }}
-                    </button>
-                </span>
-
-                <span class="flex rounded-md shadow-sm sm:w-auto">
                     <button
                         x-data="{
                             cardBelowMin: {{ $cardBelowMin ? 'true' : 'false' }},

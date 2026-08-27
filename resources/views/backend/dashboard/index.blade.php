@@ -756,7 +756,7 @@
         <!-- Bouton pour afficher le graphe d'évolution des achats -->
          <div class="py-4">
             <button id="toggleEvolutionChart" class="btn-primary">
-                Graphe évolution des types d'achats
+                Graphe évolution des volumes d'achats
             </button>
 
             <!-- Conteneur pour le graphe d'évolution des types d'achat (caché par défaut) -->

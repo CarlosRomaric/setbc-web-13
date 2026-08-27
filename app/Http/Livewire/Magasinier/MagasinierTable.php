@@ -5,10 +5,8 @@ namespace App\Http\Livewire\Magasinier;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Rappasoft\LaravelLivewireTables\Views\Filter;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
@@ -53,58 +51,6 @@ class MagasinierTable extends DataTableComponent
             'end_date' => Filter::make('Date de fin')
                 ->date([])
         ];
-    }
-
-    public function getDataForExport()
-    {
-        $data = [];
-
-
-        foreach ($this->query()->get() as  $row) {
-            $numeroTelephone =  $row->phone; // Numéro de téléphone sans formatage
-
-            // Diviser la chaîne de caractères en groupes de deux chiffres
-            $groupes = str_split($numeroTelephone, 2);
-
-            // Joindre les groupes avec des espaces
-            $numeroTelephoneFormate = implode(' ', $groupes);
-            $nomPrenoms = $row->lastname . ' ' . $row->firstname;
-
-            if ($row->type == "ACHETEUR" || $row->type == "COOPERATIVE-SUPERVISEUR" || $row->type == "DELEGUE" || $row->type == "PISTEUR") {
-
-                if ($row->type == "ACHETEUR") {
-                    $nomPrenoms += ' ' . $numeroTelephoneFormate . ' ' . $row->buyer ? ($row->buyer->name ?: "{$row->buyer->lastname} {$row->buyer->firstname}") : "";
-                }
-
-                if ($row->type == "COOPERATIVE" || $row->type == "COOPERATIVE-SUPERVISEUR") {
-                    $nomPrenoms += ' ' . $numeroTelephoneFormate;
-                }
-
-                if ($row->type == "PISTEUR") {
-                    $nomPrenoms += ' ' . $row->buyer->type;
-                    $nomPrenoms += ' ' . $row->buyer->name ?? $row->buyer->firstname . ' ' . $row->buyer->lastname;
-                }
-            }
-
-            if (auth()->user()->type == "CONSEIL" || auth()->user()->type == "DELEGATION" || auth()->user()->type == "DEVELOPER") {
-
-                $data[] = [
-                    'Matricule' => $row->reference,
-                    'Nom et prénoms' => $nomPrenoms,
-                    'Coopérative' => $row->agribusiness->sigle,
-                    'Contact' => $row->phone
-                ];
-            } else {
-
-                $data[] = [
-                    'Matricule' => $row->reference,
-                    'Nom et prénoms' => $nomPrenoms,
-                    'Contact' => $row->phone
-                ];
-            }
-        }
-
-        return $data;
     }
 
     public function destroySelected()

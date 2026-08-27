@@ -6,14 +6,10 @@ use Carbon\Carbon;
 use App\Models\Purchase;
 use App\Models\PaiementFailed;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
-use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Rappasoft\LaravelLivewireTables\Views\Filter;
-use App\Http\Livewire\ExportExcel\PaiementFailedExcel;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class PaiementFailedTable extends DataTableComponent
@@ -50,55 +46,6 @@ class PaiementFailedTable extends DataTableComponent
         ];
 
         $this->emit('openModal', 'paiement-failed.paiement-failed-excel', ['queryPaiementFailed' => $queryPaiementFailed]);
-    }
-
-    public function getDataForExport()
-    {
-        $data = [];
-
-        foreach ($this->query()->get() as $row) {
-            if (isset($row->sender)) {
-                $numeroTelephone = $row->sender; // Numéro de téléphone sans formatage
-
-                // Extraire les 3 premiers chiffres
-                $firstThreeDigits = substr($numeroTelephone, 0, 3);
-
-                // Extraire les chiffres restants
-                $remainingDigits = substr($numeroTelephone, 3);
-
-                // Diviser la chaîne de caractères en groupes de trois chiffres
-                $groupes = str_split($remainingDigits, 2);
-                // Joindre les groupes avec des espaces
-                $numeroTelephoneFormate = $firstThreeDigits . ' ' . implode(' ', $groupes);
-            } else {
-                $numeroTelephone = $row->phone;
-                // Diviser la chaîne de caractères en groupes de deux chiffres
-                $groupes = str_split($numeroTelephone, 2);
-
-                // Joindre les groupes avec des espaces
-                $numeroTelephoneFormate = implode(' ', $groupes);
-            }
-
-            if ($row->status == 'IMPAYE') {
-                $status = 'EN COURS';
-            } else {
-                $status = 'PAYE';
-            }
-
-            $data[] = [
-                //'Date' => date_format_fr($row->created_at),
-                'Date' => date('d-m-Y H:i:s', strtotime($row->created_at)),
-                'Reference' => $row->reference,
-                'Mode de paiement' => $row->type . ' ' . $status,
-                'Expéditeur' => $numeroTelephoneFormate,
-                'Destinataire' => $numeroTelephoneFormate,
-                'Montant (XOF)' => $row->amount,
-                'Effectué par' => $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
-                // Ajoutez d'autres colonnes ici si nécessaire
-            ];
-        }
-
-        return $data;
     }
 
     public function filters(): array
@@ -144,57 +91,45 @@ class PaiementFailedTable extends DataTableComponent
                 return [
                     Column::make('Date')
                         ->format(function ($value, $column, $row) {
-                            $date = date('d-m-Y H:i:s', strtotime($row->created_at));
                             $sixMonthsAgo = Carbon::now()->subMonths(6);
                             $paymentDate = Carbon::parse($row->created_at);
 
                             if ($paymentDate->lt($sixMonthsAgo)) {
+                                // Le pavé d'alerte a un fond ROUGE : le gris habituel
+                                // de l'heure y serait presque illisible, justement sur
+                                // les lignes qu'on veut faire remarquer.
+                                $date = format_date_two_lines($row->created_at, 'd-m-Y', 'H:i:s', 'text-gray-100');
+
                                 return view('backend.paiement-failed.date-with-warning', compact('date'));
                             }
-                            return $date;
-                        }),
+
+                            return format_date_two_lines($row->created_at);
+                        })
+                        ->asHtml(),
                     Column::make('Reference', 'reference'),
                     Column::make('Mode de paiement')
                         ->format(function ($value, $column, $row) {
                             return view('backend.paiement-failed.payment-type', compact('row'));
                         }),
-                    Column::make('Numero Delegue')
+                    Column::make('Délégué/Contact')
                         ->format(function ($value, $column, $row) {
+                            // Le numéro reste en rouge : sur un écran de paiements en
+                            // échec, c'est lui qu'on regarde. Le nom, lui, garde la
+                            // couleur normale — le teindre en rouge lui ferait dire
+                            // que le délégué est en cause, ce qui n'est pas le propos.
+                            return format_person_contact($row->user, 'text-red-500');
+                        })
+                        ->asHtml(),
 
-                            $numeroTelephone = $row->user->phone;
-                            if (substr($numeroTelephone, 0, 3) === "225") {
-                                $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
-                            }
-
-                            $groupes = str_split($numeroTelephone, 2);
-                            // Joindre les groupes avec des espaces
-                            $numeroTelephoneFormate = implode(' ', $groupes);
-
-                            return $numeroTelephoneFormate;
-                        })->addClass('text-red-500'),
-
-                    Column::make('Numéro Producteur')
+                    Column::make('Producteur/Contact')
                         ->format(function ($value, $column, $row) {
-                            $numeroTelephone = $row->farmer->phone;
-                            if (substr($numeroTelephone, 0, 3) === "225") {
-                                $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
-                            }
-
-                            $groupes = str_split($numeroTelephone, 2);
-                            // Joindre les groupes avec des espaces
-                            $numeroTelephoneFormate = implode(' ', $groupes);
-
-                            return $numeroTelephoneFormate;
-                        }),
+                            return format_person_contact($row->farmer);
+                        })
+                        ->asHtml(),
                     Column::make('Montant (FCFA)')
                         ->format(function ($value, $column, $row) {
                             return $row->purchaseItems->sum('amount');
                         }),
-                    Column::make('Effectué par:')
-                        ->format(function ($value, $column, $row) {
-                            return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
-                        }),
-
                     Column::make('Actions', 'id')
                         ->format(function ($value, $column, $row) {
                             $nameOne = "Raison";
@@ -211,57 +146,45 @@ class PaiementFailedTable extends DataTableComponent
                 return [
                     Column::make('Date')
                         ->format(function ($value, $column, $row) {
-                            $date = date('d-m-Y H:i:s', strtotime($row->created_at));
                             $sixMonthsAgo = Carbon::now()->subMonths(6);
                             $paymentDate = Carbon::parse($row->created_at);
 
                             if ($paymentDate->lt($sixMonthsAgo)) {
+                                // Le pavé d'alerte a un fond ROUGE : le gris habituel
+                                // de l'heure y serait presque illisible, justement sur
+                                // les lignes qu'on veut faire remarquer.
+                                $date = format_date_two_lines($row->created_at, 'd-m-Y', 'H:i:s', 'text-gray-100');
+
                                 return view('backend.paiement-failed.date-with-warning', compact('date'));
                             }
-                            return $date;
-                        }),
+
+                            return format_date_two_lines($row->created_at);
+                        })
+                        ->asHtml(),
                     Column::make('Reference', 'reference'),
                     Column::make('Mode de paiement', 'type')
                         ->format(function ($value, $column, $row) {
                             return view('backend.paiement-failed.payment-type', compact('row'));
                         }),
-                    Column::make('Numero Delegue', 'sender')
+                    Column::make('Délégué/Contact', 'sender')
                         ->format(function ($value, $column, $row) {
+                            // Le numéro reste en rouge : sur un écran de paiements en
+                            // échec, c'est lui qu'on regarde. Le nom, lui, garde la
+                            // couleur normale — le teindre en rouge lui ferait dire
+                            // que le délégué est en cause, ce qui n'est pas le propos.
+                            return format_person_contact($row->user, 'text-red-500');
+                        })
+                        ->asHtml(),
 
-                            $numeroTelephone = $row->user->phone;
-                            if (substr($numeroTelephone, 0, 3) === "225") {
-                                $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
-                            }
-
-                            $groupes = str_split($numeroTelephone, 2);
-                            // Joindre les groupes avec des espaces
-                            $numeroTelephoneFormate = implode(' ', $groupes);
-
-                            return $numeroTelephoneFormate;
-                        })->addClass('text-red-500'),
-
-                    Column::make('Numéro Producteur')
+                    Column::make('Producteur/Contact')
                         ->format(function ($value, $column, $row) {
-                            $numeroTelephone = $row->farmer->phone;
-                            if (substr($numeroTelephone, 0, 3) === "225") {
-                                $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
-                            }
-
-                            $groupes = str_split($numeroTelephone, 2);
-                            // Joindre les groupes avec des espaces
-                            $numeroTelephoneFormate = implode(' ', $groupes);
-
-                            return $numeroTelephoneFormate;
-                        }),
+                            return format_person_contact($row->farmer);
+                        })
+                        ->asHtml(),
                     Column::make('Montant (FCFA)')
                         ->format(function ($value, $column, $row) {
                             return $row->purchaseItems->sum('amount');
                         }),
-                    Column::make('Effectué par:')
-                        ->format(function ($value, $column, $row) {
-                            return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
-                        }),
-
                     Column::make('Actions', 'id')
                         ->format(function ($value, $column, $row) {
 
