@@ -159,9 +159,9 @@ class RechargementTable extends DataTableComponent
                     return view('backend.rechargement.title', compact('row'));
                 })->addClass('w-64'),
 
-            Column::make('Montant', 'amount')
+            Column::make('Montant (CFA)', 'amount')
                 ->format(function ($value, $column, $row) {
-                    return format_amount($value) . ' FCFA';
+                    return format_amount($value);
                 })
                 ->sortable(),
             Column::make('Initiateur', 'autor')
@@ -210,16 +210,23 @@ class RechargementTable extends DataTableComponent
 
             Column::make('Date de la demande', 'created_at')
                 ->format(function ($value, $column, $row) {
-                    return date('d-m-Y H:i:s', strtotime($value));
+                    return format_date_two_lines($value);
                 })
+                ->asHtml()
                 ->sortable(),
 
             Column::make('Date de Traitement', 'updated_at')
                 ->format(function ($value, $column, $row) {
-                    if ($row->status <> 'PENDING') {
-                        return date('d-m-Y H:i:s', strtotime($value));
+                    // Une demande encore EN ATTENTE n'a pas de date de traitement :
+                    // updated_at vaudrait alors la date de creation, ce qui laisserait
+                    // croire qu'elle a deja ete traitee. On laisse donc la case vide.
+                    if ($row->status == 'PENDING') {
+                        return '';
                     }
+
+                    return format_date_two_lines($value);
                 })
+                ->asHtml()
                 ->sortable(),
 
             Column::make('Pièce jointe')
