@@ -154,6 +154,30 @@ class Farmer extends Model
             ->where('status', '=', FarmerMobileMoneyNumber::STATUS_ACTIVE);
     }
 
+    /**
+     * Les demandes de confirmation par code SMS de ce producteur — la trace de
+     * QUI a désigné chacun de ses numéros, quand, et s'il l'a bien confirmé.
+     *
+     * mobileMoneyNumbers() dit où va l'argent ; celle-ci dit comment on en est
+     * arrivé là. En cas de litige sur un versement, c'est ici qu'on regarde.
+     */
+    public function otpVerifications()
+    {
+        return $this->hasMany(OtpVerification::class);
+    }
+
+    /**
+     * Les paiements « dépôt + transfert Mobile Money » de ce producteur.
+     *
+     * Nom explicite plutôt que « payouts » : la table couvre aussi bien les
+     * versements lancés depuis l'API /farmer-payouts que ceux déclenchés par un
+     * achat Mobile Money.
+     */
+    public function farmerPayouts()
+    {
+        return $this->hasMany(FarmerPayout::class);
+    }
+
     /** Le numéro Mobile Money actif sous forme de chaîne, ou null. Raccourci de lecture. */
     public function activeMobileMoneyPhone(): ?string
     {

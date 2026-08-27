@@ -92,6 +92,37 @@ class Farmer extends Resource
 
             Text::make('Older Phone')->sortable()->nullable(),
 
+            /**
+             * ================================================================
+             *  LE NUMÉRO VERS LEQUEL L'ARGENT PART AUJOURD'HUI
+             * ================================================================
+             *
+             * ⚠️ CE N'EST PAS « Phone ». Le numéro de la fiche sert à JOINDRE le
+             * producteur ; celui-ci sert à le PAYER, et les deux diffèrent souvent
+             * (compte Mobile Money ouvert au nom d'un proche, second téléphone…).
+             * Les confondre, c'est envoyer l'argent au mauvais endroit.
+             *
+             * Un seul numéro est actif à la fois, et il ne l'est devenu qu'APRÈS
+             * confirmation par un code SMS envoyé au producteur. L'historique
+             * complet — anciens numéros compris — est dans la relation
+             * « Numéros Mobile Money » plus bas.
+             *
+             * La relation est préchargée par indexQuery() : sans cela, cette colonne
+             * ferait une requête par ligne de la liste des producteurs.
+             */
+            Text::make('Mobile Money actif', function () {
+                $number = $this->activeMobileMoneyNumber;
+
+                if (! $number) {
+                    return '<span style="color: #999;">Aucun numéro confirmé</span>';
+                }
+
+                $operator = \App\Nova\FarmerMobileMoneyNumber::operatorFor($number->phone);
+
+                return '<span style="font-weight: 600;">' . e($number->phone) . '</span>'
+                    . ($operator ? ' <span style="color: #666;">(' . e($operator) . ')</span>' : '');
+            })->asHtml(),
+
             Text::make('Sub Prefecture')->sortable()->nullable(),
 
             Text::make('Birthday')
@@ -119,8 +150,27 @@ class Farmer extends Resource
             Text::make('Updated At')
                 ->hideFromIndex()
                 ->sortable(),
-            HasMany::make('Purchase')
+            HasMany::make('Purchase'),
+
+            // Le parcours de paiement Mobile Money, de bout en bout : les numéros
+            // qu'il a désignés, la preuve qu'il les a confirmés, et l'argent qui en
+            // est parti.
+            HasMany::make('Numéros Mobile Money', 'mobileMoneyNumbers', 'App\Nova\FarmerMobileMoneyNumber'),
+
+            HasMany::make('Confirmations de numéro', 'otpVerifications', 'App\Nova\OtpVerification'),
+
+            HasMany::make('Paiements Mobile Money', 'farmerPayouts', 'App\Nova\FarmerPayout'),
         ];
+    }
+
+    /**
+     * Le numéro Mobile Money actif est PRÉCHARGÉ : la colonne « Mobile Money actif »
+     * le lit sur chaque ligne, et sans ce with() la liste des producteurs ferait une
+     * requête supplémentaire par ligne affichée.
+     */
+    public static function indexQuery(NovaRequest $request, $query)
+    {
+        return $query->with('activeMobileMoneyNumber');
     }
 
     /**

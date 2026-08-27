@@ -156,6 +156,37 @@ if (! function_exists('remove_telephone_code')) {
     }
 }
 
+if (!function_exists('format_phone')) {
+    /**
+     * Met un numéro de téléphone en forme lisible : 0576919999 -> « 05 76 91 99 99 ».
+     *
+     * On ne garde que les chiffres, on écarte un éventuel indicatif pays (225) en
+     * ne conservant que les 10 derniers, puis on groupe par paires — la façon dont
+     * un numéro ivoirien se lit et se dicte.
+     *
+     * Un numéro qui ne fait pas 10 chiffres est rendu TEL QUEL : mieux vaut
+     * afficher une valeur inattendue que de la découper n'importe comment et
+     * laisser croire qu'elle est valide.
+     *
+     * @param  string|null  $number
+     * @return string
+     */
+    function format_phone($number)
+    {
+        $digits = preg_replace('/\D/', '', (string) $number);
+
+        if (strlen($digits) > 10) {
+            $digits = substr($digits, -10);
+        }
+
+        if (strlen($digits) !== 10) {
+            return (string) $number;
+        }
+
+        return trim(chunk_split($digits, 2, ' '));
+    }
+}
+
 if (!function_exists('format_amount')) {
     /**
      * @param $amount

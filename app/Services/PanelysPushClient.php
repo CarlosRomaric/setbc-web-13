@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Log;
  *   'payout'            => array|null,  // volet payout : + retryable
  *   'payout_status'     => string|null, // endpoint check-status : PENDING|SUCCESS|FAILED
  *   'retryable'         => bool|null,   // endpoint check-status
+ *   'object'            => array,       // l'objet Panelys tel quel (endpoints hors dépôt/payout)
  *   'raw'               => array|null,
  * ]
  */
@@ -46,6 +47,19 @@ class PanelysPushClient
     public function checkPayoutStatus(string $payoutTransactionReference): array
     {
         return $this->send('get', "/api/partner/momo-payout/check-status/{$payoutTransactionReference}");
+    }
+
+    /**
+     * L'état du paiement producteur et la disponibilité des opérateurs Mobile Money.
+     *
+     * Endpoint de RÉCONCILIATION : ces changements nous arrivent normalement par le
+     * webhook `producer_payout.availability_changed`, mais Push l'envoie sans
+     * attendre d'accusé de réception. Un message peut donc se perdre sans que
+     * personne ne s'en aperçoive — c'est ici qu'on se resynchronise.
+     */
+    public function producerPayoutStatus(): array
+    {
+        return $this->send('get', '/api/partner/producer-payout-status');
     }
 
     private function send(string $method, string $uri, array $payload = []): array
@@ -140,6 +154,11 @@ class PanelysPushClient
             'payout' => $object['payout'] ?? null,
             'payout_status' => $object['status'] ?? null,
             'retryable' => array_key_exists('retryable', $object) ? (bool) $object['retryable'] : null,
+            // L'objet Panelys tel quel. Les clés ci-dessus ne couvrent que le flux
+            // « dépôt + payout » ; tout autre endpoint (statut du paiement producteur,
+            // par exemple) se lirait sinon uniquement dans « raw », ce qui obligerait
+            // chaque appelant à connaître la forme de l'enveloppe.
+            'object' => $object,
             'raw' => $body,
         ];
     }
@@ -157,6 +176,7 @@ class PanelysPushClient
             'payout' => null,
             'payout_status' => null,
             'retryable' => null,
+            'object' => [],
             'raw' => null,
         ];
     }

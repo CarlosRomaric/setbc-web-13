@@ -84,10 +84,10 @@ class DelegueTable extends DataTableComponent
 
                 ];
             } else {
-                $object_solde = $row->getSoldeByUser();
+                $own_solde = $row->getOwnSolde();
 
-                if (isset($object_solde->object) && count($object_solde->object) > 0) {
-                    $solde = format_amount($object_solde->object[0]->balance) . ' FCFA';
+                if (!is_null($own_solde)) {
+                    $solde = format_amount($own_solde) . ' FCFA';
                 } else {
                     $solde = '0';
                 }
@@ -214,26 +214,13 @@ class DelegueTable extends DataTableComponent
                 // ->sortable(),
                 Column::make('Solde Actuel (FCFA)')
                     ->format(function ($value, $column, $row) {
+                        $solde = $row->getOwnSolde();
+
                         if (!$row->is_active) {
-                            //$object_solde = $row->getSoldeByUser();
-                            $object_solde = $this->getSoldeForTesting($row);
-
-
-                            if (isset($object_solde->object) && count($object_solde->object) > 0) {
-                                $data = '<b class="text-red-500 ">' . format_amount($object_solde->object[0]->balance) . '</b>';
-                            } else {
-                                $data = '<b class="text-red-500">0</b>';
-                            }
+                            $data = '<b class="text-red-500">' . (is_null($solde) ? 0 : format_amount($solde)) . '</b>';
                         } else {
-                            $object_solde = $row->getSoldeByUser();
-
-                            if (isset($object_solde->object) && count($object_solde->object) > 0) {
-                                $data = format_amount($object_solde->object[0]->balance);
-                            } else {
-                                $data = 0;
-                            }
+                            $data = is_null($solde) ? 0 : format_amount($solde);
                         }
-
 
                         return view('backend.actions.html', compact('data'));
                     }),

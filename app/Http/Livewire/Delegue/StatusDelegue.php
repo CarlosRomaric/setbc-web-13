@@ -30,15 +30,7 @@ class StatusDelegue extends ModalComponent
             $this->delegueName = $delegue->name; // Utilise l'attribut name du modèle User
 
             // Récupérer le solde du délégué si possible
-            $solde = $delegue->getSoldeByUser();
-            if ($solde && isset($solde->object) && is_array($solde->object)) {
-                foreach ($solde->object as $account) {
-                    if (isset($account->username) && $account->username === $delegue->username_panelys) {
-                        $this->soldeDelegue = $account->balance ?? 0;
-                        break;
-                    }
-                }
-            }
+            $this->soldeDelegue = $delegue->getOwnSolde() ?? 0;
         }
     }
 
@@ -70,17 +62,7 @@ class StatusDelegue extends ModalComponent
 
             if ($this->status == 1) {
                 // Vérifier si le solde est égal à 0 avant de désactiver
-                $solde = 0;
-                $soldeResponse = $delegue->getSoldeByUser();
-
-                if ($soldeResponse && isset($soldeResponse->object) && is_array($soldeResponse->object)) {
-                    foreach ($soldeResponse->object as $account) {
-                        if (isset($account->username) && $account->username === $delegue->username_panelys) {
-                            $solde = $account->balance ?? 0;
-                            break;
-                        }
-                    }
-                }
+                $solde = $delegue->getOwnSolde() ?? 0;
 
                 if ($solde > 0) {
                     $this->alert('error', 'Action impossible : le solde du compte doit être égal à 0 F pour désactiver ce délégué. Retirez les fonds du délégué, puis réessayez.', [
