@@ -195,7 +195,7 @@ class PurchaseTable extends DataTableComponent
                     return view('backend.purchase.quantity', compact('row'));
                 })->addClass('text-center'),
 
-            Column::make("Type d'achat/statut", 'origin')
+            Column::make("Statut/Type d'achat", 'origin')
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.origin', compact('row'));
                 }),
@@ -210,13 +210,13 @@ class PurchaseTable extends DataTableComponent
                     return view('backend.purchase.amount', compact('row'));
                 }),
 
-            Column::make('Producteur', 'id')
+            Column::make('Producteur/Contact', 'id')
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.fullname', compact('row'));
                 })
                 ->asHtml(),
 
-            Column::make('Délégué', 'id')
+            Column::make('Délégué/Contact', 'id')
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.fullnameDelegue', compact('row'));
                 }),
@@ -224,7 +224,7 @@ class PurchaseTable extends DataTableComponent
             Column::make("Date d'échéance", 'id')
                 ->format(function ($value, $column, $row) {
                     /**
-                     * 🐞 ICI VIVAIT UNE REQUÊTE PAR LIGNE AFFICHÉE.
+                     *  ICI VIVAIT UNE REQUÊTE PAR LIGNE AFFICHÉE.
                      *
                      * L'ancien code testait « $row->depotventes » — donc la
                      * relation était DÉJÀ CHARGÉE — puis allait quand même
