@@ -311,6 +311,17 @@ class MobileMoneyOtpSendTest extends TestCase
      */
     public function test_la_reponse_ne_contient_pas_le_code_par_defaut(): void
     {
+        /**
+         * ⚠️ ON POSE LE RÉGLAGE À FAUX EXPRESSÉMENT, ET C'EST NÉCESSAIRE.
+         *
+         * Ce test lisait la valeur ambiante, donc le .env de la MACHINE. Il est
+         * tombé au rouge dès qu'un développeur a mis OTP_EXPOSE_CODE=true chez
+         * lui pour ses essais — un test de sécurité qui vire selon le poste
+         * n'apprend rien, on finit par l'ignorer. On fixe donc le défaut ici,
+         * au lieu de le supposer.
+         */
+        config(['otp.expose_code' => false]);
+
         $farmer = Farmer::factory()->create();
         Passport::actingAs($this->delegue());
 
