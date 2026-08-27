@@ -6,6 +6,7 @@ use App\Models\Agribusiness;
 use App\Models\Farmer;
 use App\Models\FarmerMobileMoneyNumber;
 use App\Models\Purchase;
+use App\Services\PanelysPushClient;
 use App\Models\Speculation;
 use App\Models\User;
 use App\Models\Year;
@@ -13,6 +14,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Redis;
 use Laravel\Passport\Passport;
+use Tests\Support\FakePanelysPushClient;
 use Tests\Support\FakePush;
 use Tests\Support\NeedsPurchaseReferencesFile;
 use Tests\Support\NeutralizesShutdownObservers;
@@ -74,6 +76,24 @@ class PurchaseGatewayTest extends TestCase
 
         $this->push = new FakePush();
         $this->app->instance('push', $this->push);
+
+        /**
+         * ⚠️ DEUX CLIENTS PUSH, DEUX FAUX — l'un ne remplace pas l'autre.
+         *
+         * La ligne au-dessus remplace Panelys\Push\Push, lié sous « push » et
+         * résolu par la façade PanelysPush. Celle-ci remplace
+         * App\Services\PanelysPushClient, une AUTRE classe, résolue par son nom
+         * (app(PanelysPushClient::class)) dans le parcours « dépôt + versement
+         * Mobile Money » de PurchaseController::store.
+         *
+         * Sans cette seconde ligne, le vrai client partait appeler la passerelle
+         * pendant la suite de tests : l'appel échouait, le dépôt était réputé
+         * refusé, et les huit tests d'achat Mobile Money tombaient en 400. Rien
+         * dans le message d'échec ne laissait deviner qu'un appel réseau était en
+         * cause — seulement « Expected 200, received 400 ».
+         */
+        $this->pushClient = new FakePanelysPushClient();
+        $this->app->instance(PanelysPushClient::class, $this->pushClient);
 
         $speculation = Speculation::factory()->create(['speculation_name' => 'Cacao']);
         $this->year = Year::factory()->create([
@@ -171,6 +191,45 @@ class PurchaseGatewayTest extends TestCase
     // ------------------------------------------------------------------------
     // LE PAIEMENT MOBILE MONEY
     // ------------------------------------------------------------------------
+
+    /**
+     * ⚠️ LE TEST QUI PROUVE QUE LE FAUX SERT VRAIMENT.
+     *
+     * Un achat Mobile Money passe désormais par un DÉPÔT + VERSEMENT réel
+     * (PurchaseController::store -> PanelysPushClient::depositWithMomoPayout),
+     * qui laisse une trace dans farmer_payouts.
+     *
+     * Sans cette vérification, les tests voisins seraient satisfaits d'un 200
+     * obtenu par n'importe quel chemin — y compris un chemin où le versement
+     * n'aurait pas eu lieu du tout. On regarde donc que le client a bien été
+     * appelé, et que le versement atteint l'état attendu :
+     * COMPLETED_PENDING_SETTLEMENT, soit « dépôt abouti, règlement Mobile Money
+     * lancé mais pas encore réglé » — le règlement est asynchrone.
+     */
+    public function test_un_achat_mobile_money_declenche_le_depot_et_le_versement(): void
+    {
+        $this->withActiveMobileMoney('0700000001');
+
+        $this->postJson('/api/v1/purchase/store', $this->payload([
+            'gateway' => Purchase::GATEWAY_MOBILE_MONEY,
+            'receiver_reference' => '0700000001',
+        ]))->assertOk();
+
+        $this->assertCount(
+            1,
+            $this->pushClient->calls,
+            "Le client Mobile Money n'a pas été appelé : soit le parcours a changé, "
+                . "soit le faux n'est plus branché et c'est le VRAI client qui part."
+        );
+
+        $payout = \App\Models\FarmerPayout::query()->latest('id')->first();
+
+        $this->assertNotNull($payout, "Aucun versement n'a été tracé dans farmer_payouts.");
+        $this->assertSame(\App\Models\FarmerPayout::STATE_COMPLETED_PENDING_SETTLEMENT, $payout->state);
+
+        // La destination est bien le numéro CONFIRMÉ de la fiche.
+        $this->assertSame('0700000001', $payout->receiver_reference);
+    }
 
     /** Numéro actif + receiver correspondant : l'achat fige le numéro confirmé. */
     public function test_un_achat_mobile_money_fige_le_numero_actif(): void

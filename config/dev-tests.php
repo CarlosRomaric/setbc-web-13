@@ -343,7 +343,7 @@ return [
                     'file' => 'tests/Feature/Api/PurchaseGatewayTest.php',
                     'filter' => 'PurchaseGatewayTest',
                     'type' => 'feature',
-                    'count' => 16,
+                    'count' => 17,
                     'what' => "L'enregistrement d'un achat payé sur un compte Mobile Money : le canal "
                         . "retenu, le numéro destinataire figé au moment de l'achat, et la répartition "
                         . "du montant total entre compte Mobile Money, carte push et espèces.",
@@ -351,6 +351,15 @@ return [
                         . "fonds au mauvais endroit ; une erreur de répartition fait croire à la "
                         . "coopérative qu'elle a versé des espèces qu'elle n'a jamais sorties.",
                     'guards' => [
+                        "⚠️ DEUX CLIENTS PUSH, DEUX FAUX. Le test remplace Panelys\Push\Push (lié sous "
+                            . "« push », résolu par la façade PanelysPush) ET App\Services\PanelysPushClient "
+                            . "(résolu par son nom de classe, utilisé par le dépôt + versement Mobile Money). "
+                            . "N'en remplacer qu'un laissait le VRAI client appeler la passerelle pendant la "
+                            . "suite : huit tests tombaient en 400, sans que rien dans le message ne laisse "
+                            . "deviner qu'un appel réseau était en cause.",
+                        "Un test vérifie que le faux a RÉELLEMENT été appelé et que le versement atteint "
+                            . "COMPLETED_PENDING_SETTLEMENT : sans lui, un 200 obtenu par un chemin où le "
+                            . "versement n'aurait pas eu lieu satisferait quand même les tests voisins.",
                         "Refuse un achat dont le numéro destinataire ne correspond pas au numéro confirmé "
                             . "par OTP — sans ce garde-fou, un délégué pourrait glisser le sien.",
                         "Vérifie qu'un achat Mobile Money ne crédite JAMAIS la carte push.",
