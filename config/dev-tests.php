@@ -1859,7 +1859,7 @@ return [
                     'file' => 'tests/Feature/Rechargement/CreateRechargementFeeTest.php',
                     'filter' => 'CreateRechargementFeeTest',
                     'type' => 'feature',
-                    'count' => 4,
+                    'count' => 5,
                     'what' => "Le formulaire de demande de rechargement n'affiche plus « Frais » ni « Montant "
                         . "hors Frais » : aucun frais n'est applicable au rechargement par banque, le "
                         . "montant déposé EST le montant rechargé. Le test vérifie que la valeur "
@@ -1881,6 +1881,11 @@ return [
                             . "l'utilisateur lisait « le champ montant est obligatoire ».",
                         "Le cas d'un barème RÉEL est vérifié séparément : sans lui, un calcul qui ne se "
                             . "ferait jamais passerait inaperçu, puisque tous les montants passeraient.",
+                        "⚠️ AUCUNE PROPRIÉTÉ NON DÉCLARÉE. Écrire dans une propriété qui n'existe pas ne "
+                            . "lève rien en PHP : elle est créée à la volée. Livewire la sérialise, la "
+                            . "renvoie au navigateur, et échoue à la requête SUIVANTE avec "
+                            . "« PropertyNotFoundException » — une erreur qui a atteint la QA. Le test "
+                            . "enchaîne deux allers-retours, car le premier ne suffit pas à la révéler.",
                         "La passerelle est simulée avec la forme RÉELLE de ses réponses (« object » à la "
                             . "racine), celle que le composant teste. Une fausse réponse taillée pour faire "
                             . "passer le test finirait par diverger de la vraie.",
