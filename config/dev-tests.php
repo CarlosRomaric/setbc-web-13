@@ -1854,6 +1854,38 @@ return [
                         "L'indicatif « 225 » est écarté, comme le faisait l'ancien code à la main.",
                     ],
                 ],
+                'rechargement-frais' => [
+                    'name' => 'Montant hors frais — calcul et persistance',
+                    'file' => 'tests/Feature/Rechargement/CreateRechargementFeeTest.php',
+                    'filter' => 'CreateRechargementFeeTest',
+                    'type' => 'feature',
+                    'count' => 4,
+                    'what' => "Le formulaire de demande de rechargement n'affiche plus « Frais » ni « Montant "
+                        . "hors Frais » : aucun frais n'est applicable au rechargement par banque, le "
+                        . "montant déposé EST le montant rechargé. Le test vérifie que la valeur "
+                        . "enregistrée est correcte dans les deux cas — barème rendu par la passerelle, ou "
+                        . "passerelle muette — et qu'elle tient d'une requête à l'autre.",
+                    'why' => "C'est « rechargement.amount » qui porte la règle required|numeric et qui est "
+                        . "enregistré — pas le montant du dépôt que l'utilisateur saisit. S'il ne survit "
+                        . "pas, le formulaire refuse de partir en désignant un champ devenu invisible.",
+                    'guards' => [
+                        "⚠️ UNE DÉPENDANCE INVISIBLE : Livewire ne renvoie au navigateur que les attributs "
+                            . "d'un modèle QUI FIGURENT DANS LES RÈGLES DE VALIDATION. C'est uniquement "
+                            . "parce que « rechargement.amount » a une règle qu'il fait l'aller-retour. Le "
+                            . "jour où quelqu'un retire cette règle, le formulaire casse sans qu'une seule "
+                            . "ligne de la vue ait changé — ce test est le seul endroit qui le dira.",
+                        "⚠️ LE REPLI SUR DES FRAIS NULS EST UNE DÉCISION MÉTIER, pas un rattrapage "
+                            . "technique. Quand la passerelle ne rend pas de barème, le montant du dépôt "
+                            . "passe tel quel plutôt que de bloquer le formulaire sur un champ invisible. "
+                            . "Ce cas était auparavant totalement muet : ni valeur, ni trace, ni message — "
+                            . "l'utilisateur lisait « le champ montant est obligatoire ».",
+                        "Le cas d'un barème RÉEL est vérifié séparément : sans lui, un calcul qui ne se "
+                            . "ferait jamais passerait inaperçu, puisque tous les montants passeraient.",
+                        "La passerelle est simulée avec la forme RÉELLE de ses réponses (« object » à la "
+                            . "racine), celle que le composant teste. Une fausse réponse taillée pour faire "
+                            . "passer le test finirait par diverger de la vraie.",
+                    ],
+                ],
             ],
         ],
 
