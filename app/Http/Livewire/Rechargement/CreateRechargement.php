@@ -32,6 +32,7 @@ class CreateRechargement extends ModalComponent
 
 
 
+
     protected $rules = [
         'rechargement.autor' => 'required|string',
         'rechargement.reference' => 'required|string',
@@ -64,9 +65,14 @@ class CreateRechargement extends ModalComponent
         $fee = $this->user->fee($amount, $this->number);
 
         if (isset($fee->object)) {
+            $this->feeError = null;
             $this->fee = format_amount($fee->object->fees);
             $this->amount = format_amount($amount + $fee->object->fees);
+
+            return;
         }
+
+        $this->appliquerFraisNuls('fee', $amount, $fee);
     }
 
     public function feeInverse()
@@ -75,9 +81,56 @@ class CreateRechargement extends ModalComponent
         $fee = $this->user->feeInverse($amount, $this->number);
 
         if (isset($fee->object)) {
+            $this->feeError = null;
             $this->fee = format_amount($fee->object->fees);
             $this->rechargement->amount = format_amount($amount - $fee->object->fees);
+
+            return;
         }
+
+        $this->appliquerFraisNuls('feeInverse', $amount, $fee);
+    }
+
+    /**
+     * ========================================================================
+     *  QUAND LA PASSERELLE NE RÉPOND PAS : FRAIS NULS
+     * ========================================================================
+     *
+     * Aucun frais n'est applicable au rechargement par banque : le montant
+     * déposé et le montant rechargé sont le même. Les deux champs qui les
+     * distinguaient — « Frais » et « Montant hors Frais » — ne sont donc plus
+     * affichés, et l'utilisateur ne saisit plus que le montant du dépôt.
+     *
+     * Conséquence directe : la valeur enregistrée ne peut plus dépendre d'un
+     * appel réseau qui aboutit. Si la passerelle ne rend pas de barème, on
+     * retient zéro et le montant du dépôt passe tel quel. Le formulaire ne peut
+     * donc plus se bloquer sur un champ que personne ne voit.
+     *
+     * ⚠️ CE REPLI EST UNE DÉCISION MÉTIER, PAS UN RATTRAPAGE TECHNIQUE.
+     * Le jour où des frais redeviennent applicables, la passerelle les rendra
+     * et ils seront honorés — le repli ne s'applique QUE lorsqu'elle se tait.
+     * Mais s'ils redevenaient non nuls PENDANT une panne de la passerelle, une
+     * demande serait enregistrée sans eux. D'où la trace ci-dessous : elle
+     * nomme le montant retenu, pour que le cas soit reconstituable.
+     *
+     * ⚠️ CE CAS ÉTAIT AUPARAVANT TOTALEMENT SILENCIEUX. Le
+     * « if (isset($fee->object)) » n'avait pas de branche « sinon » : quand la
+     * passerelle refusait la demande sans lever d'exception — donc sans passer
+     * par le log du client HTTP — il ne se passait RIEN. Ni valeur, ni trace,
+     * ni message.
+     */
+    private function appliquerFraisNuls(string $appel, $montant, $reponse): void
+    {
+        \Log::warning('CreateRechargement::' . $appel . ' — barème indisponible, frais retenus à 0', [
+            'user_id' => optional($this->user)->id,
+            'accountNumber' => $this->number,
+            'montant' => $montant,
+            'reponse' => $reponse,
+        ]);
+
+        $this->fee = format_amount(0);
+        $this->amount = format_amount($montant);
+        $this->rechargement->amount = format_amount($montant);
     }
 
     public function updatedAmount()
@@ -112,6 +165,24 @@ class CreateRechargement extends ModalComponent
     {
 
         $this->loading = true;
+
+        // ⚠️ FILET DE SÉCURITÉ, ET IL EST NÉCESSAIRE.
+        //
+        // « rechargement.amount » n'a plus de champ à l'écran : il est calculé.
+        // Or c'est LUI qui porte la règle « required|numeric » et c'est LUI qui
+        // est enregistré — pas le montant du dépôt que l'utilisateur saisit.
+        //
+        // Il peut donc être encore vide ici : l'utilisateur a validé avant que
+        // le calcul ne réponde, ou le calcul n'a jamais été déclenché. Sans ce
+        // filet, la validation dirait « le champ montant est obligatoire », en
+        // désignant un champ que personne ne voit et que personne ne peut
+        // remplir — une impasse sans explication.
+        //
+        // Les frais étant nuls, le montant du dépôt fait foi.
+        if (empty($this->rechargement->amount) && ! empty($this->amount)) {
+            $this->rechargement->amount = $this->amount;
+        }
+
         $this->rechargement->amount = str_replace(' ', '', $this->rechargement->amount);
         $this->rechargement->supply_amount = str_replace(' ', '', $this->amount);
         $this->rechargement->reference = (string) time();

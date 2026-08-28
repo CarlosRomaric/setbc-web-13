@@ -29,11 +29,15 @@
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                     {{--
-                        Le montant hors frais n'est plus affiche, mais c'est LUI qui
-                        est valide (regle « rechargement.amount ») et enregistre. Son
-                        message d'erreur est donc rattache ici, au seul champ que
-                        l'utilisateur peut encore corriger. Sans cela, le formulaire
-                        refuserait de partir sans jamais dire pourquoi.
+                        Aucun frais n'est applicable au rechargement par banque : le
+                        montant depose EST le montant recharge. Les champs « Frais »
+                        et « Montant hors Frais » qui les distinguaient ne sont donc
+                        plus affiches.
+
+                        Mais c'est « rechargement.amount » qui porte la regle de
+                        validation et qui est enregistre, pas le champ ci-dessus. Son
+                        message d'erreur est rattache ici, au seul champ que
+                        l'utilisateur peut corriger.
                     --}}
                     @error('rechargement.amount')
                         <p class="text-red-500 text-sm">{{ $message }}</p>
