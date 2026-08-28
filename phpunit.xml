@@ -50,6 +50,10 @@
         <server name="MAIL_MAILER" value="array"/>
         <server name="QUEUE_CONNECTION" value="sync"/>
         <server name="SESSION_DRIVER" value="array"/>
+        <!-- Le code OTP ne sort JAMAIS dans la reponse pendant les tests, quel que
+             soit le .env de la machine. Les deux tests qui couvrent le reglage le
+             posent eux-memes ; tous les autres partent ainsi d'un socle stable. -->
+        <server name="OTP_EXPOSE_CODE" value="false"/>
         <server name="TELESCOPE_ENABLED" value="false"/>
         <server name="APM_ACTIVE" value="false"/>
         <server name="APM_ACTIVE_CLI" value="false"/>

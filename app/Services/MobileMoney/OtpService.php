@@ -97,7 +97,7 @@ class OtpService
      * @throws OtpThrottledException            si un code vient déjà d'être envoyé
      * @throws \App\Services\Sms\SmsGatewayException si le SMS n'a pas pu partir
      */
-    public function send(Farmer $farmer, string $mobileMoneyPhone, User $delegate): OtpVerification
+    public function send(Farmer $farmer, string $mobileMoneyPhone, User $delegate): SentOtp
     {
         // Refuser AVANT d'envoyer : un SMS facturé pour un numéro qu'on
         // n'accepterait pas de toute façon serait de l'argent jeté.
@@ -125,7 +125,7 @@ class OtpService
         //    ne contient donc pas le code, mais une empreinte dont on ne peut pas
         //    le déduire. Une fuite de la base ne donne aucun code utilisable —
         //    contrairement à la table phone_codes, où ils sont en clair.
-        return OtpVerification::create([
+        $verification = OtpVerification::create([
             'farmer_id' => $farmer->id,
             'farmer_phone' => $farmer->phone,
             'mobile_money_phone' => $mobileMoneyPhone,
@@ -134,6 +134,12 @@ class OtpService
             'attempts' => 0,
             'created_by' => $delegate->id,
         ]);
+
+        // 4. On rend la ligne ET le code en clair. Ce dernier n'existe nulle part
+        //    ailleurs — la base n'a que l'empreinte — et il disparaît à la fin de
+        //    la requête. Seul l'appelant décide s'il en fait quelque chose ; voir
+        //    SentOtp pour pourquoi ce n'est PAS un attribut posé sur le modèle.
+        return new SentOtp($verification, $code);
     }
 
     // ------------------------------------------------------------------------

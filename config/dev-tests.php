@@ -343,7 +343,7 @@ return [
                     'file' => 'tests/Feature/Api/PurchaseGatewayTest.php',
                     'filter' => 'PurchaseGatewayTest',
                     'type' => 'feature',
-                    'count' => 16,
+                    'count' => 17,
                     'what' => "L'enregistrement d'un achat payé sur un compte Mobile Money : le canal "
                         . "retenu, le numéro destinataire figé au moment de l'achat, et la répartition "
                         . "du montant total entre compte Mobile Money, carte push et espèces.",
@@ -351,6 +351,15 @@ return [
                         . "fonds au mauvais endroit ; une erreur de répartition fait croire à la "
                         . "coopérative qu'elle a versé des espèces qu'elle n'a jamais sorties.",
                     'guards' => [
+                        "⚠️ DEUX CLIENTS PUSH, DEUX FAUX. Le test remplace Panelys\Push\Push (lié sous "
+                            . "« push », résolu par la façade PanelysPush) ET App\Services\PanelysPushClient "
+                            . "(résolu par son nom de classe, utilisé par le dépôt + versement Mobile Money). "
+                            . "N'en remplacer qu'un laissait le VRAI client appeler la passerelle pendant la "
+                            . "suite : huit tests tombaient en 400, sans que rien dans le message ne laisse "
+                            . "deviner qu'un appel réseau était en cause.",
+                        "Un test vérifie que le faux a RÉELLEMENT été appelé et que le versement atteint "
+                            . "COMPLETED_PENDING_SETTLEMENT : sans lui, un 200 obtenu par un chemin où le "
+                            . "versement n'aurait pas eu lieu satisferait quand même les tests voisins.",
                         "Refuse un achat dont le numéro destinataire ne correspond pas au numéro confirmé "
                             . "par OTP — sans ce garde-fou, un délégué pourrait glisser le sien.",
                         "Vérifie qu'un achat Mobile Money ne crédite JAMAIS la carte push.",
@@ -420,6 +429,47 @@ return [
                             . "zip:farmer — parcours de tous les producteurs, écriture d'un JSON et d'un ZIP.",
                     ],
                 ],
+                'mobile-money-otp-send' => [
+                    'name' => "Envoi de l'OTP Mobile Money",
+                    'file' => 'tests/Feature/Api/MobileMoneyOtpSendTest.php',
+                    'filter' => 'MobileMoneyOtpSendTest',
+                    'type' => 'feature',
+                    'count' => 13,
+                    'what' => "POST /api/v1/mobile-money/otp/send : à qui part le code, ce que contient le "
+                        . "SMS, ce que contient la RÉPONSE, et tous les refus (numéro déjà pris, "
+                        . "producteur inconnu, envoi en rafale, panne de la passerelle, appel non "
+                        . "authentifié).",
+                    'why' => "Avant qu'un franc ne parte, on veut la preuve que le PRODUCTEUR a bien "
+                        . "désigné ce numéro Mobile Money. Le code part donc sur SON téléphone, jamais sur "
+                        . "le numéro saisi : envoyer le code au numéro à confirmer ne prouverait que la "
+                        . "détention d'une SIM.",
+                    'guards' => [
+                        "⚠️ LA RÉPONSE NE CONTIENT PAS LE CODE PAR DÉFAUT. S'il y figurait, le délégué le "
+                            . "lirait sans que le producteur ait rien reçu, et confirmerait le numéro tout "
+                            . "seul — y compris le sien. Toute la sécurité du dispositif tient à cette "
+                            . "absence.",
+                        "Le réglage OTP_EXPOSE_CODE ajoute le code à la réponse POUR LA RECETTE : les "
+                            . "testeurs déroulent le parcours sans attendre un SMS ni disposer du téléphone "
+                            . "du producteur. Le mobile n'affiche pas ce champ.",
+                        "⚠️ ET SURTOUT : ce réglage est SANS EFFET en production, garanti par un second "
+                            . "test. Un OTP_EXPOSE_CODE=true qui y arriverait par erreur — copie d'un .env "
+                            . "de QA — n'exposerait rien. Sans cette seconde condition, la panne serait "
+                            . "invisible : un champ de plus dans la réponse, rien qui plante, et le "
+                            . "dispositif vidé de son sens en silence.",
+                        "Le code part au téléphone du PRODUCTEUR, pas au numéro Mobile Money saisi — "
+                            . "inverser les deux variables ne casserait aucun test de forme.",
+                        "Un seul destinataire : un numéro en dur qui se glisserait dans l'envoi serait "
+                            . "attrapé.",
+                        "Une panne de la passerelle est annoncée franchement (502) : sans quoi on "
+                            . "répondrait « code envoyé » et le délégué attendrait, avec le producteur, un "
+                            . "SMS qui n'arrivera jamais.",
+                        "Un appel non authentifié est refusé. Le groupe « v1/ » de routes/api.php ne porte "
+                            . "AUCUN middleware d'authentification : chaque contrôleur doit le déclarer "
+                            . "lui-même, et l'oublier rend l'endpoint public — n'importe qui ferait envoyer "
+                            . "des SMS à n'importe qui, aux frais de la plateforme.",
+                    ],
+                ],
+
                 'mobile-money-archive' => [
                     'name' => 'Numéro Mobile Money → archive ZIP (chaîne complète)',
                     'file' => 'tests/Feature/Farmer/MobileMoneyArchiveRegenerationTest.php',
@@ -1663,6 +1713,192 @@ return [
                             . "la classe lit le disque avec glob() et filemtime(), que Storage::fake "
                             . "n'intercepte pas. Le simuler donnerait des tests verts sur du code qui "
                             . "échouerait en production.",
+                    ],
+                ],
+            ],
+        ],
+
+        // ====================================================================
+        'sidebar' => [
+            'label' => 'Menu latéral',
+            'icon' => 'fa-bars',
+            'summary' => "Les entrées du menu de gauche : qui les voit, et sous quel libellé. Le menu est "
+                . "intégralement piloté par @canany, et un lien absent ressemble en tout point à un lien "
+                . "interdit — c'est-à-dire à rien du tout.",
+            'tests' => [
+
+                'sidebar-recharge-requests' => [
+                    'name' => "L'entrée « Demande de rechargement délégué »",
+                    'file' => 'tests/Feature/Sidebar/RechargeRequestMenuTest.php',
+                    'filter' => 'RechargeRequestMenuTest',
+                    'type' => 'feature',
+                    'count' => 2,
+                    'what' => "Le lien du profil coopérative qui mène aux demandes de rechargement des "
+                        . "délégués (/alerte-recharges) s'appelait « Notifications ». Il porte désormais le "
+                        . "nom de l'écran qu'il ouvre. Le test fixe le nouveau libellé, et vérifie que "
+                        . "l'autre entrée n'a pas bougé.",
+                    'why' => "Le menu contient DEUX entrées voisines que rien ne distingue au premier "
+                        . "regard : « Notification » au singulier (profils ADMIN / DEVELOPER / PANELYS, "
+                        . "mène à l'activation des comptes délégués) et « Notifications » au pluriel "
+                        . "(profil coopérative, mène aux rechargements). Même fichier, même icône, et "
+                        . "elles ne s'affichent JAMAIS ensemble — personne ne les voit côte à côte pour "
+                        . "s'apercevoir de la confusion.",
+                    'guards' => [
+                        "⚠️ L'entrée « Notification » des administrateurs est vérifiée INTACTE : un "
+                            . "rechercher-remplacer un peu large sur « Notification » emporterait les deux, "
+                            . "et le profil administrateur perdrait le chemin vers l'activation des "
+                            . "délégués — un écran par lequel passe chaque nouveau compte terrain.",
+                        "Le test rend le menu POUR DE VRAI, pour chacun des deux profils : c'est le seul "
+                            . "moyen de vérifier lequel des deux libellés a changé.",
+                        "⚠️ Le libellé est cherché EN ENTIER, « délégué » compris. Plus bas dans le menu, "
+                            . "le sous-menu « Rechargements » contient un lien (aujourd'hui commenté) "
+                            . "intitulé « Demande de rechargement » tout court, qui mène à un AUTRE écran. "
+                            . "Chercher la chaîne tronquée ferait passer le test même si les deux entrées "
+                            . "finissaient par porter le même nom — au moment précis où il devrait alerter.",
+                        "⚠️ Le rôle ne suffit pas à faire apparaître une entrée, il faut aussi la "
+                            . "PERMISSION : un ADMINISTRATEUR sans permission voit un menu entièrement "
+                            . "vide, et un test négligent passerait alors pour la mauvaise raison.",
+                    ],
+                ],
+            ],
+        ],
+
+        // ====================================================================
+        // ====================================================================
+        'affichage' => [
+            'label' => "Mise en forme à l'écran",
+            'icon' => 'fa-eye',
+            'summary' => "Les fonctions partagées qui mettent les données en forme avant affichage. Elles "
+                . "sont appelées depuis des dizaines d'écrans : un test ici protège tous ces écrans "
+                . "d'un coup.",
+            'tests' => [
+
+                'date-deux-lignes' => [
+                    'name' => 'Date sur deux lignes (date puis heure)',
+                    'file' => 'tests/Unit/Utilities/FormatDateTwoLinesTest.php',
+                    'filter' => 'FormatDateTwoLinesTest',
+                    'type' => 'unit',
+                    'count' => 8,
+                    'what' => "format_date_two_lines() affiche un horodatage sur deux lignes : « 12-08-2026 » "
+                        . "puis « 14:32:07 » en dessous, en gris. C'est la mise en forme commune à toutes "
+                        . "les colonnes de date de l'application.",
+                    'why' => "Cette fonction est appelée depuis de nombreux tableaux et fiches. Une "
+                        . "régression ici ne casse pas un écran, elle en abîme des dizaines à la fois — et "
+                        . "silencieusement, puisqu'une date mal formée s'affiche quand même.",
+                    'guards' => [
+                        "⚠️ LA « DATE ZÉRO » MySQL : « 0000-00-00 00:00:00 » n'est PAS rejetée par "
+                            . "strtotime(), qui en fait le 30 novembre de l'an -1. Sans garde-fou, une "
+                            . "colonne jamais renseignée afficherait une date d'apparence sérieuse pour une "
+                            . "donnée qui n'existe pas. Le test vérifie que la case reste vide : une case "
+                            . "vide fait poser une question, une date fausse se lit et fait décider.",
+                        "Une valeur nulle, vide ou illisible rend une case vide, jamais « 01-01-1970 » — "
+                            . "ce que produirait strtotime() laissée seule.",
+                        "Le rendu est un HtmlString, donc Blade l'écrit tel quel avec {{ }}. Si ce test "
+                            . "tombe, tous les écrans afficheront « &lt;div&gt; » en toutes lettres. C'est "
+                            . "ce qui évite d'écrire {!! !!} au point d'appel — et {!! !!} pris comme "
+                            . "habitude finit un jour par entourer une saisie utilisateur, soit une faille XSS.",
+                        "Le contenu, lui, reste échappé : aucun chevron étranger n'atteint la page.",
+                        "Un objet Carbon est accepté au même titre qu'une chaîne — c'est la forme que "
+                            . "renvoient la plupart des colonnes Eloquent.",
+                    ],
+                ],
+                'depot-vente-recherche' => [
+                    'name' => 'Recherche « dépôt vente » — téléphone et cloisonnement',
+                    'file' => 'tests/Feature/DepotVente/DepotventeSearchTest.php',
+                    'filter' => 'DepotventeSearchTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "Le champ de recherche de l'écran /depot-ventes, qui cherche à la fois dans le "
+                        . "producteur (nom, prénom, civilité, téléphone) et dans la référence de l'achat.",
+                    'why' => "Deux sujets très différents dans le même bloc de code : le confort (un numéro "
+                        . "tapé avec des espaces doit trouver) et le CLOISONNEMENT entre coopératives.",
+                    'guards' => [
+                        "⚠️ LA FUITE ENTRE COOPÉRATIVES : le « orWhereHas » sur la référence d'achat n'était "
+                            . "pas groupé. En SQL le ET lie plus fort que le OU, donc il se détachait du "
+                            . "filtre de coopérative, de celui de campagne et du « status = 0 ». Taper la "
+                            . "référence d'une autre coopérative faisait remonter son dépôt-vente, sans "
+                            . "aucune erreur à l'écran. Le test vérifie qu'il ne remonte plus.",
+                        "Le numéro tapé avec des espaces — « 05 76 91 99 99 », exactement ce que l'écran "
+                            . "affiche via format_phone() — trouve le producteur. Avant, les espaces "
+                            . "partaient tels quels dans le LIKE et la liste restait vide.",
+                        "Les tirets, les points et le « +225 » passent par la même règle.",
+                        "La recherche par NOM continue de fonctionner : normaliser le terme entier "
+                            . "casserait « KOUAME YAO ». Seule la clause téléphone est normalisée.",
+                        "La référence de SA PROPRE coopérative reste trouvable — sans quoi le correctif "
+                            . "de cloisonnement aurait pu se contenter de tout bloquer.",
+                    ],
+                ],
+                'personne-contact' => [
+                    'name' => 'Personne et contact (nom au-dessus du numéro)',
+                    'file' => 'tests/Unit/Utilities/FormatPersonContactTest.php',
+                    'filter' => 'FormatPersonContactTest',
+                    'type' => 'unit',
+                    'count' => 8,
+                    'what' => "format_person_contact() alimente les colonnes « Producteur/Contact » et "
+                        . "« Délégué/Contact » : le nom sur une ligne, le numéro mis en forme en dessous.",
+                    'why' => "Elle remplace un découpage de numéro recopié à la main dans quatre colonnes "
+                        . "de PaiementFailedTable. Quatre copies, c'est quatre occasions de diverger — et "
+                        . "elles avaient déjà toutes le même défaut.",
+                    'guards' => [
+                        "⚠️ UN NUMÉRO INCOMPLET N'EST PLUS GROUPÉ. L'ancien code découpait par paires "
+                            . "quelle que soit la longueur : « 0576919 » ressortait « 05 76 91 9 », donc "
+                            . "avec l'apparence d'un numéro valide. Une donnée douteuse doit rester "
+                            . "visiblement douteuse.",
+                        "La couleur ne s'applique qu'au NUMÉRO. Sur l'écran des paiements en échec, le "
+                            . "numéro du délégué est en rouge ; avant, la couleur était posée sur la "
+                            . "colonne entière et aurait teint le nom, qui aurait eu l'air d'accuser.",
+                        "⚠️ Le nom est ÉCHAPPÉ : il vient de la base, donc d'une saisie humaine, et la "
+                            . "fonction rend du HTML non échappé par la vue.",
+                        "Une relation cassée (producteur ou délégué absent) rend un tiret au lieu de faire "
+                            . "tomber la page entière.",
+                        "L'indicatif « 225 » est écarté, comme le faisait l'ancien code à la main.",
+                    ],
+                ],
+            ],
+        ],
+
+        // ====================================================================
+        'dashboard-chart' => [
+            'label' => 'Graphe des achats',
+            'icon' => 'fa-line-chart',
+            'summary' => "Le graphe « Évolution des types d'Achats » du tableau de bord et son "
+                . "rattachement au sélecteur « Sélectionner le produit ».",
+            'tests' => [
+
+                'chart-speculation-scope' => [
+                    'name' => 'Le graphe suit le sélecteur de produit',
+                    'file' => 'tests/Feature/Purchase/PurchaseEvolutionChartScopeTest.php',
+                    'filter' => 'PurchaseEvolutionChartScopeTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "Cacao sélectionné → campagnes cacao ; café → café ; TOUT → les deux. Plus le "
+                        . "cas où personne n'a encore touché au sélecteur, et celui d'un produit dont la "
+                        . "campagne est close.",
+                    'why' => "⚠️ LE GRAPHE IGNORAIT LE SÉLECTEUR : il additionnait toutes les campagnes "
+                        . "actives quel que soit le produit choisi. La page annonçait « Cacao » en tête et "
+                        . "montrait un graphe cacao + café en dessous. Un graphe qui refuse de s'afficher, "
+                        . "on le signale ; un graphe qui affiche des tonnages plausibles pour le mauvais "
+                        . "périmètre, on le lit, on en tire une conclusion, et on décide dessus.",
+                    'guards' => [
+                        "Les trois choix du sélecteur sont vérifiés séparément — c'est le seul moyen de "
+                            . "distinguer « le filtre marche » de « le filtre ne filtre jamais rien ».",
+                        "⚠️ LE CAS LE PLUS PIÉGEUX : session vide ≠ « tout ». Le sélecteur affiche la "
+                            . "PREMIÈRE spéculation comme sélectionnée tant que personne n'y a touché ; "
+                            . "répondre « tout » remettrait un graphe à deux produits sous un sélecteur qui "
+                            . "en annonce un seul.",
+                        "Les BORNES de la période sont vérifiées, pas seulement le libellé : elles prouvent "
+                            . "que la restriction s'est propagée jusqu'au calcul des mois et à la requête "
+                            . "des achats, et pas seulement au texte d'en-tête.",
+                        "L'en-tête nomme TOUTES les campagnes retenues. Avant, il prenait "
+                            . "la première campagne de la liste, sans tri : quelle campagne s'affichait dépendait de "
+                            . "l'ordre du moteur, donc pouvait différer entre MySQL (local) et SQL Server "
+                            . "(QA/PROD).",
+                        "Un produit sans campagne active le DIT en nommant le produit : « aucune campagne "
+                            . "active » tout court ferait ouvrir un ticket pour une situation normale.",
+                        "⚠️ Les dates des campagnes sont posées à la main dans le test : YearFactory met "
+                            . "« 2025 » dans year_start_at (une ANNÉE) là où la production stocke une DATE "
+                            . "(« 2026-03-01 »). Le graphe fait Carbon::parse() dessus — s'appuyer sur la "
+                            . "fabrique testerait une forme de donnée qui n'existe nulle part.",
                     ],
                 ],
             ],

@@ -6,10 +6,8 @@ use App\Models\Year;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Redis;
-use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Rappasoft\LaravelLivewireTables\Views\Filter;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
@@ -91,55 +89,6 @@ class YearTable extends DataTableComponent
             'end_date' => Filter::make('Date de fin')
                 ->date([])
         ];
-    }
-
-    public function getDataForExport()
-    {
-        $data = [];
-
-        foreach ($this->query()->get() as $row) {
-            $state = '';
-            if ($row->state == 1) {
-                $state =  'En cours';
-            }
-            if ($row->state == 3) {
-                $state =  'Clôturé';
-            }
-            if ($row->state == 0) {
-                $state =  "En attende d'activation";
-            }
-            $start = date('d-m-Y', strtotime($row->year_start_at));
-            $end = date('d-m-Y', strtotime($row->year_end_at));
-
-            $dataQuantityAttentue = 0;
-
-            if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()):
-                foreach ($row->quotaFarmers()->get() as $quota_farmer) {
-                    $dataQuantityAttentue += $quota_farmer->quota;
-                }
-            else:
-                if (!is_null(auth()->user()->agribusiness)) {
-                    foreach (auth()->user()->agribusiness->farmers()->get() as $farmer) {
-                        $dataQuantityAttentue += $farmer->QuotaFarmers->where('year_id', $row->id)->first()->quota ?? 0;
-                    }
-                }
-            endif;
-
-            $dataQuantityAchete = $this->getCachedTotalWeightForYear($row->id);
-
-
-            $data[] = [
-                'Spéculation' => $row->speculation->speculation_name,  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
-                'Campagne' => $row->name . ' ' . $row->type . ' - ' . $state,
-                'Péridoe' => ' Du' . $start . ' -  Au ' . $end,
-                'Quantité attendue (KG)' => format_double($dataQuantityAttentue),
-                'Quantitée achetée (KG)' => format_double($dataQuantityAchete),
-                'Prix bord champ' => $row->price
-                // Ajoutez d'autres colonnes ici si nécessaire
-            ];
-        }
-
-        return $data;
     }
 
     public function destroySelected()

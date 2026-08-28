@@ -28,6 +28,16 @@
                     @error('amount')
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
+                    {{--
+                        Le montant hors frais n'est plus affiche, mais c'est LUI qui
+                        est valide (regle « rechargement.amount ») et enregistre. Son
+                        message d'erreur est donc rattache ici, au seul champ que
+                        l'utilisateur peut encore corriger. Sans cela, le formulaire
+                        refuserait de partir sans jamais dire pourquoi.
+                    --}}
+                    @error('rechargement.amount')
+                        <p class="text-red-500 text-sm">{{ $message }}</p>
+                    @enderror
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0"
                     x-data="{ mask: Number, thousandsSeparator: ' ', signed: false, min: 1000, max: 100000000 }"
@@ -35,34 +45,6 @@
                     <input class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('amount') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
                         wire:model.lazy="amount" type="text" placeholder="Montant" x-ref="amount">
-                </div>
-                <div class="w-full px-3 mb-6 md:mb-0">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3" for="fee">
-                        Frais (FCFA)
-                    </label>
-                </div>
-                <div class="w-full px-3 mb-6 md:mb-0"
-                    x-data="{ mask: Number, thousandsSeparator: ' ', signed: false, min: 0, max: 100000000 }"
-                    x-init="IMask($refs.fee, { mask, thousandsSeparator, signed, min, max })">
-                    <input readonly class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded
-                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="fee" x-ref="fee" type="text" placeholder="Frais">
-                </div>
-                <div class="w-full px-3 mb-6 md:mb-0">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3" for="amount">
-                        Montant hors Frais (FCFA)
-                    </label>
-                    @error('rechargement.amount')
-                        <p class="text-red-500 text-sm">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div class="w-full px-3 mb-6 md:mb-0"
-                    x-data="{ mask: Number, thousandsSeparator: ' ', signed: false, min: 1000, max: 100000000 }"
-                    x-init="IMask($refs.amount_without_fee, { mask, thousandsSeparator, signed, min, max })">
-                    <input class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('rechargement.amount') ? ' border-red-500' : '' }} rounded
-                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="rechargement.amount" type="text" placeholder="Montant du rechargement"
-                        x-ref="amount_without_fee">
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3" for="date">

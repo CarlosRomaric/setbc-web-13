@@ -89,7 +89,6 @@ class PaiementFailedTable extends DataTableComponent
                 'Expéditeur' => $numeroTelephoneFormate,
                 'Destinataire'=>$numeroTelephoneFormate,
                 'Montant (XOF)'=>format_amount($row->amount),
-                'Effectué par'=>$row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
                 // Ajoutez d'autres colonnes ici si nécessaire
             ];
         }
@@ -128,49 +127,39 @@ class PaiementFailedTable extends DataTableComponent
             return [
                 Column::make('Date')
                    ->format(function($value, $column, $row) {
-                       return date('d-m-Y H:i:s', strtotime($row->created_at)); 
-                   }),
+                       // Mise en forme commune a toute l'application : la date,
+                       // puis l'heure en dessous. Voir format_date_two_lines()
+                       // dans app/Utilities/helpers.php.
+                       return format_date_two_lines($row->created_at);
+                   })
+                   ->asHtml(),
                Column::make('Reference', 'reference'),
                Column::make('Mode de paiement', 'type')
                   ->format(function($value, $column, $row) {
                       return view('backend.paiement-failed.payment-type', compact('row'));
                   }),
-               Column::make('Numero Delegue', 'sender')
+               Column::make('Délégué/Contact', 'sender')
                 ->format(function ($value, $column, $row) {
-                   
-                    $numeroTelephone =  $row->sender; 
-                    if (substr($numeroTelephone, 0, 3) === "225") {
-                        $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
-                    }
+                    // Le numéro affiché est « sender » — celui réellement composé
+                    // lors du paiement raté — et NON celui de la fiche du délégué.
+                    // Quand les deux diffèrent, c'est souvent l'explication de
+                    // l'échec : afficher celui de la fiche la masquerait.
+                    return format_person_contact($row->user, 'text-red-500', $row->sender);
+                })
+                ->asHtml(),
 
-                    $groupes = str_split($numeroTelephone, 2);
-                        // Joindre les groupes avec des espaces
-                    $numeroTelephoneFormate = implode(' ', $groupes);
-
-                    return $numeroTelephoneFormate;
-                })->addClass('text-red-500'),
-
-               Column::make('Numéro Producteur', 'receiver')
+               Column::make('Producteur/Contact', 'receiver')
                 ->format(function ($value, $column, $row) {
-                    $numeroTelephone =  $row->receiver; 
-                    if (substr($numeroTelephone, 0, 3) === "225") {
-                        $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
-                    }
-
-                    $groupes = str_split($numeroTelephone, 2);
-                        // Joindre les groupes avec des espaces
-                    $numeroTelephoneFormate = implode(' ', $groupes);
-
-                    return $numeroTelephoneFormate;
-                }),
+                    // La relation « farmer » se fait PAR le numéro (receiver ->
+                    // farmers.phone). Un numéro qui ne correspond à aucune fiche
+                    // s'affiche donc seul, sans nom — c'est un cas normal ici,
+                    // pas une anomalie.
+                    return format_person_contact($row->farmer, 'text-gray-600', $row->receiver);
+                })
+                ->asHtml(),
                Column::make('Montant (FCFA)')
                    ->format(function($value, $column, $row) {
                        return format_amount($row->amount); 
-                   }),
-                
-               Column::make('Effectué par:')
-                   ->format(function($value, $column, $row) {
-                       return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
                    }),
                
                Column::make('Actions', 'id')
@@ -183,8 +172,12 @@ class PaiementFailedTable extends DataTableComponent
             return [
                 Column::make('Date')
                    ->format(function($value, $column, $row) {
-                    return date('d-m-Y H:i:s', strtotime($row->created_at)); 
-                   }),
+                       // Mise en forme commune a toute l'application : la date,
+                       // puis l'heure en dessous. Voir format_date_two_lines()
+                       // dans app/Utilities/helpers.php.
+                       return format_date_two_lines($row->created_at);
+                   })
+                   ->asHtml(),
                Column::make('Reference', 'reference')
                ->format(function($value, $column, $row){
                
@@ -196,43 +189,28 @@ class PaiementFailedTable extends DataTableComponent
                       return view('backend.paiement-failed.payment-type', compact('row'));
                   }),
                
-               Column::make('numéro délégué', 'sender')
+               Column::make('Délégué/Contact', 'sender')
                 ->format(function ($value, $column, $row) {
-                   
-                    $numeroTelephone =  $row->sender; 
-                    if (substr($numeroTelephone, 0, 3) === "225") {
-                        $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
-                    }
-
-                    $groupes = str_split($numeroTelephone, 2);
-                        // Joindre les groupes avec des espaces
-                    $numeroTelephoneFormate = implode(' ', $groupes);
-
-                    return $numeroTelephoneFormate;
-                }),
+                    // Le numéro affiché est « sender » — celui réellement composé
+                    // lors du paiement raté — et NON celui de la fiche du délégué.
+                    // Quand les deux diffèrent, c'est souvent l'explication de
+                    // l'échec : afficher celui de la fiche la masquerait.
+                    return format_person_contact($row->user, 'text-red-500', $row->sender);
+                })
+                ->asHtml(),
              
-               Column::make('Numero Producteur', 'receiver')
+               Column::make('Producteur/Contact', 'receiver')
                 ->format(function ($value, $column, $row) {
-                    
-                    $numeroTelephone =  $row->receiver; 
-                    if (substr($numeroTelephone, 0, 3) === "225") {
-                        $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
-                    }
-
-                    $groupes = str_split($numeroTelephone, 2);
-                        // Joindre les groupes avec des espaces
-                    $numeroTelephoneFormate = implode(' ', $groupes);
-
-                    return $numeroTelephoneFormate;
-                }),
+                    // La relation « farmer » se fait PAR le numéro (receiver ->
+                    // farmers.phone). Un numéro qui ne correspond à aucune fiche
+                    // s'affiche donc seul, sans nom — c'est un cas normal ici,
+                    // pas une anomalie.
+                    return format_person_contact($row->farmer, 'text-gray-600', $row->receiver);
+                })
+                ->asHtml(),
                Column::make('Montant (FCFA)')
                    ->format(function($value, $column, $row) {
                        return format_amount($row->amount); 
-                   }),
-               Column::make('Effectué par:')
-                   ->format(function($value, $column, $row) {
-                       
-                       return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
                    }),
                
               
@@ -254,7 +232,10 @@ class PaiementFailedTable extends DataTableComponent
                         $q->where('agribusiness_id','=',$user->agribusiness_id);
                     })
                     ->orderByDesc('created_at')
-                    ->with('user')
+                    // « farmer » est prechargé parce que la colonne Producteur/Contact
+                    // le lit pour chaque ligne. Sans cela : une requête par ligne
+                    // affichée, soit vingt-cinq requêtes pour une page.
+                    ->with('user', 'farmer')
                     ->when($this->getFilter('search'), function($query, $search){
                         $query->where('reference','like','%'.$search.'%')
                                ->orWhereHas('user',function($userquery) use ($search){

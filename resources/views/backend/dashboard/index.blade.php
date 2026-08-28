@@ -120,11 +120,14 @@
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Total acheté du jour</p>
-                            <div class="flex items-center space-x-2">
-                                <!-- <h1 class="text-xl font-semibold g-title-s">{{ $data['total_purchase_day_weight'] }} <small>T</small></h1> -->
-                                <h1 class="text-xl font-semibold g-title-s" id="loading-messages-total-purchases-day-weight">Chargement en cours ...</h1>
-                                <h1 class="text-xl font-semibold g-title-s" id="result-container-total-purchases-day-weight" ><small>T</small></h1>
-                            </div>
+                            {{-- Pas de « flex space-x-* » ici : voir l'explication complète
+                                 au-dessus de la carte « Stock chargé ». En deux mots, ces deux
+                                 titres ne coexistent jamais, et la marge que cette classe posait
+                                 sur le SECOND enfant survivait au .hide() du premier — le total
+                                 s'affichait décalé de quelques pixels vers la droite. --}}
+                            <!-- <h1 class="text-xl font-semibold g-title-s">{{ $data['total_purchase_day_weight'] }} <small>T</small></h1> -->
+                            <h1 class="text-xl font-semibold g-title-s" id="loading-messages-total-purchases-day-weight">Chargement en cours ...</h1>
+                            <h1 class="text-xl font-semibold g-title-s" id="result-container-total-purchases-day-weight" ><small>T</small></h1>
                         </div>
                     </div>
                     <div class="dash-card bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
@@ -149,11 +152,14 @@
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Total acheté du mois</p>
-                            <div class="flex items-center space-x-2 ">
+                            {{-- Pas de « flex space-x-* » ici : voir l'explication complète
+                                 au-dessus de la carte « Stock chargé ». En deux mots, ces deux
+                                 titres ne coexistent jamais, et la marge que cette classe posait
+                                 sur le SECOND enfant survivait au .hide() du premier — le total
+                                 s'affichait décalé de quelques pixels vers la droite. --}}
 
-                                <h1 class="text-xl font-semibold g-title-s" id="loading-messages-total-purchases-month-weight" >Chargement en cours ... <small>T</small></h1>
-                                <h1 class="text-xl font-semibold g-title-s" id="result-container-total-purchases-month-weight" ></h1>
-                            </div>
+                            <h1 class="text-xl font-semibold g-title-s" id="loading-messages-total-purchases-month-weight" >Chargement en cours ... <small>T</small></h1>
+                            <h1 class="text-xl font-semibold g-title-s" id="result-container-total-purchases-month-weight" ></h1>
                         </div>
                     </div>
                 </div>
@@ -182,10 +188,13 @@
                             </div>
                             <div class="space-y-2">
                                 <p class="text-xs text-gray-400 uppercase g-sd">Nombre de transactions </p>
-                                <div class="flex items-center space-x-2">
-                                    <h1 class="text-xl font-semibold g-title-s loading-messages-total-purchases">Chargement en cours...</h1>
-                                    <h1 class="text-xl font-semibold g-title-s result-container-total-purchases" ></h1>
-                                </div>
+                                {{-- Pas de « flex space-x-* » ici : voir l'explication complète
+                                     au-dessus de la carte « Stock chargé ». En deux mots, ces deux
+                                     titres ne coexistent jamais, et la marge que cette classe pose
+                                     sur le SECOND enfant survivait au .hide() du premier — le total
+                                     s'affichait décalé de quelques pixels vers la droite. --}}
+                                <h1 class="text-xl font-semibold g-title-s loading-messages-total-purchases">Chargement en cours...</h1>
+                                <h1 class="text-xl font-semibold g-title-s result-container-total-purchases" ></h1>
                             </div>
 
                         </a>
@@ -205,10 +214,13 @@
 
                             <div class="space-y-2">
                                 <p class="text-xs text-gray-400 uppercase g-sd">Producteurs actifs </p>
-                                <div class="flex items-center space-x-2">
-                                    <h1 class="text-xl font-semibold g-title-s loading-messages-impacted-farmers">Chargement en cours...</h1>
-                                    <h1 class="text-xl font-semibold g-title-s result-container-impacted-farmers" ></h1>
-                                </div>
+                                {{-- Pas de « flex space-x-* » ici : voir l'explication complète
+                                     au-dessus de la carte « Stock chargé ». En deux mots, ces deux
+                                     titres ne coexistent jamais, et la marge que cette classe pose
+                                     sur le SECOND enfant survivait au .hide() du premier — le total
+                                     s'affichait décalé de quelques pixels vers la droite. --}}
+                                <h1 class="text-xl font-semibold g-title-s loading-messages-impacted-farmers">Chargement en cours...</h1>
+                                <h1 class="text-xl font-semibold g-title-s result-container-impacted-farmers" ></h1>
                                 <div class="leading-tight" style="font-size:14px; color:#fff">
                                     <div>Avec carte : <span class="font-semibold result-container-impacted-with-card">-</span></div>
                                     <div>Pré-enregistrés : <span class="font-semibold result-container-impacted-pre-registered">-</span></div>
@@ -236,10 +248,13 @@
                             </div>
                             <div class="space-y-2">
                                 <p class="text-xs text-gray-400 uppercase g-sd">Coopératives actives</p>
-                                <div class="flex items-center space-x-2">
-                                    <h1 class="text-xl font-semibold g-title-sd" id="loading-messages-cooperatives-active">Chargement en cours... </h1>
-                                    <h1 class="text-xl font-semibold g-title-sd" id="result-container-cooperatives-active"></h1>
-                                </div>
+                                {{-- Pas de « flex space-x-* » ici : voir l'explication complète
+                                     au-dessus de la carte « Stock chargé ». En deux mots, ces deux
+                                     titres ne coexistent jamais, et la marge que cette classe pose
+                                     sur le SECOND enfant survivait au .hide() du premier — le total
+                                     s'affichait décalé de quelques pixels vers la droite. --}}
+                                <h1 class="text-xl font-semibold g-title-sd" id="loading-messages-cooperatives-active">Chargement en cours... </h1>
+                                <h1 class="text-xl font-semibold g-title-sd" id="result-container-cooperatives-active"></h1>
                             </div>
                         </div>
 
@@ -251,10 +266,13 @@
                             </div>
                             <div class="space-y-2">
                                 <p class="text-xs text-gray-400 uppercase g-sd">Coopératives créées</p>
-                                <div class="flex items-center space-x-2">
-                                    <h1 class="text-xl font-semibold g-title-sd" id="loading-messages-cooperatives-created">Chargement en cours... </h1>
-                                    <h1 class="text-xl font-semibold g-title-sd" id="result-container-cooperatives-created"></h1>
-                                </div>
+                                {{-- Pas de « flex space-x-* » ici : voir l'explication complète
+                                     au-dessus de la carte « Stock chargé ». En deux mots, ces deux
+                                     titres ne coexistent jamais, et la marge que cette classe pose
+                                     sur le SECOND enfant survivait au .hide() du premier — le total
+                                     s'affichait décalé de quelques pixels vers la droite. --}}
+                                <h1 class="text-xl font-semibold g-title-sd" id="loading-messages-cooperatives-created">Chargement en cours... </h1>
+                                <h1 class="text-xl font-semibold g-title-sd" id="result-container-cooperatives-created"></h1>
                             </div>
                         </div>
                     </div>
@@ -356,11 +374,14 @@
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Stock dépôt vente</p>
-                            <div class="flex items-center space-x-1">
-                                <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_purchase_weight_sale_deposit'] }} <small>T</small></h1> -->
-                                <h1 class="text-base font-semibold g-title-s loading-messages-stock-depot-vente">Chargement en cours ...<small>T</small></h1>
-                                <h1 class="text-base font-semibold g-title-s result-container-stock-depot-vente"><small>T</small></h1>
-                            </div>
+                            {{-- Pas de « flex space-x-* » ici : voir l'explication complète
+                                 au-dessus de la carte « Stock chargé ». En deux mots, ces deux
+                                 titres ne coexistent jamais, et la marge que cette classe posait
+                                 sur le SECOND enfant survivait au .hide() du premier — le total
+                                 s'affichait décalé de quelques pixels vers la droite. --}}
+                            <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_purchase_weight_sale_deposit'] }} <small>T</small></h1> -->
+                            <h1 class="text-base font-semibold g-title-s loading-messages-stock-depot-vente">Chargement en cours ...<small>T</small></h1>
+                            <h1 class="text-base font-semibold g-title-s result-container-stock-depot-vente"><small>T</small></h1>
                         </div>
                     </div>
 
@@ -383,11 +404,14 @@
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Stock paiements en attente</p>
-                            <div class="flex items-center space-x-2">
-                                <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_paiement_failed_weight'] }} <small>T</small></h1> -->
-                                <h1 class="text-base font-semibold g-title-s loading-messages-stock-paiement-failed">Chargement en cours ...</h1>
-                                <h1 class="text-base font-semibold g-title-s result-container-stock-paiement-failed"></h1>
-                            </div>
+                            {{-- Pas de « flex space-x-* » ici : voir l'explication complète
+                                 au-dessus de la carte « Stock chargé ». En deux mots, ces deux
+                                 titres ne coexistent jamais, et la marge que cette classe posait
+                                 sur le SECOND enfant survivait au .hide() du premier — le total
+                                 s'affichait décalé de quelques pixels vers la droite. --}}
+                            <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_paiement_failed_weight'] }} <small>T</small></h1> -->
+                            <h1 class="text-base font-semibold g-title-s loading-messages-stock-paiement-failed">Chargement en cours ...</h1>
+                            <h1 class="text-base font-semibold g-title-s result-container-stock-paiement-failed"></h1>
                         </div>
                     </div>
                 </div>
@@ -421,11 +445,14 @@
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Nombre de transactions </p>
-                            <div class="flex items-center space-x-2">
-                                <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_purchase'] }} <small>&nbsp;</small></h1> -->
-                                <h1 class="text-base font-semibold g-title-s loading-messages-total-purchases">Chargement en cours...</h1>
-                                <h1 class="text-base font-semibold g-title-s result-container-total-purchases" ></h1>
-                            </div>
+                            {{-- Pas de « flex space-x-* » ici : voir l'explication complète
+                                 au-dessus de la carte « Stock chargé ». En deux mots, ces deux
+                                 titres ne coexistent jamais, et la marge que cette classe posait
+                                 sur le SECOND enfant survivait au .hide() du premier — le total
+                                 s'affichait décalé de quelques pixels vers la droite. --}}
+                            <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_purchase'] }} <small>&nbsp;</small></h1> -->
+                            <h1 class="text-base font-semibold g-title-s loading-messages-total-purchases">Chargement en cours...</h1>
+                            <h1 class="text-base font-semibold g-title-s result-container-total-purchases" ></h1>
                         </div>
                     </div>
                     <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
@@ -463,10 +490,24 @@
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Stock chargé</p>
-                            <div class="flex items-center space-x-4">
-                                <h1 class="text-base font-semibold g-title-s loading-message-total-loaded-stock">Chargement en cours...<small>&nbsp; T</small></h1>
-                                <h1 class="text-base font-semibold g-title-s result-container-total-loaded-stock"><small>&nbsp; T</small></h1>
-                            </div>
+                            {{-- ⚠️ PAS DE « flex space-x-4 » AUTOUR DE CES DEUX TITRES.
+
+                                 Ils ne coexistent jamais : le premier affiche « Chargement
+                                 en cours… », le second le résultat, et le JS masque le
+                                 premier dès que la réponse arrive (public/js/stats.js).
+
+                                 Or « space-x-4 » de Tailwind pose une marge gauche sur tout
+                                 enfant SUIVANT le premier, via le sélecteur
+                                 « > :not([hidden]) ~ :not([hidden]) ». Ce sélecteur regarde
+                                 l'ATTRIBUT hidden, pas l'affichage réel — et jQuery .hide()
+                                 pose « display:none », pas cet attribut. La marge restait
+                                 donc appliquée, et le total s'affichait décalé de 16 px vers
+                                 la droite par rapport à son libellé.
+
+                                 Les deux titres sont maintenant des enfants directs, comme
+                                 dans toutes les autres cartes du tableau de bord. --}}
+                            <h1 class="text-base font-semibold g-title-s loading-message-total-loaded-stock">Chargement en cours...<small>&nbsp; T</small></h1>
+                            <h1 class="text-base font-semibold g-title-s result-container-total-loaded-stock"><small>&nbsp; T</small></h1>
                         </div>
                     </div>
                      <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
@@ -484,10 +525,24 @@
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Nombre de chargements</p>
-                            <div class="flex items-center space-x-4">
-                                <h1 class="text-base font-semibold g-title-s loading-message-number-of-chargements">Chargement en cours...</h1>
-                                <h1 class="text-base font-semibold g-title-s result-container-number-of-chargements"></h1>
-                            </div>
+                            {{-- ⚠️ PAS DE « flex space-x-4 » AUTOUR DE CES DEUX TITRES.
+
+                                 Ils ne coexistent jamais : le premier affiche « Chargement
+                                 en cours… », le second le résultat, et le JS masque le
+                                 premier dès que la réponse arrive (public/js/stats.js).
+
+                                 Or « space-x-4 » de Tailwind pose une marge gauche sur tout
+                                 enfant SUIVANT le premier, via le sélecteur
+                                 « > :not([hidden]) ~ :not([hidden]) ». Ce sélecteur regarde
+                                 l'ATTRIBUT hidden, pas l'affichage réel — et jQuery .hide()
+                                 pose « display:none », pas cet attribut. La marge restait
+                                 donc appliquée, et le total s'affichait décalé de 16 px vers
+                                 la droite par rapport à son libellé.
+
+                                 Les deux titres sont maintenant des enfants directs, comme
+                                 dans toutes les autres cartes du tableau de bord. --}}
+                            <h1 class="text-base font-semibold g-title-s loading-message-number-of-chargements">Chargement en cours...</h1>
+                            <h1 class="text-base font-semibold g-title-s result-container-number-of-chargements"></h1>
                         </div>
                     </div>
                 </div>
@@ -571,11 +626,14 @@
                                     </div>
                                     <div class="space-y-2">
                                         <p class="text-xs text-gray-400 uppercase g-s">Montant à régler paiements en attente</p>
-                                        <div class="flex items-center space-x-1">
-                                            <!-- <h1 class="text-base font-semibold g-title-s">{{ format_amount($data['paiement_failed_total_amount']) }} <small class="text-xs">FCFA</small></h1> -->
-                                            <h1 class="text-base font-semibold g-title-s loading-messages-amount-paiement-failed">Chargement en cours ...</h1>
-                                            <h1 class="text-base font-semibold g-title-s result-container-amount-paiement-failed"></h1>
-                                        </div>
+                                        {{-- Pas de « flex space-x-* » ici : voir l'explication complète
+                                             au-dessus de la carte « Stock chargé ». En deux mots, ces deux
+                                             titres ne coexistent jamais, et la marge que cette classe posait
+                                             sur le SECOND enfant survivait au .hide() du premier — le total
+                                             s'affichait décalé de quelques pixels vers la droite. --}}
+                                        <!-- <h1 class="text-base font-semibold g-title-s">{{ format_amount($data['paiement_failed_total_amount']) }} <small class="text-xs">FCFA</small></h1> -->
+                                        <h1 class="text-base font-semibold g-title-s loading-messages-amount-paiement-failed">Chargement en cours ...</h1>
+                                        <h1 class="text-base font-semibold g-title-s result-container-amount-paiement-failed"></h1>
                                     </div>
                                 </a>
                             </div>
@@ -596,11 +654,14 @@
                                     </div>
                                     <div class="space-y-2">
                                         <p class="text-xs text-gray-400 uppercase g-s">Montant à régler dépôt vente</p>
-                                        <div class="flex items-center space-x-1">
-                                            <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_deposit_sale_amount'] }} <small class="text-xs">FCFA</small></h1> -->
-                                            <h1 class="text-base font-semibold g-title-s loading-messages-amount-depot-vente">Chargement en cours ...<small class="text-xs">FCFA</small></h1>
-                                            <h1 class="text-base font-semibold g-title-s result-container-amount-depot-vente"></h1>
-                                        </div>
+                                        {{-- Pas de « flex space-x-* » ici : voir l'explication complète
+                                             au-dessus de la carte « Stock chargé ». En deux mots, ces deux
+                                             titres ne coexistent jamais, et la marge que cette classe posait
+                                             sur le SECOND enfant survivait au .hide() du premier — le total
+                                             s'affichait décalé de quelques pixels vers la droite. --}}
+                                        <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_deposit_sale_amount'] }} <small class="text-xs">FCFA</small></h1> -->
+                                        <h1 class="text-base font-semibold g-title-s loading-messages-amount-depot-vente">Chargement en cours ...<small class="text-xs">FCFA</small></h1>
+                                        <h1 class="text-base font-semibold g-title-s result-container-amount-depot-vente"></h1>
                                     </div>
                                 </a>
                             </div>
@@ -634,12 +695,15 @@
                             </div>
                             <div class="space-y-2">
                                 <p class="text-xs text-gray-400 uppercase g-s">Montant réglé sur carte</p>
-                                <div class="flex items-center space-x-2">
-                                    <!-- <h1 class="text-base font-semibold g-title-s">{{ format_amount($data['total_purchase_delegue']) }} <small class="text-xs">FCFA</small></h1> -->
-                                    <!-- <h1 class="text-base font-semibold g-title-s">{{ format_amount($data['total_purchase_delegue_carte']) }} <small class="text-xs">FCFA</small></h1> -->
-                                    <h1 class="text-base font-semibold g-title-s loading-messages-amount-paid-card">Chargment en cours ...</small></h1>
-                                    <h1 class="text-base font-semibold g-title-s result-container-amount-paid-card"></h1>
-                                </div>
+                                {{-- Pas de « flex space-x-* » ici : voir l'explication complète
+                                     au-dessus de la carte « Stock chargé ». En deux mots, ces deux
+                                     titres ne coexistent jamais, et la marge que cette classe posait
+                                     sur le SECOND enfant survivait au .hide() du premier — le total
+                                     s'affichait décalé de quelques pixels vers la droite. --}}
+                                <!-- <h1 class="text-base font-semibold g-title-s">{{ format_amount($data['total_purchase_delegue']) }} <small class="text-xs">FCFA</small></h1> -->
+                                <!-- <h1 class="text-base font-semibold g-title-s">{{ format_amount($data['total_purchase_delegue_carte']) }} <small class="text-xs">FCFA</small></h1> -->
+                                <h1 class="text-base font-semibold g-title-s loading-messages-amount-paid-card">Chargment en cours ...</small></h1>
+                                <h1 class="text-base font-semibold g-title-s result-container-amount-paid-card"></h1>
                             </div>
                         </div>
 
@@ -669,11 +733,14 @@
                             </div>
                             <div class="space-y-2">
                                 <p class="text-xs text-gray-400 uppercase g-s">Montant réglé en espèce</p>
-                                <div class="flex items-center space-x-2">
-                                    <!-- <h1 class="text-base font-semibold g-title-s">{{ format_amount($data['total_purchase_delegue_espece']) }} <small class="text-xs">FCFA</small></h1> -->
-                                    <h1 class="text-base font-semibold g-title-s loading-messages-amount-paid-cash">Chargement en cours ...</h1>
-                                    <h1 class="text-base font-semibold g-title-s result-container-amount-paid-cash"></h1>
-                                </div>
+                                {{-- Pas de « flex space-x-* » ici : voir l'explication complète
+                                     au-dessus de la carte « Stock chargé ». En deux mots, ces deux
+                                     titres ne coexistent jamais, et la marge que cette classe posait
+                                     sur le SECOND enfant survivait au .hide() du premier — le total
+                                     s'affichait décalé de quelques pixels vers la droite. --}}
+                                <!-- <h1 class="text-base font-semibold g-title-s">{{ format_amount($data['total_purchase_delegue_espece']) }} <small class="text-xs">FCFA</small></h1> -->
+                                <h1 class="text-base font-semibold g-title-s loading-messages-amount-paid-cash">Chargement en cours ...</h1>
+                                <h1 class="text-base font-semibold g-title-s result-container-amount-paid-cash"></h1>
                             </div>
 
 
@@ -689,7 +756,7 @@
         <!-- Bouton pour afficher le graphe d'évolution des achats -->
          <div class="py-4">
             <button id="toggleEvolutionChart" class="btn-primary">
-                Graphe évolution des types d'achats
+                Graphe évolution des volumes d'achats
             </button>
 
             <!-- Conteneur pour le graphe d'évolution des types d'achat (caché par défaut) -->
@@ -802,11 +869,14 @@
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Stock dépôt vente</p>
-                            <div class="flex items-center space-x-1">
+                            {{-- Pas de « flex space-x-* » ici : voir l'explication complète
+                                 au-dessus de la carte « Stock chargé ». En deux mots, ces deux
+                                 titres ne coexistent jamais, et la marge que cette classe posait
+                                 sur le SECOND enfant survivait au .hide() du premier — le total
+                                 s'affichait décalé de quelques pixels vers la droite. --}}
 
-                                <h1 class="text-base font-semibold g-title-s loading-messages-amount-depot-vente">Chargement en cours ...</h1>
-                                <h1 class="text-base font-semibold g-title-s result-container-amount-depot-vente"></h1>
-                            </div>
+                            <h1 class="text-base font-semibold g-title-s loading-messages-amount-depot-vente">Chargement en cours ...</h1>
+                            <h1 class="text-base font-semibold g-title-s result-container-amount-depot-vente"></h1>
                         </div>
                     </div>
 
@@ -829,11 +899,14 @@
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Stock montant à régler</p>
-                            <div class="flex items-center space-x-2">
-                                <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_paiement_failed_weight'] }} <small>T</small></h1> -->
-                                <h1 class="text-base font-semibold g-title-s loading-messages-stock-paiement-failed">Chargement en cours ...</h1>
-                                <h1 class="text-base font-semibold g-title-s result-container-stock-paiement-failed"></h1>
-                            </div>
+                            {{-- Pas de « flex space-x-* » ici : voir l'explication complète
+                                 au-dessus de la carte « Stock chargé ». En deux mots, ces deux
+                                 titres ne coexistent jamais, et la marge que cette classe posait
+                                 sur le SECOND enfant survivait au .hide() du premier — le total
+                                 s'affichait décalé de quelques pixels vers la droite. --}}
+                            <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_paiement_failed_weight'] }} <small>T</small></h1> -->
+                            <h1 class="text-base font-semibold g-title-s loading-messages-stock-paiement-failed">Chargement en cours ...</h1>
+                            <h1 class="text-base font-semibold g-title-s result-container-stock-paiement-failed"></h1>
                         </div>
                     </div>
                 </div>
@@ -924,10 +997,13 @@
                     </div>
                     <div class="space-y-2">
                         <p class="text-xs text-gray-400 uppercase g-s"> Stock charger campagne en cours</p>
-                        <div class="flex items-center space-x-4">
-                            <h1 class="text-base font-semibold g-title-s loading-message-total-loaded-stock">Chargement en cours...<small>&nbsp; T</small></h1>
-                            <h1 class="text-base font-semibold g-title-s result-container-total-loaded-stock"><small>&nbsp; T</small></h1>
-                        </div>
+                        {{-- Même carte « Stock chargé » que plus haut — mêmes classes,
+                             donc remplie par le même sélecteur jQuery — rendue ici pour
+                             l'autre branche de la page. Le « flex space-x-4 » y produisait
+                             le même décalage de 16 px ; voir l'explication complète au-
+                             dessus de la première occurrence. --}}
+                        <h1 class="text-base font-semibold g-title-s loading-message-total-loaded-stock">Chargement en cours...<small>&nbsp; T</small></h1>
+                        <h1 class="text-base font-semibold g-title-s result-container-total-loaded-stock"><small>&nbsp; T</small></h1>
                     </div>
                 </div>
 

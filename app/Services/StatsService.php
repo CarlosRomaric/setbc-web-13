@@ -9,6 +9,7 @@ use App\Models\Purchase;
 use App\Models\Speculation;
 use App\Models\User;
 use App\Models\Year;
+use App\Support\SpeculationScope;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -30,20 +31,21 @@ class StatsService
      */
     private function resolveSpeculationId($speculationId)
     {
-        return is_null($speculationId) ? Speculation::first()->id : $speculationId;
+        return SpeculationScope::resolve($speculationId);
     }
 
     /**
      * Ids des campagnes en cours (state=1) pour la spéculation ('tout' = toutes).
+     *
+     * La règle vit désormais dans App\Support\SpeculationScope, partagée avec le
+     * graphe « Évolution des types d'Achats » du tableau de bord. Elle était ici,
+     * en privé ; le graphe ne la connaissait pas et additionnait toutes les
+     * spéculations quel que soit le produit sélectionné. Deux copies d'une règle
+     * subtile finissent toujours par diverger — une seule, donc.
      */
     private function currentYearIds($speculationId): array
     {
-        return Year::where('state', 1)
-            ->when($speculationId !== 'tout', function ($q) use ($speculationId) {
-                $q->where('speculation_id', $speculationId);
-            })
-            ->pluck('id')
-            ->toArray();
+        return SpeculationScope::activeYearIds($speculationId);
     }
 
     /**

@@ -223,17 +223,105 @@ class MobileMoneyOtpSendTest extends TestCase
     }
 
     /**
-     * La réponse HTTP ne doit JAMAIS contenir le code.
+     * ⚠️ POUR LES TESTEURS, ET SEULEMENT HORS PRODUCTION.
+     *
+     * Avec OTP_EXPOSE_CODE=true, la réponse porte le code en clair : la Qualité
+     * déroule le parcours complet sans attendre un SMS ni disposer du téléphone
+     * du producteur. C'est un confort de recette, pas une fonctionnalité du
+     * mobile — l'application n'affiche pas ce champ.
+     */
+    public function test_le_code_est_renvoye_quand_le_reglage_est_actif_hors_production(): void
+    {
+        config(['otp.expose_code' => true]);
+
+        $farmer = Farmer::factory()->create();
+        Passport::actingAs($this->delegue());
+
+        $response = $this->postJson('/api/v1/mobile-money/otp/send', [
+            'phone' => $farmer->phone,
+            'mobile_money_phone' => '0700000001',
+        ]);
+
+        // Le code annoncé doit être CELUI qui est parti par SMS, pas un code
+        // quelconque : vérifier la seule présence du champ ne prouverait pas
+        // qu'il est exploitable.
+        $response->assertOk()->assertJsonPath('data.otp_code', $this->sms->lastCode());
+    }
+
+    /**
+     * ⚠️ LE TEST QUI COMPTE VRAIMENT SUR CE SUJET.
+     *
+     * Le réglage ne suffit PAS : le contrôleur vérifie aussi l'environnement. Un
+     * OTP_EXPOSE_CODE=true qui arriverait en production — par erreur, ou par
+     * copie d'un .env de QA — ne doit rien exposer.
+     *
+     * Sans cette seconde condition, la panne serait invisible : la réponse
+     * porterait un champ de plus, rien ne planterait, et le dispositif serait
+     * vidé de son sens en silence. Le délégué pourrait confirmer seul un numéro
+     * Mobile Money, y compris le sien, et détourner le paiement d'un producteur
+     * qui n'aurait rien reçu ni rien su.
+     */
+    public function test_le_reglage_reste_sans_effet_en_production(): void
+    {
+        config(['otp.expose_code' => true]);
+
+        // On fait croire à l'application qu'elle tourne en production.
+        $this->app->detectEnvironment(fn () => 'production');
+
+        $farmer = Farmer::factory()->create();
+        Passport::actingAs($this->delegue());
+
+        $response = $this->postJson('/api/v1/mobile-money/otp/send', [
+            'phone' => $farmer->phone,
+            'mobile_money_phone' => '0700000001',
+        ]);
+
+        $response->assertOk();
+
+        // assertJsonMissingPath n'existe pas dans cette version de Laravel : on
+        // regarde la clé directement, ce qui est de toute façon plus explicite.
+        $this->assertArrayNotHasKey('otp_code', $response->json('data'));
+
+        // Et pas davantage ailleurs dans le corps de la réponse.
+        $this->assertStringNotContainsString(
+            $this->sms->lastCode(),
+            $response->getContent(),
+            "Le code sort en production : la double garde ne tient pas."
+        );
+    }
+
+    /**
+     * PAR DÉFAUT, la réponse HTTP ne contient pas le code.
      *
      * Le principe d'un OTP est qu'il voyage par un canal SÉPARÉ (le SMS), que seul
      * le porteur du téléphone reçoit. S'il figure aussi dans la réponse JSON, le
      * délégué peut le lire sans que le producteur ait rien reçu — et valider le
      * numéro tout seul. La sécurité entière du dispositif repose sur ce point.
      *
+     * ⚠️ « PAR DÉFAUT » ET NON « JAMAIS » : ce test s'appelait « jamais » avant
+     * l'ajout du réglage otp.expose_code, destiné à la recette. Le nom est donc
+     * précisé plutôt que laissé à mentir — un test dont le nom promet plus que ce
+     * qu'il vérifie est pire qu'un test absent, on croit la porte gardée.
+     *
+     * Ce que garde ce test : personne n'a besoin de rien configurer pour être en
+     * sécurité. Les deux tests ci-dessus couvrent le réglage lui-même et sa
+     * neutralisation en production.
+     *
      * PhoneCodeController::verify() renvoie d'ailleurs le code dans sa réponse.
      */
-    public function test_la_reponse_ne_contient_jamais_le_code(): void
+    public function test_la_reponse_ne_contient_pas_le_code_par_defaut(): void
     {
+        /**
+         * ⚠️ ON POSE LE RÉGLAGE À FAUX EXPRESSÉMENT, ET C'EST NÉCESSAIRE.
+         *
+         * Ce test lisait la valeur ambiante, donc le .env de la MACHINE. Il est
+         * tombé au rouge dès qu'un développeur a mis OTP_EXPOSE_CODE=true chez
+         * lui pour ses essais — un test de sécurité qui vire selon le poste
+         * n'apprend rien, on finit par l'ignorer. On fixe donc le défaut ici,
+         * au lieu de le supposer.
+         */
+        config(['otp.expose_code' => false]);
+
         $farmer = Farmer::factory()->create();
         Passport::actingAs($this->delegue());
 

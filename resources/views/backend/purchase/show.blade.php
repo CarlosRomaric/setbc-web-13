@@ -49,8 +49,18 @@
                                 <h1 class="text-md">{{ $purchase->farmer ? $purchase->farmer->phone : "" }}</h1>
                             </div>
                             <div class="flex flex-col p-2 mt-2 bg-white">
-                                <h1 class="font-bold text-md">Date et lieu de naissance</h1>
-                                <h1 class="text-md">{{ $purchase->farmer ? date('d-m-Y',strtotime($purchase->farmer->birthday))." à {$purchase->farmer->birth_place}" : "" }}</h1>
+                                <h1 class="font-bold text-md">Date de naissance</h1>
+                                {{--
+                                    Le lieu de naissance a ete retire en meme temps que le libelle :
+                                    le garder sous un intitule qui annonce la seule date ferait lire
+                                    « ne le 12-08-1980 a Daloa » comme une date, lieu compris.
+
+                                    Le test « birthday » n'est pas cosmetique : strtotime('') vaut 0,
+                                    donc date() y repondrait « 01-01-1970 ». Une date de naissance
+                                    absente doit rester VIDE — une case vide fait poser une question,
+                                    une date fausse se lit et fait decider.
+                                --}}
+                                <h1 class="text-md">{{ $purchase->farmer && $purchase->farmer->birthday ? date('d-m-Y', strtotime($purchase->farmer->birthday)) : "" }}</h1>
                             </div>
                             <div class="flex flex-col p-2 mt-2 bg-gray-100">
                                 <h1 class="font-bold text-md">Résidence / Délégation</h1>
