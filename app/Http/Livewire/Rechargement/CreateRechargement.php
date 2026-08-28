@@ -65,7 +65,6 @@ class CreateRechargement extends ModalComponent
         $fee = $this->user->fee($amount, $this->number);
 
         if (isset($fee->object)) {
-            $this->feeError = null;
             $this->fee = format_amount($fee->object->fees);
             $this->amount = format_amount($amount + $fee->object->fees);
 
@@ -81,7 +80,6 @@ class CreateRechargement extends ModalComponent
         $fee = $this->user->feeInverse($amount, $this->number);
 
         if (isset($fee->object)) {
-            $this->feeError = null;
             $this->fee = format_amount($fee->object->fees);
             $this->rechargement->amount = format_amount($amount - $fee->object->fees);
 

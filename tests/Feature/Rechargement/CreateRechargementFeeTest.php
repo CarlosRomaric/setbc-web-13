@@ -149,6 +149,38 @@ class CreateRechargementFeeTest extends TestCase
     }
 
     /**
+     * ⚠️ RÉGRESSION : le composant ne doit écrire AUCUNE propriété non déclarée.
+     *
+     * Une affectation à une propriété qui n'existe pas — « $this->feeError = null »
+     * restée en place après la suppression de la propriété — ne lève rien en PHP :
+     * elle crée une propriété dynamique. Livewire, lui, la sérialise, la renvoie
+     * au navigateur, et échoue à la requête SUIVANTE avec
+     * « PropertyNotFoundException ».
+     *
+     * D'où ce test : il enchaîne DEUX allers-retours après le calcul, parce que
+     * le premier ne suffit pas à faire apparaître le défaut. C'est exactement ce
+     * qui l'a laissé passer jusqu'en QA.
+     */
+    public function test_aucune_propriete_dynamique_n_est_creee(): void
+    {
+        $this->simulerLaPasserelle(500);
+
+        $composant = Livewire::test(CreateRechargement::class)
+            ->set('amount', '100 000')
+            ->call('$refresh')
+            ->call('$refresh');
+
+        $declarees = array_keys(get_class_vars(CreateRechargement::class));
+        $envoyees = array_keys($composant->payload['serverMemo']['data'] ?? []);
+
+        $this->assertEmpty(
+            array_diff($envoyees, $declarees),
+            'Le composant renvoie des propriétés qui ne sont pas déclarées : '
+                . implode(', ', array_diff($envoyees, $declarees))
+        );
+    }
+
+    /**
      * Le barème est HONORÉ quand la passerelle le rend.
      *
      * Sans ce test, le repli sur zéro pourrait masquer un calcul qui ne se fait
