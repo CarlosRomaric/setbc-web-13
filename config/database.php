@@ -109,6 +109,20 @@ return [
             'charset' => 'utf8',
             'prefix' => '',
             'prefix_indexes' => true,
+
+            /*
+            | Réglage jusqu'ici porté par une modification locale du serveur de
+            | production, donc invisible du dépôt et réappliquée à la main à
+            | chaque déploiement. Il est remonté ici : les valeurs par défaut
+            | reproduisent exactement ce que la production utilisait.
+            |
+            | Depuis ODBC Driver 18, le chiffrement est actif PAR DÉFAUT et le
+            | certificat du serveur est VÉRIFIÉ. Celui de ce SQL Server est
+            | auto-signé : sans ces deux clés, la connexion échoue sur
+            | « certificate verify failed » alors que les identifiants sont bons.
+            */
+            'encrypt' => env('DB_ENCRYPT', 'yes'),
+            'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', true),
         ],
 
         /*
@@ -141,6 +155,17 @@ return [
             'charset' => 'utf8',
             'prefix' => '',
             'prefix_indexes' => true,
+
+            /*
+            | Depuis ODBC Driver 18, le chiffrement est actif PAR DÉFAUT et le
+            | certificat du serveur est VÉRIFIÉ. Celui du SQL Server qui porte la
+            | passerelle vers DATA-VM-2 est auto-signé : sans ces deux clés, la
+            | connexion échoue sur « certificate verify failed » alors même que
+            | les identifiants sont bons. La connexion « sqlsrv » ci-dessus porte
+            | déjà le même réglage ; sqlsrv_ccc, ajoutée plus tard, l'avait perdu.
+            */
+            'encrypt' => env('DB_CCC_ENCRYPT', 'yes'),
+            'trust_server_certificate' => env('DB_CCC_TRUST_SERVER_CERTIFICATE', true),
         ],
 
     ],
