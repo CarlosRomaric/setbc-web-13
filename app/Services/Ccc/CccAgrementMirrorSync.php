@@ -20,15 +20,28 @@ use Illuminate\Support\Facades\Log;
  *  POURQUOI RELIRE TOUT, À CHAQUE FOIS
  * ----------------------------------------------------------------------------
  *
- * Parce que SYDORE ne sait pas dire ce qui a changé : pas de colonne de
- * modification, un statut qui bascule sur place, et une `date_agrement`
- * fréquemment vide même quand l'agrément est accordé.
+ * Parce que SYDORE ne sait pas dire ce qui a changé : aucune colonne de dernière
+ * modification, et une `date_agrement` qui se remplit SUR PLACE, sans rien
+ * laisser derrière elle.
+ *
+ * Un filigrane sur `DATE_demande` ne sauverait rien : il verrait les demandes
+ * arriver, jamais les décisions tomber — le Conseil instruit une demande des
+ * semaines après son dépôt, sans toucher à sa date.
  *
  * La comparaison à l'état précédent est donc la seule méthode juste. Elle a une
  * qualité que n'a aucun filigrane temporel : elle est INSENSIBLE AUX PASSAGES
  * MANQUÉS. Serveur arrêté trois jours, VPN coupé, planificateur en panne — au
  * retour, la comparaison retrouve exactement les mêmes basculements. Rien ne se
  * perd, tout est simplement différé.
+ *
+ * ----------------------------------------------------------------------------
+ *  CE QUI FAIT FOI : `date_agrement`, ET RIEN D'AUTRE
+ * ----------------------------------------------------------------------------
+ *
+ * ⚠️ Surtout pas `validation_agrement`, qui vaut 1 dès le dépôt de la demande.
+ * Le raisonnement complet, chiffres de production à l'appui, est dans
+ * CccAgrementState::estUnAgrementAccorde() — à lire avant de toucher à ce
+ * fichier.
  *
  * ----------------------------------------------------------------------------
  *  LA RÈGLE QUI ÉVITE DE RESSUSCITER LES MORTS
@@ -79,13 +92,17 @@ class CccAgrementMirrorSync
             }
 
             $ligne = CccAgrementState::find($id);
-            $validation = $this->entierOuNull($agrement['validation_agrement'] ?? null);
+
+            // La décision du Conseil, telle qu'elle se lit AUJOURD'HUI.
+            $agree = CccAgrementState::estUnAgrementAccorde($agrement['date_agrement'] ?? null);
 
             $valeurs = [
                 'code_op' => trim((string) ($agrement['CODE_OP'] ?? '')),
                 'cam_code' => (int) ($agrement['CAM_CODE'] ?? $campagne),
                 'camp_encours' => $this->entierOuNull($agrement['camp_encours'] ?? null),
-                'validation_agrement' => $validation,
+                // Recopiés pour la traçabilité et le diagnostic UNIQUEMENT :
+                // aucune décision ne s'appuie dessus, voir le docblock de classe.
+                'validation_agrement' => $this->entierOuNull($agrement['validation_agrement'] ?? null),
                 'control_agrem' => $this->entierOuNull($agrement['control_agrem'] ?? null),
                 'date_demande' => $this->dateOuNull($agrement['DATE_demande'] ?? null),
                 'date_agrement' => $this->dateOuNull($agrement['date_agrement'] ?? null),
@@ -106,13 +123,13 @@ class CccAgrementMirrorSync
                     $valeurs['etat'] = CccAgrementState::ETAT_AMORCE;
                     $valeurs['motif'] = 'anterieur';
                     $valeurs['traite_le'] = $maintenant;
-                } elseif ($validation === CccAgrementState::APPROUVE) {
+                } elseif ($agree) {
                     $valeurs['etat'] = CccAgrementState::ETAT_CANDIDAT;
                     $valeurs['approuve_vu_le'] = $maintenant;
                     $compte['transitions']++;
                 } else {
                     $valeurs['etat'] = CccAgrementState::ETAT_IGNORE;
-                    $valeurs['motif'] = 'non_approuve';
+                    $valeurs['motif'] = 'pas_encore_agree';
                 }
 
                 $valeurs['premiere_vue_le'] = $maintenant;
@@ -124,14 +141,14 @@ class CccAgrementMirrorSync
             }
 
             // ---------------- Ligne déjà connue ----------------
-            $ancienneValidation = $this->entierOuNull($ligne->validation_agrement);
+            // La décision du Conseil telle qu'on l'avait mémorisée au passage
+            // précédent. Toute la détection tient dans l'écart entre les deux.
+            $ancienAgree = $ligne->estAgree();
 
             // Décision déjà prise : on met à jour les valeurs pour la traçabilité,
             // mais on ne redéclenche RIEN.
             if ($ligne->traite_le !== null) {
-                if ($ligne->etat === CccAgrementState::ETAT_CREEE
-                    && $ancienneValidation === CccAgrementState::APPROUVE
-                    && $validation !== CccAgrementState::APPROUVE) {
+                if ($ligne->etat === CccAgrementState::ETAT_CREEE && $ancienAgree && !$agree) {
                     // Le Conseil a retiré un agrément pour lequel une coopérative
                     // existe peut-être déjà chez nous. On ne sait pas la fermer
                     // automatiquement — ce serait une autre fonctionnalité — mais
@@ -139,8 +156,8 @@ class CccAgrementMirrorSync
                     Log::warning('CCC : agrément retiré après création de la demande', [
                         'agrement_id' => $id,
                         'code_op' => $valeurs['code_op'],
-                        'ancienne_validation' => $ancienneValidation,
-                        'nouvelle_validation' => $validation,
+                        'ancienne_date_agrement' => optional($ligne->date_agrement)->format('Y-m-d H:i:s'),
+                        'nouvelle_date_agrement' => $valeurs['date_agrement'],
                     ]);
                 }
 
@@ -149,23 +166,23 @@ class CccAgrementMirrorSync
                 continue;
             }
 
-            if ($validation === CccAgrementState::APPROUVE) {
-                if ($ancienneValidation !== CccAgrementState::APPROUVE) {
+            if ($agree) {
+                if (!$ancienAgree) {
                     // LE basculement qu'on guette.
                     $valeurs['approuve_vu_le'] = $maintenant;
                     $compte['transitions']++;
                 }
 
-                // Déjà approuvé au passage précédent mais pas encore traité : la
+                // Déjà agréé au passage précédent mais pas encore traité : la
                 // ligne reste candidate. C'est ce qui fait de cette table une
                 // file de travail durable — un blocage temporaire (partage de
                 // documents coupé, département pas encore calibré) se rattrape
                 // tout seul au passage suivant.
                 $valeurs['etat'] = CccAgrementState::ETAT_CANDIDAT;
             } else {
-                // Le Conseil a retiré ou n'a pas encore accordé l'agrément.
+                // Le Conseil n'a pas encore accordé l'agrément, ou l'a retiré.
                 $valeurs['etat'] = CccAgrementState::ETAT_IGNORE;
-                $valeurs['motif'] = 'non_approuve';
+                $valeurs['motif'] = 'pas_encore_agree';
             }
 
             $ligne->fill($valeurs)->save();

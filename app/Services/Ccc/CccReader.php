@@ -51,9 +51,10 @@ interface CccReader
      * Les demandes d'agrément de la campagne, quel que soit leur état.
      *
      * On lit TOUT, y compris ce qui est refusé ou en attente : c'est la seule
-     * façon de repérer qu'un agrément vient de passer à « approuvé ». SYDORE n'a
-     * pas de colonne de dernière modification et bascule ses statuts SUR PLACE ;
-     * un filigrane sur la date de dépôt raterait toutes les approbations.
+     * façon de repérer qu'un agrément vient d'être accordé. SYDORE n'a pas de
+     * colonne de dernière modification et remplit `date_agrement` SUR PLACE ;
+     * un filigrane sur la date de dépôt raterait toutes les décisions, prises
+     * des semaines après le dépôt.
      *
      * @return array<int, array<string, mixed>> Clés : Agrement_id, CODE_OP,
      *         CAM_CODE, camp_encours, DATE_demande, validation_agrement,
