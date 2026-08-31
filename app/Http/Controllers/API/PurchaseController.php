@@ -521,42 +521,15 @@ class PurchaseController extends Controller
                 'transaction_reason' => "Achat {$reference}",
             ];
 
-            // Idempotence : même règle que FarmerPayoutController — une opération
-            // identique restée sans réponse (DRAFT/SENT) est ré-émise avec la MÊME
-            // partner_reference, jamais régénérée.
-            $payout = \App\Models\FarmerPayout::whereIn('state', [\App\Models\FarmerPayout::STATE_DRAFT, \App\Models\FarmerPayout::STATE_SENT])
-                ->where('delegue_id', $user->id)
-                ->where('matricule', $attributes['matricule'])
-                ->where('deposit_amount', $attributes['deposit_amount'])
-                ->where('payout_amount', $attributes['payout_amount'])
-                ->where('receiver_reference', $attributes['receiver_reference'])
-                ->first();
-
-            if (!$payout) {
-                $payout = new \App\Models\FarmerPayout($attributes);
-                $payout->partner_reference = \App\Models\FarmerPayout::generatePartnerReference();
-                $payout->state = \App\Models\FarmerPayout::STATE_DRAFT;
-                $payout->save();
-            }
-
-            $payout->state = \App\Models\FarmerPayout::STATE_SENT;
-            $payout->sent_at = $payout->sent_at ?: now();
-            $payout->attempts = $payout->attempts + 1;
-            $payout->save();
-
-            $apiResult = app(\App\Services\PanelysPushClient::class)->depositWithMomoPayout($payout->toApiPayload());
-            $payout->applyOperationResult($apiResult);
-            $payout->save();
+            // L'envoi vit dans un service : le MÊME code sert à la relance d'un
+            // paiement (/payment-retry). Deux copies d'un code qui verse de
+            // l'argent, ce sont deux occasions de diverger.
+            $payout = app(\App\Services\MobileMoney\FarmerPayoutLauncher::class)->envoyer($attributes);
 
             // L'achat est PAYÉ dès que le DÉPÔT a abouti : l'argent du producteur
             // est sécurisé sur son compte push. Le volet Mobile Money suit sa
             // propre machine d'états (règlement asynchrone, retry possible).
-            $depositOk = in_array($payout->state, [
-                \App\Models\FarmerPayout::STATE_COMPLETED_PENDING_SETTLEMENT,
-                \App\Models\FarmerPayout::STATE_PAID,
-                \App\Models\FarmerPayout::STATE_PARTIAL,
-                \App\Models\FarmerPayout::STATE_PAYOUT_FAILED,
-            ], true);
+            $depositOk = \App\Services\MobileMoney\FarmerPayoutLauncher::depotAbouti($payout);
 
             if ($depositOk) {
                 $result = ['success' => true, 'data' => ['transactionId' => $payout->deposit_reference ?: $reference]];
@@ -567,7 +540,7 @@ class PurchaseController extends Controller
                     'data' => ['msg' => $payout->panelys_message ?: 'Depot Mobile Money refuse.'],
                 ];
             }
-            Log::info('Achat Mobile Money -> farmer payout #'.$payout->id.' state '.$payout->state.' | '.json_encode($apiResult));
+            Log::info('Achat Mobile Money -> farmer payout #'.$payout->id.' state '.$payout->state.' | '.$payout->panelys_code.' '.$payout->panelys_message);
         } elseif ($amountPush > 0) {
             try {
                 $result = PanelysPush::transferByMatricule($amountPush, $posId, $senderNumber, $farmer->identifier, $reference, $metadata);

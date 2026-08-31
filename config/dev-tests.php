@@ -1551,6 +1551,38 @@ return [
                             . "justement la PRÉSENCE de la référence qui trompait le code.",
                     ],
                 ],
+                'relance-mobile-money' => [
+                    'name' => "Relance d'un paiement Mobile Money",
+                    'file' => 'tests/Feature/Api/PaiementRetryMobileMoneyTest.php',
+                    'filter' => 'PaiementRetryMobileMoneyTest',
+                    'type' => 'feature',
+                    'count' => 5,
+                    'what' => "L'API /api/v1/payment-retry, appelée depuis l'écran « Paiement en attente » "
+                        . "du mobile quand un délégué relance un paiement qui a échoué.",
+                    'why' => "⚠️ LA RELANCE CHANGEAIT DE CANAL SANS LE DIRE. Elle appelait "
+                        . "transferByMatricule(), un transfert PUSH qui crédite la CARTE du producteur, "
+                        . "alors que l'achat avait promis un versement sur son TÉLÉPHONE. Le producteur "
+                        . "attendait de l'argent sur son Mobile Money et le retrouvait ailleurs — et rien "
+                        . "à l'écran ne signalait la substitution : l'achat passait simplement en PAYE.",
+                    'guards' => [
+                        "La relance emprunte le canal de l'ACHAT, pas un canal par défaut. Le test vérifie "
+                            . "que le client Mobile Money est réellement appelé : s'il repassait par le "
+                            . "transfert push, il ne le serait jamais.",
+                        "Le montant et le numéro sont repris de l'ACHAT, où ils ont été figés au moment de "
+                            . "la vente — et non relus sur la fiche du producteur, dont le numéro actif a "
+                            . "pu changer depuis. Payer sur un autre numéro que celui annoncé serait pire "
+                            . "que ne pas payer.",
+                        "⚠️ « amount_push » RESTE NUL. L'ancienne relance y écrivait le montant relancé : "
+                            . "l'achat serait apparu comme un paiement par carte dans l'historique et dans "
+                            . "les exports, et les deux canaux seraient devenus indistinguables.",
+                        "⚠️ UNE RELANCE PORTE UNE RÉFÉRENCE PARTENAIRE NEUVE. Panelys refuse une référence "
+                            . "déjà traitée (code 10001) ; réutiliser celle de l'opération échouée ferait "
+                            . "échouer toutes les relances, indéfiniment.",
+                        "Une relance refusée laisse l'achat IMPAYÉ et la ligne d'échec en place. Sans "
+                            . "cela, le délégué croirait avoir payé, le producteur n'aurait rien, et la "
+                            . "ligne aurait disparu de l'écran — plus aucun moyen de rattraper.",
+                    ],
+                ],
             ],
         ],
 
