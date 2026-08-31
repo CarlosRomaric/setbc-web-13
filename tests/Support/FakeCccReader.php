@@ -18,6 +18,9 @@ use App\Services\Ccc\CccReader;
  */
 class FakeCccReader implements CccReader
 {
+    /** Horodatage d'agrément par défaut, postérieur au dépôt. */
+    public const DATE_AGREMENT = '2026-08-31 13:11:33';
+
     /** @var array<int, array<string, mixed>> */
     public $agrements = [];
 
@@ -44,8 +47,15 @@ class FakeCccReader implements CccReader
         return array_intersect_key($this->gerants, array_flip($codesOp));
     }
 
-    /** Ajoute un agrément, avec des valeurs par défaut plausibles. */
-    public function ajouterAgrement(string $codeOp, int $validation, array $surcharges = []): self
+    /**
+     * Une demande DÉPOSÉE, que le Conseil n'a pas encore instruite.
+     *
+     * ⚠️ `validation_agrement` vaut 1 : ce n'est pas une coquille, c'est ce que
+     * SYDORE écrit dès l'insertion de la demande. C'est précisément ce qui rend
+     * cette colonne inutilisable comme critère — voir
+     * CccAgrementState::estUnAgrementAccorde().
+     */
+    public function ajouterDemande(string $codeOp, array $surcharges = []): self
     {
         $this->agrements[] = $surcharges + [
             'Agrement_id' => "2026-{$codeOp}-2025",
@@ -53,13 +63,39 @@ class FakeCccReader implements CccReader
             'CAM_CODE' => 2026,
             'camp_encours' => 2025,
             'DATE_demande' => '2026-08-01 10:00:00',
-            'validation_agrement' => $validation,
+            'validation_agrement' => 1,
             'date_agrement' => null,
-            'control_agrem' => 1,
+            'control_agrem' => 0,
             'DELEG_ID' => 7,
             'CODE_DEPART' => '07001',
             'nbre_product' => 307,
         ];
+
+        return $this;
+    }
+
+    /** Une demande instruite jusqu'au bout : l'agrément est ACCORDÉ. */
+    public function ajouterAgrementAccorde(string $codeOp, array $surcharges = []): self
+    {
+        return $this->ajouterDemande($codeOp, $surcharges + [
+            'control_agrem' => 1,
+            'date_agrement' => self::DATE_AGREMENT,
+        ]);
+    }
+
+    /** Le Conseil accorde l'agrément de la n-ième demande, entre deux passages. */
+    public function accorder(int $index, string $quand = self::DATE_AGREMENT): self
+    {
+        $this->agrements[$index]['control_agrem'] = 1;
+        $this->agrements[$index]['date_agrement'] = $quand;
+
+        return $this;
+    }
+
+    /** Le Conseil revient sur un agrément : la date est effacée SUR PLACE. */
+    public function retirerAgrement(int $index): self
+    {
+        $this->agrements[$index]['date_agrement'] = null;
 
         return $this;
     }

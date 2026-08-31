@@ -48,7 +48,7 @@ class MarcheABlancTest extends TestCase
 
     public function test_la_marche_a_blanc_n_ecrit_aucune_ligne_de_miroir(): void
     {
-        $this->reader->ajouterAgrement('SC070965', 1)
+        $this->reader->ajouterAgrementAccorde('SC070965')
             ->ajouterOperateur('SC070965')
             ->ajouterGerant('SC070965');
 
@@ -64,11 +64,11 @@ class MarcheABlancTest extends TestCase
     public function test_la_marche_a_blanc_ne_prend_aucune_decision_definitive(): void
     {
         $this->reader->ajouterOperateur('SC070965')->ajouterGerant('SC070965');
-        $this->reader->ajouterAgrement('SC070965', 1, [
+        $this->reader->ajouterAgrementAccorde('SC070965', [
             'Agrement_id' => '2026-SC070965-2024', 'camp_encours' => 2024,
             'DATE_demande' => '2026-01-01 10:00:00',
         ]);
-        $this->reader->ajouterAgrement('SC070965', 1, [
+        $this->reader->ajouterAgrementAccorde('SC070965', [
             'Agrement_id' => '2026-SC070965-2025', 'camp_encours' => 2025,
             'DATE_demande' => '2026-08-01 10:00:00',
         ]);
@@ -82,7 +82,7 @@ class MarcheABlancTest extends TestCase
     /** L'amorçage à blanc non plus ne doit rien laisser. */
     public function test_un_amorcage_a_blanc_n_ecrit_rien(): void
     {
-        $this->reader->ajouterAgrement('SC070965', 1)->ajouterAgrement('SC070966', 1);
+        $this->reader->ajouterAgrementAccorde('SC070965')->ajouterAgrementAccorde('SC070966');
 
         $this->artisan('ccc:import-agrements', [
             '--dry-run' => true, '--bootstrap' => true, '--campaign' => 2026,
@@ -97,7 +97,7 @@ class MarcheABlancTest extends TestCase
      */
     public function test_hors_marche_a_blanc_l_amorcage_ecrit_bien(): void
     {
-        $this->reader->ajouterAgrement('SC070965', 1)->ajouterAgrement('SC070966', 1);
+        $this->reader->ajouterAgrementAccorde('SC070965')->ajouterAgrementAccorde('SC070966');
 
         $this->artisan('ccc:import-agrements', ['--bootstrap' => true, '--campaign' => 2026]);
 
