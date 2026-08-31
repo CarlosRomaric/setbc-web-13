@@ -49,8 +49,25 @@ class PaiementController extends Controller
                     $record->purchase->setbc_reference = $record->purchase->reference;
                 }
 
+                /**
+                 * ⚠️ LE MONTANT AFFICHÉ EN FACE DE LA PESÉE.
+                 *
+                 * Cette ligne recopiait « amount_push » sans condition. Or sur un
+                 * achat MOBILE MONEY ce champ vaut ZÉRO — rien ne transite par le
+                 * compte push, tout passe par le dépôt. Le délégué lisait donc
+                 * « 0 F » en face d'un achat de 14 000, sur l'écran même où il
+                 * décide de relancer le paiement. Un chiffre parfaitement lisible,
+                 * et faux.
+                 *
+                 * Le montant retenu suit désormais le canal de l'achat, comme le
+                 * fait la relance elle-même.
+                 */
+                $montantDuCanal = $record->purchase->gateway === Purchase::GATEWAY_MOBILE_MONEY
+                    ? $record->purchase->deposit_amount
+                    : $record->purchase->amount_push;
+
                 foreach ($record->purchase->purchaseItems as $item) {
-                    $item->amount = $record->purchase->amount_push;
+                    $item->amount = $montantDuCanal;
                 }
             }
         }
