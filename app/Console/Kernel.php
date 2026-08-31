@@ -87,6 +87,23 @@ class Kernel extends ConsoleKernel
         // « ccc:import-agrements --bootstrap » n'a pas été lancé une fois à la main.
         $schedule->command('ccc:import-agrements')->hourly()->withoutOverlapping(30);
 
+        // Ouverture de la campagne aux seules coopératives agréées.
+        //
+        // À 20 après l'heure, et non à l'heure ronde : l'import ci-dessus doit
+        // avoir fini de rafraîchir le miroir, sinon cette commande travaillerait
+        // sur la photographie du passage précédent et une coopérative agréée
+        // attendrait une heure de plus.
+        //
+        // --no-interaction est INDISPENSABLE : sans lui, la confirmation
+        // interactive renverrait « non » sous cron et la commande s'annulerait
+        // à chaque passage, sans que rien ne le signale.
+        //
+        // Elle refuse de tourner si le miroir est vide — une panne d'import ne
+        // doit jamais se traduire par la fermeture de 2 700 coopératives.
+        $schedule->command('cooperatives:aligner-sur-agrements --appliquer --no-interaction')
+                 ->hourlyAt(20)
+                 ->withoutOverlapping();
+
         $schedule->command('generate:setbc-coop-ids')->hourly();
         $schedule->command('generate:setbc-delegue-ids')->hourly();
 

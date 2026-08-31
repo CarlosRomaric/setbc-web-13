@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\CccAgrementState;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * ============================================================================
@@ -162,13 +163,24 @@ class AlignerCooperativesSurAgrements extends Command
             $this->warn('Aucun --instantane : cette execution ne sera pas annulable ligne a ligne.');
         }
 
-        if (! $this->confirm(
-            'Fermer ' . count($aFermer) . ' cooperatives et en rouvrir ' . count($aRouvrir) . ' ?',
-            false
-        )) {
-            $this->warn('Annule.');
+        // La confirmation ne vaut que devant un humain. Sous cron, confirm()
+        // renvoie sa valeur par defaut — false — et la commande s'annulerait a
+        // chaque passage, silencieusement : elle rapporterait « Annule » dans
+        // une sortie que personne ne lit, et aucune cooperative agreee ne
+        // s'ouvrirait jamais. On ne demande donc qu'en mode interactif.
+        //
+        // Le garde-fou du miroir vide, lui, reste actif dans les deux modes :
+        // c'est celui qui protege d'une fermeture massive sur une panne
+        // d'import, et il n'a pas besoin d'un humain pour avoir raison.
+        if ($this->input->isInteractive()) {
+            if (! $this->confirm(
+                'Fermer ' . count($aFermer) . ' cooperatives et en rouvrir ' . count($aRouvrir) . ' ?',
+                false
+            )) {
+                $this->warn('Annule.');
 
-            return Command::SUCCESS;
+                return Command::SUCCESS;
+            }
         }
 
         DB::transaction(function () use ($aFermer, $aRouvrir) {
@@ -182,6 +194,22 @@ class AlignerCooperativesSurAgrements extends Command
         });
 
         $restantes = DB::table('agribusinesses')->where('status', 1)->count();
+
+        // Une commande qui ouvre et ferme des cooperatives toute seule doit
+        // laisser une trace : sans elle, personne ne saura POURQUOI une
+        // cooperative a change d'etat, ni quand. On ne journalise que les
+        // passages qui ont AGI — les heures ou rien ne bouge noieraient
+        // l'information utile, et elles sont la majorite.
+        if (! empty($aFermer) || ! empty($aRouvrir)) {
+            Log::info('cooperatives:aligner-sur-agrements', [
+                'campagne' => $campagne,
+                'fermees' => count($aFermer),
+                'rouvertes' => count($aRouvrir),
+                'references_fermees' => array_slice(array_column($aFermer, 'reference'), 0, 50),
+                'references_rouvertes' => array_column($aRouvrir, 'reference'),
+                'actives_apres' => $restantes,
+            ]);
+        }
 
         $this->line('');
         $this->info('Fermees : ' . count($aFermer) . ' | Rouvertes : ' . count($aRouvrir));
