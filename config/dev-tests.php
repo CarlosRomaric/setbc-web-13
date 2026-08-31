@@ -1556,7 +1556,7 @@ return [
                     'file' => 'tests/Feature/Api/PaiementRetryMobileMoneyTest.php',
                     'filter' => 'PaiementRetryMobileMoneyTest',
                     'type' => 'feature',
-                    'count' => 5,
+                    'count' => 9,
                     'what' => "L'API /api/v1/payment-retry, appelée depuis l'écran « Paiement en attente » "
                         . "du mobile quand un délégué relance un paiement qui a échoué.",
                     'why' => "⚠️ LA RELANCE CHANGEAIT DE CANAL SANS LE DIRE. Elle appelait "
@@ -1578,6 +1578,17 @@ return [
                         "⚠️ UNE RELANCE PORTE UNE RÉFÉRENCE PARTENAIRE NEUVE. Panelys refuse une référence "
                             . "déjà traitée (code 10001) ; réutiliser celle de l'opération échouée ferait "
                             . "échouer toutes les relances, indéfiniment.",
+                        "⚠️ LE MOBILE N'A RIEN À DÉCIDER : il n'envoie qu'un identifiant, c'est le "
+                            . "SERVEUR qui lit le gateway de l'achat et choisit le canal. Mais il a "
+                            . "besoin de savoir pour AFFICHER — gateway, numéro et montant du dépôt lui "
+                            . "sont donc transmis dans la liste des paiements en attente.",
+                        "⚠️ LE MONTANT AFFICHÉ SUIT LE CANAL. failed() recopiait « amount_push » dans le "
+                            . "montant de chaque pesée : sur un achat Mobile Money ce champ vaut zéro, et "
+                            . "le délégué lisait « 0 F » en face d'un achat de 14 000 — sur l'écran même "
+                            . "où il décide de relancer.",
+                        "Les TROIS tests du canal PUSH sont là pour répondre à « le chemin existant "
+                            . "marche-t-il toujours ». Ils échouent contre le code précédent, sur un "
+                            . "format de date que MySQL rejette.",
                         "Une relance refusée laisse l'achat IMPAYÉ et la ligne d'échec en place. Sans "
                             . "cela, le délégué croirait avoir payé, le producteur n'aurait rien, et la "
                             . "ligne aurait disparu de l'écran — plus aucun moyen de rattraper.",
