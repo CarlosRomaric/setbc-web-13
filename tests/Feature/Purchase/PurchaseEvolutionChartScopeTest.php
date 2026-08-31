@@ -202,4 +202,62 @@ class PurchaseEvolutionChartScopeTest extends TestCase
 
         $this->assertStringContainsString('Cacao', $composant->get('chartData')['error']);
     }
+
+    /**
+     * ========================================================================
+     *  ⚠️ UNE BORNE INEXPLOITABLE NE DOIT PAS DEVENIR « AUJOURD'HUI »
+     * ========================================================================
+     *
+     * Carbon::parse() ne refuse presque rien, et ses réponses aux valeurs
+     * douteuses ressemblent à des dates valables :
+     *
+     *     null    -> maintenant
+     *     ''      -> maintenant
+     *     '2025'  -> AUJOURD'HUI à 20:25 — quatre chiffres se lisent comme un
+     *                horaire, pas comme une année
+     *
+     * Les deux bornes valant alors le même jour, la période affichée se
+     * réduisait à la date du jour et l'axe ne portait qu'un seul mois. Le graphe
+     * s'affichait normalement, sur un périmètre qui n'existe pas — c'est
+     * exactement ce qui a été constaté en QA.
+     *
+     * @dataProvider bornesInexploitables
+     */
+    public function test_une_borne_inexploitable_est_signalee($debut, $fin): void
+    {
+        $speculation = Speculation::factory()->create(['speculation_name' => 'Cacao']);
+
+        Year::factory()->create([
+            'speculation_id' => $speculation->id,
+            'state' => 1,
+            'year_start_at' => $debut,
+            'year_end_at' => $fin,
+        ]);
+
+        session()->put('speculation_id', $speculation->id);
+
+        $donnees = Livewire::test(PurchaseEvolutionChart::class)->get('chartData');
+
+        $this->assertArrayHasKey(
+            'error',
+            $donnees,
+            "Bornes inexploitables : le graphe s'est affiché au lieu de signaler le problème."
+        );
+    }
+
+    public function bornesInexploitables(): array
+    {
+        // ⚠️ « year_start_at » et « year_end_at » sont des varchar(255) NON NULS :
+        // ces bornes sont du TEXTE LIBRE, pas des dates. N'importe quoi peut s'y
+        // trouver, et c'est la racine du problème. Le cas « null » n'est donc pas
+        // reproductible sous MySQL — le code s'en garde quand même, le schéma
+        // SQL Server de la QA et de la production n'étant pas forcément le même.
+        return [
+            'chaine vide' => ['', ''],
+            'espaces seuls' => ['   ', '   '],
+            'annee seule — lue comme un horaire' => ['2025', '2026'],
+            'date zero MySQL' => ['0000-00-00', '0000-00-00'],
+            'fin avant le debut' => ['2026-08-31', '2026-03-01'],
+        ];
+    }
 }

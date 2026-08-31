@@ -644,11 +644,27 @@ class PurchaseController extends Controller
             ], 200);
         } else {
 
+            /**
+             * ⚠️ SUR UN ACHAT MOBILE MONEY, « amount_push » VAUT ZÉRO.
+             *
+             * Rien ne transite par le compte push : tout passe par le dépôt. Le
+             * montant en jeu est donc « deposit_amount ». Sans cette distinction,
+             * l'écran des paiements en échec affichait « 0 FCFA » pour un achat de
+             * 14 000 — un chiffre parfaitement lisible, et faux. Personne n'aurait
+             * su ce qu'il y avait à récupérer.
+             *
+             * Le destinataire suit la même règle : c'est le numéro Mobile Money
+             * visé, pas le téléphone de la fiche producteur. Les deux diffèrent
+             * souvent, et c'est le premier que l'on rappelle pour comprendre.
+             */
+            $montantEnEchec = $isMobileMoney ? (int) $depositAmount : $amountPush;
+            $destinataireEnEchec = $isMobileMoney ? ($mobileMoneyPhone ?: $farmer->phone) : $farmer->phone;
+
             $paiementFailed = PaiementFailed::updateOrCreate(['reference' => $reference], [
                 'pos_id' => $posId,
                 'sender' => $senderNumber,
-                'receiver' => $farmer->phone,
-                'amount' => $amountPush,
+                'receiver' => $destinataireEnEchec,
+                'amount' => $montantEnEchec,
                 'type' => 'ONLINE',
                 'reference' => $reference,
                 'reason' => (is_array($result) && is_array($result['data']) && array_key_exists('msg', $result['data'])) ? $result['data']['msg'] : json_encode($errorReason),

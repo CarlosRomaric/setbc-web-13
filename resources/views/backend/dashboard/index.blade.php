@@ -575,7 +575,7 @@
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-l">Solde compte coopérative </p>
                             <div class="flex items-center space-x-2">
-                                <h1 class="text-base font-semibold g-title-s">{{ $data['agribusiness_solde'] }} @if ($data['agribusiness_solde'] !== 'Solde Indisponible') <small>FCFA</small> @endif</h1>
+                                <h1 class="text-base font-semibold g-title-s">{{ $data['agribusiness_solde'] }} @if ($data['agribusiness_solde'] !== 'Solde Indisponible') <small class="text-xs">FCFA</small> @endif</h1>
                             </div>
                         </div>
                     </div>
@@ -660,7 +660,7 @@
                                              sur le SECOND enfant survivait au .hide() du premier — le total
                                              s'affichait décalé de quelques pixels vers la droite. --}}
                                         <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_deposit_sale_amount'] }} <small class="text-xs">FCFA</small></h1> -->
-                                        <h1 class="text-base font-semibold g-title-s loading-messages-amount-depot-vente">Chargement en cours ...<small class="text-xs">FCFA</small></h1>
+                                        <h1 class="text-base font-semibold g-title-s loading-messages-amount-depot-vente">Chargement en cours ... <small class="text-xs">FCFA</small></h1>
                                         <h1 class="text-base font-semibold g-title-s result-container-amount-depot-vente"></h1>
                                     </div>
                                 </a>

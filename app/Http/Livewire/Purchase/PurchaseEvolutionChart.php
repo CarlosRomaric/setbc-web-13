@@ -55,8 +55,23 @@ class PurchaseEvolutionChart extends Component
         $activeYearIds = $activeYears->pluck('id')->toArray();
 
         // La plage la plus large parmi les campagnes RETENUES.
-        $startDate = Carbon::parse($activeYears->min('year_start_at'));
-        $endDate = Carbon::parse($activeYears->max('year_end_at'));
+        $startDate = $this->borneDeCampagne($activeYears->min('year_start_at'));
+        $endDate = $this->borneDeCampagne($activeYears->max('year_end_at'));
+
+        // ⚠️ SANS CE TEST, LE GRAPHE MENT AU LIEU DE SE TAIRE.
+        // Une borne inexploitable donnait « aujourd'hui » (voir borneDeCampagne).
+        // Les deux bornes valant alors le même jour, la période affichée se
+        // réduisait à la date du jour et l'axe ne portait qu'un seul mois — un
+        // graphe d'apparence normale, sur un périmètre qui n'existe pas.
+        if (is_null($startDate) || is_null($endDate) || $endDate->lt($startDate)) {
+            $this->chartData = [
+                'error' => 'Les dates de la campagne ne sont pas exploitables pour '
+                    . $this->speculationLabel($speculationId)
+                    . '. Vérifiez « Début » et « Fin » sur la fiche de la campagne.',
+            ];
+
+            return;
+        }
 
         // Générer la liste des mois dans la période
         $monthsInPeriod = [];
@@ -295,6 +310,56 @@ class PurchaseEvolutionChart extends Component
         $speculation = Speculation::find(SpeculationScope::resolve($speculationId));
 
         return $speculation->speculation_name ?? 'Spéculation inconnue';
+    }
+
+    /**
+     * ========================================================================
+     *  LIRE UNE BORNE DE CAMPAGNE SANS SE FAIRE PIÉGER PAR CARBON
+     * ========================================================================
+     *
+     * Carbon::parse() ne refuse presque rien, et ses réponses aux valeurs
+     * douteuses ressemblent toutes à des dates valables :
+     *
+     *     null          -> MAINTENANT
+     *     ''            -> MAINTENANT
+     *     '2025'        -> AUJOURD'HUI à 20:25   (!)
+     *     '0000-00-00'  -> 30 novembre de l'an -1
+     *
+     * ⚠️ LE PIÈGE DES QUATRE CHIFFRES. « 2025 » n'est pas une année pour PHP :
+     * strtotime() y lit un HORAIRE, 20 h 25. Une campagne dont la borne
+     * contiendrait juste l'année produirait donc un graphe calé sur le jour même.
+     * C'est la forme que produit YearFactory, là où la production stocke une
+     * vraie date — ce qui rend le défaut invisible en test.
+     *
+     * On rend donc null pour tout ce qui n'est pas une date exploitable, et
+     * l'appelant le dit à l'écran. Une période absente fait poser une question ;
+     * une période fausse se lit et fait décider.
+     *
+     * @param  mixed  $valeur  la borne telle qu'elle sort de la base
+     * @return Carbon|null     null si elle est inexploitable
+     */
+    private function borneDeCampagne($valeur): ?Carbon
+    {
+        if (is_null($valeur) || trim((string) $valeur) === '') {
+            return null;
+        }
+
+        $valeur = trim((string) $valeur);
+
+        // Une suite de chiffres seule ne peut pas être une date : refusée avant
+        // que strtotime() n'en fasse un horaire.
+        if (preg_match('/^\d{1,4}$/', $valeur)) {
+            return null;
+        }
+
+        try {
+            $date = Carbon::parse($valeur);
+        } catch (\Throwable $exception) {
+            return null;
+        }
+
+        // La « date zéro » de MySQL, qui parse vers l'an -1 sans lever d'erreur.
+        return $date->year < 1900 ? null : $date;
     }
 
     public function render()

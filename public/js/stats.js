@@ -193,7 +193,7 @@ function loadStatsData() {
             method: 'GET',
             dataType:'json',
             success: function(data){
-                $('.result-container-amount-paiement-failed').html(data.result + '<small>&nbsp; FCFA</small>');
+                $('.result-container-amount-paiement-failed').html(data.result + '<small class="text-xs"> FCFA</small>');
                 $('.loading-messages-amount-paiement-failed').hide();
             }
     });
@@ -215,7 +215,7 @@ function loadStatsData() {
             method: 'GET',
             dataType:'json',
             success: function(data){
-                $('.result-container-amount-depot-vente').html(data.result + '<small class="text-xs">  FCFA</small>');
+                $('.result-container-amount-depot-vente').html(data.result + '<small class="text-xs"> FCFA</small>');
                 $('.loading-messages-amount-depot-vente').hide();
             }
     });
@@ -226,7 +226,7 @@ function loadStatsData() {
             method: 'GET',
             dataType:'json',
             success: function(data){
-                $('.result-container-amount-paid-card').html(data.result + '<small class="text-xs">  FCFA</small>');
+                $('.result-container-amount-paid-card').html(data.result + '<small class="text-xs"> FCFA</small>');
                 $('.loading-messages-amount-paid-card').hide();
             }
     });
@@ -237,7 +237,7 @@ function loadStatsData() {
             method: 'GET',
             dataType:'json',
             success: function(data){
-                $('.result-container-amount-paid-cash').html(data.result + '<small class="text-xs">  FCFA</small>');
+                $('.result-container-amount-paid-cash').html(data.result + '<small class="text-xs"> FCFA</small>');
                 $('.loading-messages-amount-paid-cash').hide();
             }
     });

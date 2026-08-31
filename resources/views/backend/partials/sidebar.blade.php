@@ -87,9 +87,62 @@
                     </div>
                 </div>
                 @endcanany
-            @elseif((auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur())  AND !auth()->user()->isADG() )
-               <a href="{{ route('backend.recharge-requests.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('alerte-recharges*', 'roles*', 'permissions*')) ? ' bg-customPrimary-light text-white' : '' }}  ">
-                	<svg  height="24" version="1.1" id="Capa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+            @endif
+
+            {{--
+                ================================================================
+                 SOUS-MENU « COMPTES DÉLÉGUÉS » — L'ARGENT DES AGENTS DE TERRAIN
+                ================================================================
+
+                Deux écrans qui parlent du MÊME compte : ce qu'on y met (la
+                demande de rechargement) et ce qui s'y passe (l'historique
+                débit-crédit). Ils vivaient à 160 lignes d'écart dans ce fichier.
+
+                ⚠️ « COMPTES » ET NON « RECHARGEMENTS ». L'un des deux enfants est
+                un historique de débits ET de crédits : un parent nommé
+                « Rechargements » serait plus étroit que ce qu'il contient. Et
+                « Comptes délégués » se distingue de l'entrée « Délégués » plus
+                bas, qui gère les PERSONNES, pas leur argent.
+
+                ⚠️ « DÉLÉGUÉ » N'EST PAS UN MOT STABLE ICI. Chez un acheteur, les
+                mêmes agents s'appellent des PISTEURS — c'est la référence de la
+                structure qui tranche (préfixe « SC » = coopérative). Le titre
+                suit donc exactement la même condition que l'entrée historique,
+                sans quoi un acheteur lirait « Comptes délégués » au-dessus d'un
+                « Historique … pisteur ».
+
+                ⚠️ LA PASTILLE REMONTE SUR LE PARENT, ET C'EST INDISPENSABLE.
+                Repliée dans un menu fermé, l'alerte des demandes en attente
+                deviendrait invisible et une demande passerait inaperçue. Le
+                sous-menu « Rechargements » applique déjà ce principe.
+
+                Chaque enfant garde SA propre condition, et le parent n'apparaît
+                que si l'un des deux au moins est visible : sans cela, un profil
+                n'ayant droit qu'à l'un verrait un menu qui s'ouvre sur du vide.
+            --}}
+            @php
+                $peutVoirLesDemandes = (auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur())
+                    && ! auth()->user()->isADG();
+                $peutVoirLesOperations = auth()->user()->can('LISTE DES OPERATIONS DELEGUE');
+
+                // Le compteur n'est calculé que s'il peut être affiché : cette
+                // méthode interroge la base, inutile de la payer pour rien.
+                $demandesEnAttente = $peutVoirLesDemandes
+                    ? App\Models\RechargeRequest::getAlertRechargeAgribusiness(auth()->user()->agribusiness_id)
+                    : 0;
+
+                $surUnEcranDuMenu = request()->is('alerte-recharges*') || request()->is('delegues/operation_delegue*');
+
+                // Même test que l'entrée historique : préfixe « SC » = coopérative.
+                $agentsAppelesDelegues = auth()->user()->agribusiness
+                    && str_starts_with(auth()->user()->agribusiness->reference ?? '', 'SC');
+            @endphp
+
+            @if($peutVoirLesDemandes || $peutVoirLesOperations)
+                <div class="block" x-data="{open: {{ $surUnEcranDuMenu ? 'true' : 'false' }}}">
+                    <div @click="open = !open" class="flex items-center justify-between hover:bg-customPrimary-light text-white hover:text-white {{ $surUnEcranDuMenu ? ' bg-customPrimary-light text-white' : '' }} cursor-pointer py-2.5 px-2 rounded">
+                        <div class="flex items-center space-x-2">
+                            <svg  height="24" version="1.1" id="Capa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
                     viewBox="0 0 611.999 611.999" style="enable-background:new 0 0 611.999 611.999;" xml:space="preserve">
 
                             <path fill="#fff" d="M570.107,500.254c-65.037-29.371-67.511-155.441-67.559-158.622v-84.578c0-81.402-49.742-151.399-120.427-181.203
@@ -107,32 +160,47 @@
                                 c9.531,0,17.258-7.727,17.258-17.258c0-55.217,44.923-100.139,100.142-100.139c9.531,0,17.258-7.727,17.258-17.258
                                 C323.259,126.96,315.532,119.235,306.001,119.235z"/>
                 	</svg>
+                            <span>
+                                {{ $agentsAppelesDelegues ? 'Comptes délégués' : 'Comptes pisteurs' }}
+                                @if($demandesEnAttente > 0)
+                                    <span style="background: #f63a03;width: 19px;height: 19px;display: inline-block;border-radius: 50%;padding-left: 6px;font-size: 11px;" class="blink">{{ $demandesEnAttente }}</span>
+                                @endif
+                            </span>
+                        </div>
+                        <svg x-show="open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
+                        <svg x-show="!open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                    <div x-show="open" class="text-sm border-l-2 border-customPrimary-light ml-6 mr-2 pl-1 my-2.5 flex flex-col gap-y-1">
+                        @if($peutVoirLesDemandes)
+                            {{-- ⚠️ « Notifications » ne dit pas où ce lien mène : il ouvre les
+                                 demandes de rechargement des délégués (/alerte-recharges), et la
+                                 pastille compte ces demandes-là, rien d'autre. Le libellé a été
+                                 « Demande de rechargement délégué » un temps, puis remis à
+                                 « Notifications » sur décision métier — c'est le mot que les
+                                 utilisateurs connaissent.
 
-                	{{-- Le libellé disait « Notifications », alors que ce lien mène —
-                	     et n'a jamais mené qu'à — l'écran des demandes de
-                	     rechargement DES DÉLÉGUÉS (backend.recharge-requests.index,
-                	     /alerte-recharges). La pastille rouge compte d'ailleurs ces
-                	     demandes-là, rien d'autre.
-
-                	     ⚠️ Le mot « délégué » n'est pas décoratif : plus bas dans ce
-                	     fichier, le sous-menu « Rechargements » contient un lien
-                	     (aujourd'hui commenté) intitulé « Demande de rechargement »
-                	     tout court, qui mène ailleurs (backend.rechargements.index).
-                	     C'est le « délégué » qui distingue les deux.
-
-                	     ⚠️ Ne pas confondre avec l'entrée « Notification » (au
-                	     singulier) plus haut dans ce fichier : elle s'adresse aux
-                	     profils ADMIN / DEVELOPER / PANELYS, mène à l'activation des
-                	     comptes délégués, et n'a rien à voir avec les rechargements.
-                	     Les deux ne s'affichent jamais ensemble (@if / @elseif). --}}
-                	<span>
-                    	Demande de rechargement délégué
-                    	@php $data = App\Models\RechargeRequest::getAlertRechargeAgribusiness(auth()->user()->agribusiness_id) @endphp
-                        @if($data>0)
-	                    	<span class="inline-block px-4 py-2 mx-1 text-xs font-semibold text-white bg-red-500 rounded-full blink">{{$data}}</span>
+                                 ⚠️ Une AUTRE entrée « Notification », AU SINGULIER, vit plus haut
+                                 dans ce fichier : elle mène à l'activation des comptes délégués et
+                                 s'adresse aux profils ADMIN / DEVELOPER / PANELYS. Un seul « s »
+                                 les sépare, et un rechercher-remplacer emporterait les deux. Les
+                                 tests s'appuient donc sur la ROUTE — voir tests/Feature/Sidebar. --}}
+                            <a href="{{ route('backend.recharge-requests.index') }}" class="block px-2 py-2 text-white rounded hover:bg-customPrimary-light hover:text-white {{ request()->is('alerte-recharges*') ? ' bg-customPrimary-light' : '' }}">
+                                Notifications
+                                @if($demandesEnAttente > 0)
+                                    <span class="inline-block px-4 py-2 mx-1 text-xs font-semibold text-white bg-red-500 rounded-full blink">{{ $demandesEnAttente }}</span>
+                                @endif
+                            </a>
                         @endif
-                    </span>
-            	</a>
+
+                        @if($peutVoirLesOperations)
+                            {{-- Le mot « délégué » est porté par le titre du sous-menu : le
+                                 répéter ici le ferait lire deux fois dans la même colonne. --}}
+                            <a href="{{ route('backend.delegues.operations') }}" class="block px-2 py-2 text-white rounded hover:bg-customPrimary-light hover:text-white {{ request()->is('delegues/operation_delegue*') ? ' bg-customPrimary-light' : '' }}">
+                                Historique débit - crédit
+                            </a>
+                        @endif
+                    </div>
+                </div>
             @endif
 
             @canany(['CAMPAGNE LISTE', 'CAMPAGNE AJOUT', 'CAMPAGNE EDITION', 'CAMPAGNE SUPPRESSION'])
@@ -292,21 +360,6 @@
                         <span>Délégués</span>
                     </a>
                 @endif
-            @endcanany
-            @canany(['LISTE DES OPERATIONS DELEGUE'])
-
-                <a href="{{ route('backend.delegues.operations') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('delegues/operation_delegue*')) ? ' bg-customPrimary-light' : '' }}">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                        </svg>
-                    <span>
-                        @if(auth()->user()->agribusiness && str_starts_with(auth()->user()->agribusiness->reference ?? '', 'SC'))
-                            Historique débit - crédit délégué
-                        @else
-                            Historique débit - crédit pisteur
-                        @endif
-                    </span>
-                </a>
             @endcanany
 
             @if(!in_array(auth()->user()->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG']))

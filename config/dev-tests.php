@@ -1519,6 +1519,38 @@ return [
                         . "Le lancer en premier permet de savoir tout de suite d'où vient le problème.",
                     'guards' => [],
                 ],
+                'depot-refuse' => [
+                    'name' => "Dépôt Mobile Money refusé — l'achat ne doit pas être payé",
+                    'file' => 'tests/Unit/MobileMoney/FarmerPayoutDepositFailedTest.php',
+                    'filter' => 'FarmerPayoutDepositFailedTest|PurchaseGatewayTest',
+                    'type' => 'mixte',
+                    'count' => 23,
+                    'what' => "Ce que devient un achat Mobile Money quand Panelys REFUSE le dépôt. "
+                        . "Vérifié à deux niveaux : la machine à états du versement, et le bout de la "
+                        . "chaîne — la réponse de l'API et le statut de l'achat en base.",
+                    'why' => "⚠️ CONSTATÉ EN QA : l'API a répondu 200 « Purchase successfully created », "
+                        . "avec status PAYE et une date de paiement, alors que Panelys avait refusé le "
+                        . "dépôt (code 900118) et sauté le versement. Le producteur n'avait rien reçu, et "
+                        . "l'application affirmait le contraire. C'est la pire forme de défaut : rien ne "
+                        . "signale l'anomalie, et l'écran se lit comme un fait.",
+                    'guards' => [
+                        "⚠️ PANELYS RENVOIE UNE RÉFÉRENCE MÊME SUR UN DÉPÔT « FAILED ». La machine à "
+                            . "états y lisait la preuve que le dépôt était passé : « une référence existe "
+                            . "donc c'est bon ». Elle dit seulement qu'une transaction a été ENREGISTRÉE, "
+                            . "pas qu'elle a ABOUTI. Un « status » FAILED explicite l'emporte désormais.",
+                        "L'enchaînement complet est couvert : dépôt FAILED avec référence -> état "
+                            . "PAYOUT_FAILED -> PurchaseController range cet état parmi les « dépôt OK » "
+                            . "-> achat PAYE et réponse 200. Chaque maillon se défend seul ; c'est leur "
+                            . "enchaînement qui ment, d'où un test à chaque bout.",
+                        "⚠️ LE RETRY NE DOIT PAS RÉGRESSER. La réponse de « momo-payout/retry » ne "
+                            . "contient aucun volet dépôt, alors que l'argent a bien été déposé à l'appel "
+                            . "précédent. La déduction par la référence garde donc son sens là — un test "
+                            . "dédié empêche de la supprimer par excès de zèle.",
+                        "Le faux client reproduit la forme RÉELLE du refus, référence comprise. Un faux "
+                            . "qui rendrait « deposit => null » ne reproduirait pas le piège : c'est "
+                            . "justement la PRÉSENCE de la référence qui trompait le code.",
+                    ],
+                ],
             ],
         ],
 
@@ -1728,15 +1760,15 @@ return [
             'tests' => [
 
                 'sidebar-recharge-requests' => [
-                    'name' => "L'entrée « Demande de rechargement délégué »",
+                    'name' => "Le sous-menu « Comptes délégués »",
                     'file' => 'tests/Feature/Sidebar/RechargeRequestMenuTest.php',
                     'filter' => 'RechargeRequestMenuTest',
                     'type' => 'feature',
-                    'count' => 2,
+                    'count' => 5,
                     'what' => "Le lien du profil coopérative qui mène aux demandes de rechargement des "
-                        . "délégués (/alerte-recharges) s'appelait « Notifications ». Il porte désormais le "
-                        . "nom de l'écran qu'il ouvre. Le test fixe le nouveau libellé, et vérifie que "
-                        . "l'autre entrée n'a pas bougé.",
+                        . "délégués (/alerte-recharges) s'appelle « Notifications ». Le test vérifie que ce "
+                        . "profil atteint bien cet écran, et que l'entrée voisine des administrateurs n'a "
+                        . "pas bougé.",
                     'why' => "Le menu contient DEUX entrées voisines que rien ne distingue au premier "
                         . "regard : « Notification » au singulier (profils ADMIN / DEVELOPER / PANELYS, "
                         . "mène à l'activation des comptes délégués) et « Notifications » au pluriel "
@@ -1750,11 +1782,24 @@ return [
                             . "délégués — un écran par lequel passe chaque nouveau compte terrain.",
                         "Le test rend le menu POUR DE VRAI, pour chacun des deux profils : c'est le seul "
                             . "moyen de vérifier lequel des deux libellés a changé.",
-                        "⚠️ Le libellé est cherché EN ENTIER, « délégué » compris. Plus bas dans le menu, "
-                            . "le sous-menu « Rechargements » contient un lien (aujourd'hui commenté) "
-                            . "intitulé « Demande de rechargement » tout court, qui mène à un AUTRE écran. "
-                            . "Chercher la chaîne tronquée ferait passer le test même si les deux entrées "
-                            . "finissaient par porter le même nom — au moment précis où il devrait alerter.",
+                        "⚠️ LES DEUX ÉCRANS SONT BIEN DANS LE MÊME SOUS-MENU. Ils vivaient à 160 "
+                            . "lignes d'écart, l'un dans une branche @elseif, l'autre dans un @canany "
+                            . "indépendant : les réunir a demandé de déplacer du Blade, et rien ne dirait "
+                            . "qu'une entrée a disparu au passage.",
+                        "⚠️ UN SEUL DROIT SUFFIT À AFFICHER LE PARENT, MAIS PAS À REMPLIR LE MENU. Si le "
+                            . "parent exigeait les DEUX permissions, un profil n'en ayant qu'une perdrait "
+                            . "l'écran auquel il a droit, silencieusement ; s'il n'en filtrait aucune, le "
+                            . "menu s'ouvrirait sur du vide.",
+                        "Le titre suit le vocabulaire de la structure : « Comptes délégués » chez une "
+                            . "coopérative (référence préfixée « SC »), « Comptes pisteurs » chez un "
+                            . "acheteur. Sans ce test, un acheteur lirait « Comptes délégués » au-dessus "
+                            . "d'un « Historique … pisteur ».",
+                        "⚠️ LE TEST S'APPUIE SUR LA ROUTE, PAS SUR LE LIBELLÉ. Les deux entrées ne sont "
+                            . "séparées que par un « s », et assertStringContainsString('Notification') "
+                            . "passe sur les DEUX : le libellé ne peut donc plus servir de preuve. La "
+                            . "destination, elle, est sans ambiguïté — /alerte-recharges n'est servie que "
+                            . "par l'entrée du profil coopérative. C'est aussi ce que l'utilisateur obtient "
+                            . "réellement en cliquant.",
                         "⚠️ Le rôle ne suffit pas à faire apparaître une entrée, il faut aussi la "
                             . "PERMISSION : un ADMINISTRATEUR sans permission voit un menu entièrement "
                             . "vide, et un test négligent passerait alors pour la mauvaise raison.",
@@ -1907,7 +1952,7 @@ return [
                     'file' => 'tests/Feature/Purchase/PurchaseEvolutionChartScopeTest.php',
                     'filter' => 'PurchaseEvolutionChartScopeTest',
                     'type' => 'feature',
-                    'count' => 6,
+                    'count' => 11,
                     'what' => "Cacao sélectionné → campagnes cacao ; café → café ; TOUT → les deux. Plus le "
                         . "cas où personne n'a encore touché au sélecteur, et celui d'un produit dont la "
                         . "campagne est close.",
@@ -1932,6 +1977,14 @@ return [
                             . "(QA/PROD).",
                         "Un produit sans campagne active le DIT en nommant le produit : « aucune campagne "
                             . "active » tout court ferait ouvrir un ticket pour une situation normale.",
+                        "⚠️ UNE BORNE INEXPLOITABLE NE DEVIENT PLUS « AUJOURD'HUI ». Les colonnes "
+                            . "year_start_at et year_end_at sont des varchar : ce sont des CHAÎNES, pas "
+                            . "des dates. Or Carbon::parse() ne refuse presque rien — '' rend MAINTENANT, "
+                            . "et « 2025 » rend AUJOURD'HUI À 20:25, parce que quatre chiffres se lisent "
+                            . "comme un horaire. Les deux bornes valant alors le même jour, la période "
+                            . "affichée se réduisait à la date du jour : un graphe d'apparence normale sur "
+                            . "un périmètre qui n'existe pas. Constaté en QA. Cinq formes de bornes "
+                            . "abîmées sont vérifiées.",
                         "⚠️ Les dates des campagnes sont posées à la main dans le test : YearFactory met "
                             . "« 2025 » dans year_start_at (une ANNÉE) là où la production stocke une DATE "
                             . "(« 2026-03-01 »). Le graphe fait Carbon::parse() dessus — s'appuyer sur la "
