@@ -99,6 +99,16 @@ class AgribusinessSign extends Resource
             Text::make('Certification ID')->nullable()->hideFromIndex(),
             Text::make('Picture Front Identity Document PCA')->nullable()->hideFromIndex(),
             Text::make('Picture Back Identity Document PCA')->nullable()->hideFromIndex(),
+            /*
+             * D'où vient cette demande.
+             *
+             * « CCC » signale un dossier recopié du référentiel du Conseil : le
+             * nom et les prénoms du PCA y sont DÉDUITS d'un champ unique, et son
+             * adresse email est FABRIQUÉE (le Conseil n'en détient aucune) — elle
+             * ne reçoit rien et doit être corrigée avant validation.
+             */
+            Text::make('Origine')->sortable(),
+            Text::make('Agrément CCC', 'ccc_agrement_id')->nullable()->hideFromIndex(),
             Text::make('Created At')->sortable(),
         ];
     }
@@ -122,7 +132,9 @@ class AgribusinessSign extends Resource
      */
     public function filters(Request $request)
     {
-        return [];
+        return [
+            new \App\Nova\Filters\OrigineDemandeCooperative,
+        ];
     }
 
     /**
