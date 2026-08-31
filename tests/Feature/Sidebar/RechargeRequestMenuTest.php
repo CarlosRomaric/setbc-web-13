@@ -2,14 +2,19 @@
 
 namespace Tests\Feature\Sidebar;
 
+use App\Models\Agribusiness;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Support\GrantsPermissions;
 use Tests\TestCase;
 
 /**
  * ============================================================================
- *  L'ENTRÉE « DEMANDE DE RECHARGEMENT DÉLÉGUÉ » DU MENU LATÉRAL
+ *  LE SOUS-MENU « COMPTES DÉLÉGUÉS » DU MENU LATÉRAL
  * ============================================================================
+ *
+ * Il regroupe deux écrans qui parlent du même compte : « Notifications » (les
+ * demandes de rechargement des délégués) et « Historique débit - crédit ».
+ *
  *
  * Ce lien s'appelait « Notifications », alors qu'il mène — et n'a jamais mené
  * qu'à — l'écran des demandes de rechargement (/alerte-recharges). La pastille
@@ -60,35 +65,129 @@ class RechargeRequestMenuTest extends TestCase
         return view('backend.partials.sidebar')->render();
     }
 
-    public function test_le_profil_cooperative_voit_demande_de_rechargement_delegue(): void
+    /**
+     * Le menu, avec plusieurs permissions et une structure de rattachement.
+     *
+     * ⚠️ LA RÉFÉRENCE DE LA STRUCTURE CHANGE LES MOTS À L'ÉCRAN. Un préfixe
+     * « SC » désigne une coopérative, dont les agents sont des DÉLÉGUÉS ;
+     * partout ailleurs ce sont des PISTEURS. Le titre du sous-menu suit cette
+     * règle, comme l'entrée historique qu'il contient.
+     */
+    private function sidebarPourAvec(string $role, array $permissions, ?string $referenceStructure = null): string
     {
-        $menu = $this->sidebarPour('ADMIN. COOPERATIVE');
+        $user = $this->userWithRole($role);
 
-        /**
-         * Le libellé COMPLET, « délégué » compris.
-         *
-         * ⚠️ Ce mot n'est pas un détail : plus bas dans le menu, le sous-menu
-         * « Rechargements » contient un lien (aujourd'hui commenté) intitulé
-         * « Demande de rechargement » tout court, qui mène à un AUTRE écran.
-         * Chercher la chaîne tronquée ferait passer ce test même si les deux
-         * entrées finissaient par porter le même nom — c'est-à-dire au moment
-         * précis où il devrait alerter.
-         */
-        $this->assertStringContainsString('Demande de rechargement délégué', $menu);
+        foreach ($permissions as $permission) {
+            $this->grantPermission($user, $permission);
+        }
 
-        // Et l'ancien libellé a bien disparu pour ce profil.
-        $this->assertStringNotContainsString('Notifications', $menu);
+        if ($referenceStructure !== null) {
+            $cooperative = Agribusiness::factory()->create(['reference' => $referenceStructure]);
+            $user->agribusiness_id = $cooperative->id;
+            $user->save();
+            $user->refresh();
+        }
+
+        $this->actingAs($user);
+
+        return view('backend.partials.sidebar')->render();
     }
 
     /**
-     * ⚠️ LE TEST QUI GARDE L'AUTRE ENTRÉE. « Notification » au singulier mène à
-     * l'activation des comptes délégués : elle n'a rien à voir avec les
-     * rechargements et ne doit PAS avoir été renommée au passage.
+     * ⚠️ LES DEUX ENTRÉES SONT BIEN DANS LE MÊME SOUS-MENU.
      *
-     * Sans cette vérification, un rechercher-remplacer un peu large sur
-     * « Notification » emporterait les deux, et le profil administrateur
-     * perdrait le chemin vers l'activation des délégués — un écran par lequel
-     * passe chaque nouveau compte terrain.
+     * Elles vivaient à 160 lignes d'écart dans le fichier, l'une dans une
+     * branche @elseif, l'autre dans un @canany indépendant. Les réunir a
+     * demandé de déplacer du Blade : ce test vérifie qu'aucune des deux n'a été
+     * perdue au passage.
+     */
+    public function test_le_sous_menu_reunit_les_deux_ecrans(): void
+    {
+        $menu = $this->sidebarPourAvec(
+            'ADMIN. COOPERATIVE',
+            ['LISTE DES OPERATIONS DELEGUE'],
+            'SC-TEST-001'
+        );
+
+        $this->assertStringContainsString('Comptes délégués', $menu);
+        $this->assertStringContainsString(route('backend.recharge-requests.index'), $menu);
+        $this->assertStringContainsString(route('backend.delegues.operations'), $menu);
+    }
+
+    /**
+     * Chez un acheteur, les mêmes agents s'appellent des PISTEURS.
+     *
+     * Sans ce test, le titre pourrait rester figé sur « délégués » et un
+     * acheteur lirait « Comptes délégués » au-dessus d'un « Historique …
+     * pisteur ». Le mot n'est pas décoratif : il désigne deux métiers.
+     */
+    public function test_le_titre_suit_le_vocabulaire_de_la_structure(): void
+    {
+        $menu = $this->sidebarPourAvec(
+            'ADMIN. COOPERATIVE',
+            ['LISTE DES OPERATIONS DELEGUE'],
+            'ACH-TEST-001'
+        );
+
+        $this->assertStringContainsString('Comptes pisteurs', $menu);
+        $this->assertStringNotContainsString('Comptes délégués', $menu);
+    }
+
+    /**
+     * ⚠️ UN SEUL DROIT SUFFIT À AFFICHER LE PARENT, MAIS PAS À REMPLIR LE MENU.
+     *
+     * Si le parent exigeait les DEUX droits, un profil n'en ayant qu'un perdrait
+     * l'écran auquel il a droit — silencieusement. S'il n'en filtrait aucun, le
+     * menu s'ouvrirait sur du vide. Ce test tient les deux bouts : le parent est
+     * là, l'enfant autorisé aussi, et l'autre n'y est pas.
+     */
+    public function test_un_profil_sans_droit_aux_demandes_garde_l_historique(): void
+    {
+        $menu = $this->sidebarPourAvec('MAGASINIER', ['LISTE DES OPERATIONS DELEGUE']);
+
+        $this->assertStringContainsString(route('backend.delegues.operations'), $menu);
+        $this->assertStringNotContainsString(route('backend.recharge-requests.index'), $menu);
+    }
+
+    /**
+     * ⚠️ CE TEST S'APPUIE SUR LA ROUTE, PAS SUR LE LIBELLÉ, ET C'EST VOULU.
+     *
+     * Deux entrées du menu s'appellent désormais presque pareil :
+     *
+     *   « Notification »  (singulier) : ADMIN / DEVELOPER / PANELYS,
+     *                                   activation des comptes délégués
+     *   « Notifications » (pluriel)   : profils coopérative,
+     *                                   demandes de rechargement des délégués
+     *
+     * Un seul « s » les sépare. Chercher « Notifications » dans le HTML
+     * passerait aussi sur « Notification » suivi de n'importe quoi, et
+     * assertStringContainsString('Notification') passe sur les DEUX. Le libellé
+     * ne peut donc pas servir de preuve.
+     *
+     * La destination, elle, est sans ambiguïté : /alerte-recharges n'est servie
+     * que par cette entrée-là. C'est ce que l'utilisateur obtient en cliquant,
+     * et c'est donc ce qu'il faut garder.
+     */
+    public function test_le_profil_cooperative_atteint_les_demandes_de_rechargement(): void
+    {
+        $menu = $this->sidebarPour('ADMIN. COOPERATIVE');
+
+        $this->assertStringContainsString(route('backend.recharge-requests.index'), $menu);
+        $this->assertStringContainsString('Notifications', $menu);
+    }
+
+    /**
+     * ⚠️ LE TEST QUI GARDE L'AUTRE ENTRÉE.
+     *
+     * « Notification » au singulier mène à l'activation des comptes délégués :
+     * elle n'a rien à voir avec les rechargements. Sans cette vérification, un
+     * rechercher-remplacer un peu large sur « Notification » emporterait les
+     * deux, et le profil administrateur perdrait le chemin vers l'activation
+     * des délégués — un écran par lequel passe chaque nouveau compte terrain.
+     *
+     * Là encore c'est la ROUTE qui tranche : on vérifie que l'administrateur
+     * n'atteint PAS /alerte-recharges, ce qu'un simple test de libellé serait
+     * incapable de dire maintenant que les deux entrées portent le même mot.
      */
     public function test_l_entree_notification_des_administrateurs_est_intacte(): void
     {
@@ -97,6 +196,6 @@ class RechargeRequestMenuTest extends TestCase
         $menu = $this->sidebarPour('ADMINISTRATEUR', 'NOTIFICATION ADMIN');
 
         $this->assertStringContainsString('Notification', $menu);
-        $this->assertStringNotContainsString('Demande de rechargement délégué', $menu);
+        $this->assertStringNotContainsString(route('backend.recharge-requests.index'), $menu);
     }
 }
