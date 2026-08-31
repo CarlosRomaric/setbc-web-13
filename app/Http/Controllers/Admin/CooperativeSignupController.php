@@ -7,13 +7,19 @@ use App\Http\Requests\Auth\SignupStepOneRequest;
 use App\Http\Requests\Auth\SignupStepTwoRequest;
 use App\Models\Agribusiness;
 use App\Models\AgribusinessSign;
+use App\Models\CccAgrementState;
 use App\Models\Certification;
 use App\Models\Delegation;
 use App\Models\User;
+use App\Services\Signup\CooperativeSignupService;
+use App\Services\Signup\DemandeCooperative;
+use App\Services\Signup\DemandeCooperativeExistanteException;
 use App\Services\Signup\SignupDraftRepository;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
+use RuntimeException;
 
 /**
  * ============================================================================
@@ -240,8 +246,11 @@ class CooperativeSignupController extends Controller
      * Reçoit l'étape 2, assemble le brouillon + la nouvelle saisie, et enregistre
      * ENFIN la demande complète en base.
      */
-    public function signUpFormCoopStepTwo(SignupStepTwoRequest $request, SignupDraftRepository $drafts)
-    {
+    public function signUpFormCoopStepTwo(
+        SignupStepTwoRequest $request,
+        SignupDraftRepository $drafts,
+        CooperativeSignupService $signups
+    ) {
         $matricule = $this->currentMatricule();
 
         $myRequest = $matricule === null ? null : $drafts->find($matricule);
@@ -278,61 +287,71 @@ class CooperativeSignupController extends Controller
         /** Coopérative : ces informations viennent du BROUILLON (étape 1). */
         $delegation = Delegation::where('identifier', '=', $myRequest['delegation_id'])->first();
 
-        $agribusiness_sign = new AgribusinessSign;
-        $agribusiness_sign->matricule = $myRequest['matricule'];
-        $agribusiness_sign->name = $myRequest['name'];
-        $agribusiness_sign->sigle = $myRequest['sigle'];
-        $agribusiness_sign->delegation_id = $delegation->id;
-        $agribusiness_sign->departement = $myRequest['departement'];
-        $agribusiness_sign->address = $myRequest['address'];
-        $agribusiness_sign->area = $myRequest['area'];
-        $agribusiness_sign->photo_commercial_register = $myRequest['photo_commercial_register'];
-        $agribusiness_sign->photo_dfe =  $myRequest['photo_dfe'];
-        $agribusiness_sign->certification_id = $myRequest['certification_id'];
-        $agribusiness_sign->choice_bank =  $myRequest['choice_bank'];
-        // str_replace(' ', '', ...) retire les espaces : les utilisateurs tapent
-        // volontiers « 1 500 » là où la base attend un nombre.
-        $agribusiness_sign->sections_number = str_replace(' ', '', $myRequest['sections_number']);
-        $agribusiness_sign->producers_number = str_replace(' ', '', $myRequest['producers_number']);
-        $agribusiness_sign->delegue_number = str_replace(' ', '', $myRequest['delegue_number']);
-        $agribusiness_sign->producers_file = isset($myRequest['producers_file']) ? $myRequest['producers_file'] : '';
-
-        /** PCA (président du conseil d'administration) : saisi à l'étape 2. */
-        $agribusiness_sign->name_pca = $request->name_pca;
-        $agribusiness_sign->firstname_pca = $request->firstname_pca;
-        $agribusiness_sign->phone_pca = str_replace(' ', '', $request->phone_pca);
-        $agribusiness_sign->email_pca = $request->email_pca;
-        $agribusiness_sign->picture_front_identity_document_pca = $request->picture_front_identity_document_pca->store('piece-recto-identite-pca', 'public');
+        // Les fichiers de l'étape 2 sont rangés ICI, et pas dans le service.
+        //
+        // C'est volontaire : le service ne sait pas ce qu'est un fichier téléversé,
+        // et c'est ce qui lui permet d'être appelé aussi par la commande planifiée
+        // de reprise des agréments du Conseil — laquelle ne reçoit pas de
+        // formulaire, mais lit des octets sur un partage réseau. Chacun range ses
+        // fichiers comme il sait le faire, et ne transmet que le chemin obtenu.
+        //
         // Le verso est facultatif (une carte d'identité peut n'avoir qu'un recto
         // exploitable). Sans ce test, on planterait sur un fichier absent.
-        $agribusiness_sign->picture_back_identity_document_pca = (!empty($request->picture_back_identity_document_pca)) ? $request->picture_back_identity_document_pca->store('piece-verso-identite-pca', 'public') : '';
+        $demande = new DemandeCooperative([
+            'matricule' => $myRequest['matricule'],
+            'name' => $myRequest['name'],
+            'sigle' => $myRequest['sigle'],
+            'delegation_id' => $delegation->id,
+            'departement' => $myRequest['departement'],
+            'address' => $myRequest['address'],
+            'area' => $myRequest['area'],
+            'photo_commercial_register' => $myRequest['photo_commercial_register'],
+            'photo_dfe' => $myRequest['photo_dfe'],
+            'certification_id' => $myRequest['certification_id'],
+            'choice_bank' => $myRequest['choice_bank'],
+            // str_replace(' ', '', ...) retire les espaces : les utilisateurs tapent
+            // volontiers « 1 500 » là où la base attend un nombre.
+            'sections_number' => str_replace(' ', '', $myRequest['sections_number']),
+            'producers_number' => str_replace(' ', '', $myRequest['producers_number']),
+            'delegue_number' => str_replace(' ', '', $myRequest['delegue_number']),
+            'producers_file' => isset($myRequest['producers_file']) ? $myRequest['producers_file'] : '',
 
-        /** Gérant : saisi à l'étape 2. */
-        $agribusiness_sign->managerfistname = $request->managerfistname;
-        $agribusiness_sign->managerlastname = $request->managerlastname;
-        $agribusiness_sign->phone = str_replace(' ', '', $request->phone);
-        $agribusiness_sign->city = $request->city;
-        $agribusiness_sign->email = $request->email;
-        $agribusiness_sign->portrait_photo_manager = $request->portrait_photo_manager->store('photo-portrait-manager', 'public');
-        $agribusiness_sign->type_piece_gerant = $request->type_piece_gerant;
-        $agribusiness_sign->picture_front_identity_document_manager = $request->picture_front_identity_document_manager->store('piece-recto-identite-manager', 'public');
-        $agribusiness_sign->picture_back_identity_document_manager = (!empty($request->picture_back_identity_document_manager)) ? $request->picture_back_identity_document_manager->store('piece-verso-identite-manager', 'public') : '';
+            /** PCA (président du conseil d'administration) : saisi à l'étape 2. */
+            'name_pca' => $request->name_pca,
+            'firstname_pca' => $request->firstname_pca,
+            'phone_pca' => str_replace(' ', '', $request->phone_pca),
+            'email_pca' => $request->email_pca,
+            'picture_front_identity_document_pca' => $request->picture_front_identity_document_pca->store('piece-recto-identite-pca', 'public'),
+            'picture_back_identity_document_pca' => (!empty($request->picture_back_identity_document_pca)) ? $request->picture_back_identity_document_pca->store('piece-verso-identite-pca', 'public') : '',
 
-        if (! $agribusiness_sign->save()) {
+            /** Gérant : saisi à l'étape 2. */
+            'managerfistname' => $request->managerfistname,
+            'managerlastname' => $request->managerlastname,
+            'phone' => str_replace(' ', '', $request->phone),
+            'city' => $request->city,
+            'email' => $request->email,
+            'portrait_photo_manager' => $request->portrait_photo_manager->store('photo-portrait-manager', 'public'),
+            'type_piece_gerant' => $request->type_piece_gerant,
+            'picture_front_identity_document_manager' => $request->picture_front_identity_document_manager->store('piece-recto-identite-manager', 'public'),
+            'picture_back_identity_document_manager' => (!empty($request->picture_back_identity_document_manager)) ? $request->picture_back_identity_document_manager->store('piece-verso-identite-manager', 'public') : '',
+
+            'origine' => DemandeCooperative::ORIGINE_FORMULAIRE,
+        ]);
+
+        try {
+            $signups->enregistrerDemande($demande);
+        } catch (DemandeCooperativeExistanteException $e) {
+            // Quelqu'un a inscrit la même coopérative pendant que celui-ci
+            // remplissait l'étape 2. Le service revérifie au moment de l'écriture,
+            // ce qui est le seul contrôle qui protège vraiment.
+            return response()->json([
+                'status' => 'exists',
+                'message' => 'Il existe déjà une demande de création de votre coopérative',
+                'redirect_url' => route('backend.auth.login')
+            ], 409);
+        } catch (RuntimeException $e) {
             return response()->json(['message' => 'oops ! une erreur s\'est produite']);
         }
-
-        // Transmet la demande au système partenaire (Panelys).
-        $user = new User;
-        AgribusinessSign::post($user->token(), $agribusiness_sign);
-
-        // Prévient l'équipe qu'une demande est à examiner.
-        // Les destinataires viennent de config/setbc.php : ils n'ont plus à être
-        // écrits en dur ici, et peuvent changer sans modifier une ligne de code.
-        Mail::send('backend.user.createCooperative', ['data' => $agribusiness_sign->toArray()], function ($message) {
-            $message->to(config('setbc.notifications.cooperative_signup'))
-                ->subject('Demande Création de compte admin coopérative');
-        });
 
         // La demande est enregistrée : le brouillon n'a plus de raison d'être.
         $drafts->delete($matricule);
@@ -377,6 +396,45 @@ class CooperativeSignupController extends Controller
      *    compris un simple agent de coopérative, pouvait supprimer la demande
      *    d'une autre coopérative.
      */
+    /**
+     * Retient qu'un humain a rejeté une demande issue du référentiel du Conseil.
+     *
+     * Sans trace, la reprise automatique recréerait le dossier au passage
+     * suivant : l'agrément reste approuvé chez le Conseil, et la ligne
+     * `agribusiness_signs` vient d'être supprimée.
+     *
+     * Le try/catch est délibéré : ce marquage est important, mais il ne doit
+     * jamais empêcher un administrateur de rejeter une demande. En cas d'échec,
+     * on journalise — le pire scénario est une demande recréée, visible et
+     * rejetable à nouveau, pas un rejet impossible.
+     */
+    private function consignerLeRejetCoteConseil(AgribusinessSign $agribusiness_sign, string $raison): void
+    {
+        if ($agribusiness_sign->origine !== DemandeCooperative::ORIGINE_CCC) {
+            return;
+        }
+
+        try {
+            $ligne = CccAgrementState::find($agribusiness_sign->ccc_agrement_id);
+
+            if ($ligne === null) {
+                return;
+            }
+
+            $ligne->fill([
+                'etat' => CccAgrementState::ETAT_REJETEE_BO,
+                'motif' => substr('rejet BO : '.$raison, 0, 100),
+                'traite_le' => now(),
+            ])->save();
+        } catch (\Throwable $e) {
+            Log::error('Rejet coopérative : miroir CCC non mis à jour', [
+                'matricule' => $agribusiness_sign->matricule,
+                'ccc_agrement_id' => $agribusiness_sign->ccc_agrement_id,
+                'erreur' => $e->getMessage(),
+            ]);
+        }
+    }
+
     public function reject(Request $request)
     {
         $user = auth()->user();
@@ -429,6 +487,19 @@ class CooperativeSignupController extends Controller
         });
 
         $sigle = $agribusiness_sign->sigle;
+
+        // ⚠️ AVANT de supprimer : si cette demande venait du référentiel du
+        // Conseil, il faut le CONSIGNER dans la table miroir.
+        //
+        // Sans cela, le rejet ne tiendrait pas. La suppression efface la ligne
+        // `agribusiness_signs`, mais l'agrément, lui, reste « approuvé » chez le
+        // Conseil : au passage suivant, la commande ccc:import-agrements
+        // constaterait une coopérative agréée sans demande ni compte, et
+        // recréerait fidèlement le dossier qu'un humain vient d'écarter. Puis
+        // encore, toutes les heures, indéfiniment.
+        //
+        // Le miroir est donc la seule mémoire de cette décision humaine.
+        $this->consignerLeRejetCoteConseil($agribusiness_sign, $raison);
 
         $agribusiness_sign->delete();
 

@@ -68,6 +68,18 @@ class Kernel extends ConsoleKernel
 
 
         // Generate SETBC IDs for new cooperatives and delegates
+        // Reprise des agréments du Conseil (SICOPS/SYDORE) en demandes de création
+        // de coopérative, pour supprimer la double saisie du formulaire public.
+        //
+        // Horaire, et non toutes les quelques minutes, pour trois raisons : un
+        // agrément accordé n'a aucune urgence à la minute ; la relecture complète
+        // de agrement_op passe par un serveur lié qui n'est pas rapide ; et chaque
+        // candidat déclenche des appels vers Push pour contrôler ses numéros.
+        //
+        // ⚠️ Inerte tant que CCC_IMPORT_ENABLED n'est pas à true, et tant que
+        // « ccc:import-agrements --bootstrap » n'a pas été lancé une fois à la main.
+        $schedule->command('ccc:import-agrements')->hourly()->withoutOverlapping(30);
+
         $schedule->command('generate:setbc-coop-ids')->hourly();
         $schedule->command('generate:setbc-delegue-ids')->hourly();
 

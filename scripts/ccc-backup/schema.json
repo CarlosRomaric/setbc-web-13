@@ -1,0 +1,1254 @@
+{
+ "SICOPS": {
+  "CAM_GERANT_OP": [
+   {
+    "TABLE_NAME": "CAM_GERANT_OP",
+    "COLUMN_NAME": "id_gerant_camp_op",
+    "ORDINAL_POSITION": 1,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 50,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "CAM_GERANT_OP",
+    "COLUMN_NAME": "CAM_CODE",
+    "ORDINAL_POSITION": 2,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "CAM_GERANT_OP",
+    "COLUMN_NAME": "CODE_OP",
+    "ORDINAL_POSITION": 3,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 10,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "CAM_GERANT_OP",
+    "COLUMN_NAME": "gerant_ID",
+    "ORDINAL_POSITION": 4,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 25,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "CAM_GERANT_OP",
+    "COLUMN_NAME": "ACTIF",
+    "ORDINAL_POSITION": 5,
+    "DATA_TYPE": "bit",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "CAM_GERANT_OP",
+    "COLUMN_NAME": "date_creation",
+    "ORDINAL_POSITION": 6,
+    "DATA_TYPE": "date",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "CAM_GERANT_OP",
+    "COLUMN_NAME": "date_activation",
+    "ORDINAL_POSITION": 7,
+    "DATA_TYPE": "date",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "CAM_GERANT_OP",
+    "COLUMN_NAME": "camp_encours",
+    "ORDINAL_POSITION": 8,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "YES"
+   }
+  ],
+  "CAMP_MAG_OPERAT": [
+   {
+    "TABLE_NAME": "CAMP_MAG_OPERAT",
+    "COLUMN_NAME": "id_Mag_camp_op",
+    "ORDINAL_POSITION": 1,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 50,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "CAMP_MAG_OPERAT",
+    "COLUMN_NAME": "CAM_CODE",
+    "ORDINAL_POSITION": 2,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "CAMP_MAG_OPERAT",
+    "COLUMN_NAME": "CODE_OP",
+    "ORDINAL_POSITION": 3,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 10,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "CAMP_MAG_OPERAT",
+    "COLUMN_NAME": "MAGASINIER_ID",
+    "ORDINAL_POSITION": 4,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "CAMP_MAG_OPERAT",
+    "COLUMN_NAME": "ACTIF",
+    "ORDINAL_POSITION": 5,
+    "DATA_TYPE": "bit",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "CAMP_MAG_OPERAT",
+    "COLUMN_NAME": "date_creation",
+    "ORDINAL_POSITION": 6,
+    "DATA_TYPE": "date",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "CAMP_MAG_OPERAT",
+    "COLUMN_NAME": "date_activation",
+    "ORDINAL_POSITION": 7,
+    "DATA_TYPE": "date",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "CAMP_MAG_OPERAT",
+    "COLUMN_NAME": "CAMP_ENCOURS",
+    "ORDINAL_POSITION": 8,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "CAMP_MAG_OPERAT",
+    "COLUMN_NAME": "CODE_MAGASINIER",
+    "ORDINAL_POSITION": 9,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 15,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   }
+  ],
+  "CAMP_PIST_OPERAT": [
+   {
+    "TABLE_NAME": "CAMP_PIST_OPERAT",
+    "COLUMN_NAME": "CAM_CODE",
+    "ORDINAL_POSITION": 1,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "CAMP_PIST_OPERAT",
+    "COLUMN_NAME": "CODE_OP",
+    "ORDINAL_POSITION": 2,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 10,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "CAMP_PIST_OPERAT",
+    "COLUMN_NAME": "CODE_PISTEUR",
+    "ORDINAL_POSITION": 3,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 15,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "CAMP_PIST_OPERAT",
+    "COLUMN_NAME": "ACTIF",
+    "ORDINAL_POSITION": 4,
+    "DATA_TYPE": "bit",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "CAMP_PIST_OPERAT",
+    "COLUMN_NAME": "date_creation",
+    "ORDINAL_POSITION": 5,
+    "DATA_TYPE": "date",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "CAMP_PIST_OPERAT",
+    "COLUMN_NAME": "date_activation",
+    "ORDINAL_POSITION": 6,
+    "DATA_TYPE": "date",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "CAMP_PIST_OPERAT",
+    "COLUMN_NAME": "id_pist_camp_op",
+    "ORDINAL_POSITION": 7,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 50,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "CAMP_PIST_OPERAT",
+    "COLUMN_NAME": "camp_encours",
+    "ORDINAL_POSITION": 8,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "YES"
+   }
+  ],
+  "dtproperties": [
+   {
+    "TABLE_NAME": "dtproperties",
+    "COLUMN_NAME": "id",
+    "ORDINAL_POSITION": 1,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "dtproperties",
+    "COLUMN_NAME": "objectid",
+    "ORDINAL_POSITION": 2,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "dtproperties",
+    "COLUMN_NAME": "property",
+    "ORDINAL_POSITION": 3,
+    "DATA_TYPE": "varchar",
+    "CHARACTER_MAXIMUM_LENGTH": 64,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "dtproperties",
+    "COLUMN_NAME": "value",
+    "ORDINAL_POSITION": 4,
+    "DATA_TYPE": "varchar",
+    "CHARACTER_MAXIMUM_LENGTH": 255,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "dtproperties",
+    "COLUMN_NAME": "uvalue",
+    "ORDINAL_POSITION": 5,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 255,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "dtproperties",
+    "COLUMN_NAME": "lvalue",
+    "ORDINAL_POSITION": 6,
+    "DATA_TYPE": "image",
+    "CHARACTER_MAXIMUM_LENGTH": 2147483647,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "dtproperties",
+    "COLUMN_NAME": "version",
+    "ORDINAL_POSITION": 7,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "NO"
+   }
+  ],
+  "GERANT_OP": [
+   {
+    "TABLE_NAME": "GERANT_OP",
+    "COLUMN_NAME": "gerant_ID",
+    "ORDINAL_POSITION": 1,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 25,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "GERANT_OP",
+    "COLUMN_NAME": "NOM_gerant",
+    "ORDINAL_POSITION": 2,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 20,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "GERANT_OP",
+    "COLUMN_NAME": "PREN_gerant",
+    "ORDINAL_POSITION": 3,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 30,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "GERANT_OP",
+    "COLUMN_NAME": "CODE_NATION",
+    "ORDINAL_POSITION": 4,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "GERANT_OP",
+    "COLUMN_NAME": "DATE_NAISS",
+    "ORDINAL_POSITION": 5,
+    "DATA_TYPE": "date",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "GERANT_OP",
+    "COLUMN_NAME": "LIEU_NAISS",
+    "ORDINAL_POSITION": 6,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 25,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "GERANT_OP",
+    "COLUMN_NAME": "ADRESSE",
+    "ORDINAL_POSITION": 7,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 50,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "GERANT_OP",
+    "COLUMN_NAME": "NAT_PIECE",
+    "ORDINAL_POSITION": 8,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 25,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "GERANT_OP",
+    "COLUMN_NAME": "NUM_PIECE",
+    "ORDINAL_POSITION": 9,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 25,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "GERANT_OP",
+    "COLUMN_NAME": "TELEPHONE",
+    "ORDINAL_POSITION": 10,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 20,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "GERANT_OP",
+    "COLUMN_NAME": "ACTIF",
+    "ORDINAL_POSITION": 11,
+    "DATA_TYPE": "bit",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "GERANT_OP",
+    "COLUMN_NAME": "date_creat",
+    "ORDINAL_POSITION": 12,
+    "DATA_TYPE": "datetime",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "GERANT_OP",
+    "COLUMN_NAME": "op_creat",
+    "ORDINAL_POSITION": 13,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 10,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "GERANT_OP",
+    "COLUMN_NAME": "email",
+    "ORDINAL_POSITION": 14,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 50,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "GERANT_OP",
+    "COLUMN_NAME": "chem_image",
+    "ORDINAL_POSITION": 15,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 100,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "GERANT_OP",
+    "COLUMN_NAME": "chem_pi_rect",
+    "ORDINAL_POSITION": 16,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 100,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "GERANT_OP",
+    "COLUMN_NAME": "chem_pi_verso",
+    "ORDINAL_POSITION": 17,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 100,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   }
+  ],
+  "OPERATEURS": [
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "OP_ID",
+    "ORDINAL_POSITION": 1,
+    "DATA_TYPE": "bigint",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 19,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "CODE_OP",
+    "ORDINAL_POSITION": 2,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 10,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "NOM_OP",
+    "ORDINAL_POSITION": 3,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 175,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "SIGLE",
+    "ORDINAL_POSITION": 4,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 70,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "REPRESENTANT",
+    "ORDINAL_POSITION": 5,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 70,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "FONCTION",
+    "ORDINAL_POSITION": 6,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 50,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "ADRESSE",
+    "ORDINAL_POSITION": 7,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 50,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "CONTACT",
+    "ORDINAL_POSITION": 8,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 55,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "Type_Ste_ID",
+    "ORDINAL_POSITION": 9,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "TYPEOP_ID",
+    "ORDINAL_POSITION": 10,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "DELEG_ID",
+    "ORDINAL_POSITION": 11,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "DEPT_ID",
+    "ORDINAL_POSITION": 12,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "LOC_ID",
+    "ORDINAL_POSITION": 13,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 20,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "NUM_AGREMENT",
+    "ORDINAL_POSITION": 14,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 20,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "NATURE",
+    "ORDINAL_POSITION": 15,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 50,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "GROUPE_ID",
+    "ORDINAL_POSITION": 16,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "NUM_DOSSIER",
+    "ORDINAL_POSITION": 17,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 20,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "PHOTO",
+    "ORDINAL_POSITION": 18,
+    "DATA_TYPE": "image",
+    "CHARACTER_MAXIMUM_LENGTH": 2147483647,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "actif",
+    "ORDINAL_POSITION": 19,
+    "DATA_TYPE": "bit",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "CODE_DEPART",
+    "ORDINAL_POSITION": 20,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 6,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "CODE_SP",
+    "ORDINAL_POSITION": 21,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 10,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "chem_image",
+    "ORDINAL_POSITION": 22,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 100,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "chem_pi_rect",
+    "ORDINAL_POSITION": 23,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 100,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "chem_pi_verso",
+    "ORDINAL_POSITION": 24,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 100,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "chem_dfe",
+    "ORDINAL_POSITION": 25,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 100,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "chem_rc",
+    "ORDINAL_POSITION": 26,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 100,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "chem_dfe1",
+    "ORDINAL_POSITION": 27,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 100,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "chem_dfe2",
+    "ORDINAL_POSITION": 28,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 100,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "OPERATEURS",
+    "COLUMN_NAME": "chem_rc2",
+    "ORDINAL_POSITION": 29,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 100,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   }
+  ],
+  "PISTEUR": [
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "PISTEUR_ID",
+    "ORDINAL_POSITION": 1,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "CODE_LOCAL",
+    "ORDINAL_POSITION": 2,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 12,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "CODE_PISTEUR",
+    "ORDINAL_POSITION": 3,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 15,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "NOM_PISTEUR",
+    "ORDINAL_POSITION": 4,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 20,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "PREN_PISTEUR",
+    "ORDINAL_POSITION": 5,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 30,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "DATE_NAISS",
+    "ORDINAL_POSITION": 6,
+    "DATA_TYPE": "date",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "LIEU_NAISS",
+    "ORDINAL_POSITION": 7,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 25,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "CODE_NATION",
+    "ORDINAL_POSITION": 8,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "ADRESSE",
+    "ORDINAL_POSITION": 9,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 50,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "NAT_PIECE",
+    "ORDINAL_POSITION": 10,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 25,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "NUM_PIECE",
+    "ORDINAL_POSITION": 11,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 25,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "TELEPHONE",
+    "ORDINAL_POSITION": 12,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 20,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "AUTRE_PERS",
+    "ORDINAL_POSITION": 13,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 25,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "ACTIF",
+    "ORDINAL_POSITION": 14,
+    "DATA_TYPE": "bit",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "affecter",
+    "ORDINAL_POSITION": 15,
+    "DATA_TYPE": "bit",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "date_creat",
+    "ORDINAL_POSITION": 16,
+    "DATA_TYPE": "datetime",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "op_creat",
+    "ORDINAL_POSITION": 17,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 10,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "chem_image",
+    "ORDINAL_POSITION": 18,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 100,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "chem_piec_rect",
+    "ORDINAL_POSITION": 19,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 100,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "chem_piec_verso",
+    "ORDINAL_POSITION": 20,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 100,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "chem_certif",
+    "ORDINAL_POSITION": 21,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 100,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "PISTEUR",
+    "COLUMN_NAME": "id_typeagentoperat",
+    "ORDINAL_POSITION": 22,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "YES"
+   }
+  ]
+ },
+ "SYDORE": {
+  "agrement_op": [
+   {
+    "TABLE_NAME": "agrement_op",
+    "COLUMN_NAME": "Agrement_id",
+    "ORDINAL_POSITION": 1,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 22,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "agrement_op",
+    "COLUMN_NAME": "CODE_OP",
+    "ORDINAL_POSITION": 2,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 10,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "agrement_op",
+    "COLUMN_NAME": "CAM_CODE",
+    "ORDINAL_POSITION": 3,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "agrement_op",
+    "COLUMN_NAME": "op_demand",
+    "ORDINAL_POSITION": 4,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 20,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "agrement_op",
+    "COLUMN_NAME": "DATE_demande",
+    "ORDINAL_POSITION": 5,
+    "DATA_TYPE": "datetime",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "agrement_op",
+    "COLUMN_NAME": "validation_agrement",
+    "ORDINAL_POSITION": 6,
+    "DATA_TYPE": "bit",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "agrement_op",
+    "COLUMN_NAME": "date_agrement",
+    "ORDINAL_POSITION": 7,
+    "DATA_TYPE": "datetime",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "agrement_op",
+    "COLUMN_NAME": "ag_approbat",
+    "ORDINAL_POSITION": 8,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 20,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "agrement_op",
+    "COLUMN_NAME": "DELEG_ID",
+    "ORDINAL_POSITION": 9,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "agrement_op",
+    "COLUMN_NAME": "CODE_DEPART",
+    "ORDINAL_POSITION": 10,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 5,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "agrement_op",
+    "COLUMN_NAME": "control_agrem",
+    "ORDINAL_POSITION": 11,
+    "DATA_TYPE": "bit",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "agrement_op",
+    "COLUMN_NAME": "date_controle",
+    "ORDINAL_POSITION": 12,
+    "DATA_TYPE": "datetime",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "agrement_op",
+    "COLUMN_NAME": "ag_control",
+    "ORDINAL_POSITION": 13,
+    "DATA_TYPE": "nchar",
+    "CHARACTER_MAXIMUM_LENGTH": 20,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "agrement_op",
+    "COLUMN_NAME": "camp_encours",
+    "ORDINAL_POSITION": 14,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "agrement_op",
+    "COLUMN_NAME": "attest_imp",
+    "ORDINAL_POSITION": 15,
+    "DATA_TYPE": "bit",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "agrement_op",
+    "COLUMN_NAME": "nbre_product",
+    "ORDINAL_POSITION": 16,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "YES"
+   }
+  ],
+  "dtproperties": [
+   {
+    "TABLE_NAME": "dtproperties",
+    "COLUMN_NAME": "id",
+    "ORDINAL_POSITION": 1,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "dtproperties",
+    "COLUMN_NAME": "objectid",
+    "ORDINAL_POSITION": 2,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "dtproperties",
+    "COLUMN_NAME": "property",
+    "ORDINAL_POSITION": 3,
+    "DATA_TYPE": "varchar",
+    "CHARACTER_MAXIMUM_LENGTH": 64,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "NO"
+   },
+   {
+    "TABLE_NAME": "dtproperties",
+    "COLUMN_NAME": "value",
+    "ORDINAL_POSITION": 4,
+    "DATA_TYPE": "varchar",
+    "CHARACTER_MAXIMUM_LENGTH": 255,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "dtproperties",
+    "COLUMN_NAME": "uvalue",
+    "ORDINAL_POSITION": 5,
+    "DATA_TYPE": "nvarchar",
+    "CHARACTER_MAXIMUM_LENGTH": 255,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "dtproperties",
+    "COLUMN_NAME": "lvalue",
+    "ORDINAL_POSITION": 6,
+    "DATA_TYPE": "image",
+    "CHARACTER_MAXIMUM_LENGTH": 2147483647,
+    "NUMERIC_PRECISION": null,
+    "NUMERIC_SCALE": null,
+    "IS_NULLABLE": "YES"
+   },
+   {
+    "TABLE_NAME": "dtproperties",
+    "COLUMN_NAME": "version",
+    "ORDINAL_POSITION": 7,
+    "DATA_TYPE": "int",
+    "CHARACTER_MAXIMUM_LENGTH": null,
+    "NUMERIC_PRECISION": 10,
+    "NUMERIC_SCALE": 0,
+    "IS_NULLABLE": "NO"
+   }
+  ]
+ }
+}
