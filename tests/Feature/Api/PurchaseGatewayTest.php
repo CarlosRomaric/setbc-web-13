@@ -231,6 +231,122 @@ class PurchaseGatewayTest extends TestCase
         $this->assertSame('0700000001', $payout->receiver_reference);
     }
 
+    /**
+     * ========================================================================
+     *  ⚠️ DÉPÔT REFUSÉ PAR PANELYS : L'ACHAT NE DOIT PAS ÊTRE PAYÉ
+     * ========================================================================
+     *
+     * Constaté en QA : l'API a répondu 200 « Purchase successfully created »
+     * avec status PAYE et une date de paiement, alors que Panelys avait refusé
+     * le dépôt (code 900118) et sauté le versement. Le producteur n'avait rien
+     * reçu.
+     *
+     * ⚠️ CE QUI REND LE CAS PIÉGEUX : Panelys renvoie une
+     * « transactionReference » MÊME sur un dépôt FAILED. La machine à états y
+     * lisait la preuve que le dépôt était passé.
+     *
+     * Ce test part du bout de la chaîne — la réponse HTTP et la ligne en base —
+     * parce que c'est là que le mensonge se voit. Un test qui ne vérifierait
+     * que l'état du versement laisserait passer une régression du contrôleur.
+     */
+    public function test_un_depot_refuse_ne_marque_pas_l_achat_paye(): void
+    {
+        $this->withActiveMobileMoney('0700000001');
+        $this->pushClient->shouldFailWithReference = true;
+
+        $reponse = $this->postJson('/api/v1/purchase/store', $this->payload([
+            'gateway' => Purchase::GATEWAY_MOBILE_MONEY,
+            'receiver_reference' => '0700000001',
+        ]));
+
+        // L'appel a bien eu lieu : sans cette vérification, un parcours qui
+        // n'appellerait plus la passerelle passerait ce test pour de mauvaises
+        // raisons.
+        $this->assertCount(1, $this->pushClient->calls);
+
+        $payout = \App\Models\FarmerPayout::query()->latest('id')->first();
+        $this->assertNotNull($payout);
+        $this->assertSame(
+            \App\Models\FarmerPayout::STATE_DEPOSIT_FAILED,
+            $payout->state,
+            'Un dépôt refusé doit être un DEPOSIT_FAILED, malgré la référence renvoyée.'
+        );
+
+        // La conséquence métier, celle qui compte : aucun achat payé.
+        $achat = $this->lastPurchase();
+
+        if ($achat !== null) {
+            $this->assertNotSame(
+                'PAYE',
+                $achat->status,
+                "L'achat est marqué PAYE alors que le producteur n'a rien reçu."
+            );
+        }
+
+        $this->assertNotEquals(200, $reponse->status(), 'Un dépôt refusé ne doit pas répondre 200.');
+    }
+
+    /**
+     * ========================================================================
+     *  LE REFUS DOIT SE VOIR DANS LE BACK-OFFICE, PAS SEULEMENT DANS LES LOGS
+     * ========================================================================
+     *
+     * Un achat dont le dépôt a été refusé doit être RETROUVABLE par un humain :
+     * dans l'historique des achats (statut IMPAYE), et sur l'écran des paiements
+     * en échec, avec de quoi comprendre — le motif de Panelys, le bon montant,
+     * le bon destinataire.
+     *
+     * ⚠️ LE MONTANT EST LE PIÈGE. Sur un achat Mobile Money, « amount_push »
+     * vaut ZÉRO : rien ne transite par le compte push, tout passe par le dépôt.
+     * L'écran des paiements en échec afficherait donc « 0 FCFA » pour un achat
+     * de 14 000 — un chiffre parfaitement lisible, et faux. Le montant retenu
+     * doit être celui du dépôt.
+     */
+    public function test_un_depot_refuse_est_retrouvable_dans_le_back_office(): void
+    {
+        $this->withActiveMobileMoney('0700000001');
+        $this->pushClient->shouldFailWithReference = true;
+
+        $this->postJson('/api/v1/purchase/store', $this->payload([
+            'gateway' => Purchase::GATEWAY_MOBILE_MONEY,
+            'receiver_reference' => '0700000001',
+            // ⚠️ Le vrai payload du mobile porte amount_push = 0 sur un achat
+            // Mobile Money : rien ne transite par le compte push, tout passe par
+            // le dépôt. C'est ce qui rend le montant en échec faux.
+            'amount_push' => 0,
+            'deposit_amount' => 14000,
+            'payout_amount' => 14000,
+        ]));
+
+        // 1. L'historique des achats : le statut porte l'échec.
+        $achat = $this->lastPurchase();
+        $this->assertNotNull($achat, "L'achat doit exister : la pesée est conservée.");
+        $this->assertSame('IMPAYE', $achat->status);
+
+        // 2. L'écran des paiements en échec : la ligne existe et elle est juste.
+        $echec = \App\Models\PaiementFailed::query()->latest('id')->first();
+        $this->assertNotNull($echec, "Aucune ligne dans paiement_failed : l'échec serait invisible.");
+
+        $this->assertEquals(
+            14000,
+            (int) $echec->amount,
+            "Le montant en échec vaut 0 : sur un achat Mobile Money, amount_push est nul, "
+                . "c'est le montant du DÉPÔT qui est en jeu."
+        );
+
+        $this->assertSame(
+            '0700000001',
+            $echec->receiver,
+            "Le destinataire doit être le numéro Mobile Money visé, pas le téléphone de la fiche."
+        );
+
+        $this->assertStringContainsString(
+            'indisponible',
+            (string) $echec->reason,
+            'Le motif de Panelys doit être conservé : sans lui, personne ne sait pourquoi.'
+        );
+    }
+
     /** Numéro actif + receiver correspondant : l'achat fige le numéro confirmé. */
     public function test_un_achat_mobile_money_fige_le_numero_actif(): void
     {

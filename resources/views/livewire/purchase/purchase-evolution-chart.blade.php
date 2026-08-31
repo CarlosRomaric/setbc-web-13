@@ -29,25 +29,25 @@
                     class="px-4 py-2 font-medium text-gray-600 border-b-2 border-transparent tab-button hover:text-gray-800 hover:border-gray-300 active-tab"
                     data-tab="PAIEMENT_EFFECTUE"
                 >
-                    Paiement effectué
+                    Payé
                 </button>
                 <button
                     class="px-4 py-2 font-medium text-gray-600 border-b-2 border-transparent tab-button hover:text-gray-800 hover:border-gray-300"
                     data-tab="DEPOT_VENTE_NON_REGLE"
                 >
-                    Dépôt vente non réglé
+                    Dépôt-vente à régler
                 </button>
                 <button
                     class="px-4 py-2 font-medium text-gray-600 border-b-2 border-transparent tab-button hover:text-gray-800 hover:border-gray-300"
                     data-tab="PAIEMENT_EN_ATTENTE"
                 >
-                    Paiement en attente
+                    En attente de paiement
                 </button>
                 <button
                     class="px-4 py-2 font-medium text-gray-600 border-b-2 border-transparent tab-button hover:text-gray-800 hover:border-gray-300"
                     data-tab="CHARGEMENTS"
                 >
-                    Chargements
+                    Chargé
                 </button>
             </div>
         </div>
@@ -161,12 +161,35 @@
         });
     }
 
+    /*
+     * ⚠️ C'EST LE TITRE QUI PORTE LE MOT « VOLUMES », PAS L'ONGLET.
+     *
+     * Les onglets sont courts — « Payé », « Chargé » — parce qu'ils ne nomment
+     * qu'un ETAT ; le titre du graphe qui s'ouvre dit ce qui est mesure :
+     * « Évolution des volumes payés (en tonnes) ». Repeter « Volume » sur les
+     * quatre onglets ET dans les quatre titres serait du bruit.
+     *
+     * Consequence a retenir avant de toucher a ces titres : si l'un d'eux perd
+     * le mot « volumes », son onglet ne le dit nulle part et le lecteur n'a plus
+     * aucun moyen de savoir qu'il regarde des tonnages. Ces quatre courbes
+     * mesurent des TONNAGES classes selon ce qu'il est advenu du paiement — pas
+     * des paiements. Les anciens libelles nommaient l'etat du paiement la ou
+     * l'objet mesure est le volume : on cliquait sur « Paiement effectue » en
+     * s'attendant a des francs, et on lisait des tonnes.
+     *
+     * La distinction entre les deux du milieu n'est pas cosmetique :
+     *   - « a regler »            : dépôt-vente, reglement differe PAR ACCORD ;
+     *                               une action est due, la situation est normale.
+     *   - « en attente de paiement » : le paiement N'EST PAS PASSE ; quelque
+     *                               chose bloque.
+     * « Non regle » et « en attente » se lisaient comme des synonymes.
+     */
     function getTabLabel(tabName) {
         const labels = {
-            'PAIEMENT_EFFECTUE': 'Évolution des paiements effectués (en tonnes)',
-            'DEPOT_VENTE_NON_REGLE': 'Évolution des dépôts vente non réglés (en tonnes)',
-            'PAIEMENT_EN_ATTENTE': 'Évolution des paiements en attente (en tonnes)',
-            'CHARGEMENTS': 'Évolution des chargements (en tonnes)'
+            'PAIEMENT_EFFECTUE': 'Évolution des volumes payés (en tonnes)',
+            'DEPOT_VENTE_NON_REGLE': 'Évolution des volumes en dépôt-vente à régler (en tonnes)',
+            'PAIEMENT_EN_ATTENTE': 'Évolution des volumes en attente de paiement (en tonnes)',
+            'CHARGEMENTS': 'Évolution des volumes chargés (en tonnes)'
         };
         return labels[tabName] || tabName;
     }
