@@ -39,7 +39,14 @@ class Kernel extends ConsoleKernel
         // d'interrupteur, qui peut être dans plusieurs semaines. On relit donc
         // périodiquement, faute de quoi une seule perte nous ferait afficher aux
         // délégués l'inverse de la réalité pendant toute une campagne.
-        $schedule->command('push:sync-producer-payout-status')->everyFifteenMinutes()->withoutOverlapping();
+
+        
+        // $schedule->command('push:sync-producer-payout-status')->everyFifteenMinutes()->withoutOverlapping();
+        
+        
+        
+        
+        
         // $schedule->command('zip:allSealeds')->withoutOverlapping()->everyTenMinutes();
 
         // Purchase ZIP generation - Optimized with incremental updates
