@@ -157,6 +157,36 @@ class CccAgrementMirrorSyncTest extends TestCase
         $this->assertSame(['SC000002'], CccAgrementState::enAttente(2026)->pluck('code_op')->all());
     }
 
+    /**
+     * Une demande DÉJÀ DÉPOSÉE mais pas encore instruite au moment de l'amorçage
+     * doit rester observable : c'est la décision à venir qu'on guette.
+     *
+     * Le test précédent ne couvrait que les lignes APPARUES après l'amorçage.
+     * Or l'amorçage posait `traite_le` sur toutes les lignes photographiées,
+     * agréées ou non — et `traite_le` fait sortir une ligne du circuit pour
+     * toujours. En production, sur la campagne 2026, cela a neutralisé d'un
+     * coup les 1 828 demandes en attente : le Conseil instruit au fil des
+     * semaines, et aucune de ses décisions n'aurait plus jamais été vue.
+     *
+     * L'échec était silencieux — l'import tournait chaque heure en rapportant
+     * zéro candidat. D'où ce test.
+     */
+    public function test_une_demande_en_attente_a_l_amorcage_est_reprise_quand_le_conseil_accorde(): void
+    {
+        // Déposée, pas encore instruite : elle est photographiée sans décision.
+        $this->reader->ajouterDemande('SC000001');
+        $this->sync->rafraichir(2026, true);
+
+        $this->assertSame(0, CccAgrementState::enAttente(2026)->count());
+
+        // Le Conseil tranche, des semaines plus tard.
+        $this->reader->accorder(0);
+        $compte = $this->sync->rafraichir(2026);
+
+        $this->assertSame(1, $compte['transitions']);
+        $this->assertSame(['SC000001'], CccAgrementState::enAttente(2026)->pluck('code_op')->all());
+    }
+
     /** Le Conseil retire un agrément avant qu'on ne l'ait traité : on renonce. */
     public function test_un_agrement_retire_avant_traitement_sort_de_la_file(): void
     {

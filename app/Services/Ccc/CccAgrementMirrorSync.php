@@ -119,10 +119,27 @@ class CccAgrementMirrorSync
                 // À l'amorçage, on photographie l'existant sans rien déclencher.
                 // C'est ce qui évite de créer d'un coup une demande pour chacune
                 // des ~1 500 coopératives déjà agréées cette campagne.
+                //
+                // ⚠️ MAIS SEULEMENT CELLES QUI SONT DÉJÀ AGRÉÉES. Neutraliser
+                // aussi les demandes en attente de décision reviendrait à
+                // neutraliser LA CAMPAGNE ENTIÈRE : `traite_le` fait sortir une
+                // ligne du circuit pour toujours (voir la branche « ligne déjà
+                // connue » plus bas, qui s'arrête net dès qu'il est renseigné).
+                // Le Conseil accorde ses agréments au fil des semaines ; une
+                // ligne encore sans date_agrement porte une décision À VENIR,
+                // et c'est exactement celle qu'on veut voir tomber.
+                //
+                // L'échec serait silencieux : l'import continuerait de tourner
+                // chaque heure en rapportant sereinement zéro candidat.
                 if ($amorcage) {
-                    $valeurs['etat'] = CccAgrementState::ETAT_AMORCE;
-                    $valeurs['motif'] = 'anterieur';
-                    $valeurs['traite_le'] = $maintenant;
+                    if ($agree) {
+                        $valeurs['etat'] = CccAgrementState::ETAT_AMORCE;
+                        $valeurs['motif'] = 'anterieur';
+                        $valeurs['traite_le'] = $maintenant;
+                    } else {
+                        $valeurs['etat'] = CccAgrementState::ETAT_IGNORE;
+                        $valeurs['motif'] = 'pas_encore_agree';
+                    }
                 } elseif ($agree) {
                     $valeurs['etat'] = CccAgrementState::ETAT_CANDIDAT;
                     $valeurs['approuve_vu_le'] = $maintenant;
