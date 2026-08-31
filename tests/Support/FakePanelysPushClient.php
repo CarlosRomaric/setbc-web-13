@@ -65,9 +65,39 @@ class FakePanelysPushClient extends PanelysPushClient
         // n'est pas renseignée en test.
     }
 
+    /**
+     * Reproduit le refus REEL observe en QA : le depot echoue, MAIS Panelys
+     * renvoie quand meme une reference de transaction, et le versement est
+     * saute.
+     *
+     * ⚠️ C'est cette forme-la qui a fait marquer un achat PAYE alors que le
+     * producteur n'avait rien recu. Un faux qui rendrait « deposit => null »
+     * sur echec — la variante shouldFail — ne reproduit PAS le piege : c'est
+     * justement la PRESENCE de la reference qui trompait la machine a etats.
+     */
+    public bool $shouldFailWithReference = false;
+
+    /** Le motif exact renvoye par Panelys en QA. */
+    public const MOTIF_DU_REFUS = 'Le transfert producteur est momentanement indisponible';
+
     public function depositWithMomoPayout(array $payload): array
     {
         $this->calls[] = $payload;
+
+        if ($this->shouldFailWithReference) {
+            $refus = $this->enveloppe(
+                false,
+                ['status' => 'FAILED', 'code' => '900118', 'message' => self::MOTIF_DU_REFUS, 'transactionReference' => 'P.FAKE-REFUS', 'amount' => 14000],
+                ['status' => 'SKIPPED', 'code' => '91107', 'message' => 'payout skipped because the deposit did not succeed', 'transactionReference' => null, 'amount' => 14000]
+            );
+
+            // Le code et le MOTIF réels : ce sont eux que l'application recopie
+            // dans la ligne d'échec, et que quelqu'un lira pour comprendre.
+            $refus['code'] = '900118';
+            $refus['message'] = self::MOTIF_DU_REFUS;
+
+            return $refus;
+        }
 
         if ($this->shouldFail) {
             return $this->enveloppe(false, null, null);

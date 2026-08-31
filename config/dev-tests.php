@@ -1519,6 +1519,38 @@ return [
                         . "Le lancer en premier permet de savoir tout de suite d'où vient le problème.",
                     'guards' => [],
                 ],
+                'depot-refuse' => [
+                    'name' => "Dépôt Mobile Money refusé — l'achat ne doit pas être payé",
+                    'file' => 'tests/Unit/MobileMoney/FarmerPayoutDepositFailedTest.php',
+                    'filter' => 'FarmerPayoutDepositFailedTest|PurchaseGatewayTest',
+                    'type' => 'mixte',
+                    'count' => 23,
+                    'what' => "Ce que devient un achat Mobile Money quand Panelys REFUSE le dépôt. "
+                        . "Vérifié à deux niveaux : la machine à états du versement, et le bout de la "
+                        . "chaîne — la réponse de l'API et le statut de l'achat en base.",
+                    'why' => "⚠️ CONSTATÉ EN QA : l'API a répondu 200 « Purchase successfully created », "
+                        . "avec status PAYE et une date de paiement, alors que Panelys avait refusé le "
+                        . "dépôt (code 900118) et sauté le versement. Le producteur n'avait rien reçu, et "
+                        . "l'application affirmait le contraire. C'est la pire forme de défaut : rien ne "
+                        . "signale l'anomalie, et l'écran se lit comme un fait.",
+                    'guards' => [
+                        "⚠️ PANELYS RENVOIE UNE RÉFÉRENCE MÊME SUR UN DÉPÔT « FAILED ». La machine à "
+                            . "états y lisait la preuve que le dépôt était passé : « une référence existe "
+                            . "donc c'est bon ». Elle dit seulement qu'une transaction a été ENREGISTRÉE, "
+                            . "pas qu'elle a ABOUTI. Un « status » FAILED explicite l'emporte désormais.",
+                        "L'enchaînement complet est couvert : dépôt FAILED avec référence -> état "
+                            . "PAYOUT_FAILED -> PurchaseController range cet état parmi les « dépôt OK » "
+                            . "-> achat PAYE et réponse 200. Chaque maillon se défend seul ; c'est leur "
+                            . "enchaînement qui ment, d'où un test à chaque bout.",
+                        "⚠️ LE RETRY NE DOIT PAS RÉGRESSER. La réponse de « momo-payout/retry » ne "
+                            . "contient aucun volet dépôt, alors que l'argent a bien été déposé à l'appel "
+                            . "précédent. La déduction par la référence garde donc son sens là — un test "
+                            . "dédié empêche de la supprimer par excès de zèle.",
+                        "Le faux client reproduit la forme RÉELLE du refus, référence comprise. Un faux "
+                            . "qui rendrait « deposit => null » ne reproduirait pas le piège : c'est "
+                            . "justement la PRÉSENCE de la référence qui trompait le code.",
+                    ],
+                ],
             ],
         ],
 

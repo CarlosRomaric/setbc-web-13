@@ -226,6 +226,27 @@ class FarmerPayout extends Model
             return;
         }
 
+        // ⚠️ UN « FAILED » EXPLICITE L'EMPORTE SUR TOUTE DÉDUCTION.
+        //
+        // Panelys renvoie une « transactionReference » MÊME quand le dépôt a
+        // échoué : elle dit qu'une transaction a été ENREGISTRÉE, pas qu'elle a
+        // ABOUTI. Sans ce test, la déduction « une référence existe donc le
+        // dépôt est passé » quelques lignes plus bas transformait un refus en
+        // PAYOUT_FAILED — un état que PurchaseController range parmi les
+        // « dépôt OK », si bien que l'achat était marqué PAYE et que l'API
+        // répondait 200. Le producteur n'avait rien reçu, et l'application
+        // affirmait le contraire. Constaté en QA (code 900118, « Le transfert
+        // producteur est momentanément indisponible »).
+        if ($depositStatus === 'FAILED') {
+            $this->state = self::STATE_DEPOSIT_FAILED;
+
+            return;
+        }
+
+        // La déduction par la référence reste nécessaire AU RETRY : la réponse de
+        // « momo-payout/retry » ne contient aucun volet dépôt, alors que l'argent
+        // a bien été déposé lors de l'appel précédent. Sans elle, un retry ferait
+        // régresser l'opération en DEPOSIT_FAILED.
         $depositSucceeded = $depositStatus === 'SUCCESS'
             || $result['code'] === self::PANELYS_CODE_PARTIAL_SUCCESS
             || !empty($this->deposit_reference)
