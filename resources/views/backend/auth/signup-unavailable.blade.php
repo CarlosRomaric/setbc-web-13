@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ config('app.name') }} - Inscription indisponible</title>
+    <title>{{ config('app.name') }} - Inscription au Système National de Traçabilité</title>
 
     <link rel="shortcut icon" type="image/png" href="{{ asset('assets/images/favicon.png') }}" alt="banner" />
 
@@ -18,54 +18,110 @@
 
 </head>
 <style>
+	/* Bandeau d'en-tête, repris de la page de connexion pour garder la même
+	   identité : armoiries + intitulé, sur toute la largeur puisque la photo
+	   qui occupait la colonne de gauche a été retirée. */
+	.entete {
+		box-shadow: 0px 0px 35px #00000029;
+		display: flex;
+		align-items: center;
+		padding-left: 70px;
+		padding-right: 16px;
+	}
+
+	.entete img {
+		width: 90px;
+		padding: 10px;
+	}
+
+	.entete span {
+		font-size: 35px;
+		font-weight: 800;
+		color: #768801;
+		margin-left: 10px;
+		font-family: 'Poppins', sans-serif;
+		/* Sans min-width, un élément flex refuse de descendre sous la largeur
+		   de son texte : l'intitulé sur une seule ligne élargissait alors toute
+		   la page sur mobile, et le contenu débordait vers la droite. */
+		min-width: 0;
+		overflow-wrap: break-word;
+	}
+
+	.contenu {
+		max-width: 760px;
+		margin: 0 auto;
+		padding: 48px 24px 64px;
+		text-align: center;
+	}
+
+	.logo-conseil {
+		width: 320px;
+		max-width: 80%;
+		margin-bottom: 32px;
+	}
+
 	.title {
-    	text-align: center!important;
-    	color: #768801 !important;
-    	font-size: 41px;
-		padding-bottom: 28px;
-		width: 100%;
+		color: #768801;
+		font-size: 32px;
+		font-weight: 700;
+		line-height: 1.3;
+		margin-bottom: 32px;
 	}
 
 	.notice {
-		font-size: 20px;
-		line-height: 1.6;
+		font-size: 19px;
+		line-height: 1.65;
 		color: #060606;
-		text-align: center;
+		margin-bottom: 20px;
 	}
 
 	.notice strong {
 		color: #768801;
 	}
 
-	.btn-primary{
-    	background: #768801;
-    	width: 233px;
-    	font-size: 20px;
-    	height: 54px;
-	    margin: auto;
+	/* Le texte est centré par flex plutôt que par une line-height égale à la
+	   hauteur : sur un <a>, la line-height se conjugue au padding hérité de
+	   Bootstrap et décale le libellé vers le haut. */
+	.btn-primary {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 233px;
+		min-height: 54px;
+		padding: 12px 28px;
+		margin-top: 20px;
+		background: #768801;
 		border: none;
-		display: block;
-		line-height: 54px;
-		text-align: center;
+		font-size: 20px;
+		line-height: 1.2;
 		color: #fff;
 		text-decoration: none;
 	}
 
-	.btn-primary:hover{
-    	background: #454f07;
+	.btn-primary:hover,
+	.btn-primary:focus {
+		background: #454f07;
 		color: #fff;
 		text-decoration: none;
 	}
 
 	@media only screen and (max-width: 600px) {
 
-		.px-24 {
-			padding-left: 2rem;
-			padding-right: 2rem;
+		.entete {
+			padding-left: 16px;
+		}
+
+		.entete img {
+			width: 56px;
+		}
+
+		.entete span {
+			font-size: 17px;
+			line-height: 1.25;
 		}
 
 		.title {
-			font-size: 30px;
+			font-size: 24px;
 		}
 
 		.notice {
@@ -74,47 +130,36 @@
 	}
 </style>
 <body>
-<div id="app" class="">
-    <div class=" row">
+<div id="app">
 
-        <div class="col-md-8" >
-			<div style="box-shadow: 0px 0px 35px #00000029; display: flex; align-items: center; padding-left: 70px;">
-                <img src="{{ asset('assets/images/amoiries.png') }}" alt="banner" style="width:12%; padding:10px;">
-                <span style="font-size: 35px; font-weight: 800; color: #768801; margin-left: 10px; font-family: 'Poppins', sans-serif;" class="uppercase">
-                    Système national de traçabilité
-                </span>
-            </div>
-			<img src="{{ asset('assets/images/Cacao.png') }}" alt="banner" alt="cacao" style="width:100%" >
-        </div>
-        <div class="col-md-4">
-            <div class="flex justify-center">
-                <img src="{{ asset('assets/images/banner-hm-3.png') }}" alt="banner" style="width:45%; transform: scaleX(1.5);" >
-            </div>
-
-            <div class="flex-col justify-center w-full min-h-screen px-24 align-items-start pd-top" style="min-height: 80vh;">
-                <div class="pt-6 pb-8 m-2">
-                    <h1 class="font-bold title">Inscription indisponible</h1>
-
-                    <p class="notice">
-                        Le formulaire d'inscription n'est plus disponible.
-                    </p>
-
-                    <p class="notice">
-                        Les nouvelles coopératives sont désormais intégrées au
-                        <strong>Système National de Traçabilité</strong> directement depuis le
-                        <strong>SIDORE</strong>.
-                    </p>
-
-                    <p class="notice" style="margin-bottom: 32px;">
-                        Veuillez contacter la <strong>Délégation Régionale du Conseil du Café-Cacao</strong>
-                        dont vous dépendez.
-                    </p>
-
-                    <a class="btn-primary focus:outline-none" href="{{ route('backend.auth.showLoginForm') }}">Retour à la connexion</a>
-                </div>
-            </div>
-        </div>
+    <div class="entete">
+        <img src="{{ asset('assets/images/amoiries.png') }}" alt="Armoiries de la Côte d'Ivoire">
+        <span class="uppercase">Système national de traçabilité</span>
     </div>
+
+    <div class="contenu">
+        <img class="logo-conseil" src="{{ asset('assets/images/banner-hm-3.png') }}" alt="Le Conseil du Café-Cacao">
+
+        <h1 class="title">Inscription au Système National de Traçabilité</h1>
+
+        <p class="notice">
+            Le formulaire d’inscription au <strong>Système National de Traçabilité (SNT)</strong>
+            est indisponible.
+        </p>
+
+        <p class="notice">
+            Pour créer votre compte sur la plateforme SNT, veuillez finaliser votre demande
+            d’agrément auprès du <strong>Conseil du Café-Cacao</strong>.
+        </p>
+
+        <p class="notice">
+            Pour toute information complémentaire, nous vous invitons à contacter la
+            <strong>Délégation régionale du Conseil du Café-Cacao</strong>.
+        </p>
+
+        <a class="btn-primary" href="{{ route('backend.auth.showLoginForm') }}">Retour à la connexion</a>
+    </div>
+
 </div>
 <script src="{{ asset('js/app.js').'?asset_version='.config('app.asset_version') }}"></script>
 </body>
