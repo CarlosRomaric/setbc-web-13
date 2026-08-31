@@ -49,6 +49,7 @@ class AlignerCooperativesSurAgrements extends Command
                             {--campagne= : campagne CCC (defaut : config ccc.campagne)}
                             {--instantane= : fichier CSV ou ecrire le statut AVANT modification}
                             {--jamais-reactiver= : fichier de references a ne jamais rouvrir, une par ligne}
+                            {--ne-jamais-fermer= : fichier de references a ne jamais fermer, une par ligne}
                             {--appliquer : ECRIRE REELLEMENT (sans ce drapeau, simulation)}';
 
     protected $description = "Ferme les cooperatives non agreees et rouvre celles que le Conseil a agreees";
@@ -76,11 +77,13 @@ class AlignerCooperativesSurAgrements extends Command
             return Command::FAILURE;
         }
 
-        $jamaisRouvrir = $this->jamaisRouvrir();
+        $jamaisRouvrir = $this->listeDeReferences('jamais-reactiver');
+        $neJamaisFermer = $this->listeDeReferences('ne-jamais-fermer');
         $cooperatives = DB::table('agribusinesses')->select('id', 'reference', 'sigle', 'status')->get();
 
         $aFermer = [];
         $aRouvrir = [];
+        $epargnees = 0;
 
         foreach ($cooperatives as $c) {
             $ref = strtoupper(trim((string) $c->reference));
@@ -91,6 +94,17 @@ class AlignerCooperativesSurAgrements extends Command
                     $aRouvrir[] = $c;
                 }
             } elseif ((int) $c->status !== 0) {
+                // Une entite protegee reste ouverte meme sans agrement. C'est le
+                // cas des traitants « A… », qui achetent reellement mais dont
+                // l'agrement ne transite pas par agrement_op : les fermer parce
+                // qu'ils n'ont pas un agrement qu'ils ne peuvent pas obtenir par
+                // ce canal serait un dommage collateral, pas une decision.
+                if (isset($neJamaisFermer[$ref])) {
+                    $epargnees++;
+
+                    continue;
+                }
+
                 $aFermer[] = $c;
             }
         }
@@ -112,6 +126,11 @@ class AlignerCooperativesSurAgrements extends Command
 
         if (! empty($jamaisRouvrir)) {
             $this->line('  Exclues de toute reouverture : ' . count($jamaisRouvrir));
+        }
+
+        if (! empty($neJamaisFermer)) {
+            $this->line('  Protegees de la fermeture    : ' . count($neJamaisFermer)
+                . ' (dont ' . $epargnees . ' epargnees a ce passage)');
         }
 
         if (! empty($absentes)) {
@@ -208,18 +227,28 @@ class AlignerCooperativesSurAgrements extends Command
     }
 
     /**
-     * Les references qu'aucune execution ne doit rouvrir.
+     * Une liste de references lue depuis un fichier, une par ligne.
      *
-     * Une cooperative peut avoir ete fermee pour une raison qui n'a rien a voir
-     * avec l'agrement — fraude, litige, decision de justice. Sans cette liste,
-     * la prochaine execution la rouvrirait au seul motif que le Conseil l'a
-     * agreee.
+     * Deux listes symetriques encadrent la regle automatique, parce qu'aucune
+     * regle ne couvre tous les cas :
+     *
+     *   --jamais-reactiver : ne JAMAIS rouvrir. Une cooperative fermee pour un
+     *     motif etranger a l'agrement — fraude, litige, decision de justice —
+     *     que la prochaine execution rouvrirait sinon, au seul motif que le
+     *     Conseil l'a agreee.
+     *
+     *   --ne-jamais-fermer : ne JAMAIS fermer. Les traitants « A… » achetent
+     *     reellement mais leur agrement ne passe pas par agrement_op ; sans
+     *     cette liste, chaque passage les refermerait, y compris apres une
+     *     reouverture manuelle.
+     *
+     * Les lignes vides et celles commencant par # sont ignorees.
      *
      * @return array<string,true>
      */
-    private function jamaisRouvrir(): array
+    private function listeDeReferences(string $option): array
     {
-        $chemin = $this->option('jamais-reactiver');
+        $chemin = $this->option($option);
 
         if (! $chemin || ! is_readable($chemin)) {
             return [];
