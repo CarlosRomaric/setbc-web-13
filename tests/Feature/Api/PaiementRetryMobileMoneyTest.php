@@ -1,0 +1,309 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Models\FarmerPayout;
+use App\Models\PaiementFailed;
+use App\Models\Purchase;
+use App\Services\PanelysPushClient;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\Support\FakePanelysPushClient;
+use Tests\Support\FakePush;
+use Tests\TestCase;
+
+/**
+ * ============================================================================
+ *  RELANCER UN PAIEMENT MOBILE MONEY (/api/v1/payment-retry)
+ * ============================================================================
+ *
+ * ⚠️ LA RELANCE CHANGEAIT DE CANAL SANS LE DIRE.
+ *
+ * Quand un achat Mobile Money échouait, le délégué le relançait depuis l'écran
+ * « Paiement en attente ». Mais la relance appelait transferByMatricule() —
+ * c'est-à-dire un transfert PUSH, qui crédite la CARTE du producteur — alors
+ * que l'achat avait promis un versement sur son TÉLÉPHONE.
+ *
+ * Le producteur attendait de l'argent sur son Mobile Money et le retrouvait, au
+ * mieux, ailleurs. Rien à l'écran ne signalait la substitution : l'achat passait
+ * simplement en « PAYE ».
+ *
+ * Ces tests fixent le canal : une relance emprunte le MÊME chemin que l'achat.
+ */
+class PaiementRetryMobileMoneyTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    private FakePanelysPushClient $pushClient;
+
+    private FakePush $push;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // ⚠️ DEUX CLIENTS, DEUX CANAUX, ET IL FAUT LES DEUX FAUX.
+        //
+        //   PanelysPushClient  -> dépôt + versement Mobile Money
+        //   « push » (façade)  -> transfert PUSH par matricule
+        //
+        // Toute la question de ces tests étant de savoir LEQUEL des deux est
+        // appelé, laisser l'un des deux non remplacé enverrait de vrais appels à
+        // la passerelle — et rendrait le résultat ininterprétable.
+        $this->pushClient = new FakePanelysPushClient();
+        $this->app->instance(PanelysPushClient::class, $this->pushClient);
+
+        $this->push = new FakePush();
+        $this->app->instance('push', $this->push);
+    }
+
+    /**
+     * Un achat Mobile Money en échec, tel qu'il existe après un dépôt refusé.
+     *
+     * Les deux valeurs qui comptent sont FIGÉES SUR L'ACHAT au moment de la
+     * vente : le montant du dépôt et le numéro Mobile Money confirmé. La relance
+     * doit les reprendre telles quelles.
+     */
+    private function achatMobileMoneyEnEchec(): array
+    {
+        $delegue = \App\Models\User::factory()->create(['type' => 'DELEGUE']);
+        $farmer = \App\Models\Farmer::factory()->create(['phone' => '0700000009']);
+        $year = \App\Models\Year::factory()->create();
+
+        $purchase = Purchase::forceCreate([
+            'reference' => 'P-RETRY-001',
+            'farmer_id' => $farmer->id,
+            'user_id' => $delegue->id,
+            'year_id' => $year->id,
+            'status' => 'IMPAYE',
+            'origin' => 'ONLINE',
+            'type' => 'INDIVIDUELLE',
+            'gateway' => Purchase::GATEWAY_MOBILE_MONEY,
+            'deposit_amount' => 14000,
+            // ⚠️ Différent du téléphone de la fiche : c'est tout l'enjeu.
+            'mobile_money_phone' => '0788547647',
+            'amount_push' => 0,
+            'cash_amount' => 0,
+            'total_weight' => 2,
+        ]);
+
+        $echec = PaiementFailed::forceCreate([
+            'reference' => 'P-RETRY-001',
+            'pos_id' => '1143',
+            'sender' => '2250752970757',
+            'receiver' => '0788547647',
+            'amount' => 14000,
+            'type' => 'ONLINE',
+            'reason' => 'Le transfert producteur est momentanement indisponible',
+            'user_id' => $delegue->id,
+            'status' => 'IMPAYE',
+        ]);
+
+        $this->actingAs($delegue, 'api');
+
+        return [$purchase, $echec, $delegue, $farmer];
+    }
+
+    /** Un achat PUSH classique en échec : ni gateway, ni numéro Mobile Money. */
+    private function achatPushEnEchec(): array
+    {
+        $delegue = \App\Models\User::factory()->create(['type' => 'DELEGUE']);
+        $farmer = \App\Models\Farmer::factory()->create(['phone' => '0700000011']);
+        $year = \App\Models\Year::factory()->create();
+
+        $purchase = Purchase::forceCreate([
+            'reference' => 'P-RETRY-PUSH-001',
+            'farmer_id' => $farmer->id,
+            'user_id' => $delegue->id,
+            'year_id' => $year->id,
+            'status' => 'IMPAYE',
+            'origin' => 'ONLINE',
+            'type' => 'INDIVIDUELLE',
+            // Pas de gateway : c'est ce qui fait de cet achat un achat push.
+            'gateway' => null,
+            'amount_push' => 0,
+            'cash_amount' => 0,
+            'total_weight' => 2,
+        ]);
+
+        $echec = PaiementFailed::forceCreate([
+            'reference' => 'P-RETRY-PUSH-001',
+            'pos_id' => '1143',
+            'sender' => '2250752970757',
+            // Sur un achat push, le destinataire EST le téléphone de la fiche :
+            // c'est par lui que la relance retrouve le producteur.
+            'receiver' => '0700000011',
+            'amount' => 9000,
+            'type' => 'ONLINE',
+            'reason' => 'Solde insuffisant',
+            'user_id' => $delegue->id,
+            'status' => 'IMPAYE',
+        ]);
+
+        $this->actingAs($delegue, 'api');
+
+        return [$purchase, $echec, $delegue, $farmer];
+    }
+
+    /**
+     * ========================================================================
+     *  ⚠️ LA RELANCE PUSH N'A PAS BOUGÉ
+     * ========================================================================
+     *
+     * L'ajout du Mobile Money introduit une bifurcation dans une méthode qui
+     * n'en avait pas. Le risque n'est pas que le Mobile Money marche mal — il
+     * est testé — mais que le chemin PUSH, lui, parte du mauvais côté.
+     *
+     * Ce test le vérifie des deux côtés à la fois : le transfert push a bien eu
+     * lieu, ET le client Mobile Money n'a PAS été appelé. La seconde assertion
+     * est la plus importante : sans elle, un achat push relancé par le canal
+     * Mobile Money passerait inaperçu.
+     */
+    public function test_la_relance_d_un_achat_push_reste_un_transfert_push(): void
+    {
+        [$purchase, $echec, $delegue, $farmer] = $this->achatPushEnEchec();
+
+        $this->postJson('/api/v1/payment-retry', ['id' => $echec->id])->assertOk();
+
+        $this->assertCount(1, $this->push->transfers, 'Le transfert push a ete saute.');
+        $this->assertCount(0, $this->pushClient->calls, 'Un achat push a ete relance par le canal Mobile Money.');
+
+        $transfert = $this->push->transfers[0];
+        $this->assertEquals(9000, (int) $transfert['amount']);
+        $this->assertSame($farmer->identifier, $transfert['matricule']);
+    }
+
+    /** Et l'achat push relancé est payé, avec son montant sur le compte push. */
+    public function test_une_relance_push_qui_aboutit_paie_l_achat(): void
+    {
+        [$purchase, $echec] = $this->achatPushEnEchec();
+
+        $this->postJson('/api/v1/payment-retry', ['id' => $echec->id])->assertOk();
+
+        $achat = $purchase->fresh();
+
+        $this->assertSame('PAYE', $achat->status);
+        // ⚠️ Ici, contrairement au Mobile Money, amount_push DOIT être renseigné.
+        $this->assertEquals(9000, (int) $achat->amount_push);
+        $this->assertNotNull($achat->date_paiement, 'La date de paiement doit etre posee.');
+        $this->assertNull(PaiementFailed::find($echec->id));
+    }
+
+    /** Une relance push refusée laisse l'achat impayé et la ligne en place. */
+    public function test_une_relance_push_refusee_ne_paie_pas_l_achat(): void
+    {
+        [$purchase, $echec] = $this->achatPushEnEchec();
+        $this->push->shouldFail = true;
+
+        $this->postJson('/api/v1/payment-retry', ['id' => $echec->id])->assertStatus(400);
+
+        $this->assertSame('IMPAYE', $purchase->fresh()->status);
+        $this->assertNotNull(PaiementFailed::find($echec->id));
+    }
+
+    /**
+     * ⚠️ LE TEST QUI COMPTE : la relance passe par le dépôt Mobile Money.
+     *
+     * Si elle repassait par le transfert push, le faux client ne serait jamais
+     * appelé — c'est exactement ce que vérifie l'assertion sur « calls ».
+     */
+    public function test_la_relance_rejoue_un_paiement_mobile_money(): void
+    {
+        [$purchase, $echec] = $this->achatMobileMoneyEnEchec();
+
+        $this->postJson('/api/v1/payment-retry', ['id' => $echec->id]);
+
+        $this->assertCount(
+            1,
+            $this->pushClient->calls,
+            'La relance n\'est pas passée par le dépôt Mobile Money : elle a changé de canal.'
+        );
+
+        $envoi = $this->pushClient->lastCall();
+
+        $this->assertSame('0788547647', $envoi['receiverReference'], 'Le numéro Mobile Money de l\'achat doit être repris.');
+        $this->assertSame(14000, $envoi['depositAmount']);
+        $this->assertSame(14000, $envoi['payoutAmount']);
+        $this->assertSame(FarmerPayout::GATEWAY_MOBILE_MONEY, $envoi['gateway']);
+    }
+
+    /** La relance qui aboutit paie l'achat, et referme la ligne d'échec. */
+    public function test_une_relance_qui_aboutit_paie_l_achat(): void
+    {
+        [$purchase, $echec] = $this->achatMobileMoneyEnEchec();
+
+        $this->postJson('/api/v1/payment-retry', ['id' => $echec->id])->assertOk();
+
+        $this->assertSame('PAYE', $purchase->fresh()->status);
+        $this->assertNull(PaiementFailed::find($echec->id), 'La ligne d\'échec devrait avoir été refermée.');
+    }
+
+    /**
+     * ⚠️ « amount_push » DOIT RESTER NUL.
+     *
+     * L'ancienne relance y écrivait le montant relancé. Sur un achat Mobile
+     * Money, rien ne transite par le compte push : l'achat serait apparu comme
+     * un paiement par carte dans l'historique et dans les exports, et personne
+     * n'aurait plus pu distinguer les deux canaux après coup.
+     */
+    public function test_la_relance_ne_transforme_pas_l_achat_en_paiement_carte(): void
+    {
+        [$purchase, $echec] = $this->achatMobileMoneyEnEchec();
+
+        $this->postJson('/api/v1/payment-retry', ['id' => $echec->id]);
+
+        $this->assertEquals(0, (int) $purchase->fresh()->amount_push);
+    }
+
+    /**
+     * Une relance refusée laisse l'achat impayé et la ligne d'échec en place.
+     *
+     * Sans cette garantie, un délégué croirait avoir payé et le producteur
+     * n'aurait rien — la ligne aurait disparu de son écran, donc plus aucun
+     * moyen de rattraper.
+     */
+    public function test_une_relance_refusee_ne_paie_pas_l_achat(): void
+    {
+        [$purchase, $echec] = $this->achatMobileMoneyEnEchec();
+        $this->pushClient->shouldFailWithReference = true;
+
+        $this->postJson('/api/v1/payment-retry', ['id' => $echec->id])->assertStatus(400);
+
+        $this->assertSame('IMPAYE', $purchase->fresh()->status);
+        $this->assertNotNull(PaiementFailed::find($echec->id), 'La ligne d\'échec doit rester relançable.');
+    }
+
+    /**
+     * ⚠️ UNE RELANCE PORTE UNE RÉFÉRENCE NEUVE.
+     *
+     * Panelys refuse une référence déjà traitée (code 10001). Réutiliser celle
+     * de l'opération échouée ferait échouer toutes les relances, indéfiniment.
+     */
+    public function test_une_relance_porte_une_reference_partenaire_neuve(): void
+    {
+        [$purchase, $echec, $delegue, $farmer] = $this->achatMobileMoneyEnEchec();
+
+        $ancienne = FarmerPayout::forceCreate([
+            'partner_reference' => 'REFERENCE-DEJA-BRULEE',
+            'farmer_id' => $farmer->id,
+            'matricule' => $farmer->identifier,
+            'delegue_id' => $delegue->id,
+            'sender_number' => '2250752970757',
+            'pos_id' => 1143,
+            'deposit_amount' => 14000,
+            'payout_amount' => 14000,
+            'receiver_prefix' => '225',
+            'receiver_reference' => '0788547647',
+            'gateway' => FarmerPayout::GATEWAY_MOBILE_MONEY,
+            'state' => FarmerPayout::STATE_DEPOSIT_FAILED,
+            'attempts' => 1,
+        ]);
+
+        $this->postJson('/api/v1/payment-retry', ['id' => $echec->id]);
+
+        $this->assertNotSame(
+            'REFERENCE-DEJA-BRULEE',
+            $this->pushClient->lastCall()['partnerReference'],
+            'La relance rejoue une référence déjà refusée par Panelys.'
+        );
+    }
+}
