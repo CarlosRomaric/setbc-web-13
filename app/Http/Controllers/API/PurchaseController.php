@@ -505,7 +505,33 @@ class PurchaseController extends Controller
             // machine d'états que l'API /farmer-payouts : si le volet Mobile Money
             // échoue après un dépôt réussi, elle reste relançable par
             // /farmer-payouts/{id}/retry sans rejouer le dépôt.
-            $payoutAmount = (int) ($request->get('payout_amount') ?: $depositAmount);
+            /**
+             * ================================================================
+             *  ⚠️ ON NE REVERSE JAMAIS PLUS QUE CE QU'ON A DÉPOSÉ
+             * ================================================================
+             *
+             * Le dépôt et le versement sont les deux mouvements du MÊME argent :
+             * il entre sur le compte du producteur, puis il en ressort vers son
+             * Mobile Money. Le second ne peut donc pas dépasser le premier.
+             *
+             * Cette ligne lisait « payout_amount » dans la requête. Sur un achat
+             * MIXTE, le mobile y envoie le TOTAL de l'achat, pas la part Mobile
+             * Money. Constaté en QA sur un achat de 28 000 réglé 8 000 en
+             * espèces et 20 000 en Mobile Money :
+             *
+             *     depositAmount : 20000     ce qui entre
+             *     payoutAmount  : 28000     ce qui sort      (!)
+             *
+             * Panelys a accepté. Le producteur a touché 28 000 sur son téléphone
+             * PLUS 8 000 en espèces, soit 36 000 pour un achat de 28 000. Huit
+             * mille francs créés à chaque achat mixte, sous un « Opération
+             * effectuée avec succès ».
+             *
+             * Un montant venu du CLIENT qui décide combien d'argent sort d'un
+             * compte se recalcule côté serveur, il ne se recopie pas. On verse
+             * donc ce qu'on a déposé, et « payout_amount » n'est plus lu.
+             */
+            $payoutAmount = (int) $depositAmount;
 
             $attributes = [
                 'farmer_id' => $farmer->id,
