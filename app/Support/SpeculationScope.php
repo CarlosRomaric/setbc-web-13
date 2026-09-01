@@ -86,7 +86,7 @@ class SpeculationScope
     {
         $speculationId = self::resolve($speculationId);
 
-        return Year::where('state', 1)
+        return Year::enCours()
             ->when($speculationId !== self::ALL, function ($query) use ($speculationId) {
                 $query->where('speculation_id', $speculationId);
             })

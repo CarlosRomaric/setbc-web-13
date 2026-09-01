@@ -589,10 +589,10 @@ class PurchaseListService
         $speculationId = $this->speculationId ?: optional(Speculation::first())->id;
 
         if ($speculationId === 'tout') {
-            return Year::where('state', 1)->pluck('id')->toArray();
+            return Year::enCours()->pluck('id')->toArray();
         }
 
-        return Year::where('speculation_id', $speculationId)->where('state', 1)->value('id');
+        return Year::enCours()->where('speculation_id', $speculationId)->value('id');
     }
 
     /**

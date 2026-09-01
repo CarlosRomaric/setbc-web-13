@@ -292,6 +292,8 @@
   			</select>
             @endif
 			@endif
+            @include('backend.partials.campagne-precedente')
+
             @yield('content')
         </section>
     </main>

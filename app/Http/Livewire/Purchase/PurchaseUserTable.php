@@ -259,9 +259,9 @@ class PurchaseUserTable extends DataTableComponent
 
         $year_purchase_id = session()->get('year_purchase_id');
         if ($speculation_id !== 'tout') {
-            $this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
+            $this->year_id = Year::enCours()->where('speculation_id', $speculation_id)->get()->first()->id;
         } else {
-            $years = Year::where('state', 1)->get()->pluck('id')->toArray();
+            $years = Year::enCours()->get()->pluck('id')->toArray();
             $this->year_id = $years;
         }
 
@@ -357,7 +357,7 @@ class PurchaseUserTable extends DataTableComponent
     private function handleAdminWithYearPurchase($year_purchase_id, $agribusiness_id): Builder
     {
         if ($year_purchase_id == 0) {
-            $year_purchase_id = Year::where('state', 1)->pluck('id')->toArray();
+            $year_purchase_id = Year::enCours()->pluck('id')->toArray();
         }
 
         if (!is_array($year_purchase_id)) {

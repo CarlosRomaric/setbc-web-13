@@ -325,6 +325,49 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Accès au site des coopératives NON AGRÉÉES
+    |--------------------------------------------------------------------------
+    |
+    | Une coopérative fermée faute d'agrément garde l'accès au SITE, en lecture
+    | de la campagne précédente (voir App\Services\Cooperative\CooperativeNonAgreee).
+    | L'application mobile, elle, lui reste fermée sans exception : une
+    | coopérative sans agrément n'achète pas au bord du champ.
+    |
+    | ⚠️ MAIS PAS À N'IMPORTE QUI. Sans cette liste, la dérogation suivrait la
+    | COOPÉRATIVE et profiterait à TOUS ses comptes — 6 670 en production, dont
+    | 1 721 ADG et 2 058 magasiniers, alors que l'intention est de laisser les
+    | seuls responsables consulter ce qu'ils viennent de vivre. On en compte
+    | 2 867 : c'est le périmètre voulu.
+    |
+    | ⚠️ CETTE LISTE N'ACCORDE RIEN À ELLE SEULE. Elle ne fait qu'AUTORISER la
+    | dérogation. Y figurer ne dispense d'aucune autre règle : un compte
+    | désactivé (`users.is_active = 0`) reste refusé, et un rôle de terrain
+    | reste refusé par ForbiddenRoleRule — y compris porté EN PLUS d'un rôle
+    | listé ici, car hasRole() répond « oui » dès qu'un seul rôle correspond.
+    |
+    | ⚠️ ELLE NE CONCERNE QUE LES COOPÉRATIVES FERMÉES. Elle ne retire rien à
+    | personne : le magasinier d'une coopérative AGRÉÉE garde exactement l'accès
+    | au site qu'il a aujourd'hui. Pour le lui retirer partout, c'est
+    | ForbiddenRoleRule qu'il faudrait modifier — un autre sujet, qui toucherait
+    | les coopératives ouvertes.
+    |
+    | ⚠️ AUCUNE VARIABLE D'ENVIRONNEMENT NE VIENT S'Y AJOUTER, contrairement à
+    | `ne_jamais_fermer`. C'est délibéré : élargir qui entre dans le
+    | back-office est une décision qui se relit en revue et se déploie avec le
+    | code, pas un dépannage qu'on pose dans un .env à trois heures du matin.
+    |
+    | Les noms doivent correspondre EXACTEMENT à `roles.name`.
+    */
+    'acces_non_agree' => [
+
+        'roles_autorises' => [
+            'ADMIN. COOPERATIVE',
+            'ADMIN. COOPERATIVE SUPERVISEUR',
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Valeurs par défaut des champs que le Conseil ne détient pas
     |--------------------------------------------------------------------------
     |

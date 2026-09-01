@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Models\CccAgrementState;
+use App\Services\Ccc\AgrementMiroir;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -260,23 +260,12 @@ class AlignerCooperativesSurAgrements extends Command
      */
     private function referencesAgreees(int $campagne): array
     {
-        $refs = CccAgrementState::query()
-            ->where('cam_code', $campagne)
-            ->whereNotNull('date_agrement')
-            ->pluck('code_op')
-            ->all();
-
-        $out = [];
-
-        foreach ($refs as $ref) {
-            $cle = strtoupper(trim((string) $ref));
-
-            if ($cle !== '') {
-                $out[$cle] = true;
-            }
-        }
-
-        return $out;
+        // Le critere vit dans AgrementMiroir, et non ici : la regle de connexion
+        // au site (DisabledAgribusinessRule) et le choix de la campagne affichee
+        // (Year::enCours()) posent desormais la MEME question. Trois copies d'un
+        // critere subtil finissent toujours par diverger, et celle qu'on oublie
+        // de mettre a jour ouvre ou ferme l'acces a tort.
+        return app(AgrementMiroir::class)->references($campagne);
     }
 
     /**

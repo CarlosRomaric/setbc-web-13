@@ -9,6 +9,7 @@ use App\Models\Purchase;
 use App\Models\Speculation;
 use App\Models\User;
 use App\Models\Year;
+use App\Support\CampagneVisible;
 use App\Support\SpeculationScope;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -213,7 +214,7 @@ class StatsService
         if ($speculationId !== 'tout') {
             $query->where('purchases.year_id', $selectedYearId);
         } else {
-            $query->where('years.state', 1);
+            CampagneVisible::contraindre($query);
         }
 
         return $query->count(DB::raw('DISTINCT purchase_items.code'));
@@ -260,7 +261,7 @@ class StatsService
             ->when($speculationId !== 'tout', function ($query) use ($selectedYearId) {
                 return $query->where('purchases.year_id', $selectedYearId);
             }, function ($query) {
-                return $query->where('years.state', 1);
+                return CampagneVisible::contraindre($query);
             })
             ->count(DB::raw('DISTINCT purchase_items.code'));
     }
@@ -326,7 +327,7 @@ class StatsService
         if ($speculationId !== 'tout') {
             $query->where('purchases.year_id', $yearId);
         } else {
-            $query->where('years.state', 1);
+            CampagneVisible::contraindre($query);
         }
 
         return $query->count(DB::raw('DISTINCT purchase_items.code'));
@@ -354,13 +355,13 @@ class StatsService
         $params = [];
 
         if ($speculationId !== 'tout') {
-            $activeYear = Year::where('speculation_id', $speculationId)->where('state', 1)->first();
+            $activeYear = Year::enCours()->where('speculation_id', $speculationId)->first();
 
             if (!$activeYear) {
                 // Repli : campagne Cacao par défaut.
                 $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
                 if ($cacaoSpeculation) {
-                    $activeYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
+                    $activeYear = Year::enCours()->where('speculation_id', $cacaoSpeculation->id)->first();
                 }
 
                 if (!$activeYear) {
@@ -372,13 +373,13 @@ class StatsService
             $params[] = $activeYear->speculation_id;
             $params[] = $activeYear->id;
         } else {
-            $activeYears = Year::where('state', 1)->pluck('id')->toArray();
+            $activeYears = Year::enCours()->pluck('id')->toArray();
 
             if (empty($activeYears)) {
                 // Repli : campagne Cacao.
                 $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
                 if ($cacaoSpeculation) {
-                    $cacaoYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
+                    $cacaoYear = Year::enCours()->where('speculation_id', $cacaoSpeculation->id)->first();
                     if ($cacaoYear) {
                         $activeYears = [$cacaoYear->id];
                     }
@@ -471,13 +472,13 @@ class StatsService
         // spéculation précise / null (=> Cacao) => id unique.
         if (!is_null($speculationId)) {
             if ($speculationId == 'tout') {
-                $years = Year::where('state', 1)->pluck('id')->toArray();
+                $years = Year::enCours()->pluck('id')->toArray();
             } else {
-                $years = Year::where('speculation_id', $speculationId)->where('state', 1)->get()->first()->id;
+                $years = Year::enCours()->where('speculation_id', $speculationId)->get()->first()->id;
             }
         } else {
             $cacaoId = Speculation::where('speculation_name', 'Cacao')->get()->first()->id;
-            $years = Year::where('speculation_id', $cacaoId)->where('state', 1)->get()->first()->id;
+            $years = Year::enCours()->where('speculation_id', $cacaoId)->get()->first()->id;
         }
 
         if (!is_null($agribusinessId)) {
@@ -486,7 +487,7 @@ class StatsService
                     ->join('users', 'purchases.user_id', '=', 'users.id')
                     ->join('years', 'purchases.year_id', '=', 'years.id')
                     ->where('users.agribusiness_id', $agribusinessId)
-                    ->where('years.state', 1)
+                    ->tap(function ($q) { CampagneVisible::contraindre($q); })
                     ->count();
             } else {
                 $total_purchases = DB::table('purchases')
@@ -511,13 +512,13 @@ class StatsService
                     ->join('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
                     ->join('years', 'purchases.year_id', '=', 'years.id')
                     ->where('delegations.id', $user->delegation->id)
-                    ->where('years.state', 1)
+                    ->tap(function ($q) { CampagneVisible::contraindre($q); })
                     ->count();
             }
         } elseif ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
             if (is_array($years)) {
                 $total_purchases = Purchase::whereHas('year', function ($query) {
-                        $query->where('state', 1);
+                        $query->enCours();
                     })
                     ->count();
             } else {
@@ -531,7 +532,7 @@ class StatsService
             $type = 'delegue';
 
             if ($coopSpeculation !== 'tout') {
-                $yearId = Year::where('speculation_id', $coopSpeculation)->where('state', 1)->get()->first()->id;
+                $yearId = Year::enCours()->where('speculation_id', $coopSpeculation)->get()->first()->id;
 
                 $query = "
                     SELECT COUNT(*) AS total_count
@@ -648,13 +649,13 @@ class StatsService
 
         // Résolution des campagnes actives ciblées.
         if ($speculationId == 'tout') {
-            $activeYears = Year::where('state', 1)->pluck('id')->toArray();
+            $activeYears = Year::enCours()->pluck('id')->toArray();
 
             if (empty($activeYears)) {
                 // Repli : campagne Cacao.
                 $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
                 if ($cacaoSpeculation) {
-                    $cacaoYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
+                    $cacaoYear = Year::enCours()->where('speculation_id', $cacaoSpeculation->id)->first();
                     if ($cacaoYear) {
                         $activeYears = [$cacaoYear->id];
                     }
@@ -665,7 +666,7 @@ class StatsService
                 }
             }
         } else {
-            $activeYear = Year::where('speculation_id', $speculationId)->where('state', 1)->first();
+            $activeYear = Year::enCours()->where('speculation_id', $speculationId)->first();
             if (!$activeYear) {
                 return 0;
             }
@@ -735,12 +736,12 @@ class StatsService
 
         // Résolution des campagnes actives ciblées.
         if ($speculationId == 'tout') {
-            $activeYears = Year::where('state', 1)->pluck('id')->toArray();
+            $activeYears = Year::enCours()->pluck('id')->toArray();
 
             if (empty($activeYears)) {
                 $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
                 if ($cacaoSpeculation) {
-                    $cacaoYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
+                    $cacaoYear = Year::enCours()->where('speculation_id', $cacaoSpeculation->id)->first();
                     if ($cacaoYear) {
                         $activeYears = [$cacaoYear->id];
                     }
@@ -751,7 +752,7 @@ class StatsService
                 }
             }
         } else {
-            $activeYear = Year::where('speculation_id', $speculationId)->where('state', 1)->first();
+            $activeYear = Year::enCours()->where('speculation_id', $speculationId)->first();
             if (!$activeYear) {
                 return 0;
             }
@@ -821,12 +822,12 @@ class StatsService
 
         // Résolution des campagnes actives ciblées (sauf si $withoutYear).
         if ($speculationId == 'tout' && !$withoutYear) {
-            $activeYears = Year::where('state', 1)->pluck('id')->toArray();
+            $activeYears = Year::enCours()->pluck('id')->toArray();
 
             if (empty($activeYears)) {
                 $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
                 if ($cacaoSpeculation) {
-                    $cacaoYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
+                    $cacaoYear = Year::enCours()->where('speculation_id', $cacaoSpeculation->id)->first();
                     if ($cacaoYear) {
                         $activeYears = [$cacaoYear->id];
                     }
@@ -837,7 +838,7 @@ class StatsService
                 }
             }
         } elseif (!$withoutYear) {
-            $activeYear = Year::where('speculation_id', $speculationId)->where('state', 1)->first();
+            $activeYear = Year::enCours()->where('speculation_id', $speculationId)->first();
             if (!$activeYear) {
                 return 0;
             }
@@ -940,7 +941,7 @@ class StatsService
             $agribusinessId = $user->agribusiness->id;
 
             if ($speculationId !== 'tout') {
-                $yearId = Year::where('speculation_id', $speculationId)->where('state', 1)->get()->first()->id;
+                $yearId = Year::enCours()->where('speculation_id', $speculationId)->get()->first()->id;
 
                 $sql = "
                     SELECT SUM(purchase_items.weight) as TotalWeight
@@ -993,7 +994,7 @@ class StatsService
             $result = DB::select($sql, $params);
         } elseif ($user->type == 'DELEGATION') {
             if ($speculationId !== 'tout') {
-                $activeYear = Year::where('speculation_id', $speculationId)->where('state', 1)->first();
+                $activeYear = Year::enCours()->where('speculation_id', $speculationId)->first();
                 if (!$activeYear) {
                     return 0;
                 }
@@ -1050,7 +1051,7 @@ class StatsService
             $result = DB::select($sql, $params);
         } else {
             if ($speculationId !== 'tout') {
-                $activeYear = Year::where('speculation_id', $speculationId)->where('state', 1)->first();
+                $activeYear = Year::enCours()->where('speculation_id', $speculationId)->first();
                 if (!$activeYear) {
                     return 0;
                 }
@@ -1483,7 +1484,7 @@ class StatsService
             $type = 'delegue';
 
             if ($speculationId !== 'tout') {
-                $yearId = Year::where('speculation_id', $speculationId)->where('state', 1)->get()->first()->id;
+                $yearId = Year::enCours()->where('speculation_id', $speculationId)->get()->first()->id;
 
                 $query = "
                     SELECT SUM(p.amount_push) AS TotalAmount
@@ -1579,7 +1580,7 @@ class StatsService
         $origin = 'OFFLINE';
 
         if ($speculationId !== 'tout') {
-            $yearId = Year::where('speculation_id', $speculationId)->where('state', 1)->get()->first()->id;
+            $yearId = Year::enCours()->where('speculation_id', $speculationId)->get()->first()->id;
 
             $query = "
                 WITH user_ids AS (
@@ -1650,7 +1651,7 @@ class StatsService
             $type = 'delegue';
 
             if ($speculationId !== 'tout') {
-                $yearId = Year::where('speculation_id', $speculationId)->where('state', 1)->get()->first()->id;
+                $yearId = Year::enCours()->where('speculation_id', $speculationId)->get()->first()->id;
 
                 $query = "
                     SELECT SUM(p.cash_amount) AS TotalCashAmount
@@ -1704,7 +1705,7 @@ class StatsService
         } elseif ($user->type == 'DELEGATION') {
             // Agrégat au niveau de la délégation, filtré par delegation_id.
             if ($speculationId !== 'tout') {
-                $activeYear = Year::where('speculation_id', $speculationId)->where('state', 1)->first();
+                $activeYear = Year::enCours()->where('speculation_id', $speculationId)->first();
                 if (!$activeYear) {
                     return 0;
                 }
@@ -1890,13 +1891,13 @@ class StatsService
     private function expectedRateActiveYears($speculationId): array
     {
         if ($speculationId == 'tout') {
-            $activeYears = Year::where('state', 1)->pluck('id')->toArray();
+            $activeYears = Year::enCours()->pluck('id')->toArray();
 
             if (empty($activeYears)) {
                 // Repli : campagne active de la spéculation Cacao.
                 $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
                 if ($cacaoSpeculation) {
-                    $cacaoYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
+                    $cacaoYear = Year::enCours()->where('speculation_id', $cacaoSpeculation->id)->first();
                     if ($cacaoYear) {
                         $activeYears = [$cacaoYear->id];
                     }
@@ -1906,7 +1907,7 @@ class StatsService
             return $activeYears;
         }
 
-        $activeYear = Year::where('speculation_id', $speculationId)->where('state', 1)->first();
+        $activeYear = Year::enCours()->where('speculation_id', $speculationId)->first();
 
         return $activeYear ? [$activeYear->id] : [];
     }
