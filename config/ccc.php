@@ -280,6 +280,51 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Alignement des statuts sur les agréments
+    |--------------------------------------------------------------------------
+    |
+    | Ce qui suit ne concerne PAS l'import : c'est la commande
+    | « cooperatives:aligner-sur-agrements », qui ferme chaque heure les
+    | coopératives dont SYDORE ne connaît aucun agrément pour la campagne.
+    */
+    'alignement' => [
+
+        /*
+        | Les matricules que la commande ne fermera JAMAIS, quoi qu'en dise SYDORE.
+        |
+        | POURQUOI CETTE LISTE EXISTE. SYDORE n'est pas la seule autorité sur le
+        | terrain. Une coopérative peut être légitimement ouverte par SETBC alors
+        | que agrement_op ne porte encore rien pour elle : agrément accordé mais
+        | pas encore saisi, agrément qui ne transite pas par ce canal (les
+        | traitants « A… »), dérogation, ou simple retard du référentiel. Sans
+        | cette liste, le passage suivant refermerait la coopérative vingt
+        | minutes après qu'un agent l'a ouverte — et recommencerait toutes les
+        | heures, sans que personne ne comprenne pourquoi.
+        |
+        | LA DÉCISION HUMAINE L'EMPORTE, ET SEULEMENT DANS CE SENS. Y figurer
+        | empêche la FERMETURE ; cela n'ouvre rien tout seul. Une coopérative
+        | listée mais fermée reste fermée jusqu'à ce qu'un humain l'ouvre ou que
+        | son agrément arrive. La liste protège un statut, elle n'en accorde pas.
+        |
+        | ⚠️ C'est une liste de DÉROGATIONS, pas un fourre-tout : chaque ligne
+        | soustrait une coopérative au contrôle du Conseil pour toute la
+        | campagne. On écrit donc le motif et la date en commentaire, et on relit
+        | la liste à chaque ouverture de campagne — une dérogation qu'on a
+        | oublié de retirer est une coopérative qui achète sans agrément.
+        |
+        | Format : le matricule tel qu'il est en base (`agribusinesses.reference`),
+        | la casse n'a pas d'importance. CCC_NE_JAMAIS_FERMER (séparé par des
+        | virgules) s'y AJOUTE, pour parer au plus pressé sans déploiement.
+        */
+        'ne_jamais_fermer' => array_merge([
+
+            // 'SC012345', // motif — demandé par X — 2026-09-01
+
+        ], array_filter(array_map('trim', explode(',', (string) env('CCC_NE_JAMAIS_FERMER', ''))))),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Valeurs par défaut des champs que le Conseil ne détient pas
     |--------------------------------------------------------------------------
     |
