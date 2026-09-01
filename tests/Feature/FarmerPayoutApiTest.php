@@ -48,6 +48,54 @@ class FarmerPayoutApiTest extends TestCase
         ], $overrides);
     }
 
+    /**
+     * ⚠️ ON NE REVERSE JAMAIS PLUS QUE CE QU'ON A DÉPOSÉ.
+     *
+     * Le dépôt et le versement sont les deux mouvements du MÊME argent : il
+     * entre sur le compte du producteur, puis il en ressort. Un versement
+     * supérieur au dépôt CRÉE de l'argent.
+     *
+     * Ce n'est pas une précaution théorique : c'est arrivé par l'autre porte
+     * d'entrée, /purchase/store, sur un achat mixte de 28 000 réglé 8 000 en
+     * espèces. Panelys a accepté un versement de 28 000 sur un dépôt de 20 000,
+     * et le producteur a touché 36 000. Ce test ferme la même porte ici.
+     */
+    public function test_un_versement_superieur_au_depot_est_refuse(): void
+    {
+        $reponse = $this->postJson('/api/v1/farmer-payouts', $this->validPayload([
+            'deposit_amount' => 20000,
+            'payout_amount' => 28000,
+        ]));
+
+        $reponse->assertStatus(422)->assertJsonValidationErrors('payout_amount');
+
+        $this->assertSame(
+            0,
+            FarmerPayout::count(),
+            "Aucune operation ne doit etre creee : rien ne doit partir chez Panelys."
+        );
+    }
+
+    /** Un versement égal au dépôt reste accepté : c'est le cas courant. */
+    public function test_un_versement_egal_au_depot_est_accepte(): void
+    {
+        // La passerelle est simulee : la regle « lte » ne doit pas rejeter le
+        // cas d'egalite, qui est desormais celui de TOUS les achats Mobile Money
+        // — /purchase/store verse exactement ce qu'il depose.
+        Http::fake([
+            '*/api/users/signin' => $this->signinResponse(),
+            '*/api/partner/depositWithMomoPayout' => Http::response(
+                $this->panelysEnvelope(true, '00', $this->successfulDeposit(), $this->initiatedPayout()),
+                200
+            ),
+        ]);
+
+        $this->postJson('/api/v1/farmer-payouts', $this->validPayload([
+            'deposit_amount' => 20000,
+            'payout_amount' => 20000,
+        ]))->assertStatus(200);
+    }
+
     private function signinResponse()
     {
         return Http::response(['access_token' => 'jwt-test', 'expires_in' => 3600], 200);

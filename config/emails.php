@@ -7,8 +7,10 @@ return [
         'a.nadou@panelys.com',
         'e.botcheme@panelys.com',
         'm.koffi@panelys.com',
-        'al.diabate@panelys.com'
-
+        'al.diabate@panelys.com',
+        // Ajoutée en production par une modification locale du serveur, donc
+        // absente du dépôt et à réappliquer à chaque déploiement. Remontée ici.
+        'r.gnaba@push-ci.com',
     ],
     'local'=> [
         'i.fleifel@panelys.com',

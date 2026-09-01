@@ -1556,7 +1556,7 @@ return [
                     'file' => 'tests/Feature/Api/PaiementRetryMobileMoneyTest.php',
                     'filter' => 'PaiementRetryMobileMoneyTest',
                     'type' => 'feature',
-                    'count' => 5,
+                    'count' => 9,
                     'what' => "L'API /api/v1/payment-retry, appelée depuis l'écran « Paiement en attente » "
                         . "du mobile quand un délégué relance un paiement qui a échoué.",
                     'why' => "⚠️ LA RELANCE CHANGEAIT DE CANAL SANS LE DIRE. Elle appelait "
@@ -1578,9 +1578,51 @@ return [
                         "⚠️ UNE RELANCE PORTE UNE RÉFÉRENCE PARTENAIRE NEUVE. Panelys refuse une référence "
                             . "déjà traitée (code 10001) ; réutiliser celle de l'opération échouée ferait "
                             . "échouer toutes les relances, indéfiniment.",
+                        "⚠️ LE MOBILE N'A RIEN À DÉCIDER : il n'envoie qu'un identifiant, c'est le "
+                            . "SERVEUR qui lit le gateway de l'achat et choisit le canal. Mais il a "
+                            . "besoin de savoir pour AFFICHER — gateway, numéro et montant du dépôt lui "
+                            . "sont donc transmis dans la liste des paiements en attente.",
+                        "⚠️ LE MONTANT AFFICHÉ SUIT LE CANAL. failed() recopiait « amount_push » dans le "
+                            . "montant de chaque pesée : sur un achat Mobile Money ce champ vaut zéro, et "
+                            . "le délégué lisait « 0 F » en face d'un achat de 14 000 — sur l'écran même "
+                            . "où il décide de relancer.",
+                        "Les TROIS tests du canal PUSH sont là pour répondre à « le chemin existant "
+                            . "marche-t-il toujours ». Ils échouent contre le code précédent, sur un "
+                            . "format de date que MySQL rejette.",
                         "Une relance refusée laisse l'achat IMPAYÉ et la ligne d'échec en place. Sans "
                             . "cela, le délégué croirait avoir payé, le producteur n'aurait rien, et la "
                             . "ligne aurait disparu de l'écran — plus aucun moyen de rattraper.",
+                    ],
+                ],
+                'versement-plafonne' => [
+                    'name' => "Le versement ne dépasse jamais le dépôt",
+                    'file' => 'tests/Feature/Api/PurchaseGatewayTest.php',
+                    'filter' => 'test_un_achat_mixte_ne_reverse_que_le_montant_depose|test_un_versement_superieur_au_depot_est_refuse|test_un_versement_egal_au_depot_est_accepte',
+                    'type' => 'feature',
+                    'count' => 3,
+                    'what' => "Le montant reversé sur le Mobile Money du producteur, sur les DEUX portes "
+                        . "d'entrée : l'achat (/purchase/store) et l'API de versement (/farmer-payouts).",
+                    'why' => "⚠️ CONSTATÉ EN QA : sur un achat MIXTE de 28 000 réglé 8 000 en espèces et "
+                        . "20 000 en Mobile Money, le serveur a demandé à Panelys un dépôt de 20 000 et un "
+                        . "versement de 28 000. Panelys a accepté. Le producteur a touché 28 000 sur son "
+                        . "téléphone PLUS 8 000 en espèces, soit 36 000 pour un achat de 28 000. Huit "
+                        . "mille francs créés à chaque achat mixte, sous un « Opération effectuée avec "
+                        . "succès ».",
+                    'guards' => [
+                        "⚠️ LE DÉPÔT ET LE VERSEMENT SONT LE MÊME ARGENT : il entre sur le compte du "
+                            . "producteur, puis il en ressort. Le second ne peut pas dépasser le premier, "
+                            . "sinon on crée de la monnaie.",
+                        "⚠️ LA CAUSE ÉTAIT UN MONTANT VENU DU CLIENT. Le mobile envoie « payout_amount » "
+                            . "et, sur un achat mixte, il y met le TOTAL de l'achat. Le serveur le "
+                            . "recopiait. Un montant qui décide combien d'argent SORT d'un compte se "
+                            . "recalcule côté serveur, il ne se recopie pas.",
+                        "LES DEUX PORTES sont fermées : /purchase/store verse ce qu'il dépose, et "
+                            . "/farmer-payouts refuse en 422 un payload où le versement dépasse le dépôt. "
+                            . "Corriger une seule des deux aurait laissé l'autre ouverte.",
+                        "Le cas d'ÉGALITÉ est vérifié séparément : c'est désormais celui de tous les "
+                            . "achats Mobile Money, et une règle trop stricte les bloquerait tous.",
+                        "Le test vérifie AUSSI qu'aucune opération n'est enregistrée quand la validation "
+                            . "refuse : rien ne doit partir chez Panelys.",
                     ],
                 ],
             ],

@@ -80,6 +80,22 @@ class LoginController extends Controller
             return $this->accessDenied();
         }
 
+        // La coopérative est-elle désactivée ?
+        //
+        // Le site refusait déjà ces utilisateurs (DisabledAgribusinessRule),
+        // mais PAS l'application mobile, qui ne passe pas par LoginGuard : un
+        // délégué d'une coopérative fermée continuait donc d'enregistrer des
+        // achats sur le terrain. C'est là que se joue l'activité de campagne,
+        // donc c'est là que l'omission coûtait le plus cher.
+        //
+        // Le test « non null » n'est pas une précaution de style : les comptes
+        // d'intégration (panelys, ccc) n'ont AUCUNE coopérative, et les exclure
+        // par erreur couperait les échanges avec Push et le référentiel du
+        // Conseil.
+        if ($user->agribusiness !== null && (int) $user->agribusiness->status === 0) {
+            return $this->accessDenied();
+        }
+
         $refreshTokenRepository = app(RefreshTokenRepository::class);
 
         // foreach($user->tokens as $token) {

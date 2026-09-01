@@ -7,6 +7,7 @@ use App\Models\PaiementFailed;
 use App\Models\Purchase;
 use App\Services\PanelysPushClient;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Queue;
 use Tests\Support\FakePanelysPushClient;
 use Tests\Support\FakePush;
 use Tests\TestCase;
@@ -54,6 +55,15 @@ class PaiementRetryMobileMoneyTest extends TestCase
 
         $this->push = new FakePush();
         $this->app->instance('push', $this->push);
+
+        // ⚠️ SANS CECI, LA SUITE ENVOIE DE VRAIS SMS.
+        //
+        // QUEUE_CONNECTION vaut « sync » en test : SendSmsJob::dispatch() n'est
+        // pas mis en file, il s'EXÉCUTE sur place et appelle la passerelle SMS.
+        // Une relance qui aboutit déclenche un reçu d'achat — donc un message
+        // réel, à chaque exécution de la suite. Le symptôme n'était même pas une
+        // erreur de test : les tests passaient, et PHP mourait à l'extinction.
+        Queue::fake();
     }
 
     /**
@@ -101,6 +111,76 @@ class PaiementRetryMobileMoneyTest extends TestCase
         $this->actingAs($delegue, 'api');
 
         return [$purchase, $echec, $delegue, $farmer];
+    }
+
+    /**
+     * ========================================================================
+     *  CE QUE LE MOBILE REÇOIT POUR AFFICHER « PAIEMENT EN ATTENTE »
+     * ========================================================================
+     *
+     * La relance elle-même n'envoie qu'un identifiant : c'est le SERVEUR qui
+     * décide du canal, en lisant le gateway de l'achat. Le mobile n'a donc rien
+     * à savoir pour que la relance parte du bon côté.
+     *
+     * Mais il a besoin de savoir pour AFFICHER : montrer « 14 000 F sur le
+     * 07 88 54 76 47 » plutôt qu'un montant nu. Ces trois informations doivent
+     * donc lui parvenir dans la liste.
+     *
+     * ⚠️ ET LE MONTANT DE LA LIGNE DOIT ÊTRE LE BON. failed() recopie
+     * « amount_push » dans le montant de chaque pesée — or sur un achat Mobile
+     * Money ce champ vaut ZÉRO, puisque rien ne transite par le compte push. Le
+     * délégué lisait donc « 0 F » en face d'un achat de 14 000 : un chiffre
+     * parfaitement lisible, et faux, sur l'écran même où il décide de relancer.
+     */
+    public function test_la_liste_des_paiements_en_attente_decrit_le_canal(): void
+    {
+        [$purchase, $echec] = $this->achatMobileMoneyEnEchec();
+
+        /**
+         * La pesée : c'est la ligne dont le mobile affiche le montant.
+         *
+         * ⚠️ INSÉRÉE PAR LE QUERY BUILDER, ET NON PAR LE MODÈLE. Créer un
+         * App\Models\PurchaseItem fait mourir PHP à l'extinction du processus
+         * — après que PHPUnit a affiché « OK », mais avec un code de sortie 255
+         * qui casserait une intégration continue.
+         *
+         * La cause est dans le modèle, pas ici : ses « $appends » exécutent des
+         * requêtes (getTotalWeightAttribute fait un where() sur lui-même,
+         * getTypeAttribute lit $value[0] sans vérifier que la relation a rendu
+         * quelque chose). Vérifié : la même insertion par DB::table() ne pose
+         * aucun problème.
+         *
+         * Le modèle n'apporte rien pour une donnée de test — ni événement, ni
+         * valeur par défaut utile. On l'évite donc, et le défaut du modèle reste
+         * à traiter séparément.
+         */
+        \Illuminate\Support\Facades\DB::table('purchase_items')->insert([
+            'id' => (string) \Illuminate\Support\Str::uuid(),
+            'purchase_id' => $purchase->id,
+            'code' => '01242500000127',
+            'weight' => 2,
+            'amount' => 14000,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $reponse = $this->getJson('/api/v1/payment-failed')->assertOk();
+
+        $ligne = collect($reponse->json('data'))->firstWhere('reference', 'P-RETRY-001');
+        $this->assertNotNull($ligne, "L'achat en echec ne remonte pas dans la liste.");
+
+        // De quoi reconnaître un paiement Mobile Money et l'annoncer.
+        $this->assertSame(Purchase::GATEWAY_MOBILE_MONEY, $ligne['purchase']['gateway']);
+        $this->assertSame('0788547647', $ligne['purchase']['mobile_money_phone']);
+        $this->assertEquals(14000, (int) $ligne['purchase']['deposit_amount']);
+
+        // ⚠️ Le montant affiché en face de la pesée.
+        $this->assertEquals(
+            14000,
+            (int) $ligne['purchase']['purchase_items'][0]['amount'],
+            "Le mobile affiche 0 F pour un achat Mobile Money de 14 000 : "
+                . "failed() recopie amount_push, qui est nul sur ce canal."
+        );
     }
 
     /** Un achat PUSH classique en échec : ni gateway, ni numéro Mobile Money. */

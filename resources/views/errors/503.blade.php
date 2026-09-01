@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Service momentanément indisponible</title>
+    <title>SNT — Plateforme temporairement indisponible</title>
     <style>
         * {
             margin: 0;
@@ -70,6 +70,10 @@
             margin: 1.75rem auto;
         }
 
+        .nowrap {
+            white-space: nowrap;
+        }
+
         .brand {
             font-size: 0.8rem;
             color: rgba(255, 255, 255, 0.35);
@@ -86,12 +90,16 @@
             </svg>
         </div>
 
-        <h1>Service momentanément indisponible</h1>
-        <p>La plateforme sera rétablie très prochainement.<br>Merci pour votre compréhension.</p>
+        <h1>Information</h1>
+        <p>
+            La plateforme SNT est temporairement indisponible.<br>
+            L'accès sera rétabli au lancement officiel de la campagne <span class="nowrap">2026-2027</span>.<br>
+            Merci de votre compréhension.
+        </p>
 
         <div class="divider"></div>
 
-        <span class="brand">SETBC</span>
+        <span class="brand">SNT</span>
     </div>
 </body>
 </html>
