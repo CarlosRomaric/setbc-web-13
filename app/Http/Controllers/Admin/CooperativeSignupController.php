@@ -96,6 +96,41 @@ class CooperativeSignupController extends Controller
     }
 
     // ========================================================================
+    //  FERMETURE DU FORMULAIRE
+    // ========================================================================
+
+    /**
+     * Page d'indisponibilité de l'inscription.
+     *
+     * Les nouvelles coopératives ne s'enregistrent plus elles-mêmes : elles sont
+     * intégrées au Système National de Traçabilité depuis le SIDORE. Les quatre
+     * points d'entrée du formulaire (les deux GET et les deux POST) aboutissent
+     * tous ici, pour qu'aucun ne reste ouvert. Les méthodes d'étape ci-dessous
+     * restent en place : ce sont les routes qui ne les atteignent plus.
+     */
+    public function inscriptionIndisponible()
+    {
+        return view('backend.auth.signup-unavailable');
+    }
+
+    /**
+     * Réponse opposée aux POST du formulaire, qui sont appelés en AJAX : le
+     * même message, dans la forme JSON que les vues signup-step-* savent lire.
+     *
+     * Branchée directement sur les routes signup-step-1 et signup-step-2, donc
+     * sans le FormRequest d'origine : une soumission mal formée doit recevoir
+     * ce refus, et non la redirection de validation vers le formulaire.
+     */
+    public function inscriptionIndisponiblePost()
+    {
+        return response()->json([
+            'status' => 'unavailable',
+            'message' => "Le formulaire d'inscription n'est plus disponible. Les nouvelles coopératives sont intégrées au Système National de Traçabilité directement depuis le SIDORE. Veuillez contacter la Délégation Régionale du Conseil du Café-Cacao dont vous dépendez.",
+            'redirect_url' => route('backend.auth.signup-unavailable'),
+        ], 403);
+    }
+
+    // ========================================================================
     //  ÉTAPE 1
     // ========================================================================
 

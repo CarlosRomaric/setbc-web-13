@@ -105,10 +105,10 @@ class CccDemandeImporterTest extends TestCase
 
     }
 
-    /** Prépare une coopérative complète et amène son agrément à « approuvé ». */
-    private function coopApprouvee(string $codeOp = 'SC070965'): void
+    /** Prépare une coopérative complète dont le Conseil a accordé l'agrément. */
+    private function coopAgreee(string $codeOp = 'SC070965'): void
     {
-        $this->reader->ajouterAgrement($codeOp, 1)
+        $this->reader->ajouterAgrementAccorde($codeOp)
             ->ajouterOperateur($codeOp)
             ->ajouterGerant($codeOp);
 
@@ -126,7 +126,7 @@ class CccDemandeImporterTest extends TestCase
 
     public function test_un_agrement_approuve_produit_une_demande_complete(): void
     {
-        $this->coopApprouvee();
+        $this->coopAgreee();
 
         $resultat = $this->importer();
 
@@ -148,7 +148,7 @@ class CccDemandeImporterTest extends TestCase
     /** Le nom et les prénoms du PCA viennent d'un champ unique, découpé. */
     public function test_le_representant_est_decoupe_en_nom_et_prenoms(): void
     {
-        $this->coopApprouvee();
+        $this->coopAgreee();
         $this->importer();
 
         $demande = AgribusinessSign::where('matricule', 'SC070965')->first();
@@ -163,7 +163,7 @@ class CccDemandeImporterTest extends TestCase
      */
     public function test_l_email_du_pca_est_fabrique_et_distinct(): void
     {
-        $this->coopApprouvee();
+        $this->coopAgreee();
         $this->importer();
 
         $demande = AgribusinessSign::where('matricule', 'SC070965')->first();
@@ -174,7 +174,7 @@ class CccDemandeImporterTest extends TestCase
 
     public function test_la_demande_est_tracee_comme_venant_du_conseil(): void
     {
-        $this->coopApprouvee();
+        $this->coopAgreee();
         $this->importer();
 
         $demande = AgribusinessSign::where('matricule', 'SC070965')->first();
@@ -185,7 +185,7 @@ class CccDemandeImporterTest extends TestCase
 
     public function test_les_pieces_sont_rangees_sur_le_disque_public(): void
     {
-        $this->coopApprouvee();
+        $this->coopAgreee();
         $this->importer();
 
         $demande = AgribusinessSign::where('matricule', 'SC070965')->first();
@@ -204,7 +204,7 @@ class CccDemandeImporterTest extends TestCase
 
     public function test_la_ligne_du_miroir_passe_a_creee(): void
     {
-        $this->coopApprouvee();
+        $this->coopAgreee();
         $this->importer();
 
         $ligne = CccAgrementState::first();
@@ -216,7 +216,7 @@ class CccDemandeImporterTest extends TestCase
 
     public function test_un_second_passage_ne_cree_pas_de_doublon(): void
     {
-        $this->coopApprouvee();
+        $this->coopAgreee();
         $this->importer();
 
         $this->sync->rafraichir(2026);
@@ -236,7 +236,7 @@ class CccDemandeImporterTest extends TestCase
      */
     public function test_le_mode_a_blanc_n_ecrit_nulle_part(): void
     {
-        $this->coopApprouvee();
+        $this->coopAgreee();
 
         $resultat = $this->importer(true);
 
@@ -253,7 +253,7 @@ class CccDemandeImporterTest extends TestCase
     public function test_une_cooperative_deja_creee_est_ecartee_definitivement(): void
     {
         Agribusiness::factory()->create(['reference' => 'SC070965']);
-        $this->coopApprouvee();
+        $this->coopAgreee();
 
         $resultat = $this->importer();
 
@@ -272,7 +272,7 @@ class CccDemandeImporterTest extends TestCase
      */
     public function test_un_matricule_de_traiteur_est_ecarte_definitivement(): void
     {
-        $this->reader->ajouterAgrement('T1200022', 1)
+        $this->reader->ajouterAgrementAccorde('T1200022')
             ->ajouterOperateur('T1200022')
             ->ajouterGerant('T1200022');
         $this->sync->rafraichir(2026);
@@ -297,7 +297,7 @@ class CccDemandeImporterTest extends TestCase
      */
     public function test_un_departement_non_calibre_laisse_la_cooperative_dans_la_file(): void
     {
-        $this->reader->ajouterAgrement('SC070965', 1)
+        $this->reader->ajouterAgrementAccorde('SC070965')
             ->ajouterOperateur('SC070965', ['CODE_DEPART' => '99999'])
             ->ajouterGerant('SC070965');
         $this->sync->rafraichir(2026);
@@ -325,7 +325,7 @@ class CccDemandeImporterTest extends TestCase
 
     public function test_un_document_indisponible_laisse_la_cooperative_dans_la_file(): void
     {
-        $this->coopApprouvee();
+        $this->coopAgreee();
         $this->fetcher->disponible = false;
 
         $resultat = $this->importer();
@@ -343,7 +343,7 @@ class CccDemandeImporterTest extends TestCase
     public function test_un_telephone_illisible_ecarte_la_cooperative(): void
     {
         // Ancien numéro à huit chiffres : on refuse de deviner son préfixe.
-        $this->reader->ajouterAgrement('SC070965', 1)
+        $this->reader->ajouterAgrementAccorde('SC070965')
             ->ajouterOperateur('SC070965', ['CONTACT' => '07070707'])
             ->ajouterGerant('SC070965');
         $this->sync->rafraichir(2026);
@@ -358,7 +358,7 @@ class CccDemandeImporterTest extends TestCase
     {
         // L'email du gérant reçoit vraiment les identifiants à la validation :
         // un substitut fabriqué laisserait la coopérative sans accès.
-        $this->reader->ajouterAgrement('SC070965', 1)
+        $this->reader->ajouterAgrementAccorde('SC070965')
             ->ajouterOperateur('SC070965')
             ->ajouterGerant('SC070965', ['email' => '']);
         $this->sync->rafraichir(2026);
@@ -368,7 +368,7 @@ class CccDemandeImporterTest extends TestCase
 
     public function test_deux_gerants_egalement_plausibles_ecartent_la_cooperative(): void
     {
-        $this->reader->ajouterAgrement('SC070965', 1)
+        $this->reader->ajouterAgrementAccorde('SC070965')
             ->ajouterOperateur('SC070965')
             ->ajouterGerant('SC070965', ['gerant_ID' => 'A', 'date_lien' => '2026-01-15'])
             ->ajouterGerant('SC070965', ['gerant_ID' => 'B', 'date_lien' => '2026-01-15']);
@@ -382,7 +382,7 @@ class CccDemandeImporterTest extends TestCase
 
     public function test_le_gerant_le_plus_recent_l_emporte_quand_les_dates_different(): void
     {
-        $this->reader->ajouterAgrement('SC070965', 1)
+        $this->reader->ajouterAgrementAccorde('SC070965')
             ->ajouterOperateur('SC070965')
             ->ajouterGerant('SC070965', ['NOM_gerant' => 'ANCIEN', 'date_lien' => '2025-01-15'])
             ->ajouterGerant('SC070965', ['NOM_gerant' => 'RECENT', 'date_lien' => '2026-06-01']);
@@ -398,7 +398,7 @@ class CccDemandeImporterTest extends TestCase
     {
         // Les documents de l'opérateur passent, mais le gérant n'a pas d'email :
         // l'échec survient APRÈS l'écriture de plusieurs fichiers.
-        $this->reader->ajouterAgrement('SC070965', 1)
+        $this->reader->ajouterAgrementAccorde('SC070965')
             ->ajouterOperateur('SC070965')
             ->ajouterGerant('SC070965', ['email' => 'invalide']);
         $this->sync->rafraichir(2026);
@@ -415,7 +415,7 @@ class CccDemandeImporterTest extends TestCase
     public function test_la_limite_par_passage_est_respectee(): void
     {
         foreach (['SC070001', 'SC070002', 'SC070003'] as $codeOp) {
-            $this->reader->ajouterAgrement($codeOp, 1)
+            $this->reader->ajouterAgrementAccorde($codeOp)
                 ->ajouterOperateur($codeOp, ['CONTACT' => '070707'.substr($codeOp, -4)])
                 ->ajouterGerant($codeOp, [
                     'TELEPHONE' => '050505'.substr($codeOp, -4),
@@ -434,12 +434,12 @@ class CccDemandeImporterTest extends TestCase
     public function test_un_redepot_ne_produit_qu_une_seule_demande(): void
     {
         $this->reader->ajouterOperateur('SC070965')->ajouterGerant('SC070965');
-        $this->reader->ajouterAgrement('SC070965', 1, [
+        $this->reader->ajouterAgrementAccorde('SC070965', [
             'Agrement_id' => '2026-SC070965-2024',
             'camp_encours' => 2024,
             'DATE_demande' => '2026-01-01 10:00:00',
         ]);
-        $this->reader->ajouterAgrement('SC070965', 1, [
+        $this->reader->ajouterAgrementAccorde('SC070965', [
             'Agrement_id' => '2026-SC070965-2025',
             'camp_encours' => 2025,
             'DATE_demande' => '2026-08-01 10:00:00',

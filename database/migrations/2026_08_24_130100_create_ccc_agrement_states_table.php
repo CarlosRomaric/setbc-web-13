@@ -20,13 +20,13 @@ use Illuminate\Support\Facades\Schema;
  * passer à APPROUVÉ ». Or SYDORE ne sait pas raconter ses événements.
  *
  *   - il n'a AUCUNE colonne de dernière modification ;
- *   - `validation_agrement` bascule SUR PLACE, sans laisser de trace ;
- *   - `date_agrement` est fréquemment VIDE alors même que l'agrément est
- *     accordé — elle ne peut donc pas servir de preuve d'approbation.
+ *   - `date_agrement` se remplit SUR PLACE, sans laisser de trace ;
+ *   - `DATE_demande`, elle, ne bouge plus après le dépôt.
  *
  * La conséquence est décisive : un filigrane sur la date de dépôt, la technique
  * habituelle pour ne lire que le nouveau, raterait SILENCIEUSEMENT toutes les
- * approbations. Il verrait les demandes arriver, jamais les décisions tomber.
+ * approbations. Il verrait les demandes arriver, jamais les décisions tomber —
+ * le Conseil instruit une demande des semaines après son dépôt.
  *
  * La seule méthode correcte est donc de relire l'ensemble à chaque passage et de
  * le COMPARER à ce qu'on avait vu la fois d'avant. Cette table est cette
@@ -67,16 +67,23 @@ class CreateCccAgrementStatesTable extends Migration
             $table->unsignedInteger('camp_encours')->nullable();
 
             /**
-             * L'état d'approbation TEL QU'ON L'A VU au dernier passage.
+             * Les deux drapeaux du Conseil, recopiés pour le DIAGNOSTIC SEUL.
              *
-             * C'est la valeur de référence de toute la détection : on compare ce
-             * qu'on lit chez le Conseil à ce qui est écrit ici. Tri-état
-             * {-1 non soumis, 0 refusé, 1 approuvé} — jamais un booléen.
+             * ⚠️ Ne jamais fonder une décision dessus, en particulier pas sur
+             * `validation_agrement` malgré son nom : il vaut 1 dès le dépôt de la
+             * demande, et les deux repassent à -1 à la clôture de la campagne.
+             * Voir CccAgrementState::estUnAgrementAccorde().
              */
             $table->smallInteger('validation_agrement')->nullable();
             $table->smallInteger('control_agrem')->nullable();
 
             $table->dateTime('date_demande')->nullable();
+
+            /**
+             * LA colonne de référence de toute la détection : c'est elle, et elle
+             * seule, qui dit que le Conseil a accordé l'agrément. On compare ce
+             * qu'on lit chez lui à ce qui est écrit ici.
+             */
             $table->dateTime('date_agrement')->nullable();
             $table->integer('deleg_id')->nullable();
             $table->string('code_depart', 6)->nullable();
