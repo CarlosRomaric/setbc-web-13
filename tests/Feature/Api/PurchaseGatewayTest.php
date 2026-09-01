@@ -385,6 +385,60 @@ class PurchaseGatewayTest extends TestCase
      * en espèces. L'achat complète aussi le numéro actif avec ses infos de routage
      * (préfixe pays, point de vente). Rien n'est encore VERSÉ — on enregistre.
      */
+    /**
+     * ========================================================================
+     *  ⚠️ ON NE REVERSE JAMAIS PLUS QUE CE QU'ON A DÉPOSÉ
+     * ========================================================================
+     *
+     * Constaté en QA sur un achat MIXTE de 28 000 F : 8 000 réglés en espèces,
+     * 20 000 à verser sur le Mobile Money. Le mobile a envoyé
+     * « payout_amount: 28000 » — le TOTAL de l'achat — et le serveur l'a
+     * transmis tel quel à Panelys :
+     *
+     *     depositAmount : 20000     ce qui entre sur la carte
+     *     payoutAmount  : 28000     ce qui en sort         (!)
+     *
+     * Panelys a accepté. Le producteur a donc touché 28 000 sur son téléphone
+     * PLUS 8 000 en espèces, soit 36 000 pour un achat de 28 000. Huit mille
+     * francs créés à chaque achat mixte — et la réponse annonçait « Opération
+     * effectuée avec succès ».
+     *
+     * ⚠️ LA RÈGLE : le versement ne peut pas dépasser le dépôt, jamais. C'est le
+     * même argent qui entre puis ressort. Le serveur ne se fie donc plus au
+     * « payout_amount » de la requête : il verse ce qu'il a déposé.
+     *
+     * Un montant qui vient du client et qui décide combien d'argent sort d'un
+     * compte doit être recalculé côté serveur, pas recopié.
+     */
+    public function test_un_achat_mixte_ne_reverse_que_le_montant_depose(): void
+    {
+        $this->withActiveMobileMoney('0700000001');
+
+        $this->postJson('/api/v1/purchase/store', $this->payload([
+            'gateway' => Purchase::GATEWAY_MOBILE_MONEY,
+            'receiver_reference' => '0700000001',
+            'total_amount_purchase' => 28000,
+            'deposit_amount' => 20000,
+            'amount_cash' => 8000,
+            'amount_push' => 0,
+            // Ce que le mobile envoie reellement : le TOTAL de l'achat.
+            'payout_amount' => 28000,
+        ]))->assertOk();
+
+        $envoi = $this->pushClient->lastCall();
+
+        $this->assertSame(20000, $envoi['depositAmount']);
+        $this->assertSame(
+            20000,
+            $envoi['payoutAmount'],
+            'Le versement depasse le depot : de l argent serait cree a chaque achat mixte.'
+        );
+
+        // Et la trace locale dit la meme chose que ce qui est parti.
+        $payout = \App\Models\FarmerPayout::query()->latest('id')->first();
+        $this->assertEquals(20000, $payout->payout_amount);
+    }
+
     public function test_un_achat_mobile_money_enregistre_les_montants_et_le_routage(): void
     {
         $this->withActiveMobileMoney('0700000001');
