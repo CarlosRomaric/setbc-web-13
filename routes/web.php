@@ -564,6 +564,12 @@
         Route::post('/developer/real-stock-validator/filter-uncharged-purchases', [\App\Http\Controllers\RealStockValidatorController::class, 'filterUnchargedPurchases'])->name('developer.real-stock.filter-uncharged-purchases');
 
         // Agribusiness List Manager
+        // Confrontation des trois sources sur l'agrement d'une cooperative :
+        // SYDORE (la decision du Conseil), le miroir (ce que l'import en a
+        // retenu) et SETBC (l'acces effectif). Un desaccord signale un import
+        // en panne ou un alignement non joue.
+        Route::get('/developer/agrements-ccc', [\App\Http\Controllers\CccAgrementStatusController::class, 'index'])->name('developer.ccc.agrements');
+
         Route::get('/developer/agribusiness-manager', [\App\Http\Controllers\AgribusinessListManagerController::class, 'index'])->name('developer.agribusiness.manager');
         Route::get('/developer/agribusiness/all', [\App\Http\Controllers\AgribusinessListManagerController::class, 'getAllAgribusinesses'])->name('developer.agribusiness.all');
         Route::get('/developer/agribusiness/lists', [\App\Http\Controllers\AgribusinessListManagerController::class, 'getLists'])->name('developer.agribusiness.lists');

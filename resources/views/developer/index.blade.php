@@ -300,6 +300,18 @@
             <!-- Duplicate Purchase Checker -->
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">
+                    <i class="fas fa-scale-balanced tool-icon"></i>
+                    <h3>État des agréments CCC</h3>
+                    <p class="text-muted">Confronter SYDORE, le miroir et SETBC pour repérer les désaccords</p>
+                    <a href="{{ route('developer.ccc.agrements') }}" class="btn btn-developer">
+                        Consulter les agréments
+                    </a>
+                </div>
+            </div>
+
+            <!-- Vérificateur de doublons -->
+            <div class="col-md-6 col-lg-4">
+                <div class="text-center developer-card">
                     <i class="fas fa-copy tool-icon"></i>
                     <h3>Vérificateur de doublons</h3>
                     <p class="text-muted">Détecter les achats en double pour les coopératives</p>
@@ -509,6 +521,9 @@
                     </a>
                     <a href="{{ route('backend.logs.authentification') }}" class="quick-link" target="_self">
                         <i class="fas fa-sign-in-alt"></i> Journaux d'authentification
+                    </a>
+                    <a href="{{ route('developer.ccc.agrements') }}" class="quick-link" target="_self">
+                        <i class="fas fa-scale-balanced"></i> État des agréments CCC
                     </a>
                     <a href="{{ route('developer.duplicate.checker') }}" class="quick-link" target="_self">
                         <i class="fas fa-copy"></i> Vérificateur d'achats en double

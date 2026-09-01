@@ -54,10 +54,35 @@ return [
             'ignore_exceptions' => false,
         ],
 
+        /*
+        |----------------------------------------------------------------------
+        | POURQUOI « permission » EST INDISPENSABLE ICI
+        |----------------------------------------------------------------------
+        |
+        | Deux utilisateurs distincts écrivent dans ces journaux : le serveur web
+        | (www-data) et les commandes artisan lancées par le cron ou à la main
+        | (setbc.ci). Le fichier appartient à celui qui écrit le premier, et
+        | l'autre se voit refuser l'accès en écriture.
+        |
+        | Sur le canal « single » le problème est invisible : un seul fichier,
+        | créé une fois pour toutes il y a des mois. Sur « daily » il devient
+        | quotidien — un nouveau fichier chaque minuit, une chance sur deux de
+        | tomber du mauvais côté. Et le refus n'est pas discret : Laravel ne
+        | pouvant pas journaliser, il remonte une UnexpectedValueException et
+        | l'application entière répond 500.
+        |
+        | « permission » force le mode du fichier à sa création, quel que soit
+        | l'umask du processus. 0666 reproduit ce que la production utilisait
+        | déjà (l'ancien laravel.log était en -rwxrwxrwx). Resserrer à 0664
+        | suppose que les deux utilisateurs partagent un groupe — à faire, mais
+        | c'est une décision d'administration système, pas de configuration.
+        */
+
         'single' => [
             'driver' => 'single',
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
+            'permission' => 0666,
         ],
 
         'daily' => [
@@ -65,6 +90,7 @@ return [
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'days' => 14,
+            'permission' => 0666,
         ],
 
         'slack' => [
