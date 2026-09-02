@@ -1556,7 +1556,7 @@ return [
                     'file' => 'tests/Feature/Api/PaiementRetryMobileMoneyTest.php',
                     'filter' => 'PaiementRetryMobileMoneyTest',
                     'type' => 'feature',
-                    'count' => 9,
+                    'count' => 10,
                     'what' => "L'API /api/v1/payment-retry, appelée depuis l'écran « Paiement en attente » "
                         . "du mobile quand un délégué relance un paiement qui a échoué.",
                     'why' => "⚠️ LA RELANCE CHANGEAIT DE CANAL SANS LE DIRE. Elle appelait "
@@ -1572,6 +1572,13 @@ return [
                             . "la vente — et non relus sur la fiche du producteur, dont le numéro actif a "
                             . "pu changer depuis. Payer sur un autre numéro que celui annoncé serait pire "
                             . "que ne pas payer.",
+                        "⚠️ LA PART ESPÈCES EST DÉDUITE, PAS RECOPIÉE. Constaté en QA sur un achat PUSH "
+                            . "mixte de 4 000 (2 000 carte, 2 000 espèces) : le mobile relançait avec "
+                            . "« amount_espece: 4000 », le TOTAL au lieu de la part. L'achat portait alors "
+                            . "6 000 réglés pour un achat de 4 000. Aucun franc créé — les espèces passent "
+                            . "de la main à la main — mais l'historique, les exports et les rapprochements "
+                            . "s'appuient dessus. Même défaut que sur l'achat Mobile Money mixte : le TOTAL "
+                            . "envoyé dans un champ qui attend une PART.",
                         "⚠️ « amount_push » RESTE NUL. L'ancienne relance y écrivait le montant relancé : "
                             . "l'achat serait apparu comme un paiement par carte dans l'historique et dans "
                             . "les exports, et les deux canaux seraient devenus indistinguables.",
@@ -1623,6 +1630,36 @@ return [
                             . "achats Mobile Money, et une règle trop stricte les bloquerait tous.",
                         "Le test vérifie AUSSI qu'aucune opération n'est enregistrée quand la validation "
                             . "refuse : rien ne doit partir chez Panelys.",
+                    ],
+                ],
+                'reprise-part-especes' => [
+                    'name' => "Reprise des achats dont les parts dépassent le total",
+                    'file' => 'tests/Feature/Purchase/CorrigerPartEspecesTest.php',
+                    'filter' => 'CorrigerPartEspecesTest',
+                    'type' => 'feature',
+                    'count' => 7,
+                    'what' => "La commande « achats:corriger-part-especes », qui remet d'aplomb la part "
+                        . "espèces des achats abîmés par une relance de paiement.",
+                    'why' => "La relance enregistrait la part espèces telle que le mobile l'envoyait, or "
+                        . "celui-ci y met le TOTAL de l'achat. Un achat de 4 000 réglé 2 000 sur la carte "
+                        . "portait 6 000. Aucun franc créé — les espèces passent de la main à la main — "
+                        . "mais l'historique, les exports et les rapprochements s'appuient dessus.",
+                    'guards' => [
+                        "⚠️ CE QUI EST TESTÉ N'EST PAS TANT LA CORRECTION QUE SA RETENUE. La commande ne "
+                            . "touche qu'à l'empreinte EXACTE du défaut — la part espèces égale au total. "
+                            . "Un écart d'une autre nature (correction manuelle, pesée modifiée après "
+                            . "coup) est SIGNALÉ, jamais écrasé : le recalculer détruirait une information "
+                            . "que personne ne saurait reconstituer.",
+                        "⚠️ LA SIMULATION N'ÉCRIT RIEN. Sans « --appliquer », la commande montre ce "
+                            . "qu'elle ferait. Si ce test tombe, elle écrit sans qu'on le lui ait demandé — "
+                            . "sur des données de production.",
+                        "Les deux canaux sont couverts : la part versée est le dépôt sur un achat Mobile "
+                            . "Money, le crédit carte sinon.",
+                        "Un achat sans total connu est laissé intact : déduire une part d'un total nul "
+                            . "écrirait un zéro qui effacerait la part espèces — une perte, là où l'on ne "
+                            . "savait simplement pas.",
+                        "Le total peut venir des pesées quand la colonne n'est pas renseignée, comme le "
+                            . "fait le contrôleur.",
                     ],
                 ],
             ],

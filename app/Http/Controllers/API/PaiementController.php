@@ -167,10 +167,47 @@ class PaiementController extends Controller
             $reference = $data['data']['transactionId'];
 
             if ($purchase) {
+                /**
+                 * ================================================================
+                 *  ⚠️ LA PART ESPÈCES EST CE QUI RESTE, PAS CE QUE LE MOBILE DIT
+                 * ================================================================
+                 *
+                 * Constaté en QA sur un achat PUSH mixte de 4 000 F : 2 000 sur la
+                 * carte, 2 000 en espèces. Le mobile a relancé avec
+                 *
+                 *     amount_push   : 2000     la part carte, correcte
+                 *     amount_espece : 4000     le TOTAL, et non la part espèces
+                 *
+                 * Le transfert lui-même était juste — 2 000 sont bien partis sur la
+                 * carte — mais l'achat se retrouvait avec 2 000 + 4 000 = 6 000
+                 * réglés pour un achat de 4 000.
+                 *
+                 * Aucun franc n'est créé, les espèces passent de la main à la main.
+                 * Mais la comptabilité de l'achat devient fausse, et elle alimente
+                 * l'historique, les exports et les rapprochements. C'est le même
+                 * défaut que sur l'achat Mobile Money mixte : le mobile met le TOTAL
+                 * dans un champ qui attend une PART.
+                 *
+                 * On déduit donc la part espèces au lieu de la recopier : c'est ce
+                 * qui reste du total une fois retirée la part réellement versée. Le
+                 * total vient de l'achat, pas de la requête.
+                 */
+                $totalDeLAchat = (int) ($purchase->total_amount_purchase
+                    ?: $purchase->purchaseItems->sum('amount'));
+
+                $partVersee = $estMobileMoney ? (int) $purchase->deposit_amount : (int) $amount;
+
+                // Si le total est inconnu — un achat sans pesée, ce qui ne devrait
+                // pas exister — on ne peut rien déduire : on garde ce qu'on a reçu
+                // plutôt que d'écrire un zéro qui effacerait la part espèces.
+                $partEspeces = $totalDeLAchat > 0
+                    ? max($totalDeLAchat - $partVersee, 0)
+                    : (int) $cash;
+
                 $misesAJour = [
                     'reference' => $reference,
                     'status' => 'PAYE',
-                    'cash_amount' => $cash,
+                    'cash_amount' => $partEspeces,
                     /**
                      * ⚠️ UN OBJET CARBON, PAS UNE CHAÎNE PRÉ-FORMATÉE.
                      *

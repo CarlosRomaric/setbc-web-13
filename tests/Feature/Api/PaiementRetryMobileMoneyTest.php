@@ -268,6 +268,66 @@ class PaiementRetryMobileMoneyTest extends TestCase
         $this->assertNull(PaiementFailed::find($echec->id));
     }
 
+    /**
+     * ========================================================================
+     *  ⚠️ UN ACHAT MIXTE RELANCÉ NE DOIT PAS SE METTRE À VALOIR PLUS CHER
+     * ========================================================================
+     *
+     * Constaté en QA sur un achat PUSH mixte de 4 000 F : 2 000 sur la carte,
+     * 2 000 en espèces. Le mobile a relancé avec
+     *
+     *     amount_push   : 2000      la part carte, correcte
+     *     amount_espece : 4000      le TOTAL de l'achat, et non la part espèces
+     *
+     * Le transfert push, lui, était juste : 2 000 sont bien partis sur la carte.
+     * Mais le serveur a enregistré les deux valeurs telles quelles, si bien que
+     * l'achat porte 2 000 + 4 000 = 6 000 réglés pour un achat de 4 000.
+     *
+     * Aucun franc n'est créé — les espèces passent de la main à la main — mais
+     * la comptabilité de l'achat devient fausse, et elle alimente l'historique,
+     * les exports et les rapprochements. C'est le même défaut que sur l'achat
+     * Mobile Money mixte : le mobile met le TOTAL dans un champ qui attend une
+     * PART.
+     *
+     * La part espèces est donc recalculée : c'est ce qui reste du total une fois
+     * retirée la part réellement versée.
+     */
+    public function test_une_relance_mixte_ne_gonfle_pas_le_montant_de_l_achat(): void
+    {
+        [$purchase, $echec, $delegue, $farmer] = $this->achatPushEnEchec();
+
+        // Un achat de 4 000 : 2 000 sur la carte, 2 000 en especes.
+        \Illuminate\Support\Facades\DB::table('purchases')->where('id', $purchase->id)->update([
+            'total_amount_purchase' => 4000,
+        ]);
+
+        $this->postJson('/api/v1/payment-retry', [
+            'id' => $echec->id,
+            'amount_push' => '2000.0',
+            // Ce que le mobile envoie reellement : le TOTAL, pas la part.
+            'amount_espece' => '4000.0',
+        ])->assertOk();
+
+        $achat = $purchase->fresh();
+
+        // Le transfert push est juste : c'est la part carte qui part.
+        $this->assertEquals(2000, (int) $this->push->transfers[0]['amount']);
+        $this->assertEquals(2000, (int) $achat->amount_push);
+
+        // ⚠️ Et la part especes est ce qui RESTE, pas ce que le mobile a dit.
+        $this->assertEquals(
+            2000,
+            (int) $achat->cash_amount,
+            "L'achat porte plus que son total : la part especes a ete recopiee du total."
+        );
+
+        $this->assertEquals(
+            4000,
+            (int) $achat->amount_push + (int) $achat->cash_amount,
+            "La somme des parts doit faire le total de l'achat."
+        );
+    }
+
     /** Une relance push refusée laisse l'achat impayé et la ligne en place. */
     public function test_une_relance_push_refusee_ne_paie_pas_l_achat(): void
     {
