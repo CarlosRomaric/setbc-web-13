@@ -679,7 +679,20 @@ class PurchaseController extends Controller
 
 
 
-            $this->sendPurchasePaymentFailedSms($quantity, $amountPush, $farmer, $user, $year, $result);
+            /**
+             * Le SMS annonce LE MONTANT EN ECHEC, pas le credit carte.
+             *
+             * Cet appel passait « $amountPush », qui vaut ZERO sur un achat
+             * Mobile Money : rien ne transite par le compte push, tout passe par
+             * le depot. Le producteur et l'agent recevaient donc « Le paiement de
+             * 0 XOF a echoue » pour un achat de 14 000 — un message parfaitement
+             * lisible, et faux, sur lequel personne ne pouvait agir.
+             *
+             * Meme correction que pour la ligne des paiements en echec, quelques
+             * lignes plus haut : le montant retenu suit le canal de l'achat. La
+             * valeur est deja calculee, il suffisait de la reprendre.
+             */
+            $this->sendPurchasePaymentFailedSms($quantity, $montantEnEchec, $farmer, $user, $year, $result);
 
             if (!$paiementFailed) {
                 return response()->json([

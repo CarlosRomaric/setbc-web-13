@@ -343,7 +343,7 @@ return [
                     'file' => 'tests/Feature/Api/PurchaseGatewayTest.php',
                     'filter' => 'PurchaseGatewayTest',
                     'type' => 'feature',
-                    'count' => 17,
+                    'count' => 21,
                     'what' => "L'enregistrement d'un achat payé sur un compte Mobile Money : le canal "
                         . "retenu, le numéro destinataire figé au moment de l'achat, et la répartition "
                         . "du montant total entre compte Mobile Money, carte push et espèces.",
@@ -1524,7 +1524,7 @@ return [
                     'file' => 'tests/Unit/MobileMoney/FarmerPayoutDepositFailedTest.php',
                     'filter' => 'FarmerPayoutDepositFailedTest|PurchaseGatewayTest',
                     'type' => 'mixte',
-                    'count' => 23,
+                    'count' => 26,
                     'what' => "Ce que devient un achat Mobile Money quand Panelys REFUSE le dépôt. "
                         . "Vérifié à deux niveaux : la machine à états du versement, et le bout de la "
                         . "chaîne — la réponse de l'API et le statut de l'achat en base.",
@@ -1534,6 +1534,13 @@ return [
                         . "l'application affirmait le contraire. C'est la pire forme de défaut : rien ne "
                         . "signale l'anomalie, et l'écran se lit comme un fait.",
                     'guards' => [
+                        "⚠️ LE SMS D'ÉCHEC ANNONÇAIT « 0 XOF » AU PRODUCTEUR. Le montant venait "
+                            . "d'« amount_push », nul sur ce canal : pour un achat de 14 000, l'agent ET "
+                            . "le producteur recevaient « Le paiement de 0 XOF a echoue ». Un message "
+                            . "lisible, faux, et sur lequel personne ne pouvait agir. Même défaut que sur "
+                            . "la ligne des paiements en échec, corrigé là-bas et oublié ici : un montant "
+                            . "qui suit le canal doit le suivre PARTOUT où il est montré — l'écran, "
+                            . "l'export, et le SMS.",
                         "⚠️ PANELYS RENVOIE UNE RÉFÉRENCE MÊME SUR UN DÉPÔT « FAILED ». La machine à "
                             . "états y lisait la preuve que le dépôt était passé : « une référence existe "
                             . "donc c'est bon ». Elle dit seulement qu'une transaction a été ENREGISTRÉE, "
