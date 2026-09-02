@@ -1656,6 +1656,41 @@ return [
                             . "refuse : rien ne doit partir chez Panelys.",
                     ],
                 ],
+                'producteurs-actifs-campagne' => [
+                    'name' => "Producteurs actifs : le périmètre de la campagne",
+                    'file' => 'tests/Feature/Farmer/FarmerImpactedScopeTest.php',
+                    'filter' => 'FarmerImpactedScopeTest',
+                    'type' => 'feature',
+                    'count' => 8,
+                    'what' => "L'écran /producteurs-impactes (« Producteurs actifs »), qui liste les "
+                        . "producteurs ayant fait au moins un achat sur la campagne consultée.",
+                    'why' => "⚠️ L'ÉCRAN NE REGARDAIT PAS LA CAMPAGNE, MAIS UNE FENÊTRE DE DATES allant "
+                        . "du début de campagne à AUJOURD'HUI, alors que « purchases.year_id » existe et "
+                        . "porte même un index dédié. D'où deux erreurs de sens opposé, aucune visible : "
+                        . "des producteurs EN TROP (tout achat d'une autre campagne tombant dans "
+                        . "l'intervalle faisait entrer son producteur — 41 affichés pour 25 réels en "
+                        . "local), et des producteurs MANQUANTS (« date('Y-m-d') » vaut MINUIT face à un "
+                        . "datetime, donc les achats DU JOUR étaient exclus, tous les jours, pour tout le "
+                        . "monde).",
+                    'guards' => [
+                        "⚠️ LA DÉFINITION EST TENUE DANS LES DEUX SENS : qui doit figurer sur l'écran, et "
+                            . "qui ne doit pas. Un test de périmètre qui ne vérifie que les présences "
+                            . "laisse passer le débordement, qui est le plus coûteux des deux.",
+                        "⚠️ LA PÉRIODE S'APPLIQUE SANS RECHERCHE. Les deux filtres de date étaient "
+                            . "imbriqués DANS la closure de la recherche : sans terme saisi, poser une "
+                            . "période ne faisait rien, sans erreur ni message. L'utilisateur croyait lire "
+                            . "une semaine et lisait la campagne.",
+                        "⚠️ ET ELLE BORNE LA DATE D'ACHAT, pas la date d'inscription du producteur. "
+                            . "« Les producteurs actifs de la semaine dernière » rendait ceux INSCRITS "
+                            . "cette semaine-là — deux questions différentes, une seule réponse.",
+                        "🔐 LE CLOISONNEMENT EST REVÉRIFIÉ. La requête a été réécrite entièrement : le "
+                            . "risque n'est pas que la campagne soit mal lue, c'est qu'une coopérative se "
+                            . "mette à voir les producteurs d'une autre.",
+                        "La date du dernier achat de la campagne est remontée par sous-requête pour la "
+                            . "colonne « Dernier achat » : l'ancienne colonne « Date » affichait la date "
+                            . "de création de la fiche producteur, parfois plusieurs campagnes plus tôt.",
+                    ],
+                ],
                 'type-achat-canal' => [
                     'name' => "Le type d'achat suit le canal (« total » ou « mixte »)",
                     'file' => 'tests/Feature/Purchase/PurchaseTypeAttributeTest.php',
