@@ -1632,6 +1632,36 @@ return [
                             . "refuse : rien ne doit partir chez Panelys.",
                     ],
                 ],
+                'reprise-part-especes' => [
+                    'name' => "Reprise des achats dont les parts dépassent le total",
+                    'file' => 'tests/Feature/Purchase/CorrigerPartEspecesTest.php',
+                    'filter' => 'CorrigerPartEspecesTest',
+                    'type' => 'feature',
+                    'count' => 7,
+                    'what' => "La commande « achats:corriger-part-especes », qui remet d'aplomb la part "
+                        . "espèces des achats abîmés par une relance de paiement.",
+                    'why' => "La relance enregistrait la part espèces telle que le mobile l'envoyait, or "
+                        . "celui-ci y met le TOTAL de l'achat. Un achat de 4 000 réglé 2 000 sur la carte "
+                        . "portait 6 000. Aucun franc créé — les espèces passent de la main à la main — "
+                        . "mais l'historique, les exports et les rapprochements s'appuient dessus.",
+                    'guards' => [
+                        "⚠️ CE QUI EST TESTÉ N'EST PAS TANT LA CORRECTION QUE SA RETENUE. La commande ne "
+                            . "touche qu'à l'empreinte EXACTE du défaut — la part espèces égale au total. "
+                            . "Un écart d'une autre nature (correction manuelle, pesée modifiée après "
+                            . "coup) est SIGNALÉ, jamais écrasé : le recalculer détruirait une information "
+                            . "que personne ne saurait reconstituer.",
+                        "⚠️ LA SIMULATION N'ÉCRIT RIEN. Sans « --appliquer », la commande montre ce "
+                            . "qu'elle ferait. Si ce test tombe, elle écrit sans qu'on le lui ait demandé — "
+                            . "sur des données de production.",
+                        "Les deux canaux sont couverts : la part versée est le dépôt sur un achat Mobile "
+                            . "Money, le crédit carte sinon.",
+                        "Un achat sans total connu est laissé intact : déduire une part d'un total nul "
+                            . "écrirait un zéro qui effacerait la part espèces — une perte, là où l'on ne "
+                            . "savait simplement pas.",
+                        "Le total peut venir des pesées quand la colonne n'est pas renseignée, comme le "
+                            . "fait le contrôleur.",
+                    ],
+                ],
             ],
         ],
 
