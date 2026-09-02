@@ -347,6 +347,55 @@ class PurchaseGatewayTest extends TestCase
         );
     }
 
+    /**
+     * ========================================================================
+     *  ⚠️ LE SMS D'ÉCHEC ANNONÇAIT « 0 XOF » AU PRODUCTEUR
+     * ========================================================================
+     *
+     * Quand un dépôt Mobile Money est refusé, un SMS part à l'agent ET au
+     * producteur pour dire que le paiement a échoué. Le montant qu'il annonçait
+     * venait de « amount_push » — nul sur ce canal, puisque rien ne transite par
+     * le compte push et que tout passe par le dépôt.
+     *
+     * Le producteur recevait donc, pour un achat de 14 000 :
+     *
+     *     « Le paiement de 0 XOF (...) a echoue. »
+     *
+     * Un message parfaitement lisible, et faux, sur lequel personne ne pouvait
+     * agir : ni le producteur qui ignore ce qu'on lui doit, ni l'agent qui ne
+     * sait pas ce qu'il doit relancer.
+     *
+     * ⚠️ C'EST LE MÊME DÉFAUT QUE SUR LA LIGNE DES PAIEMENTS EN ÉCHEC, corrigé
+     * là-bas et oublié ici. Un montant qui suit le canal doit le suivre PARTOUT
+     * où il est affiché — l'écran, l'export, et le SMS.
+     */
+    public function test_le_sms_d_echec_annonce_le_montant_en_echec(): void
+    {
+        $this->withActiveMobileMoney('0700000001');
+        $this->pushClient->shouldFailWithReference = true;
+
+        $this->postJson('/api/v1/purchase/store', $this->payload([
+            'gateway' => Purchase::GATEWAY_MOBILE_MONEY,
+            'receiver_reference' => '0700000001',
+            // Le vrai payload du mobile : rien sur le push, tout sur le dépôt.
+            'amount_push' => 0,
+            'deposit_amount' => 14000,
+            'payout_amount' => 14000,
+        ]));
+
+        Queue::assertPushed(\App\Jobs\SendSmsJob::class, function ($job) {
+            return str_contains($job->content, 'a echoue');
+        }, "Aucun SMS d'echec n'est parti.");
+
+        Queue::assertPushed(\App\Jobs\SendSmsJob::class, function ($job) {
+            if (! str_contains($job->content, 'a echoue')) {
+                return false;
+            }
+
+            return str_contains($job->content, '14000 XOF');
+        }, "Le SMS annonce « 0 XOF » : le montant vient d amount_push, nul sur ce canal.");
+    }
+
     /** Numéro actif + receiver correspondant : l'achat fige le numéro confirmé. */
     public function test_un_achat_mobile_money_fige_le_numero_actif(): void
     {
