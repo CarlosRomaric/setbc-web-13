@@ -121,7 +121,65 @@ class PaiementController extends Controller
              * producteur serait pire que ne pas payer.
              */
             $farmer = $purchase->farmer;
-            $montantDepot = (int) ($purchase->deposit_amount ?: $paiementFailed->amount);
+
+            /**
+             * ================================================================
+             *  ⚠️ LE DÉLÉGUÉ PEUT CHANGER LA RÉPARTITION À LA RELANCE
+             * ================================================================
+             *
+             * Constaté en QA sur un achat Mobile Money de 70 000 : 50 000 à verser
+             * sur le téléphone, 20 000 en espèces DÉJÀ remis au producteur. Le
+             * versement des 50 000 a échoué. À la relance, le délégué a choisi une
+             * AUTRE répartition : 30 000 sur le téléphone, 20 000 de plus en
+             * espèces. L'achat vaut alors 40 000 en espèces et 30 000 en Mobile
+             * Money — toujours 70 000.
+             *
+             * Le serveur relisait le dépôt sur l'achat et ignorait ce choix : il
+             * redemandait 50 000 à Panelys. Le producteur aurait touché 40 000 en
+             * espèces PLUS 50 000 sur son téléphone, soit 90 000 pour un achat de
+             * 70 000. Et le back-office continuait d'afficher l'ancienne
+             * répartition, puisque rien n'était réécrit.
+             *
+             * ----------------------------------------------------------------
+             *  ⚠️ LA NOUVELLE PART MOBILE MONEY ARRIVE DANS « amount_espece »
+             * ----------------------------------------------------------------
+             *
+             * Le nom ment. Le payload relevé en QA porte
+             *
+             *     amount_push    : "0"
+             *     amount_espece  : "30000.0"    la part MOBILE MONEY
+             *     deposit_amount : 20000        la part ESPÈCES
+             *
+             * Les deux champs sont inversés par rapport à leur nom. On ne lit donc
+             * QUE « amount_espece », et on ignore le « deposit_amount » de la
+             * requête : dans ce relevé il vaut à la fois l'ancienne part espèces et
+             * la nouvelle, il n'apprend rien et pourrait tromper.
+             *
+             * ⚠️ CE CHAMP N'A PAS LE MÊME SENS SELON LE CANAL. Sur une relance PUSH,
+             * « amount_espece » porte une part espèces — et le serveur l'ignore, il
+             * la déduit du total. Ici il porte une part Mobile Money. La lecture
+             * reste donc enfermée dans cette branche, et n'en sort pas.
+             *
+             * ----------------------------------------------------------------
+             *  ⚠️ ON NE DÉPOSE JAMAIS PLUS QUE CE QUI A ÉCHOUÉ
+             * ----------------------------------------------------------------
+             *
+             * Une relance rejoue un paiement manqué, elle n'en crée pas un nouveau.
+             * Le mobile ayant déjà envoyé des TOTAUX là où des PARTS sont attendues,
+             * une part qui dépasse le montant en échec n'est pas une répartition :
+             * c'est le défaut connu. On n'invente alors rien — on retombe sur le
+             * dépôt d'origine, celui que l'achat avait promis.
+             */
+            $montantEnEchec = (int) $paiementFailed->amount;
+            $partAnnoncee = (int) $request->get('amount_espece', 0);
+
+            $repartitionRevue = $partAnnoncee > 0
+                && $montantEnEchec > 0
+                && $partAnnoncee <= $montantEnEchec;
+
+            $montantDepot = $repartitionRevue
+                ? $partAnnoncee
+                : (int) ($purchase->deposit_amount ?: $paiementFailed->amount);
 
             $payout = app(\App\Services\MobileMoney\FarmerPayoutLauncher::class)->envoyer([
                 'farmer_id' => $farmer->id,
@@ -195,14 +253,27 @@ class PaiementController extends Controller
                 $totalDeLAchat = (int) ($purchase->total_amount_purchase
                     ?: $purchase->purchaseItems->sum('amount'));
 
-                $partVersee = $estMobileMoney ? (int) $purchase->deposit_amount : (int) $amount;
+                /**
+                 * La part réellement versée. Sur un achat Mobile Money c'est le
+                 * dépôt QUI VIENT D'ÊTRE FAIT — pas celui d'origine : le délégué a
+                 * pu revoir la répartition au moment de relancer.
+                 */
+                $partVersee = $estMobileMoney ? (int) $montantDepot : (int) $amount;
 
-                // Si le total est inconnu — un achat sans pesée, ce qui ne devrait
-                // pas exister — on ne peut rien déduire : on garde ce qu'on a reçu
-                // plutôt que d'écrire un zéro qui effacerait la part espèces.
+                /**
+                 * Si le total est inconnu — un achat sans pesée, ce qui ne devrait
+                 * pas exister — on ne peut rien déduire : on garde ce qu'on a reçu
+                 * plutôt que d'écrire un zéro qui effacerait la part espèces.
+                 *
+                 * ⚠️ SAUF SUR UN ACHAT MOBILE MONEY, où « amount_espece » ne porte
+                 * PAS une part espèces mais la part Mobile Money (voir la branche
+                 * de relance plus haut). L'y recopier inscrirait 30 000 d'espèces
+                 * pour un versement de 30 000 sur le téléphone — le montant compté
+                 * deux fois. Faute de total, on ne touche donc à rien.
+                 */
                 $partEspeces = $totalDeLAchat > 0
                     ? max($totalDeLAchat - $partVersee, 0)
-                    : (int) $cash;
+                    : ($estMobileMoney ? (int) $purchase->cash_amount : (int) $cash);
 
                 $misesAJour = [
                     'reference' => $reference,
@@ -232,6 +303,17 @@ class PaiementController extends Controller
                  */
                 if (! $estMobileMoney) {
                     $misesAJour['amount_push'] = $amount;
+                } else {
+                    /**
+                     * ⚠️ LA RÉPARTITION RÉELLE, PAS CELLE QUI AVAIT ÉTÉ PROMISE.
+                     *
+                     * Sans cette ligne, l'achat gardait le dépôt d'origine : le
+                     * back-office affichait 50 000 sur le téléphone et 20 000 en
+                     * espèces alors que 30 000 étaient partis et 40 000 remis de
+                     * la main à la main. Un écran parfaitement lisible, et faux —
+                     * et c'est cet écran qui sert aux rapprochements.
+                     */
+                    $misesAJour['deposit_amount'] = $partVersee;
                 }
 
                 $purchase->update($misesAJour);

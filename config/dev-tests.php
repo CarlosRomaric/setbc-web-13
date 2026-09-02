@@ -1556,7 +1556,7 @@ return [
                     'file' => 'tests/Feature/Api/PaiementRetryMobileMoneyTest.php',
                     'filter' => 'PaiementRetryMobileMoneyTest',
                     'type' => 'feature',
-                    'count' => 10,
+                    'count' => 13,
                     'what' => "L'API /api/v1/payment-retry, appelée depuis l'écran « Paiement en attente » "
                         . "du mobile quand un délégué relance un paiement qui a échoué.",
                     'why' => "⚠️ LA RELANCE CHANGEAIT DE CANAL SANS LE DIRE. Elle appelait "
@@ -1579,6 +1579,23 @@ return [
                             . "de la main à la main — mais l'historique, les exports et les rapprochements "
                             . "s'appuient dessus. Même défaut que sur l'achat Mobile Money mixte : le TOTAL "
                             . "envoyé dans un champ qui attend une PART.",
+                        "⚠️ LE DÉLÉGUÉ PEUT CHANGER LA RÉPARTITION À LA RELANCE, ET LE SERVEUR DOIT "
+                            . "LA SUIVRE. Achat Mobile Money de 70 000 en QA : 50 000 promis sur le "
+                            . "téléphone, 20 000 déjà remis en espèces, le versement échoue. À la relance "
+                            . "le délégué choisit 30 000 sur le téléphone et 20 000 de plus en espèces. Le "
+                            . "serveur redemandait les 50 000 d'origine : le producteur aurait touché "
+                            . "90 000 pour un achat de 70 000, et le back-office affichait toujours "
+                            . "l'ancienne répartition. La nouvelle part est désormais lue, déposée et "
+                            . "réécrite sur l'achat.",
+                        "⚠️ LA NOUVELLE PART MOBILE MONEY ARRIVE DANS « amount_espece » — le nom ment. Le "
+                            . "payload de QA porte « amount_espece: 30000 » pour la part Mobile Money et "
+                            . "« deposit_amount: 20000 » pour la part espèces : les deux champs sont "
+                            . "inversés. Le test reprend ce payload TEL QUEL ; en « corrigeant » les noms "
+                            . "au passage, il testerait un mobile qui n'existe pas.",
+                        "⚠️ ON NE DÉPOSE JAMAIS PLUS QUE CE QUI A ÉCHOUÉ. Une part supérieure au montant "
+                            . "en échec est le défaut connu du mobile — un TOTAL envoyé là où une PART est "
+                            . "attendue — et non un choix du délégué : on retombe alors sur le dépôt "
+                            . "d'origine.",
                         "⚠️ « amount_push » RESTE NUL. L'ancienne relance y écrivait le montant relancé : "
                             . "l'achat serait apparu comme un paiement par carte dans l'historique et dans "
                             . "les exports, et les deux canaux seraient devenus indistinguables.",
@@ -1630,6 +1647,35 @@ return [
                             . "achats Mobile Money, et une règle trop stricte les bloquerait tous.",
                         "Le test vérifie AUSSI qu'aucune opération n'est enregistrée quand la validation "
                             . "refuse : rien ne doit partir chez Panelys.",
+                    ],
+                ],
+                'type-achat-canal' => [
+                    'name' => "Le type d'achat suit le canal (« total » ou « mixte »)",
+                    'file' => 'tests/Feature/Purchase/PurchaseTypeAttributeTest.php',
+                    'filter' => 'PurchaseTypeAttributeTest',
+                    'type' => 'feature',
+                    'count' => 5,
+                    'what' => "L'attribut « purchase_type » du modèle Purchase, qui dit si l'achat a été "
+                        . "réglé entièrement par le canal électronique ou si une part est passée en "
+                        . "espèces.",
+                    'why' => "⚠️ TOUT ACHAT MOBILE MONEY ÉTAIT CLASSÉ « MIXTE ». L'attribut comparait "
+                        . "« amount_push » à la somme des pesées, or amount_push vaut TOUJOURS zéro sur "
+                        . "ce canal : rien ne transite par le compte push, tout passe par le dépôt. Zéro "
+                        . "n'étant jamais égal au total, un achat réglé à 100 % sur le téléphone — pas un "
+                        . "franc de la main à la main — était annoncé comme partiellement payé en espèces.",
+                    'guards' => [
+                        "⚠️ L'ERREUR VOYAGEAIT. « purchase_type » est ajouté à chaque sérialisation "
+                            . "(\$appends) : il partait faux dans les réponses d'API comme à l'écran, sans "
+                            . "que rien ne le signale. Un test vérifie donc aussi ce qui sort de "
+                            . "toArray().",
+                        "⚠️ LE CANAL PUSH NE DOIT PAS AVOIR BOUGÉ. Le correctif touche une méthode que "
+                            . "TOUS les achats traversent. Deux tests gardent le chemin historique — "
+                            . "intégral et mixte — pour qu'il ne se mette pas à mentir à son tour.",
+                        "La part versée suit désormais le canal : le dépôt sur un achat Mobile Money, le "
+                            . "crédit carte sinon. Les deux ne sont jamais renseignés ensemble.",
+                        "Les pesées sont insérées par le query builder : créer un PurchaseItem dans un "
+                            . "test fait mourir PHP à l'extinction, ses \$appends déclenchant des requêtes "
+                            . "hors du cycle de vie normal.",
                     ],
                 ],
                 'reprise-part-especes' => [
