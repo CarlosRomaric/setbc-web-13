@@ -266,19 +266,34 @@ class Purchase extends Model
         return $this->hasMany(PaiementFailed::class, 'reference', 'reference');
     }
 
+    /**
+     * « total » ou « mixte » : l'achat a-t-il été réglé entièrement par le canal
+     * électronique, ou une part est-elle passée en espèces ?
+     *
+     * ⚠️ LA PART VERSÉE SUIT LE CANAL DE L'ACHAT.
+     *
+     * Cette méthode comparait « amount_push » à la somme des pesées. Or sur un
+     * achat MOBILE MONEY, amount_push vaut TOUJOURS zéro : rien ne transite par
+     * le compte push, tout passe par le dépôt. Zéro n'étant jamais égal au
+     * total, TOUT achat Mobile Money était classé « mixte » — y compris ceux
+     * réglés à 100 % sur le téléphone, où pas un franc n'a changé de main.
+     *
+     * ⚠️ ET L'ERREUR VOYAGEAIT. L'attribut est ajouté à chaque sérialisation
+     * (voir $appends plus haut) : il partait faux dans les réponses d'API comme
+     * à l'écran, sans que rien ne le signale.
+     */
     public function getPurchaseTypeAttribute()
     {
         if ($this->depotventes()->exists()) {
             return "depotvente";
-        } else {
-            $amount_push = $this->amount_push;
-            $total_purchase_items = $this->purchaseItems->sum('amount');
-            if ($amount_push == $total_purchase_items) {
-                return "total";
-            } else {
-                return "mixte";
-            }
         }
+
+        // Les deux montants ne sont jamais renseignés ensemble : c'est l'un OU
+        // l'autre, selon le chemin qu'a pris l'argent.
+        $partVersee = $this->isMobileMoney() ? $this->deposit_amount : $this->amount_push;
+        $totalDesPesees = $this->purchaseItems->sum('amount');
+
+        return (int) $partVersee === (int) $totalDesPesees ? "total" : "mixte";
     }
 
 

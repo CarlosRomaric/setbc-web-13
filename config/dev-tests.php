@@ -1649,6 +1649,35 @@ return [
                             . "refuse : rien ne doit partir chez Panelys.",
                     ],
                 ],
+                'type-achat-canal' => [
+                    'name' => "Le type d'achat suit le canal (« total » ou « mixte »)",
+                    'file' => 'tests/Feature/Purchase/PurchaseTypeAttributeTest.php',
+                    'filter' => 'PurchaseTypeAttributeTest',
+                    'type' => 'feature',
+                    'count' => 5,
+                    'what' => "L'attribut « purchase_type » du modèle Purchase, qui dit si l'achat a été "
+                        . "réglé entièrement par le canal électronique ou si une part est passée en "
+                        . "espèces.",
+                    'why' => "⚠️ TOUT ACHAT MOBILE MONEY ÉTAIT CLASSÉ « MIXTE ». L'attribut comparait "
+                        . "« amount_push » à la somme des pesées, or amount_push vaut TOUJOURS zéro sur "
+                        . "ce canal : rien ne transite par le compte push, tout passe par le dépôt. Zéro "
+                        . "n'étant jamais égal au total, un achat réglé à 100 % sur le téléphone — pas un "
+                        . "franc de la main à la main — était annoncé comme partiellement payé en espèces.",
+                    'guards' => [
+                        "⚠️ L'ERREUR VOYAGEAIT. « purchase_type » est ajouté à chaque sérialisation "
+                            . "(\$appends) : il partait faux dans les réponses d'API comme à l'écran, sans "
+                            . "que rien ne le signale. Un test vérifie donc aussi ce qui sort de "
+                            . "toArray().",
+                        "⚠️ LE CANAL PUSH NE DOIT PAS AVOIR BOUGÉ. Le correctif touche une méthode que "
+                            . "TOUS les achats traversent. Deux tests gardent le chemin historique — "
+                            . "intégral et mixte — pour qu'il ne se mette pas à mentir à son tour.",
+                        "La part versée suit désormais le canal : le dépôt sur un achat Mobile Money, le "
+                            . "crédit carte sinon. Les deux ne sont jamais renseignés ensemble.",
+                        "Les pesées sont insérées par le query builder : créer un PurchaseItem dans un "
+                            . "test fait mourir PHP à l'extinction, ses \$appends déclenchant des requêtes "
+                            . "hors du cycle de vie normal.",
+                    ],
+                ],
                 'reprise-part-especes' => [
                     'name' => "Reprise des achats dont les parts dépassent le total",
                     'file' => 'tests/Feature/Purchase/CorrigerPartEspecesTest.php',
