@@ -1556,7 +1556,7 @@ return [
                     'file' => 'tests/Feature/Api/PaiementRetryMobileMoneyTest.php',
                     'filter' => 'PaiementRetryMobileMoneyTest',
                     'type' => 'feature',
-                    'count' => 9,
+                    'count' => 10,
                     'what' => "L'API /api/v1/payment-retry, appelée depuis l'écran « Paiement en attente » "
                         . "du mobile quand un délégué relance un paiement qui a échoué.",
                     'why' => "⚠️ LA RELANCE CHANGEAIT DE CANAL SANS LE DIRE. Elle appelait "
@@ -1572,6 +1572,13 @@ return [
                             . "la vente — et non relus sur la fiche du producteur, dont le numéro actif a "
                             . "pu changer depuis. Payer sur un autre numéro que celui annoncé serait pire "
                             . "que ne pas payer.",
+                        "⚠️ LA PART ESPÈCES EST DÉDUITE, PAS RECOPIÉE. Constaté en QA sur un achat PUSH "
+                            . "mixte de 4 000 (2 000 carte, 2 000 espèces) : le mobile relançait avec "
+                            . "« amount_espece: 4000 », le TOTAL au lieu de la part. L'achat portait alors "
+                            . "6 000 réglés pour un achat de 4 000. Aucun franc créé — les espèces passent "
+                            . "de la main à la main — mais l'historique, les exports et les rapprochements "
+                            . "s'appuient dessus. Même défaut que sur l'achat Mobile Money mixte : le TOTAL "
+                            . "envoyé dans un champ qui attend une PART.",
                         "⚠️ « amount_push » RESTE NUL. L'ancienne relance y écrivait le montant relancé : "
                             . "l'achat serait apparu comme un paiement par carte dans l'historique et dans "
                             . "les exports, et les deux canaux seraient devenus indistinguables.",
