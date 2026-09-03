@@ -327,6 +327,105 @@ class PaiementRetryDoubleDebitTest extends TestCase
 
     /**
      * ========================================================================
+     *  ⚠️ UN ÉCHEC NE DOIT PAS CONDAMNER LE PAIEMENT
+     * ========================================================================
+     *
+     * Le risque de toute protection anti-doublon : bloquer aussi ce qui n'a
+     * JAMAIS abouti. Un délégué dont la première relance est refusée doit
+     * pouvoir en lancer une seconde — sinon l'achat devient impayable, le
+     * producteur n'est jamais réglé, et le correctif du double débit aurait
+     * créé un incident pire que celui qu'il ferme.
+     *
+     * Ce test rejoue le parcours complet : refus de Panelys, puis relance.
+     */
+    public function test_une_relance_refusee_peut_etre_relancee_et_aboutir(): void
+    {
+        [$purchase, $echec] = $this->achatEnEchec();
+
+        // Première relance : Panelys refuse le dépôt.
+        $this->pushClient->shouldFailWithReference = true;
+        $this->postJson('/api/v1/payment-retry', ['id' => $echec->id])->assertStatus(400);
+
+        $this->assertSame('IMPAYE', $purchase->fresh()->status);
+        $this->assertNotNull(PaiementFailed::find($echec->id), 'La ligne d\'echec doit rester relancable.');
+
+        // Seconde relance : Panelys accepte.
+        $this->pushClient->shouldFailWithReference = false;
+        $this->postJson('/api/v1/payment-retry', ['id' => $echec->id])->assertOk();
+
+        $this->assertCount(2, $this->pushClient->calls, 'La seconde relance n\'a pas atteint Panelys.');
+        $this->assertSame('PAYE', $purchase->fresh()->status);
+        $this->assertNull(PaiementFailed::find($echec->id));
+    }
+
+    /**
+     * ⚠️ ET LA SECONDE RELANCE PORTE UNE RÉFÉRENCE NEUVE.
+     *
+     * Panelys refuse une référence déjà traitée (code 10001). Réutiliser celle
+     * du dépôt refusé ferait échouer toutes les relances suivantes,
+     * indéfiniment — un blocage silencieux, qui ressemblerait à une panne de la
+     * passerelle.
+     */
+    public function test_la_seconde_relance_ne_rejoue_pas_la_reference_refusee(): void
+    {
+        [$purchase, $echec] = $this->achatEnEchec();
+
+        $this->pushClient->shouldFailWithReference = true;
+        $this->postJson('/api/v1/payment-retry', ['id' => $echec->id]);
+        $premiere = $this->pushClient->lastCall()['partnerReference'];
+
+        $this->pushClient->shouldFailWithReference = false;
+        $this->postJson('/api/v1/payment-retry', ['id' => $echec->id]);
+        $seconde = $this->pushClient->lastCall()['partnerReference'];
+
+        $this->assertNotSame($premiere, $seconde, 'La relance rejoue une reference deja refusee par Panelys.');
+    }
+
+    /**
+     * ⚠️ UN DÉPÔT RESTÉ SANS RÉPONSE, LUI, GARDE SA RÉFÉRENCE.
+     *
+     * C'est l'exception, et elle va dans l'autre sens : quand le sort d'une
+     * opération est INCONNU (état SENT après une coupure réseau), lui donner une
+     * référence neuve reviendrait à demander un second paiement pour le premier.
+     * On rejoue donc la MÊME référence, et c'est Panelys qui tranche — soit il
+     * l'exécute, soit il la refuse en doublon (10001).
+     *
+     * La relance reste donc possible dans ce cas aussi : rien n'est bloqué.
+     */
+    public function test_un_depot_reste_sans_reponse_est_rejoue_avec_sa_reference(): void
+    {
+        [$purchase, $echec, $delegue, $farmer] = $this->achatEnEchec();
+
+        FarmerPayout::forceCreate([
+            'partner_reference' => 'SANS-REPONSE-001',
+            'farmer_id' => $farmer->id,
+            'matricule' => $farmer->identifier,
+            'delegue_id' => $delegue->id,
+            'sender_number' => '2250752970757',
+            'pos_id' => 1143,
+            'deposit_amount' => 14000,
+            'payout_amount' => 14000,
+            'receiver_prefix' => '225',
+            'receiver_reference' => '0788547647',
+            'gateway' => FarmerPayout::GATEWAY_MOBILE_MONEY,
+            'transaction_reason' => 'Achat '.$purchase->reference,
+            // Envoyé, sort inconnu : la coupure réseau a eu lieu après l'envoi.
+            'state' => FarmerPayout::STATE_SENT,
+            'attempts' => 1,
+        ]);
+
+        $this->postJson('/api/v1/payment-retry', ['id' => $echec->id])->assertOk();
+
+        $this->assertCount(1, $this->pushClient->calls, 'Un depot au sort inconnu doit pouvoir etre rejoue.');
+        $this->assertSame(
+            'SANS-REPONSE-001',
+            $this->pushClient->lastCall()['partnerReference'],
+            'Un depot au sort inconnu doit garder sa reference, sinon on paie deux fois.'
+        );
+    }
+
+    /**
+     * ========================================================================
      *  (d) LE LIMITEUR — le filet, pas la protection de tête
      * ========================================================================
      *
