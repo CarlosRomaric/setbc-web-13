@@ -59,6 +59,29 @@ class FarmerPayoutLauncher
      */
     public function envoyer(array $attributes): FarmerPayout
     {
+        /**
+         * ⚠️ UN ACHAT DÉJÀ PAYÉ NE REPART PAS CHEZ PANELYS.
+         *
+         * Dernière ligne de défense, et la seule qui couvre les DEUX portes
+         * d'entrée : l'achat (/purchase/store) et la relance (/payment-retry).
+         * Le contrôle de la relance porte sur la ligne paiement_failed ; ici il
+         * porte sur ce qui fait foi — un dépôt déjà abouti pour le même achat.
+         *
+         * On rend l'opération existante au lieu de lever : l'appelant lit son
+         * état, conclut « dépôt abouti », et marque l'achat payé exactement
+         * comme la première fois. La relance devient donc idempotente — rejouable
+         * sans risque, ce qui est tout son intérêt — plutôt que fautive.
+         *
+         * ⚠️ Ne concerne PAS la relance du seul volet Mobile Money après un
+         * dépôt réussi : ce parcours (/farmer-payouts/{id}/retry) appelle
+         * directement PanelysPushClient::retryPayout() et ne passe jamais ici.
+         */
+        $deja = $this->depotDejaAbouti($attributes);
+
+        if ($deja) {
+            return $deja;
+        }
+
         $payout = $this->operationEnCours($attributes);
 
         if (! $payout) {
@@ -83,6 +106,34 @@ class FarmerPayoutLauncher
         $payout->save();
 
         return $payout;
+    }
+
+    /**
+     * L'opération, pour le MÊME achat, dont le dépôt a déjà abouti.
+     *
+     * Le rapprochement se fait ici sur l'achat (transaction_reason) et non sur
+     * le montant : c'est précisément parce qu'un montant modifié entre deux
+     * relances échappe au rapprochement de operationEnCours() qu'il faut une
+     * clé stable à ce niveau. Sans transaction_reason, on ne peut rien affirmer
+     * et on laisse passer — le verrou de la relance reste la protection de tête.
+     */
+    private function depotDejaAbouti(array $attributes): ?FarmerPayout
+    {
+        $achat = $attributes['transaction_reason'] ?? null;
+
+        if (empty($achat)) {
+            return null;
+        }
+
+        return FarmerPayout::where('transaction_reason', $achat)
+            ->whereIn('state', [
+                FarmerPayout::STATE_COMPLETED_PENDING_SETTLEMENT,
+                FarmerPayout::STATE_PAID,
+                FarmerPayout::STATE_PARTIAL,
+                FarmerPayout::STATE_PAYOUT_FAILED,
+            ])
+            ->orderByDesc('id')
+            ->first();
     }
 
     /**
