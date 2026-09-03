@@ -59,5 +59,27 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by(optional($request->user())->id ?: $request->ip());
         });
+
+        /**
+         * ====================================================================
+         *  RELANCE DE PAIEMENT : PLAFOND PAR PAIEMENT, PAS PAR APPELANT
+         * ====================================================================
+         *
+         * ⚠️ LA CLÉ EST L'IDENTIFIANT DU PAIEMENT, VOLONTAIREMENT.
+         *
+         * Plafonner par IP punirait tout un village : les mobiles des délégués
+         * sortent derrière le NAT de l'opérateur, et un seul appelant insistant
+         * bloquerait les relances légitimes de tous les autres. Ce qu'il faut
+         * borner, c'est le nombre de fois qu'UN MÊME paiement peut être relancé.
+         *
+         * Filet de sécurité, pas la protection de tête : le verrou de
+         * PaiementController::retry() ferme la fenêtre du double débit. Celui-ci
+         * arrête seulement la boucle — 21 appels en quelques secondes lors de
+         * l'incident QA du 03/09/2026. Six par minute laissent large marge à un
+         * délégué qui réessaie de bonne foi après un refus.
+         */
+        RateLimiter::for('payment-retry', function (Request $request) {
+            return Limit::perMinute(6)->by('payment-retry:'.($request->get('id') ?: $request->ip()));
+        });
     }
 }

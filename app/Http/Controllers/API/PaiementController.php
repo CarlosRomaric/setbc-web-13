@@ -13,6 +13,7 @@ use App\Models\PurchaseSms;
 use Carbon\Carbon;
 use Exception;
 use Panelys\Push\Facades\Push as PanelysPush;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 
@@ -81,11 +82,74 @@ class PaiementController extends Controller
 
     public function retry(Request $request)
     {
+        /**
+         * ====================================================================
+         *  UNE SEULE RELANCE À LA FOIS POUR CE PAIEMENT
+         * ====================================================================
+         *
+         * ⚠️ CE VERROU EMPÊCHE UN DOUBLE DÉBIT, PAS UN DOUBLE CLIC.
+         *
+         * Le corps de la relance fait « je vérifie, puis j'agis » : il lit la
+         * ligne paiement_failed, envoie l'argent, PUIS supprime la ligne. Tant
+         * que la suppression n'a pas eu lieu — c'est-à-dire pendant tout
+         * l'aller-retour avec Panelys — une seconde requête relit la même ligne,
+         * la croit encore à payer, et repart chez Panelys avec une référence
+         * neuve. Panelys voit alors deux opérations distinctes et débite deux
+         * fois. Constaté en QA le 03/09/2026 : 21 appels, 3 débits réels.
+         *
+         * La clé porte l'identifiant du paiement, et non l'utilisateur : deux
+         * relances de DEUX paiements différents doivent pouvoir avancer en
+         * parallèle. Le délai de 120 s couvre l'appel Panelys le plus lent ;
+         * il n'est là que comme filet si le processus meurt avant le finally.
+         */
+        $verrou = Cache::lock('payment-retry:'.$request->get('id'), 120);
+
+        if (! $verrou->get()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Une relance de ce paiement est deja en cours.',
+            ], 409);
+        }
+
+        try {
+            return $this->executerRelance($request);
+        } finally {
+            // Relâché même si Panelys échoue ou lève : sans cela, un échec
+            // rendrait le paiement irrelançable pendant deux minutes.
+            $verrou->release();
+        }
+    }
+
+    /**
+     * Le corps de la relance, exécuté sous verrou par retry().
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    private function executerRelance(Request $request)
+    {
         $errorReason = null;
         $data = null;
 
         // Retrieve the failed payment record
         $paiementFailed = PaiementFailed::where('id', '=', $request->get('id'))->first();
+
+        /**
+         * ⚠️ L'ABSENCE DE LA LIGNE N'EST PAS UNE ERREUR TECHNIQUE.
+         *
+         * Elle disparaît dès qu'une relance aboutit : ne plus la trouver
+         * signifie donc que le paiement est DÉJÀ passé. Sans ce contrôle, on
+         * lisait une propriété sur null — HTTP 500 — et le mobile, qui traite
+         * un 500 comme une panne passagère, recommençait. C'est ce qui a produit
+         * 18 des 21 appels de l'incident QA du 03/09/2026.
+         */
+        if (is_null($paiementFailed)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ce paiement a deja ete regle ou n\'existe plus.',
+            ], 409);
+        }
+
         $reference = $paiementFailed->reference;
         // Extract amount and POS details from request and failed payment record
         $amount = $request->get('amount_push', $paiementFailed->amount);
@@ -98,6 +162,20 @@ class PaiementController extends Controller
         $purchase = Purchase::with('farmer', 'purchaseItems')
             ->where($paiementFailed->type == 'OFFLINE' ? 'reference_synchro' : 'reference', '=', $paiementFailed->reference)
             ->first();
+
+        /**
+         * ⚠️ UN ACHAT DÉJÀ PAYÉ NE SE REJOUE PAS.
+         *
+         * Second garde-fou, indépendant de la ligne paiement_failed : si celle-ci
+         * survit à un paiement abouti (réponse Panelys perdue, suppression
+         * échouée), c'est le statut de l'achat qui empêche le second débit.
+         */
+        if ($purchase && $purchase->status === 'PAYE') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Cet achat est deja paye.',
+            ], 409);
+        }
 
         $estMobileMoney = $purchase && $purchase->gateway === Purchase::GATEWAY_MOBILE_MONEY;
 
