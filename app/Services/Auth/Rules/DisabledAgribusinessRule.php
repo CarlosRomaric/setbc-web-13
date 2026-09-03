@@ -52,7 +52,26 @@ use App\Services\Cooperative\CooperativeNonAgreee;
  */
 class DisabledAgribusinessRule implements LoginRule
 {
-    public const MESSAGE = 'Votre compte a été désactivé, merci de vous renseigner auprès de votre coopérative.';
+    /**
+     * ⚠️ « VOTRE COMPTE A ÉTÉ DÉSACTIVÉ » DÉCRIVAIT LA MAUVAISE SITUATION.
+     *
+     * Depuis l'alignement horaire sur les agréments, la très grande majorité des
+     * coopératives fermées le sont parce que le Conseil ne les a pas ENCORE
+     * codifiées — 143 agréments accordés sur 1 971 demandes au 31/08/2026 — et
+     * non parce qu'on leur a retiré l'accès. L'ancien message leur annonçait une
+     * sanction là où il n'y avait qu'une attente, et les renvoyait vers leur
+     * propre coopérative, c'est-à-dire vers elles-mêmes.
+     *
+     * Le nouveau dit ce qui se passe réellement, et vers qui se tourner : le
+     * Conseil du Café-Cacao, seul à pouvoir faire avancer la codification.
+     *
+     * ⚠️ CE TEXTE VIVAIT EN PRODUCTION SANS ÊTRE DANS LE DÉPÔT. Il avait été
+     * saisi directement dans ~/public_html sur prodccc : aucune branche ne le
+     * portait, et le prochain déploiement l'aurait effacé sans bruit — les tests
+     * comparent à cette constante, pas à son contenu, donc rien n'aurait signalé
+     * la régression.
+     */
+    public const MESSAGE = 'Bonjour, votre société est en attente de codification. Votre accès à la plateforme sera rétabli prochainement. Pour toute information, veuillez contacter le Conseil du Café-Cacao.';
 
     /** @var CooperativeNonAgreee */
     private $nonAgreee;
