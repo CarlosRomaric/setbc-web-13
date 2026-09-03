@@ -13,6 +13,7 @@ use App\Models\PurchaseSms;
 use Carbon\Carbon;
 use Exception;
 use Panelys\Push\Facades\Push as PanelysPush;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 
@@ -49,8 +50,25 @@ class PaiementController extends Controller
                     $record->purchase->setbc_reference = $record->purchase->reference;
                 }
 
+                /**
+                 * ⚠️ LE MONTANT AFFICHÉ EN FACE DE LA PESÉE.
+                 *
+                 * Cette ligne recopiait « amount_push » sans condition. Or sur un
+                 * achat MOBILE MONEY ce champ vaut ZÉRO — rien ne transite par le
+                 * compte push, tout passe par le dépôt. Le délégué lisait donc
+                 * « 0 F » en face d'un achat de 14 000, sur l'écran même où il
+                 * décide de relancer le paiement. Un chiffre parfaitement lisible,
+                 * et faux.
+                 *
+                 * Le montant retenu suit désormais le canal de l'achat, comme le
+                 * fait la relance elle-même.
+                 */
+                $montantDuCanal = $record->purchase->gateway === Purchase::GATEWAY_MOBILE_MONEY
+                    ? $record->purchase->deposit_amount
+                    : $record->purchase->amount_push;
+
                 foreach ($record->purchase->purchaseItems as $item) {
-                    $item->amount = $record->purchase->amount_push;
+                    $item->amount = $montantDuCanal;
                 }
             }
         }
@@ -64,11 +82,74 @@ class PaiementController extends Controller
 
     public function retry(Request $request)
     {
+        /**
+         * ====================================================================
+         *  UNE SEULE RELANCE À LA FOIS POUR CE PAIEMENT
+         * ====================================================================
+         *
+         * ⚠️ CE VERROU EMPÊCHE UN DOUBLE DÉBIT, PAS UN DOUBLE CLIC.
+         *
+         * Le corps de la relance fait « je vérifie, puis j'agis » : il lit la
+         * ligne paiement_failed, envoie l'argent, PUIS supprime la ligne. Tant
+         * que la suppression n'a pas eu lieu — c'est-à-dire pendant tout
+         * l'aller-retour avec Panelys — une seconde requête relit la même ligne,
+         * la croit encore à payer, et repart chez Panelys avec une référence
+         * neuve. Panelys voit alors deux opérations distinctes et débite deux
+         * fois. Constaté en QA le 03/09/2026 : 21 appels, 3 débits réels.
+         *
+         * La clé porte l'identifiant du paiement, et non l'utilisateur : deux
+         * relances de DEUX paiements différents doivent pouvoir avancer en
+         * parallèle. Le délai de 120 s couvre l'appel Panelys le plus lent ;
+         * il n'est là que comme filet si le processus meurt avant le finally.
+         */
+        $verrou = Cache::lock('payment-retry:'.$request->get('id'), 120);
+
+        if (! $verrou->get()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Une relance de ce paiement est deja en cours.',
+            ], 409);
+        }
+
+        try {
+            return $this->executerRelance($request);
+        } finally {
+            // Relâché même si Panelys échoue ou lève : sans cela, un échec
+            // rendrait le paiement irrelançable pendant deux minutes.
+            $verrou->release();
+        }
+    }
+
+    /**
+     * Le corps de la relance, exécuté sous verrou par retry().
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    private function executerRelance(Request $request)
+    {
         $errorReason = null;
         $data = null;
 
         // Retrieve the failed payment record
         $paiementFailed = PaiementFailed::where('id', '=', $request->get('id'))->first();
+
+        /**
+         * ⚠️ L'ABSENCE DE LA LIGNE N'EST PAS UNE ERREUR TECHNIQUE.
+         *
+         * Elle disparaît dès qu'une relance aboutit : ne plus la trouver
+         * signifie donc que le paiement est DÉJÀ passé. Sans ce contrôle, on
+         * lisait une propriété sur null — HTTP 500 — et le mobile, qui traite
+         * un 500 comme une panne passagère, recommençait. C'est ce qui a produit
+         * 18 des 21 appels de l'incident QA du 03/09/2026.
+         */
+        if (is_null($paiementFailed)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ce paiement a deja ete regle ou n\'existe plus.',
+            ], 409);
+        }
+
         $reference = $paiementFailed->reference;
         // Extract amount and POS details from request and failed payment record
         $amount = $request->get('amount_push', $paiementFailed->amount);
@@ -81,6 +162,20 @@ class PaiementController extends Controller
         $purchase = Purchase::with('farmer', 'purchaseItems')
             ->where($paiementFailed->type == 'OFFLINE' ? 'reference_synchro' : 'reference', '=', $paiementFailed->reference)
             ->first();
+
+        /**
+         * ⚠️ UN ACHAT DÉJÀ PAYÉ NE SE REJOUE PAS.
+         *
+         * Second garde-fou, indépendant de la ligne paiement_failed : si celle-ci
+         * survit à un paiement abouti (réponse Panelys perdue, suppression
+         * échouée), c'est le statut de l'achat qui empêche le second débit.
+         */
+        if ($purchase && $purchase->status === 'PAYE') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Cet achat est deja paye.',
+            ], 409);
+        }
 
         $estMobileMoney = $purchase && $purchase->gateway === Purchase::GATEWAY_MOBILE_MONEY;
 
@@ -104,7 +199,65 @@ class PaiementController extends Controller
              * producteur serait pire que ne pas payer.
              */
             $farmer = $purchase->farmer;
-            $montantDepot = (int) ($purchase->deposit_amount ?: $paiementFailed->amount);
+
+            /**
+             * ================================================================
+             *  ⚠️ LE DÉLÉGUÉ PEUT CHANGER LA RÉPARTITION À LA RELANCE
+             * ================================================================
+             *
+             * Constaté en QA sur un achat Mobile Money de 70 000 : 50 000 à verser
+             * sur le téléphone, 20 000 en espèces DÉJÀ remis au producteur. Le
+             * versement des 50 000 a échoué. À la relance, le délégué a choisi une
+             * AUTRE répartition : 30 000 sur le téléphone, 20 000 de plus en
+             * espèces. L'achat vaut alors 40 000 en espèces et 30 000 en Mobile
+             * Money — toujours 70 000.
+             *
+             * Le serveur relisait le dépôt sur l'achat et ignorait ce choix : il
+             * redemandait 50 000 à Panelys. Le producteur aurait touché 40 000 en
+             * espèces PLUS 50 000 sur son téléphone, soit 90 000 pour un achat de
+             * 70 000. Et le back-office continuait d'afficher l'ancienne
+             * répartition, puisque rien n'était réécrit.
+             *
+             * ----------------------------------------------------------------
+             *  ⚠️ LA NOUVELLE PART MOBILE MONEY ARRIVE DANS « amount_espece »
+             * ----------------------------------------------------------------
+             *
+             * Le nom ment. Le payload relevé en QA porte
+             *
+             *     amount_push    : "0"
+             *     amount_espece  : "30000.0"    la part MOBILE MONEY
+             *     deposit_amount : 20000        la part ESPÈCES
+             *
+             * Les deux champs sont inversés par rapport à leur nom. On ne lit donc
+             * QUE « amount_espece », et on ignore le « deposit_amount » de la
+             * requête : dans ce relevé il vaut à la fois l'ancienne part espèces et
+             * la nouvelle, il n'apprend rien et pourrait tromper.
+             *
+             * ⚠️ CE CHAMP N'A PAS LE MÊME SENS SELON LE CANAL. Sur une relance PUSH,
+             * « amount_espece » porte une part espèces — et le serveur l'ignore, il
+             * la déduit du total. Ici il porte une part Mobile Money. La lecture
+             * reste donc enfermée dans cette branche, et n'en sort pas.
+             *
+             * ----------------------------------------------------------------
+             *  ⚠️ ON NE DÉPOSE JAMAIS PLUS QUE CE QUI A ÉCHOUÉ
+             * ----------------------------------------------------------------
+             *
+             * Une relance rejoue un paiement manqué, elle n'en crée pas un nouveau.
+             * Le mobile ayant déjà envoyé des TOTAUX là où des PARTS sont attendues,
+             * une part qui dépasse le montant en échec n'est pas une répartition :
+             * c'est le défaut connu. On n'invente alors rien — on retombe sur le
+             * dépôt d'origine, celui que l'achat avait promis.
+             */
+            $montantEnEchec = (int) $paiementFailed->amount;
+            $partAnnoncee = (int) $request->get('amount_espece', 0);
+
+            $repartitionRevue = $partAnnoncee > 0
+                && $montantEnEchec > 0
+                && $partAnnoncee <= $montantEnEchec;
+
+            $montantDepot = $repartitionRevue
+                ? $partAnnoncee
+                : (int) ($purchase->deposit_amount ?: $paiementFailed->amount);
 
             $payout = app(\App\Services\MobileMoney\FarmerPayoutLauncher::class)->envoyer([
                 'farmer_id' => $farmer->id,
@@ -150,10 +303,60 @@ class PaiementController extends Controller
             $reference = $data['data']['transactionId'];
 
             if ($purchase) {
+                /**
+                 * ================================================================
+                 *  ⚠️ LA PART ESPÈCES EST CE QUI RESTE, PAS CE QUE LE MOBILE DIT
+                 * ================================================================
+                 *
+                 * Constaté en QA sur un achat PUSH mixte de 4 000 F : 2 000 sur la
+                 * carte, 2 000 en espèces. Le mobile a relancé avec
+                 *
+                 *     amount_push   : 2000     la part carte, correcte
+                 *     amount_espece : 4000     le TOTAL, et non la part espèces
+                 *
+                 * Le transfert lui-même était juste — 2 000 sont bien partis sur la
+                 * carte — mais l'achat se retrouvait avec 2 000 + 4 000 = 6 000
+                 * réglés pour un achat de 4 000.
+                 *
+                 * Aucun franc n'est créé, les espèces passent de la main à la main.
+                 * Mais la comptabilité de l'achat devient fausse, et elle alimente
+                 * l'historique, les exports et les rapprochements. C'est le même
+                 * défaut que sur l'achat Mobile Money mixte : le mobile met le TOTAL
+                 * dans un champ qui attend une PART.
+                 *
+                 * On déduit donc la part espèces au lieu de la recopier : c'est ce
+                 * qui reste du total une fois retirée la part réellement versée. Le
+                 * total vient de l'achat, pas de la requête.
+                 */
+                $totalDeLAchat = (int) ($purchase->total_amount_purchase
+                    ?: $purchase->purchaseItems->sum('amount'));
+
+                /**
+                 * La part réellement versée. Sur un achat Mobile Money c'est le
+                 * dépôt QUI VIENT D'ÊTRE FAIT — pas celui d'origine : le délégué a
+                 * pu revoir la répartition au moment de relancer.
+                 */
+                $partVersee = $estMobileMoney ? (int) $montantDepot : (int) $amount;
+
+                /**
+                 * Si le total est inconnu — un achat sans pesée, ce qui ne devrait
+                 * pas exister — on ne peut rien déduire : on garde ce qu'on a reçu
+                 * plutôt que d'écrire un zéro qui effacerait la part espèces.
+                 *
+                 * ⚠️ SAUF SUR UN ACHAT MOBILE MONEY, où « amount_espece » ne porte
+                 * PAS une part espèces mais la part Mobile Money (voir la branche
+                 * de relance plus haut). L'y recopier inscrirait 30 000 d'espèces
+                 * pour un versement de 30 000 sur le téléphone — le montant compté
+                 * deux fois. Faute de total, on ne touche donc à rien.
+                 */
+                $partEspeces = $totalDeLAchat > 0
+                    ? max($totalDeLAchat - $partVersee, 0)
+                    : ($estMobileMoney ? (int) $purchase->cash_amount : (int) $cash);
+
                 $misesAJour = [
                     'reference' => $reference,
                     'status' => 'PAYE',
-                    'cash_amount' => $cash,
+                    'cash_amount' => $partEspeces,
                     /**
                      * ⚠️ UN OBJET CARBON, PAS UNE CHAÎNE PRÉ-FORMATÉE.
                      *
@@ -178,6 +381,17 @@ class PaiementController extends Controller
                  */
                 if (! $estMobileMoney) {
                     $misesAJour['amount_push'] = $amount;
+                } else {
+                    /**
+                     * ⚠️ LA RÉPARTITION RÉELLE, PAS CELLE QUI AVAIT ÉTÉ PROMISE.
+                     *
+                     * Sans cette ligne, l'achat gardait le dépôt d'origine : le
+                     * back-office affichait 50 000 sur le téléphone et 20 000 en
+                     * espèces alors que 30 000 étaient partis et 40 000 remis de
+                     * la main à la main. Un écran parfaitement lisible, et faux —
+                     * et c'est cet écran qui sert aux rapprochements.
+                     */
+                    $misesAJour['deposit_amount'] = $partVersee;
                 }
 
                 $purchase->update($misesAJour);

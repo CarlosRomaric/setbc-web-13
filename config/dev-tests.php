@@ -1556,7 +1556,7 @@ return [
                     'file' => 'tests/Feature/Api/PaiementRetryMobileMoneyTest.php',
                     'filter' => 'PaiementRetryMobileMoneyTest',
                     'type' => 'feature',
-                    'count' => 5,
+                    'count' => 13,
                     'what' => "L'API /api/v1/payment-retry, appelée depuis l'écran « Paiement en attente » "
                         . "du mobile quand un délégué relance un paiement qui a échoué.",
                     'why' => "⚠️ LA RELANCE CHANGEAIT DE CANAL SANS LE DIRE. Elle appelait "
@@ -1572,15 +1572,140 @@ return [
                             . "la vente — et non relus sur la fiche du producteur, dont le numéro actif a "
                             . "pu changer depuis. Payer sur un autre numéro que celui annoncé serait pire "
                             . "que ne pas payer.",
+                        "⚠️ LA PART ESPÈCES EST DÉDUITE, PAS RECOPIÉE. Constaté en QA sur un achat PUSH "
+                            . "mixte de 4 000 (2 000 carte, 2 000 espèces) : le mobile relançait avec "
+                            . "« amount_espece: 4000 », le TOTAL au lieu de la part. L'achat portait alors "
+                            . "6 000 réglés pour un achat de 4 000. Aucun franc créé — les espèces passent "
+                            . "de la main à la main — mais l'historique, les exports et les rapprochements "
+                            . "s'appuient dessus. Même défaut que sur l'achat Mobile Money mixte : le TOTAL "
+                            . "envoyé dans un champ qui attend une PART.",
+                        "⚠️ LE DÉLÉGUÉ PEUT CHANGER LA RÉPARTITION À LA RELANCE, ET LE SERVEUR DOIT "
+                            . "LA SUIVRE. Achat Mobile Money de 70 000 en QA : 50 000 promis sur le "
+                            . "téléphone, 20 000 déjà remis en espèces, le versement échoue. À la relance "
+                            . "le délégué choisit 30 000 sur le téléphone et 20 000 de plus en espèces. Le "
+                            . "serveur redemandait les 50 000 d'origine : le producteur aurait touché "
+                            . "90 000 pour un achat de 70 000, et le back-office affichait toujours "
+                            . "l'ancienne répartition. La nouvelle part est désormais lue, déposée et "
+                            . "réécrite sur l'achat.",
+                        "⚠️ LA NOUVELLE PART MOBILE MONEY ARRIVE DANS « amount_espece » — le nom ment. Le "
+                            . "payload de QA porte « amount_espece: 30000 » pour la part Mobile Money et "
+                            . "« deposit_amount: 20000 » pour la part espèces : les deux champs sont "
+                            . "inversés. Le test reprend ce payload TEL QUEL ; en « corrigeant » les noms "
+                            . "au passage, il testerait un mobile qui n'existe pas.",
+                        "⚠️ ON NE DÉPOSE JAMAIS PLUS QUE CE QUI A ÉCHOUÉ. Une part supérieure au montant "
+                            . "en échec est le défaut connu du mobile — un TOTAL envoyé là où une PART est "
+                            . "attendue — et non un choix du délégué : on retombe alors sur le dépôt "
+                            . "d'origine.",
                         "⚠️ « amount_push » RESTE NUL. L'ancienne relance y écrivait le montant relancé : "
                             . "l'achat serait apparu comme un paiement par carte dans l'historique et dans "
                             . "les exports, et les deux canaux seraient devenus indistinguables.",
                         "⚠️ UNE RELANCE PORTE UNE RÉFÉRENCE PARTENAIRE NEUVE. Panelys refuse une référence "
                             . "déjà traitée (code 10001) ; réutiliser celle de l'opération échouée ferait "
                             . "échouer toutes les relances, indéfiniment.",
+                        "⚠️ LE MOBILE N'A RIEN À DÉCIDER : il n'envoie qu'un identifiant, c'est le "
+                            . "SERVEUR qui lit le gateway de l'achat et choisit le canal. Mais il a "
+                            . "besoin de savoir pour AFFICHER — gateway, numéro et montant du dépôt lui "
+                            . "sont donc transmis dans la liste des paiements en attente.",
+                        "⚠️ LE MONTANT AFFICHÉ SUIT LE CANAL. failed() recopiait « amount_push » dans le "
+                            . "montant de chaque pesée : sur un achat Mobile Money ce champ vaut zéro, et "
+                            . "le délégué lisait « 0 F » en face d'un achat de 14 000 — sur l'écran même "
+                            . "où il décide de relancer.",
+                        "Les TROIS tests du canal PUSH sont là pour répondre à « le chemin existant "
+                            . "marche-t-il toujours ». Ils échouent contre le code précédent, sur un "
+                            . "format de date que MySQL rejette.",
                         "Une relance refusée laisse l'achat IMPAYÉ et la ligne d'échec en place. Sans "
                             . "cela, le délégué croirait avoir payé, le producteur n'aurait rien, et la "
                             . "ligne aurait disparu de l'écran — plus aucun moyen de rattraper.",
+                    ],
+                ],
+                'versement-plafonne' => [
+                    'name' => "Le versement ne dépasse jamais le dépôt",
+                    'file' => 'tests/Feature/Api/PurchaseGatewayTest.php',
+                    'filter' => 'test_un_achat_mixte_ne_reverse_que_le_montant_depose|test_un_versement_superieur_au_depot_est_refuse|test_un_versement_egal_au_depot_est_accepte',
+                    'type' => 'feature',
+                    'count' => 3,
+                    'what' => "Le montant reversé sur le Mobile Money du producteur, sur les DEUX portes "
+                        . "d'entrée : l'achat (/purchase/store) et l'API de versement (/farmer-payouts).",
+                    'why' => "⚠️ CONSTATÉ EN QA : sur un achat MIXTE de 28 000 réglé 8 000 en espèces et "
+                        . "20 000 en Mobile Money, le serveur a demandé à Panelys un dépôt de 20 000 et un "
+                        . "versement de 28 000. Panelys a accepté. Le producteur a touché 28 000 sur son "
+                        . "téléphone PLUS 8 000 en espèces, soit 36 000 pour un achat de 28 000. Huit "
+                        . "mille francs créés à chaque achat mixte, sous un « Opération effectuée avec "
+                        . "succès ».",
+                    'guards' => [
+                        "⚠️ LE DÉPÔT ET LE VERSEMENT SONT LE MÊME ARGENT : il entre sur le compte du "
+                            . "producteur, puis il en ressort. Le second ne peut pas dépasser le premier, "
+                            . "sinon on crée de la monnaie.",
+                        "⚠️ LA CAUSE ÉTAIT UN MONTANT VENU DU CLIENT. Le mobile envoie « payout_amount » "
+                            . "et, sur un achat mixte, il y met le TOTAL de l'achat. Le serveur le "
+                            . "recopiait. Un montant qui décide combien d'argent SORT d'un compte se "
+                            . "recalcule côté serveur, il ne se recopie pas.",
+                        "LES DEUX PORTES sont fermées : /purchase/store verse ce qu'il dépose, et "
+                            . "/farmer-payouts refuse en 422 un payload où le versement dépasse le dépôt. "
+                            . "Corriger une seule des deux aurait laissé l'autre ouverte.",
+                        "Le cas d'ÉGALITÉ est vérifié séparément : c'est désormais celui de tous les "
+                            . "achats Mobile Money, et une règle trop stricte les bloquerait tous.",
+                        "Le test vérifie AUSSI qu'aucune opération n'est enregistrée quand la validation "
+                            . "refuse : rien ne doit partir chez Panelys.",
+                    ],
+                ],
+                'type-achat-canal' => [
+                    'name' => "Le type d'achat suit le canal (« total » ou « mixte »)",
+                    'file' => 'tests/Feature/Purchase/PurchaseTypeAttributeTest.php',
+                    'filter' => 'PurchaseTypeAttributeTest',
+                    'type' => 'feature',
+                    'count' => 5,
+                    'what' => "L'attribut « purchase_type » du modèle Purchase, qui dit si l'achat a été "
+                        . "réglé entièrement par le canal électronique ou si une part est passée en "
+                        . "espèces.",
+                    'why' => "⚠️ TOUT ACHAT MOBILE MONEY ÉTAIT CLASSÉ « MIXTE ». L'attribut comparait "
+                        . "« amount_push » à la somme des pesées, or amount_push vaut TOUJOURS zéro sur "
+                        . "ce canal : rien ne transite par le compte push, tout passe par le dépôt. Zéro "
+                        . "n'étant jamais égal au total, un achat réglé à 100 % sur le téléphone — pas un "
+                        . "franc de la main à la main — était annoncé comme partiellement payé en espèces.",
+                    'guards' => [
+                        "⚠️ L'ERREUR VOYAGEAIT. « purchase_type » est ajouté à chaque sérialisation "
+                            . "(\$appends) : il partait faux dans les réponses d'API comme à l'écran, sans "
+                            . "que rien ne le signale. Un test vérifie donc aussi ce qui sort de "
+                            . "toArray().",
+                        "⚠️ LE CANAL PUSH NE DOIT PAS AVOIR BOUGÉ. Le correctif touche une méthode que "
+                            . "TOUS les achats traversent. Deux tests gardent le chemin historique — "
+                            . "intégral et mixte — pour qu'il ne se mette pas à mentir à son tour.",
+                        "La part versée suit désormais le canal : le dépôt sur un achat Mobile Money, le "
+                            . "crédit carte sinon. Les deux ne sont jamais renseignés ensemble.",
+                        "Les pesées sont insérées par le query builder : créer un PurchaseItem dans un "
+                            . "test fait mourir PHP à l'extinction, ses \$appends déclenchant des requêtes "
+                            . "hors du cycle de vie normal.",
+                    ],
+                ],
+                'reprise-part-especes' => [
+                    'name' => "Reprise des achats dont les parts dépassent le total",
+                    'file' => 'tests/Feature/Purchase/CorrigerPartEspecesTest.php',
+                    'filter' => 'CorrigerPartEspecesTest',
+                    'type' => 'feature',
+                    'count' => 7,
+                    'what' => "La commande « achats:corriger-part-especes », qui remet d'aplomb la part "
+                        . "espèces des achats abîmés par une relance de paiement.",
+                    'why' => "La relance enregistrait la part espèces telle que le mobile l'envoyait, or "
+                        . "celui-ci y met le TOTAL de l'achat. Un achat de 4 000 réglé 2 000 sur la carte "
+                        . "portait 6 000. Aucun franc créé — les espèces passent de la main à la main — "
+                        . "mais l'historique, les exports et les rapprochements s'appuient dessus.",
+                    'guards' => [
+                        "⚠️ CE QUI EST TESTÉ N'EST PAS TANT LA CORRECTION QUE SA RETENUE. La commande ne "
+                            . "touche qu'à l'empreinte EXACTE du défaut — la part espèces égale au total. "
+                            . "Un écart d'une autre nature (correction manuelle, pesée modifiée après "
+                            . "coup) est SIGNALÉ, jamais écrasé : le recalculer détruirait une information "
+                            . "que personne ne saurait reconstituer.",
+                        "⚠️ LA SIMULATION N'ÉCRIT RIEN. Sans « --appliquer », la commande montre ce "
+                            . "qu'elle ferait. Si ce test tombe, elle écrit sans qu'on le lui ait demandé — "
+                            . "sur des données de production.",
+                        "Les deux canaux sont couverts : la part versée est le dépôt sur un achat Mobile "
+                            . "Money, le crédit carte sinon.",
+                        "Un achat sans total connu est laissé intact : déduire une part d'un total nul "
+                            . "écrirait un zéro qui effacerait la part espèces — une perte, là où l'on ne "
+                            . "savait simplement pas.",
+                        "Le total peut venir des pesées quand la colonne n'est pas renseignée, comme le "
+                            . "fait le contrôleur.",
                     ],
                 ],
             ],

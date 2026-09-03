@@ -152,7 +152,7 @@ Route::prefix('v1/')->group(function () {
     Route::post('demandes-chargements/store', [ChargementController::class, 'store']); //TOMIGRATE
 
     Route::get('payment-failed', [PaiementController::class, 'failed']);
-    Route::post('payment-retry', [PaiementController::class, 'retry']); //TOMIGRATE
+    Route::middleware('throttle:payment-retry')->post('payment-retry', [PaiementController::class, 'retry']); //TOMIGRATE
 
     // Dépôt producteur + transfert mobile money automatique (Panelys)
     Route::get('farmer-payouts', [FarmerPayoutController::class, 'index']);

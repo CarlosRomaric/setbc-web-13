@@ -7,6 +7,7 @@ use App\Models\PaiementFailed;
 use App\Models\Purchase;
 use App\Services\PanelysPushClient;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Queue;
 use Tests\Support\FakePanelysPushClient;
 use Tests\Support\FakePush;
 use Tests\TestCase;
@@ -54,6 +55,15 @@ class PaiementRetryMobileMoneyTest extends TestCase
 
         $this->push = new FakePush();
         $this->app->instance('push', $this->push);
+
+        // ⚠️ SANS CECI, LA SUITE ENVOIE DE VRAIS SMS.
+        //
+        // QUEUE_CONNECTION vaut « sync » en test : SendSmsJob::dispatch() n'est
+        // pas mis en file, il s'EXÉCUTE sur place et appelle la passerelle SMS.
+        // Une relance qui aboutit déclenche un reçu d'achat — donc un message
+        // réel, à chaque exécution de la suite. Le symptôme n'était même pas une
+        // erreur de test : les tests passaient, et PHP mourait à l'extinction.
+        Queue::fake();
     }
 
     /**
@@ -103,6 +113,76 @@ class PaiementRetryMobileMoneyTest extends TestCase
         return [$purchase, $echec, $delegue, $farmer];
     }
 
+    /**
+     * ========================================================================
+     *  CE QUE LE MOBILE REÇOIT POUR AFFICHER « PAIEMENT EN ATTENTE »
+     * ========================================================================
+     *
+     * La relance elle-même n'envoie qu'un identifiant : c'est le SERVEUR qui
+     * décide du canal, en lisant le gateway de l'achat. Le mobile n'a donc rien
+     * à savoir pour que la relance parte du bon côté.
+     *
+     * Mais il a besoin de savoir pour AFFICHER : montrer « 14 000 F sur le
+     * 07 88 54 76 47 » plutôt qu'un montant nu. Ces trois informations doivent
+     * donc lui parvenir dans la liste.
+     *
+     * ⚠️ ET LE MONTANT DE LA LIGNE DOIT ÊTRE LE BON. failed() recopie
+     * « amount_push » dans le montant de chaque pesée — or sur un achat Mobile
+     * Money ce champ vaut ZÉRO, puisque rien ne transite par le compte push. Le
+     * délégué lisait donc « 0 F » en face d'un achat de 14 000 : un chiffre
+     * parfaitement lisible, et faux, sur l'écran même où il décide de relancer.
+     */
+    public function test_la_liste_des_paiements_en_attente_decrit_le_canal(): void
+    {
+        [$purchase, $echec] = $this->achatMobileMoneyEnEchec();
+
+        /**
+         * La pesée : c'est la ligne dont le mobile affiche le montant.
+         *
+         * ⚠️ INSÉRÉE PAR LE QUERY BUILDER, ET NON PAR LE MODÈLE. Créer un
+         * App\Models\PurchaseItem fait mourir PHP à l'extinction du processus
+         * — après que PHPUnit a affiché « OK », mais avec un code de sortie 255
+         * qui casserait une intégration continue.
+         *
+         * La cause est dans le modèle, pas ici : ses « $appends » exécutent des
+         * requêtes (getTotalWeightAttribute fait un where() sur lui-même,
+         * getTypeAttribute lit $value[0] sans vérifier que la relation a rendu
+         * quelque chose). Vérifié : la même insertion par DB::table() ne pose
+         * aucun problème.
+         *
+         * Le modèle n'apporte rien pour une donnée de test — ni événement, ni
+         * valeur par défaut utile. On l'évite donc, et le défaut du modèle reste
+         * à traiter séparément.
+         */
+        \Illuminate\Support\Facades\DB::table('purchase_items')->insert([
+            'id' => (string) \Illuminate\Support\Str::uuid(),
+            'purchase_id' => $purchase->id,
+            'code' => '01242500000127',
+            'weight' => 2,
+            'amount' => 14000,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $reponse = $this->getJson('/api/v1/payment-failed')->assertOk();
+
+        $ligne = collect($reponse->json('data'))->firstWhere('reference', 'P-RETRY-001');
+        $this->assertNotNull($ligne, "L'achat en echec ne remonte pas dans la liste.");
+
+        // De quoi reconnaître un paiement Mobile Money et l'annoncer.
+        $this->assertSame(Purchase::GATEWAY_MOBILE_MONEY, $ligne['purchase']['gateway']);
+        $this->assertSame('0788547647', $ligne['purchase']['mobile_money_phone']);
+        $this->assertEquals(14000, (int) $ligne['purchase']['deposit_amount']);
+
+        // ⚠️ Le montant affiché en face de la pesée.
+        $this->assertEquals(
+            14000,
+            (int) $ligne['purchase']['purchase_items'][0]['amount'],
+            "Le mobile affiche 0 F pour un achat Mobile Money de 14 000 : "
+                . "failed() recopie amount_push, qui est nul sur ce canal."
+        );
+    }
+
     /** Un achat PUSH classique en échec : ni gateway, ni numéro Mobile Money. */
     private function achatPushEnEchec(): array
     {
@@ -142,6 +222,154 @@ class PaiementRetryMobileMoneyTest extends TestCase
         $this->actingAs($delegue, 'api');
 
         return [$purchase, $echec, $delegue, $farmer];
+    }
+
+    /**
+     * Un achat Mobile Money MIXTE en échec, tel que relevé en QA.
+     *
+     * 70 000 au total : 50 000 à verser sur le téléphone, 20 000 en espèces DÉJÀ
+     * remis de la main à la main. Seul le versement a échoué — c'est donc lui,
+     * et lui seul, que la relance rejoue.
+     */
+    private function achatMobileMoneyMixteEnEchec(): array
+    {
+        $delegue = \App\Models\User::factory()->create(['type' => 'DELEGUE']);
+        $farmer = \App\Models\Farmer::factory()->create(['phone' => '0700000021']);
+        $year = \App\Models\Year::factory()->create();
+
+        $purchase = Purchase::forceCreate([
+            'reference' => 'P-RETRY-MIXTE-001',
+            'farmer_id' => $farmer->id,
+            'user_id' => $delegue->id,
+            'year_id' => $year->id,
+            'status' => 'IMPAYE',
+            'origin' => 'ONLINE',
+            'type' => 'INDIVIDUELLE',
+            'gateway' => Purchase::GATEWAY_MOBILE_MONEY,
+            'total_amount_purchase' => 70000,
+            'deposit_amount' => 50000,
+            'cash_amount' => 20000,
+            'amount_push' => 0,
+            'mobile_money_phone' => '0748977081',
+            'total_weight' => 10,
+        ]);
+
+        $echec = PaiementFailed::forceCreate([
+            'reference' => 'P-RETRY-MIXTE-001',
+            'pos_id' => '1143',
+            'sender' => '2250752970757',
+            'receiver' => '0748977081',
+            // ⚠️ Le montant EN ÉCHEC est la part Mobile Money, pas le total.
+            'amount' => 50000,
+            'type' => 'ONLINE',
+            'reason' => 'Le transfert producteur est momentanement indisponible',
+            'user_id' => $delegue->id,
+            'status' => 'IMPAYE',
+        ]);
+
+        $this->actingAs($delegue, 'api');
+
+        return [$purchase, $echec, $delegue, $farmer];
+    }
+
+    /**
+     * ========================================================================
+     *  ⚠️ LE DÉLÉGUÉ PEUT CHANGER LA RÉPARTITION À LA RELANCE
+     * ========================================================================
+     *
+     * Constaté en QA. Achat de 70 000 : 50 000 promis sur le téléphone, 20 000
+     * déjà remis en espèces. Le versement échoue. À la relance, le délégué
+     * choisit une AUTRE répartition : 30 000 sur le téléphone, 20 000 de plus en
+     * espèces. L'achat vaut désormais 40 000 en espèces et 30 000 en Mobile
+     * Money.
+     *
+     * Le serveur ignorait ce choix : il redemandait les 50 000 d'origine. Le
+     * producteur aurait touché 40 000 en espèces PLUS 50 000 sur son téléphone,
+     * soit 90 000 pour un achat de 70 000. Et le back-office affichait toujours
+     * l'ancienne répartition, puisque rien n'était réécrit.
+     *
+     * ⚠️ LE PAYLOAD EST REPRIS TEL QUEL DE LA QA, champs inversés compris : la
+     * part Mobile Money arrive dans « amount_espece » et la part espèces dans
+     * « deposit_amount ». Un test qui « corrigerait » les noms en passant
+     * testerait un mobile qui n'existe pas.
+     */
+    public function test_une_relance_mobile_money_prend_la_nouvelle_repartition(): void
+    {
+        [$purchase, $echec] = $this->achatMobileMoneyMixteEnEchec();
+
+        $this->postJson('/api/v1/payment-retry', [
+            'id' => $echec->id,
+            'amount_push' => '0',
+            'amount_espece' => '30000.0',
+            'gateway' => 'MOBILE MONEY',
+            'deposit_amount' => 20000,
+            'mobile_money_phone' => '0748977081',
+        ])->assertOk();
+
+        // Ce qui part reellement chez Panelys, c'est la NOUVELLE part.
+        $envoi = $this->pushClient->lastCall();
+        $this->assertSame(30000, (int) $envoi['depositAmount'], 'Panelys a recu l ancienne part.');
+        $this->assertSame(30000, (int) $envoi['payoutAmount']);
+
+        $achat = $purchase->fresh();
+
+        $this->assertEquals(30000, (int) $achat->deposit_amount, "Le back-office affichera l'ancienne repartition.");
+        $this->assertEquals(40000, (int) $achat->cash_amount);
+
+        // ⚠️ L'invariant qui compte : les parts font le total, ni plus ni moins.
+        $this->assertEquals(
+            70000,
+            (int) $achat->deposit_amount + (int) $achat->cash_amount,
+            'Les parts ne font plus le total de l achat.'
+        );
+
+        // Et le canal n'a pas glissé : rien sur le push.
+        $this->assertEquals(0, (int) $achat->amount_push);
+    }
+
+    /**
+     * ⚠️ UNE PART QUI DÉPASSE LE MONTANT EN ÉCHEC N'EN EST PAS UNE.
+     *
+     * Une relance rejoue un paiement manqué, elle n'en crée pas un nouveau. Le
+     * mobile ayant déjà envoyé des TOTAUX là où des PARTS sont attendues, une
+     * valeur supérieure à ce qui a échoué est le défaut connu, pas un choix du
+     * délégué. Sans ce garde-fou, un « amount_espece: 70000 » ferait déposer le
+     * TOTAL de l'achat sur le téléphone alors que 20 000 sont déjà en poche.
+     */
+    public function test_une_part_superieure_au_montant_en_echec_ne_change_rien(): void
+    {
+        [$purchase, $echec] = $this->achatMobileMoneyMixteEnEchec();
+
+        $this->postJson('/api/v1/payment-retry', [
+            'id' => $echec->id,
+            'amount_espece' => '70000.0',
+        ])->assertOk();
+
+        $envoi = $this->pushClient->lastCall();
+        $this->assertSame(50000, (int) $envoi['depositAmount'], 'Le total a ete depose comme une part.');
+
+        $achat = $purchase->fresh();
+        $this->assertEquals(50000, (int) $achat->deposit_amount);
+        $this->assertEquals(20000, (int) $achat->cash_amount);
+    }
+
+    /**
+     * Sans nouvelle part annoncée, la relance rejoue le paiement d'origine.
+     *
+     * C'est le cas où le délégué ne touche à rien : l'achat avait promis 50 000
+     * sur le téléphone, ce sont 50 000 qui repartent.
+     */
+    public function test_sans_nouvelle_part_la_repartition_d_origine_est_rejouee(): void
+    {
+        [$purchase, $echec] = $this->achatMobileMoneyMixteEnEchec();
+
+        $this->postJson('/api/v1/payment-retry', ['id' => $echec->id])->assertOk();
+
+        $this->assertSame(50000, (int) $this->pushClient->lastCall()['depositAmount']);
+
+        $achat = $purchase->fresh();
+        $this->assertEquals(50000, (int) $achat->deposit_amount);
+        $this->assertEquals(20000, (int) $achat->cash_amount);
     }
 
     /**
@@ -186,6 +414,66 @@ class PaiementRetryMobileMoneyTest extends TestCase
         $this->assertEquals(9000, (int) $achat->amount_push);
         $this->assertNotNull($achat->date_paiement, 'La date de paiement doit etre posee.');
         $this->assertNull(PaiementFailed::find($echec->id));
+    }
+
+    /**
+     * ========================================================================
+     *  ⚠️ UN ACHAT MIXTE RELANCÉ NE DOIT PAS SE METTRE À VALOIR PLUS CHER
+     * ========================================================================
+     *
+     * Constaté en QA sur un achat PUSH mixte de 4 000 F : 2 000 sur la carte,
+     * 2 000 en espèces. Le mobile a relancé avec
+     *
+     *     amount_push   : 2000      la part carte, correcte
+     *     amount_espece : 4000      le TOTAL de l'achat, et non la part espèces
+     *
+     * Le transfert push, lui, était juste : 2 000 sont bien partis sur la carte.
+     * Mais le serveur a enregistré les deux valeurs telles quelles, si bien que
+     * l'achat porte 2 000 + 4 000 = 6 000 réglés pour un achat de 4 000.
+     *
+     * Aucun franc n'est créé — les espèces passent de la main à la main — mais
+     * la comptabilité de l'achat devient fausse, et elle alimente l'historique,
+     * les exports et les rapprochements. C'est le même défaut que sur l'achat
+     * Mobile Money mixte : le mobile met le TOTAL dans un champ qui attend une
+     * PART.
+     *
+     * La part espèces est donc recalculée : c'est ce qui reste du total une fois
+     * retirée la part réellement versée.
+     */
+    public function test_une_relance_mixte_ne_gonfle_pas_le_montant_de_l_achat(): void
+    {
+        [$purchase, $echec, $delegue, $farmer] = $this->achatPushEnEchec();
+
+        // Un achat de 4 000 : 2 000 sur la carte, 2 000 en especes.
+        \Illuminate\Support\Facades\DB::table('purchases')->where('id', $purchase->id)->update([
+            'total_amount_purchase' => 4000,
+        ]);
+
+        $this->postJson('/api/v1/payment-retry', [
+            'id' => $echec->id,
+            'amount_push' => '2000.0',
+            // Ce que le mobile envoie reellement : le TOTAL, pas la part.
+            'amount_espece' => '4000.0',
+        ])->assertOk();
+
+        $achat = $purchase->fresh();
+
+        // Le transfert push est juste : c'est la part carte qui part.
+        $this->assertEquals(2000, (int) $this->push->transfers[0]['amount']);
+        $this->assertEquals(2000, (int) $achat->amount_push);
+
+        // ⚠️ Et la part especes est ce qui RESTE, pas ce que le mobile a dit.
+        $this->assertEquals(
+            2000,
+            (int) $achat->cash_amount,
+            "L'achat porte plus que son total : la part especes a ete recopiee du total."
+        );
+
+        $this->assertEquals(
+            4000,
+            (int) $achat->amount_push + (int) $achat->cash_amount,
+            "La somme des parts doit faire le total de l'achat."
+        );
     }
 
     /** Une relance push refusée laisse l'achat impayé et la ligne en place. */
