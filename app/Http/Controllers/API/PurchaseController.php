@@ -724,7 +724,7 @@ class PurchaseController extends Controller
             $addresses = [$agent->phone, $farmer->phone, '0710245525'];
             $result = (is_array($result) && is_array($result['data']) && array_key_exists('msg', $result['data'])) ? $result['data']['msg'] : null;
 
-            $content = "Le paiement de $amount XOF ($quantity Kg de {$year->speculation->speculation_name}) du producteur {$farmer->lastname} {$farmer->firstname} (Matricule: {$farmer->identifier}) a echoue. Veuillez reessayer ou contacter le support. $result";
+            $content = "Le paiement de $amount XOF ($quantity Kg de {$year->speculation->speculation_name}) du producteur {$farmer->lastname} {$farmer->firstname} (Matricule: {$farmer->identifier}) a echoue. Veuillez  contacter le délégué qui a éffectué l'achat pour une relance.";
             //Sms::send($addresses, $content);
             SendSmsJob::dispatch($addresses, $content);
         } catch (Exception $e) {
@@ -757,7 +757,7 @@ class PurchaseController extends Controller
 
     /**
      * Parse date from multiple possible formats
-     * 
+     *
      * @param string $dateString
      * @return Carbon
      */
