@@ -343,7 +343,7 @@ return [
                     'file' => 'tests/Feature/Api/PurchaseGatewayTest.php',
                     'filter' => 'PurchaseGatewayTest',
                     'type' => 'feature',
-                    'count' => 17,
+                    'count' => 21,
                     'what' => "L'enregistrement d'un achat payé sur un compte Mobile Money : le canal "
                         . "retenu, le numéro destinataire figé au moment de l'achat, et la répartition "
                         . "du montant total entre compte Mobile Money, carte push et espèces.",
@@ -1524,7 +1524,7 @@ return [
                     'file' => 'tests/Unit/MobileMoney/FarmerPayoutDepositFailedTest.php',
                     'filter' => 'FarmerPayoutDepositFailedTest|PurchaseGatewayTest',
                     'type' => 'mixte',
-                    'count' => 23,
+                    'count' => 26,
                     'what' => "Ce que devient un achat Mobile Money quand Panelys REFUSE le dépôt. "
                         . "Vérifié à deux niveaux : la machine à états du versement, et le bout de la "
                         . "chaîne — la réponse de l'API et le statut de l'achat en base.",
@@ -1534,6 +1534,13 @@ return [
                         . "l'application affirmait le contraire. C'est la pire forme de défaut : rien ne "
                         . "signale l'anomalie, et l'écran se lit comme un fait.",
                     'guards' => [
+                        "⚠️ LE SMS D'ÉCHEC ANNONÇAIT « 0 XOF » AU PRODUCTEUR. Le montant venait "
+                            . "d'« amount_push », nul sur ce canal : pour un achat de 14 000, l'agent ET "
+                            . "le producteur recevaient « Le paiement de 0 XOF a echoue ». Un message "
+                            . "lisible, faux, et sur lequel personne ne pouvait agir. Même défaut que sur "
+                            . "la ligne des paiements en échec, corrigé là-bas et oublié ici : un montant "
+                            . "qui suit le canal doit le suivre PARTOUT où il est montré — l'écran, "
+                            . "l'export, et le SMS.",
                         "⚠️ PANELYS RENVOIE UNE RÉFÉRENCE MÊME SUR UN DÉPÔT « FAILED ». La machine à "
                             . "états y lisait la preuve que le dépôt était passé : « une référence existe "
                             . "donc c'est bon ». Elle dit seulement qu'une transaction a été ENREGISTRÉE, "
@@ -1647,6 +1654,41 @@ return [
                             . "achats Mobile Money, et une règle trop stricte les bloquerait tous.",
                         "Le test vérifie AUSSI qu'aucune opération n'est enregistrée quand la validation "
                             . "refuse : rien ne doit partir chez Panelys.",
+                    ],
+                ],
+                'producteurs-actifs-campagne' => [
+                    'name' => "Producteurs actifs : le périmètre de la campagne",
+                    'file' => 'tests/Feature/Farmer/FarmerImpactedScopeTest.php',
+                    'filter' => 'FarmerImpactedScopeTest',
+                    'type' => 'feature',
+                    'count' => 8,
+                    'what' => "L'écran /producteurs-impactes (« Producteurs actifs »), qui liste les "
+                        . "producteurs ayant fait au moins un achat sur la campagne consultée.",
+                    'why' => "⚠️ L'ÉCRAN NE REGARDAIT PAS LA CAMPAGNE, MAIS UNE FENÊTRE DE DATES allant "
+                        . "du début de campagne à AUJOURD'HUI, alors que « purchases.year_id » existe et "
+                        . "porte même un index dédié. D'où deux erreurs de sens opposé, aucune visible : "
+                        . "des producteurs EN TROP (tout achat d'une autre campagne tombant dans "
+                        . "l'intervalle faisait entrer son producteur — 41 affichés pour 25 réels en "
+                        . "local), et des producteurs MANQUANTS (« date('Y-m-d') » vaut MINUIT face à un "
+                        . "datetime, donc les achats DU JOUR étaient exclus, tous les jours, pour tout le "
+                        . "monde).",
+                    'guards' => [
+                        "⚠️ LA DÉFINITION EST TENUE DANS LES DEUX SENS : qui doit figurer sur l'écran, et "
+                            . "qui ne doit pas. Un test de périmètre qui ne vérifie que les présences "
+                            . "laisse passer le débordement, qui est le plus coûteux des deux.",
+                        "⚠️ LA PÉRIODE S'APPLIQUE SANS RECHERCHE. Les deux filtres de date étaient "
+                            . "imbriqués DANS la closure de la recherche : sans terme saisi, poser une "
+                            . "période ne faisait rien, sans erreur ni message. L'utilisateur croyait lire "
+                            . "une semaine et lisait la campagne.",
+                        "⚠️ ET ELLE BORNE LA DATE D'ACHAT, pas la date d'inscription du producteur. "
+                            . "« Les producteurs actifs de la semaine dernière » rendait ceux INSCRITS "
+                            . "cette semaine-là — deux questions différentes, une seule réponse.",
+                        "🔐 LE CLOISONNEMENT EST REVÉRIFIÉ. La requête a été réécrite entièrement : le "
+                            . "risque n'est pas que la campagne soit mal lue, c'est qu'une coopérative se "
+                            . "mette à voir les producteurs d'une autre.",
+                        "La date du dernier achat de la campagne est remontée par sous-requête pour la "
+                            . "colonne « Dernier achat » : l'ancienne colonne « Date » affichait la date "
+                            . "de création de la fiche producteur, parfois plusieurs campagnes plus tôt.",
                     ],
                 ],
                 'type-achat-canal' => [

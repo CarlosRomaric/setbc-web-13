@@ -142,7 +142,24 @@
                 <div class="block" x-data="{open: {{ $surUnEcranDuMenu ? 'true' : 'false' }}}">
                     <div @click="open = !open" class="flex items-center justify-between hover:bg-customPrimary-light text-white hover:text-white {{ $surUnEcranDuMenu ? ' bg-customPrimary-light text-white' : '' }} cursor-pointer py-2.5 px-2 rounded">
                         <div class="flex items-center space-x-2">
-                            <svg  height="24" version="1.1" id="Capa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+                            {{-- ⚠️ LA PASTILLE EST POSÉE SUR L'ICÔNE, PAS À LA SUITE DU LIBELLÉ.
+
+                                 Placée après le texte, elle se retrouvait à une distance variable
+                                 du bord selon la longueur du titre — « Comptes délégués » et
+                                 « Comptes pisteurs » n'ont pas la même largeur — et elle se
+                                 confondait avec le mot qui la précédait. Sur l'icône, elle se lit
+                                 comme la pastille d'une application : toujours au même endroit,
+                                 repérable sans lire.
+
+                                 Le positionnement absolu exige un parent positionné : c'est le rôle
+                                 du « relative » sur le span qui enveloppe l'icône. Sans lui, la
+                                 pastille se calerait sur le premier ancêtre positionné — ici la
+                                 barre latérale entière — et partirait dans un coin de l'écran.
+
+                                 min-width plutôt que width : à deux chiffres, une largeur fixe
+                                 rognerait le nombre. La pastille s'élargit, elle ne tronque pas. --}}
+                            <span class="relative inline-flex flex-shrink-0">
+                                <svg  height="24" version="1.1" id="Capa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
                     viewBox="0 0 611.999 611.999" style="enable-background:new 0 0 611.999 611.999;" xml:space="preserve">
 
                             <path fill="#fff" d="M570.107,500.254c-65.037-29.371-67.511-155.441-67.559-158.622v-84.578c0-81.402-49.742-151.399-120.427-181.203
@@ -160,12 +177,11 @@
                                 c9.531,0,17.258-7.727,17.258-17.258c0-55.217,44.923-100.139,100.142-100.139c9.531,0,17.258-7.727,17.258-17.258
                                 C323.259,126.96,315.532,119.235,306.001,119.235z"/>
                 	</svg>
-                            <span>
-                                {{ $agentsAppelesDelegues ? 'Comptes délégués' : 'Comptes pisteurs' }}
                                 @if($demandesEnAttente > 0)
-                                    <span style="background: #f63a03;width: 19px;height: 19px;display: inline-block;border-radius: 50%;padding-left: 6px;font-size: 11px;" class="blink">{{ $demandesEnAttente }}</span>
+                                    <span class="blink" style="position:absolute;top:-5px;right:-7px;min-width:18px;height:18px;padding:0 4px;background:#f63a03;color:#fff;border-radius:9999px;font-size:11px;line-height:18px;font-weight:600;text-align:center;box-shadow:0 0 0 2px rgba(0,0,0,.25);">{{ $demandesEnAttente }}</span>
                                 @endif
                             </span>
+                            <span>{{ $agentsAppelesDelegues ? 'Comptes délégués' : 'Comptes pisteurs' }}</span>
                         </div>
                         <svg x-show="open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
                         <svg x-show="!open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
@@ -441,7 +457,7 @@
             @endcanany
 
             @canany(['PRODUCTEUR-IMPACTEES LISTE'])
-                <a href="{{ route('backend.farmers-impacted.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('producteurs-impactees')) ? ' bg-customPrimary-light' : '' }}">
+                <a href="{{ route('backend.farmers-impacted.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('producteurs-impactes*')) ? ' bg-customPrimary-light' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                     </svg>
