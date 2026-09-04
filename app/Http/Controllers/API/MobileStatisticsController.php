@@ -370,10 +370,20 @@ class MobileStatisticsController extends Controller
         $uniqueFarmers = $query->distinct()->count('purchases.farmer_id');
 
         // Get breakdown by KYC status - Pre-registered (kyc = -2)
+        //
+        // ⚠️ Le -2 est comparé en CHAINE, jamais en entier. `farmers.kyc` est une
+        // colonne texte (varchar en local, nvarchar en prod) et la prod contient
+        // des lignes valant litteralement '(NULL)'. Comparer a l'entier -2 fait
+        // convertir TOUTE la colonne en int cote SQL Server (l'int l'emporte sur
+        // le nvarchar) et l'ecran KPI tombe en 500 :
+        //   SQLSTATE[22018] Conversion failed when converting the nvarchar value
+        //   '(NULL)' to data type int.
+        // Le reste du code compare deja '-2' en chaine (FarmerPreRegisterTable,
+        // FarmerController, FarmerSyncJob) : on s'aligne dessus.
         $preRegisteredQuery = DB::table('purchases')
             ->join('farmers', 'purchases.farmer_id', '=', 'farmers.id')
             ->whereBetween('purchases.created_at', [$startDate, $endDate])
-            ->where('farmers.kyc', '=', -2);
+            ->where('farmers.kyc', '=', '-2');
 
         if ($delegationId || $cooperativeCodes) {
             $preRegisteredQuery->join('users', 'purchases.user_id', '=', 'users.id')
@@ -395,7 +405,7 @@ class MobileStatisticsController extends Controller
             ->join('farmers', 'purchases.farmer_id', '=', 'farmers.id')
             ->whereBetween('purchases.created_at', [$startDate, $endDate])
             ->where(function($q) {
-                $q->where('farmers.kyc', '<>', -2)
+                $q->where('farmers.kyc', '<>', '-2')
                   ->orWhereNull('farmers.kyc');
             });
 
@@ -949,7 +959,7 @@ class MobileStatisticsController extends Controller
             ->join('users', 'purchases.user_id', '=', 'users.id')
             ->where('users.agribusiness_id', $cooperativeId)
             ->whereBetween('purchases.created_at', [$start, $end])
-            ->where('farmers.kyc', -2)
+            ->where('farmers.kyc', '-2') // chaine, pas entier : voir getFarmerStats()
             ->distinct()
             ->count('farmers.id');
 
@@ -959,7 +969,7 @@ class MobileStatisticsController extends Controller
             ->where('users.agribusiness_id', $cooperativeId)
             ->whereBetween('purchases.created_at', [$start, $end])
             ->where(function($q) {
-                $q->where('farmers.kyc', '<>', -2)
+                $q->where('farmers.kyc', '<>', '-2')
                   ->orWhereNull('farmers.kyc');
             })
             ->distinct()
