@@ -43,9 +43,30 @@
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
+                {{-- ⚠️ AUCUN PLAFOND SUR LE MONTANT, ET « max » EST RETIRÉ POUR DE BON.
+
+                     IMask ne corrige pas après coup : sans l'option « autofix », il
+                     REFUSE la frappe qui ferait sortir la valeur de l'intervalle. Le
+                     contrôle s'appliquant à chaque caractère, un plafond à
+                     100 000 000 rendait impossible tout montant à neuf chiffres
+                     commençant par 2 ou plus : en tapant 4 puis huit zéros, le
+                     neuvième chiffre portait la valeur intermédiaire à 400 000 000 et
+                     la touche était ignorée. L'utilisateur restait bloqué à
+                     40 000 000, sans message, sans comprendre.
+
+                     Le plancher « min » est conservé : c'est un montant minimum de
+                     dépôt, pas une limite haute, et il ne bloque aucune saisie en
+                     cours (une valeur intermédiaire inférieure au minimum reste
+                     acceptée tant qu'on tape).
+
+                     ⚠️ La colonne doit rester en decimal. Elle était en float, qui
+                     arrondissait silencieusement au-delà de 16,7 millions — voir la
+                     migration change_rechargement_amounts_to_decimal. Sans elle,
+                     retirer ce plafond ne ferait qu'autoriser des montants plus
+                     grands, donc plus faux. --}}
                 <div class="w-full px-3 mb-6 md:mb-0"
-                    x-data="{ mask: Number, thousandsSeparator: ' ', signed: false, min: 1000, max: 100000000 }"
-                    x-init="IMask($refs.amount, { mask, thousandsSeparator, signed, min, max })">
+                    x-data="{ mask: Number, thousandsSeparator: ' ', signed: false, min: 1000 }"
+                    x-init="IMask($refs.amount, { mask, thousandsSeparator, signed, min })">
                     <input class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('amount') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
                         wire:model.lazy="amount" type="text" placeholder="Montant" x-ref="amount">
