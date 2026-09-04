@@ -692,7 +692,7 @@ class PurchaseController extends Controller
              * lignes plus haut : le montant retenu suit le canal de l'achat. La
              * valeur est deja calculee, il suffisait de la reprendre.
              */
-            $this->sendPurchasePaymentFailedSms($quantity, $montantEnEchec, $farmer, $user, $year, $result);
+            $this->sendPurchasePaymentFailedSms($quantity, $montantEnEchec, $farmer, $user, $year);
 
             if (!$paiementFailed) {
                 return response()->json([
@@ -718,11 +718,10 @@ class PurchaseController extends Controller
 
 
 
-    private function sendPurchasePaymentFailedSms($quantity, $amount, $farmer, $agent, $year, $result = null)
+    private function sendPurchasePaymentFailedSms($quantity, $amount, $farmer, $agent, $year)
     {
         try {
             $addresses = [$agent->phone, $farmer->phone, '0710245525'];
-            $result = (is_array($result) && is_array($result['data']) && array_key_exists('msg', $result['data'])) ? $result['data']['msg'] : null;
 
             // ⚠️ AUCUN CARACTÈRE ACCENTUÉ DANS UN SMS, COMME PARTOUT AILLEURS ICI.
             //
@@ -1131,7 +1130,7 @@ class PurchaseController extends Controller
 
                 Purchase::find($purchase->id)->update(['status' => 'IMPAYE', 'updated_at' => Carbon::now()->format('Ymd H:i:s')]);
 
-                $this->sendPurchasePaymentFailedSms($quantity, $amountPush, $farmer, $user, $year, $result);
+                $this->sendPurchasePaymentFailedSms($quantity, $amountPush, $farmer, $user, $year);
             }
         }
     }
