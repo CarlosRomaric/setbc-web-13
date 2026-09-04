@@ -724,7 +724,16 @@ class PurchaseController extends Controller
             $addresses = [$agent->phone, $farmer->phone, '0710245525'];
             $result = (is_array($result) && is_array($result['data']) && array_key_exists('msg', $result['data'])) ? $result['data']['msg'] : null;
 
-            $content = "Le paiement de $amount XOF ($quantity Kg de {$year->speculation->speculation_name}) du producteur {$farmer->lastname} {$farmer->firstname} (Matricule: {$farmer->identifier}) a echoue. Veuillez  contacter le délégué qui a éffectué l'achat pour une relance.";
+            // ⚠️ AUCUN CARACTÈRE ACCENTUÉ DANS UN SMS, COMME PARTOUT AILLEURS ICI.
+            //
+            // Les accents sortent de l'alphabet GSM-7 et forcent l'encodage UCS-2,
+            // qui fait tomber la capacité de 153 à 67 caractères par segment
+            // concaténé. Ce message en fait 178 : il part en 2 segments sans
+            // accents, en 3 avec — un segment facturé de plus à chaque paiement en
+            // échec, et un rendu incertain sur les combinés anciens. C'est la
+            // raison pour laquelle tous les autres SMS du projet écrivent
+            // « Recu d'achat », « Quantite net » ou « a echoue ».
+            $content = "Le paiement de $amount XOF ($quantity Kg de {$year->speculation->speculation_name}) du producteur {$farmer->lastname} {$farmer->firstname} (Matricule: {$farmer->identifier}) a echoue. Veuillez contacter le delegue qui a effectue l'achat pour une relance.";
             //Sms::send($addresses, $content);
             SendSmsJob::dispatch($addresses, $content);
         } catch (Exception $e) {
