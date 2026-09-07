@@ -27,7 +27,9 @@ use Tests\TestCase;
  *    borné à 0 (jamais négatif). Les deux termes se soustraient : ils portent donc
  *    sur exactement le même périmètre de campagnes ;
  *  - branche « coopérative consultée » (session agribusiness_id, profil non-admin) :
- *    simple COUNT DISTINCT des codes de la coop, filtré par spéculation ;
+ *    COUNT DISTINCT des codes de la coop sur la CAMPAGNE EN COURS. Attention, ce
+ *    périmètre-là est un BRUT (acheté), là où la branche coopérative rend un SOLDE
+ *    (acheté − chargé) : même card, deux définitions selon qui regarde ;
  *  - filtre spéculation piloté par session('speculation_id') : 'tout' = pas de filtre.
  */
 class BagsCountStatsTest extends TestCase
@@ -236,6 +238,38 @@ class BagsCountStatsTest extends TestCase
         $data = (new StatsController())->calculateTotalnumberBags(request())->getData(true);
 
         $this->assertEquals(0, $data['result']);
+    }
+
+    /**
+     * Une campagne clôturée n'entre pas non plus dans le compteur d'un profil
+     * qui consulte la fiche d'une coopérative (CONSEIL, DELEGATION).
+     */
+    public function test_coop_consultee_ignore_les_campagnes_passees(): void
+    {
+        $cacao = Speculation::factory()->cacao()->create();
+        $enCours = Year::factory()->current()->forSpeculation($cacao)->create();
+        $passee = Year::factory()->past()->forSpeculation($cacao)->create();
+
+        $coop = Agribusiness::factory()->create();
+        $delegue = User::factory()->coop($coop)->create(['type' => 'delegue']);
+
+        // 3 sacs sur la campagne en cours...
+        $achat = Purchase::factory()->byUser($delegue)->forYear($enCours)->create();
+        foreach (['S1', 'S2', 'S3'] as $code) {
+            $this->addBag($achat->id, $code);
+        }
+        // ...et 25 sur une campagne clôturée, qui ne doivent pas compter.
+        $vieilAchat = Purchase::factory()->byUser($delegue)->forYear($passee)->create();
+        foreach (range(1, 25) as $i) {
+            $this->addBag($vieilAchat->id, 'VIEUX-' . $i);
+        }
+
+        $this->actingAs(User::factory()->coop($coop)->create(['type' => 'CONSEIL']));
+        session(['agribusiness_id' => $coop->id, 'speculation_id' => $cacao->id]);
+
+        $data = (new StatsController())->calculateTotalnumberBags(request())->getData(true);
+
+        $this->assertEquals(3, $data['result']);
     }
 
     public function test_coop_consultee_compte_les_codes_distincts_filtres_par_speculation(): void

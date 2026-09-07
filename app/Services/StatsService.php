@@ -142,8 +142,14 @@ class StatsService
      *    CAMPAGNE EN COURS, MOINS les sacs déjà chargés (chargement_items de
      *    chargements « Terminé ») sur la même campagne, borné à 0 ;
      *  - profil consultant une coopérative précise (session agribusiness_id) :
-     *    simple total des codes distincts de cette coopérative ;
+     *    codes distincts de cette coopérative sur la CAMPAGNE EN COURS ;
      *  - autres profils (délégation) : codes distincts sur son périmètre délégation.
+     *
+     * ⚠️ Les deux premiers périmètres ne mesurent PAS la même chose : le profil
+     * coopérative voit un solde (acheté − chargé), le profil qui consulte une
+     * coopérative voit un brut (acheté). Même libellé de card, deux définitions.
+     * C'est le comportement existant, laissé tel quel ; seul le périmètre de
+     * campagne a été aligné.
      *
      * Le filtre spéculation vient de session('speculation_id') : 'tout' = pas de filtre.
      *
@@ -188,18 +194,16 @@ class StatsService
         }
 
         if (!is_null($sessionAgribusinessId)) {
-            // Utilisateur (CONSEIL ou DELEGATION) consultant une coopérative précise
-            $query = DB::table('purchase_items')
+            // Utilisateur (CONSEIL ou DELEGATION) consultant une coopérative précise.
+            // Même périmètre de campagnes que la branche coopérative ci-dessus : un
+            // CONSEIL qui ouvre la fiche d'une coopérative doit y lire le chiffre de
+            // la campagne en cours, pas le cumul de tous les exercices.
+            return DB::table('purchase_items')
                 ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
                 ->join('users', 'purchases.user_id', '=', 'users.id')
-                ->join('years', 'purchases.year_id', '=', 'years.id')
-                ->where('users.agribusiness_id', $sessionAgribusinessId);
-
-            if ($speculationId !== 'tout') {
-                $query->where('years.speculation_id', $this->resolveSpeculationId($speculationId));
-            }
-
-            return $query->count(DB::raw('DISTINCT purchase_items.code'));
+                ->where('users.agribusiness_id', $sessionAgribusinessId)
+                ->whereIn('purchases.year_id', $this->currentYearIds($speculationId))
+                ->count(DB::raw('DISTINCT purchase_items.code'));
         }
 
         $delegationId = trim($user->delegation_id);
