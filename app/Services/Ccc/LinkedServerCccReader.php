@@ -149,14 +149,12 @@ class LinkedServerCccReader implements CccReader
         $resultat = [];
 
         foreach ($this->lots($codesOp) as $lot) {
-            // Deux pièges sont neutralisés ici, à la source :
-            //
-            //   - CAM_GERANT_OP.date_creation est un texte « AAAAMMJJ » ; d'où le
-            //     CONVERT(..., 112). Le NULLIF évite qu'une chaîne vide ne fasse
-            //     échouer la conversion pour toute la requête ;
-            //   - la table contient des lignes parasites dont gerant_ID vaut
-            //     « 0 » ou est VIDE. On les écarte, et le vide est de loin le
-            //     plus dangereux des deux.
+            // La colonne gerant_ID de CAM_GERANT_OP n'est PAS fiable : elle est
+            // tantôt vide, tantôt à « 0 ». Les deux cas se traitent différemment
+            // et c'est tout l'objet de cette requête — on tente d'abord de
+            // retrouver l'identifiant ailleurs (voir « RETROUVER L'IDENTIFIANT
+            // QUE LA COLONNE A PERDU » plus bas), et ce n'est qu'à défaut que la
+            // ligne est écartée.
             //
             // ⚠️ POURQUOI LE gerant_ID VIDE EST UN PIÈGE, ET PAS UN CAS LIMITE.
             //
@@ -175,13 +173,76 @@ class LinkedServerCccReader implements CccReader
             // Constaté en production le 2026-09-07, avant qu'aucune demande
             // n'ait été créée par cette voie.
             //
+            // ----------------------------------------------------------------
+            //  RETROUVER L'IDENTIFIANT QUE LA COLONNE A PERDU
+            // ----------------------------------------------------------------
+            //
+            // La colonne gerant_ID de CAM_GERANT_OP est effacée sur les DEUX
+            // TIERS des liens : 731 des 1 080 lignes de la campagne 2026 la
+            // portent vide ou à « 0 ». S'en tenir à elle revient à ignorer 567
+            // coopératives qui ont pourtant bel et bien un gérant désigné.
+            //
+            // Mais la clé primaire, elle, l'a gardé. `id_gerant_camp_op` est
+            // composée à l'insertion sous la forme :
+            //
+            //      CODE_OP  -  <identifiant du gérant>  -  CAM_CODE
+            //      SC010010 -  ACI001523108             -  2026
+            //
+            // On la découpe donc par les deux bouts. Par les DEUX BOUTS, et non
+            // en coupant sur les tirets : l'identifiant est le numéro de pièce
+            // d'identité, et il en contient lui-même (« 1194696/CGMA/CI »,
+            // « 003439/21/CGM1/CI »). Compter les caractères depuis la gauche et
+            // depuis la droite préserve ce qu'il y a au milieu, quoi qu'il
+            // contienne.
+            //
+            // ⚠️ LA COLONNE GARDE LA PRIORITÉ quand elle est renseignée. Les
+            // deux se contredisent parfois — clé « ...-18701614001016J-2026 »
+            // contre colonne « 18701614001020 » — et c'est alors la colonne qui
+            // porte la correction la plus récente. La clé n'est qu'un recours.
+            //
+            // Une clé qui ne suit pas ce format (21 lignes en 2026) ou dont le
+            // segment du milieu est vide (84 lignes, « A02810108--2026 ») ne
+            // donne rien : la ligne est écartée comme avant.
+            //
+            // ----------------------------------------------------------------
+            //
+            // Deux autres pièges sont neutralisés ici, à la source :
+            //
+            //   - CAM_GERANT_OP.date_creation est un texte « AAAAMMJJ » ; d'où le
+            //     CONVERT(..., 112). Le NULLIF évite qu'une chaîne vide ne fasse
+            //     échouer la conversion pour toute la requête ;
+            //   - le gerant_ID VIDE, écarté des deux côtés de la jointure (voir
+            //     l'avertissement plus haut).
+            //
             // On filtre sur CAM_CODE et NON sur camp_encours : les deux colonnes
             // se contredisent parfois, et c'est CAM_CODE qui fait foi.
             $distante = "
-                SELECT RTRIM(cg.CODE_OP)      AS CODE_OP,
-                       cg.CAM_CODE,
-                       cg.ACTIF               AS lien_actif,
-                       CONVERT(date, NULLIF(RTRIM(cg.date_creation), ''), 112) AS date_lien,
+                WITH liens AS (
+                    SELECT cg.CODE_OP,
+                           cg.CAM_CODE,
+                           cg.ACTIF,
+                           cg.date_creation,
+                           CASE
+                               WHEN RTRIM(ISNULL(cg.gerant_ID, '')) NOT IN ('', '0')
+                                   THEN RTRIM(cg.gerant_ID)
+                               WHEN RTRIM(cg.id_gerant_camp_op)
+                                    LIKE RTRIM(cg.CODE_OP) + '-%-' + CAST(cg.CAM_CODE AS varchar(4))
+                                   THEN LTRIM(RTRIM(SUBSTRING(
+                                            RTRIM(cg.id_gerant_camp_op),
+                                            LEN(RTRIM(cg.CODE_OP)) + 2,
+                                            LEN(RTRIM(cg.id_gerant_camp_op))
+                                                - LEN(RTRIM(cg.CODE_OP))
+                                                - LEN(CAST(cg.CAM_CODE AS varchar(4))) - 2)))
+                               ELSE NULL
+                           END AS gerant_ID
+                    FROM   SICOPS.dbo.CAM_GERANT_OP cg
+                    WHERE  cg.CAM_CODE = {$campagne}
+                      AND  RTRIM(cg.CODE_OP) IN ({$this->listeDeCodes($lot)})
+                )
+                SELECT RTRIM(l.CODE_OP)       AS CODE_OP,
+                       l.CAM_CODE,
+                       l.ACTIF                AS lien_actif,
+                       CONVERT(date, NULLIF(RTRIM(l.date_creation), ''), 112) AS date_lien,
                        RTRIM(g.gerant_ID)     AS gerant_ID,
                        RTRIM(g.NOM_gerant)    AS NOM_gerant,
                        RTRIM(g.PREN_gerant)   AS PREN_gerant,
@@ -193,13 +254,11 @@ class LinkedServerCccReader implements CccReader
                        RTRIM(g.chem_image)    AS chem_image,
                        RTRIM(g.chem_pi_rect)  AS chem_pi_rect,
                        RTRIM(g.chem_pi_verso) AS chem_pi_verso
-                FROM   SICOPS.dbo.CAM_GERANT_OP cg
+                FROM   liens l
                 JOIN   SICOPS.dbo.GERANT_OP g
-                       ON RTRIM(g.gerant_ID) = RTRIM(cg.gerant_ID)
-                WHERE  cg.CAM_CODE = {$campagne}
-                  AND  RTRIM(ISNULL(cg.gerant_ID, '')) NOT IN ('', '0')
+                       ON RTRIM(g.gerant_ID) = l.gerant_ID
+                WHERE  l.gerant_ID > ''
                   AND  RTRIM(ISNULL(g.gerant_ID, '')) <> ''
-                  AND  RTRIM(cg.CODE_OP) IN ({$this->listeDeCodes($lot)})
             ";
 
             foreach ($this->interroger($distante) as $ligne) {
