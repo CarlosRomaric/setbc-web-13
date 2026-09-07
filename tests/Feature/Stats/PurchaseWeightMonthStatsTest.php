@@ -22,11 +22,17 @@ use Tests\TestCase;
  * courant (YEAR/MONTH de created_at) sur la/les campagne(s) active(s), en tonnes
  * arrondies à 3 décimales (/1000).
  *
- * NB : la branche « coopérative » (else) exécute la requête mais n'affecte pas son
- * résultat → elle renvoie 0. Ce chemin n'est PAS exposé par le dashboard aux rôles
- * coopérative (admin/adg/superviseur) : la card « Total acheté du mois » leur est
- * masquée (cf. backend/dashboard/index.blade.php, condition en tête de section).
- * Comportement conservé tel quel par la refacto (aucun changement de comportement).
+ * Périmètres :
+ *  - ADMIN / DEVELOPER / PANELYS, ainsi que les profils NATIONAUX CONSEIL et AUTRES :
+ *    tout le pays ;
+ *  - DELEGATION : sa délégation ;
+ *  - profils COOPÉRATIVE (admin coop, ADG, superviseur) : branche `else`, qui exécute
+ *    la requête sans affecter son résultat → renvoie 0. Ce chemin n'est PAS exposé,
+ *    le dashboard leur masque la card « Total acheté du mois » (cf.
+ *    backend/dashboard/index.blade.php, condition en tête de section).
+ *
+ * CONSEIL et AUTRES tombaient auparavant dans ce `else` alors que la card leur EST
+ * affichée : ils lisaient 0 en permanence. D'où le test dédié ci-dessous.
  */
 class PurchaseWeightMonthStatsTest extends TestCase
 {
@@ -83,6 +89,37 @@ class PurchaseWeightMonthStatsTest extends TestCase
 
         // round(7000 / 1000, 3) = 7.0.
         $this->assertEquals(7.0, $data['result']);
+    }
+
+    /**
+     * CONSEIL et AUTRES voient la card et doivent lire le total national, comme ADMIN.
+     *
+     * On sème les achats du mois sur DEUX coopératives distinctes : si le périmètre
+     * retombait sur une seule coopérative, le test verrait 5000 au lieu de 8000.
+     */
+    public function test_conseil_et_autres_ont_le_perimetre_global(): void
+    {
+        $cacao = Speculation::factory()->cacao()->create();
+        $current = Year::factory()->current()->forSpeculation($cacao)->create();
+
+        foreach ([5000, 3000] as $weight) {
+            $coop = Agribusiness::factory()->create();
+            $delegue = User::factory()->coop($coop)->create(['type' => 'delegue']);
+            $achat = Purchase::factory()->byUser($delegue)->forYear($current)->create();
+            $this->addBag($achat->id, $weight);
+        }
+
+        session(['speculation_id' => 'tout']);
+
+        foreach (['CONSEIL', 'AUTRES'] as $type) {
+            // Profil national : aucune coopérative de rattachement, comme en production.
+            $this->actingAs(User::factory()->create(['type' => $type, 'agribusiness_id' => null]));
+
+            $data = (new StatsController())->calculateTotalPurchaseWeightMonth()->getData(true);
+
+            // (5000 + 3000) / 1000 = 8.0 tonnes, les deux coopératives confondues.
+            $this->assertEquals(8.0, $data['result'], "Périmètre incorrect pour le profil $type");
+        }
     }
 
     public function test_branche_cooperative_renvoie_zero_chemin_non_expose(): void
