@@ -215,7 +215,7 @@ return [
                     // viser que des noms de CLASSES, pas un répertoire.
                     'path' => 'tests/Feature/Stats',
                     'type' => 'feature',
-                    'count' => 58,
+                    'count' => 61,
                     'what' => "Comptages d'achats, poids (jour / mois / campagne / tonnes), sacs, cash payé, "
                         . "paiements en attente et échoués, dépôt-vente, cartes délégués, taux d'achat "
                         . "attendu, producteurs impactés, coopératives actives, stock et chargements.",
@@ -224,6 +224,7 @@ return [
                     'guards' => [
                         "Un vrai bug trouvé au passage : pour une coopérative, le nombre d'achats d'une campagne PASSÉE comptait en réalité la campagne EN COURS.",
                         "Second bug corrigé : « Stock chargé » et le terme soustrait du « Stock réel » additionnaient les chargements de TOUS les statuts. Seuls les « Terminé » comptent — un chargement « Démarré », « En attente » ou « En pause » n'est pas parti, sa marchandise est encore au magasin. Le stock chargé était surévalué, le stock réel sous-évalué.",
+                        "La card « Nombre de sacs » des profils coopérative (admin coop, superviseur, ADG) cumulait tous les exercices au lieu de la seule campagne en cours. Le chemin ADG, rendu côté serveur, en dupliquait le calcul et affichait en plus 0 sac dès que « TOUT » était sélectionné : il comparait speculation_id à la chaîne littérale 'tout'. Il délègue désormais au service, une seule implémentation pour les deux cards. Le périmètre campagne a aussi été aligné pour un CONSEIL ou une DELEGATION consultant la fiche d'une coopérative.",
                         "La card « Stock réel » cumulait tout l'historique : à l'ouverture d'une campagne elle continuait d'afficher les chiffres des exercices précédents au lieu de repartir de zéro. Ses deux termes portent désormais sur la campagne en cours, comme les autres cards de stock.",
                         "Troisième bug corrigé : la card « Total acheté du mois » affichait 0 en permanence aux profils nationaux CONSEIL et AUTRES. Ils tombaient dans une branche qui exécute sa requête sans jamais en affecter le résultat ; ils ont désormais le périmètre global, comme ADMIN.",
                         "Valide aussi que la fonction SQL ROW_NUMBER() se comporte comme attendu.",
