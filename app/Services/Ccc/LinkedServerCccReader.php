@@ -154,8 +154,26 @@ class LinkedServerCccReader implements CccReader
             //   - CAM_GERANT_OP.date_creation est un texte « AAAAMMJJ » ; d'où le
             //     CONVERT(..., 112). Le NULLIF évite qu'une chaîne vide ne fasse
             //     échouer la conversion pour toute la requête ;
-            //   - la table contient une ligne parasite dont gerant_ID vaut « 0 »
-            //     alors que sa clé encode un vrai identifiant. On l'écarte.
+            //   - la table contient des lignes parasites dont gerant_ID vaut
+            //     « 0 » ou est VIDE. On les écarte, et le vide est de loin le
+            //     plus dangereux des deux.
+            //
+            // ⚠️ POURQUOI LE gerant_ID VIDE EST UN PIÈGE, ET PAS UN CAS LIMITE.
+            //
+            // GERANT_OP contient EXACTEMENT UNE ligne dont gerant_ID est vide —
+            // une personne réelle, avec son téléphone et son adresse email.
+            // CAM_GERANT_OP, elle, en contient 425 qui pointent vers ce vide
+            // (50 en campagne 2024, 287 en 2025, 88 en 2026).
+            //
+            // Sans ce filtre, la jointure les apparie toutes à cette unique
+            // ligne : 62 coopératives de la seule campagne 2026 se verraient
+            // attribuer CE gérant-là, en silence, avec l'air d'une donnée
+            // parfaitement normale. Et comme pousserEtNotifier() envoie les
+            // identifiants au téléphone ET à l'email du gérant, cette personne
+            // recevrait les accès de coopératives qui ne sont pas les siennes.
+            //
+            // Constaté en production le 2026-09-07, avant qu'aucune demande
+            // n'ait été créée par cette voie.
             //
             // On filtre sur CAM_CODE et NON sur camp_encours : les deux colonnes
             // se contredisent parfois, et c'est CAM_CODE qui fait foi.
@@ -179,7 +197,8 @@ class LinkedServerCccReader implements CccReader
                 JOIN   SICOPS.dbo.GERANT_OP g
                        ON RTRIM(g.gerant_ID) = RTRIM(cg.gerant_ID)
                 WHERE  cg.CAM_CODE = {$campagne}
-                  AND  RTRIM(cg.gerant_ID) <> '0'
+                  AND  RTRIM(ISNULL(cg.gerant_ID, '')) NOT IN ('', '0')
+                  AND  RTRIM(ISNULL(g.gerant_ID, '')) <> ''
                   AND  RTRIM(cg.CODE_OP) IN ({$this->listeDeCodes($lot)})
             ";
 
