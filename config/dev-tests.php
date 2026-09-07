@@ -223,6 +223,7 @@ return [
                         . "dans les chiffres présentés à la direction.",
                     'guards' => [
                         "Un vrai bug trouvé au passage : pour une coopérative, le nombre d'achats d'une campagne PASSÉE comptait en réalité la campagne EN COURS.",
+                        "Second bug corrigé : « Stock chargé » et le terme soustrait du « Stock réel » additionnaient les chargements de TOUS les statuts. Seuls les « Terminé » comptent — un chargement « Démarré », « En attente » ou « En pause » n'est pas parti, sa marchandise est encore au magasin. Le stock chargé était surévalué, le stock réel sous-évalué.",
                         "Valide aussi que la fonction SQL ROW_NUMBER() se comporte comme attendu.",
                     ],
                 ],
