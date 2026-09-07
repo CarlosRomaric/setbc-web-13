@@ -138,8 +138,9 @@ class StatsService
      * Nombre de sacs (codes distincts de purchase_items) pour la card « Nombre de sacs ».
      *
      * Trois périmètres, selon le profil :
-     *  - ADMIN / ADG / SUPERVISEUR coopérative : sacs de sa coopérative MOINS les
-     *    sacs déjà chargés (chargement_items de chargements « Terminé »), borné à 0 ;
+     *  - ADMIN / ADG / SUPERVISEUR coopérative : sacs de sa coopérative sur la
+     *    CAMPAGNE EN COURS, MOINS les sacs déjà chargés (chargement_items de
+     *    chargements « Terminé ») sur la même campagne, borné à 0 ;
      *  - profil consultant une coopérative précise (session agribusiness_id) :
      *    simple total des codes distincts de cette coopérative ;
      *  - autres profils (délégation) : codes distincts sur son périmètre délégation.
@@ -153,31 +154,34 @@ class StatsService
     public function bagsCount(User $user, $sessionAgribusinessId, $speculationId, $selectedYearId): int
     {
         if ($user->isAgribusinessAdmin() || $user->isAgribusinessAdg() || $user->isAgribusinessAdminSupervieur()) {
-            $query = DB::table('purchase_items')
+            // Un seul appel exprime les DEUX règles attendues : la campagne en cours
+            // et le produit sélectionné. SpeculationScope rend les campagnes state = 1
+            // de la spéculation choisie ('tout' => toutes). On filtre donc directement
+            // sur year_id, ce qui rend la jointure sur `years` inutile — et évite au
+            // passage d'écarter silencieusement une ligne dont le year_id ne
+            // résoudrait pas, ce qu'un INNER JOIN aurait fait.
+            //
+            // Liste vide (aucune campagne ouverte) => whereIn ne ramène rien => 0 sac.
+            // C'est la réponse juste : sans campagne en cours, il n'y a rien à compter.
+            $activeYearIds = $this->currentYearIds($speculationId);
+
+            $total_bags = DB::table('purchase_items')
                 ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
                 ->join('users', 'purchases.user_id', '=', 'users.id')
-                ->join('years', 'purchases.year_id', '=', 'years.id')
-                ->where('users.agribusiness_id', $user->agribusiness->id);
+                ->where('users.agribusiness_id', $user->agribusiness_id)
+                ->whereIn('purchases.year_id', $activeYearIds)
+                ->count(DB::raw('DISTINCT purchase_items.code'));
 
-            if ($speculationId !== 'tout') {
-                $query->where('years.speculation_id', $this->resolveSpeculationId($speculationId));
-            }
-
-            $total_bags = $query->count(DB::raw('DISTINCT purchase_items.code'));
-
-            // Calculer les chargements de manière optimisée
-            $queryChargement = DB::table('chargement_items')
+            // Les deux termes se soustraient : ils doivent porter sur EXACTEMENT le
+            // même périmètre de campagnes, sinon la différence n'a aucun sens et le
+            // max(0, ...) final la masquerait en affichant simplement 0.
+            $total_bags_chargements = DB::table('chargement_items')
                 ->join('chargements', 'chargement_items.chargement_id', '=', 'chargements.id')
                 ->join('users', 'chargements.user_id', '=', 'users.id')
-                ->join('years', 'chargements.year_id', '=', 'years.id')
                 ->where('chargements.status', 'Terminé')
-                ->where('users.agribusiness_id', $user->agribusiness_id);
-
-            if ($speculationId !== 'tout') {
-                $queryChargement->where('years.speculation_id', $this->resolveSpeculationId($speculationId));
-            }
-
-            $total_bags_chargements = $queryChargement->count();
+                ->where('users.agribusiness_id', $user->agribusiness_id)
+                ->whereIn('chargements.year_id', $activeYearIds)
+                ->count();
 
             // If negative, return 0 instead
             return max(0, $total_bags - $total_bags_chargements);

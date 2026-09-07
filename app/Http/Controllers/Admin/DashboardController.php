@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use App\Models\ChargementItem;
 use App\Models\PaiementFailed;
 use App\Actions\GetSelectedYear;
+use App\Services\StatsService;
 use App\Http\Clients\PushClient;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\View\View;
@@ -415,41 +416,25 @@ class DashboardController extends Controller
         // }
 
         if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdg() || auth()->user()->isAgribusinessAdminSupervieur()) {
-            $total_bags =
-            //Purchase::where('year_id', $this->year_id)
-            Purchase::with('user','year')
-                ->whereHas('user', function ($query) {
-                    $query->where('agribusiness_id', auth()->user()->agribusiness->id);
-                })
-                ->whereHas('year', function ($query) {
-
-                    $speculationId = (session()->get('speculation_id') === null) ? Speculation::first()->id :session()->get('speculation_id');
-                    $query->where('speculation_id',$speculationId);
-                })
-                ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
-                ->select('purchase_items.code')
-                ->distinct()
-                ->get();
-
-
-            $total_chargements = Chargement::with('user','chargementItems', 'year')
-                                                ->where('status','Terminé')
-                                                ->whereHas('year', function ($query) {
-                                                    $speculationId = (session()->get('speculation_id') === null) ? Speculation::first()->id :session()->get('speculation_id');
-                                                    $query->where('speculation_id', $speculationId);
-                                                })
-                                                ->whereHas('user', function($query){
-                                                    $query->where('agribusiness_id','=',auth()->user()->agribusiness_id);
-                                                })->get();
-
-            $total_bags_chargements = $total_chargements->reduce(function($total, $chargement){
-                return $total + $chargement->chargementItems->count();
-            });
-            //$speculation =
-            //dump($total_bags, $total_chargements, session()->get('speculation_id'), Speculation::first()->speculation_name);
-            //dd($total_bags_chargements);
-
-            return $total_bags->count() - $total_bags_chargements;
+            // La card « Nombre de sacs » existe en deux exemplaires dans la vue : les
+            // profils COOPERATIVE et COOPERATIVE-SUPERVISEUR la remplissent en AJAX via
+            // StatsService::bagsCount(), l'ADG la reçoit rendue côté serveur, ici.
+            //
+            // Deux implémentations d'un même calcul, et elles avaient divergé : celle-ci
+            // ne filtrait pas sur la campagne (elle cumulait tous les exercices de la
+            // spéculation) et, sur la sélection « TOUT », comparait speculation_id à la
+            // chaîne littérale 'tout' — qui ne correspond à aucune spéculation, donc
+            // zéro sac affiché.
+            //
+            // On délègue plutôt qu'on ne recopie : la condition de profil est mot pour
+            // mot celle de la première branche de bagsCount(), les deux cards affichent
+            // donc désormais le même nombre par construction.
+            return (new StatsService())->bagsCount(
+                auth()->user(),
+                session()->get('agribusiness_id'),
+                session()->get('speculation_id'),
+                $this->year_id
+            );
 
         } else {
             $total_bags = Purchase::where('year_id', $this->year_id,)
