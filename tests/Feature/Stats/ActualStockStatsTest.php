@@ -20,11 +20,16 @@ use Tests\TestCase;
  * calculateActualStock().
  *
  * Règles figées :
- *  - total_stock_loading : somme des poids chargés de la coopérative, sans filtre
- *    d'année, mais restreinte aux chargements « Terminé » ;
+ *  - total_stock_loading : somme des poids chargés de la coopérative sur la CAMPAGNE
+ *    EN COURS, restreinte aux chargements « Terminé » ;
  *  - calculateActualStock : (poids acheté − poids chargé) / 1000, borné à 0,
  *    poids acheté = somme des purchase_items des achats des délégués (type 'delegue')
  *    de la coopérative ; restitué formaté à 3 décimales.
+ *
+ * Les deux termes portent sur la campagne en cours : la carte doit repartir de zéro
+ * à l'ouverture d'une nouvelle campagne, pas cumuler l'historique. Ils doivent surtout
+ * rester filtrés à l'identique — une campagne comptée d'un seul côté produirait une
+ * soustraction entre deux périmètres différents.
  *
  * Le filtre de statut est le point sensible : un chargement encore « Démarré »,
  * « En attente » ou « En pause » n'est pas parti, sa marchandise est toujours au
@@ -85,6 +90,45 @@ class ActualStockStatsTest extends TestCase
 
         // 5000 « Terminé » ; les 3000 « En attente » sont exclus.
         $this->assertEquals(5000, $total);
+    }
+
+    /**
+     * Une campagne clôturée ne doit peser sur aucun des deux termes.
+     *
+     * On lui donne des volumes volontairement énormes : s'ils fuyaient côté achats
+     * le stock exploserait, s'ils fuyaient côté chargements il tomberait à 0 par le
+     * `max(0, ...)`. Dans les deux cas l'assertion casse.
+     */
+    public function test_une_campagne_passee_n_entre_dans_aucun_des_deux_termes(): void
+    {
+        $this->seedAndActAs();
+
+        $passee = Year::factory()->past()->forSpeculation(
+            Speculation::factory()->cacao()->create()
+        )->create();
+
+        $vieuxChargement = Chargement::create([
+            'user_id' => $this->delegue->id,
+            'year_id' => $passee->id,
+            'speculation_id' => $passee->speculation_id,
+            'status' => 'Terminé',
+        ]);
+        ChargementItem::create(['chargement_id' => $vieuxChargement->id, 'weight' => 900000]);
+
+        $vieilAchat = Purchase::factory()->byUser($this->delegue)->forYear($passee)->create();
+        DB::table('purchase_items')->insert([
+            'id' => (string) Str::uuid(),
+            'purchase_id' => $vieilAchat->id,
+            'weight' => 800000,
+            'amount' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $data = (new StatsController())->calculateActualStock()->getData(true);
+
+        // Inchangé : (20000 - 5000) / 1000 = 15.000 tonnes.
+        $this->assertSame('15.000', $data['result']);
     }
 
     public function test_actual_stock_est_achats_moins_chargements_en_tonnes(): void

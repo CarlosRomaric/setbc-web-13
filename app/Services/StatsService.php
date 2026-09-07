@@ -1238,15 +1238,26 @@ class StatsService
     }
 
     /**
-     * Poids total chargé de la coopérative, sans filtre d'année.
+     * Poids chargé de la coopérative sur la campagne en cours.
      *
-     * Seuls les chargements « Terminé » comptent. Cette somme est soustraite des
-     * achats pour obtenir le « Stock réel » : y inclure un chargement encore
-     * « Démarré », « En attente » ou « En pause » retirerait du stock une
-     * marchandise qui n'a pas quitté le magasin, et sous-évaluerait la carte.
+     * Deux restrictions, qui doivent rester identiques à celles du terme « achats »
+     * de actualStockTons() puisque les deux se soustraient l'une l'autre :
+     *
+     *  - CAMPAGNE : `years.state = 1`, via la campagne portée par le chargement.
+     *    Sans elle, on retrancherait des achats de la campagne en cours des
+     *    chargements d'exercices précédents, et le stock deviendrait négatif à
+     *    chaque ouverture de campagne.
+     *  - STATUT : seuls les « Terminé ». Un chargement « Démarré », « En attente »
+     *    ou « En pause » n'est pas parti, sa marchandise est encore au magasin.
+     *
+     * Le filtre spéculation porte sur `years.speculation_id`, et non plus sur
+     * `chargements.speculation_id` : maintenant que la table `years` est jointe,
+     * les deux termes du stock réel se lisent sur la même colonne. Les deux valeurs
+     * coïncident en base (aucune divergence constatée), le changement est neutre
+     * mais rend l'égalité des périmètres vérifiable.
      *
      * Résolution « variante A » : la coopérative sélectionnée en session si présente,
-     * sinon celle de l'utilisateur. Filtre spéculation sur `chargements.speculation_id`.
+     * sinon celle de l'utilisateur.
      */
     public function totalStockLoadingWeight(User $user, $sessionAgribusinessId, $speculationId)
     {
@@ -1256,7 +1267,7 @@ class StatsService
         $params = [$agribusinessId];
 
         if ($speculationId !== 'tout') {
-            $speculationCondition = 'AND chargements.speculation_id = ?';
+            $speculationCondition = 'AND years.speculation_id = ?';
             $params[] = $speculationId;
         }
 
@@ -1265,7 +1276,9 @@ class StatsService
             FROM chargement_items
             JOIN chargements ON chargement_items.chargement_id = chargements.id
             JOIN users ON chargements.user_id = users.id
+            JOIN years ON chargements.year_id = years.id
             WHERE users.agribusiness_id = ?
+            AND years.state = 1
             AND chargements.status = 'Terminé'
             $speculationCondition
         ", $params);
@@ -1275,6 +1288,17 @@ class StatsService
 
     /**
      * Stock réel (tonnes, formaté) : poids acheté − poids chargé, borné à 0.
+     *
+     * Les DEUX termes portent sur la CAMPAGNE EN COURS (`years.state = 1`) et sur la
+     * spéculation sélectionnée, comme les autres cartes de stock du tableau de bord.
+     * Auparavant cette carte cumulait tout l'historique : à l'ouverture d'une nouvelle
+     * campagne elle continuait d'afficher les chiffres des exercices précédents au
+     * lieu de repartir de zéro.
+     *
+     * Attention si l'on touche à l'un des deux termes : ils doivent rester filtrés à
+     * l'identique. Une campagne présente d'un côté et absente de l'autre produit une
+     * soustraction entre deux périmètres différents, donc un stock faux — et le
+     * `max(0, ...)` final le masquerait en affichant simplement 0.
      *
      * Poids acheté = somme des purchase_items des achats des délégués (type 'delegue')
      * de la coopérative. Résolution « variante B » (coopérative de l'utilisateur hors
@@ -1303,6 +1327,7 @@ class StatsService
             JOIN users ON purchases.user_id = users.id
             JOIN years ON years.id = purchases.year_id
             WHERE users.agribusiness_id = ?
+            AND years.state = 1
             AND users.type = 'delegue'
             $speculationCondition
         ", $params);
