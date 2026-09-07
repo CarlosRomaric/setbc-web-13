@@ -14,13 +14,14 @@ use Tests\TestCase;
 
 /**
  * Test de caractérisation des statistiques de stock/chargement de StatsController :
- *  - calculateTotalStockLoaded()   : somme des poids chargés (tonnes) sur la campagne en cours ;
+ *  - calculateTotalStockLoaded()   : volume chargé « Terminé » (tonnes) sur la campagne en cours ;
  *  - calculateNumberOfChargements(): nombre de chargements « Terminé » sur la campagne en cours ;
  *  - calculateTotalChargementWeight(): volume chargé « Terminé » (tonnes, formaté).
  *
  * Règles figées :
  *  - périmètre = campagne en cours (year.state = 1) de la coopérative de l'utilisateur ;
- *  - calculateTotalStockLoaded ne filtre PAS sur le statut ; les deux autres exigent status = 'Terminé' ;
+ *  - les trois exigent status = 'Terminé' : un chargement « Démarré », « En attente »
+ *    ou « En pause » n'est pas parti, sa marchandise est encore au magasin ;
  *  - poids stockés en grammes, restitués en tonnes (/1000).
  */
 class StockChargementStatsTest extends TestCase
@@ -45,7 +46,7 @@ class StockChargementStatsTest extends TestCase
         ]);
         ChargementItem::create(['chargement_id' => $done->id, 'weight' => 5000]);
 
-        // Chargement en attente : item de 3000 g (compté par le stock total, pas par les « Terminé »).
+        // Chargement en attente : item de 3000 g, ignoré par les trois statistiques.
         $pending = Chargement::create([
             'user_id' => $delegue->id,
             'year_id' => $year->id,
@@ -57,14 +58,15 @@ class StockChargementStatsTest extends TestCase
         $this->actingAs($delegue);
     }
 
-    public function test_total_stock_loaded_somme_tous_les_chargements_de_la_campagne(): void
+    public function test_total_stock_loaded_ne_somme_que_les_chargements_termines(): void
     {
         $this->seedAndActAs();
 
         $data = (new StatsController())->calculateTotalStockLoaded()->getData(true);
 
-        // 5000 + 3000 = 8000 g => 8.000 tonnes (aucun filtre de statut).
-        $this->assertEquals(8.0, $data['result']);
+        // Seuls les 5000 g « Terminé » comptent => 5.000 tonnes ; les 3000 g
+        // « En attente » sont encore en stock, pas encore chargés.
+        $this->assertEquals(5.0, $data['result']);
     }
 
     public function test_number_of_chargements_ne_compte_que_les_termines(): void

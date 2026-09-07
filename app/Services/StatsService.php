@@ -1125,7 +1125,15 @@ class StatsService
     }
 
     /**
-     * Poids total chargé (tonnes) sur la campagne en cours, tous statuts confondus.
+     * Poids total chargé (tonnes) sur la campagne en cours.
+     *
+     * Seuls les chargements « Terminé » comptent : un chargement encore
+     * « Démarré », « En attente » ou « En pause » n'est pas parti, sa
+     * marchandise est toujours au magasin. Même clause que les deux méthodes
+     * voisines `chargementsCount()` et `totalChargementWeightTons()`, qui
+     * décrivent le même objet sur d'autres écrans — sans elle, la carte
+     * « Stock chargé » annonçait un tonnage supérieur au nombre de
+     * chargements affiché juste à côté.
      */
     public function totalStockLoadedTons(User $user, $sessionAgribusinessId, $speculationId)
     {
@@ -1148,6 +1156,7 @@ class StatsService
             JOIN years y ON c.year_id = y.id
             WHERE y.state = 1
             AND u.agribusiness_id = ?
+            AND c.status = 'Terminé'
             $speculationCondition
         ", $params);
 
@@ -1221,7 +1230,12 @@ class StatsService
     }
 
     /**
-     * Poids total chargé (grammes) de la coopérative, sans filtre d'année ni de statut.
+     * Poids total chargé de la coopérative, sans filtre d'année.
+     *
+     * Seuls les chargements « Terminé » comptent. Cette somme est soustraite des
+     * achats pour obtenir le « Stock réel » : y inclure un chargement encore
+     * « Démarré », « En attente » ou « En pause » retirerait du stock une
+     * marchandise qui n'a pas quitté le magasin, et sous-évaluerait la carte.
      *
      * Résolution « variante A » : la coopérative sélectionnée en session si présente,
      * sinon celle de l'utilisateur. Filtre spéculation sur `chargements.speculation_id`.
@@ -1244,6 +1258,7 @@ class StatsService
             JOIN chargements ON chargement_items.chargement_id = chargements.id
             JOIN users ON chargements.user_id = users.id
             WHERE users.agribusiness_id = ?
+            AND chargements.status = 'Terminé'
             $speculationCondition
         ", $params);
 
