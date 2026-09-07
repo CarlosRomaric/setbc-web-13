@@ -336,10 +336,33 @@ class DashboardController extends Controller
    	 	return $attendue == 0 ? 0 : ($achat / $attendue) * 100;
     }
 
+    /**
+     * Nom de la campagne affiché à côté de « Tableau de bord ».
+     *
+     * Chaque spéculation a SA propre campagne ouverte (state = 1) : il y en a
+     * donc plusieurs en même temps, une pour le Cacao, une pour le Café. Le titre
+     * doit nommer celle du produit choisi dans le sélecteur.
+     *
+     * L'ancienne version prenait « Year::where('state', 1)->get()[0] », c'est-à-dire
+     * la première campagne ouverte rendue par la base, dans un ordre qui n'est pas
+     * garanti et qui ne dépend surtout pas de la sélection : un utilisateur passé
+     * sur Café lisait le nom de la campagne Cacao.
+     *
+     * GetSelectedYear applique déjà la bonne résolution (campagne de la session,
+     * repli sur le Cacao quand rien n'est encore choisi) : on s'appuie dessus
+     * plutôt que de la réécrire.
+     *
+     * Cas « TOUT » : les chiffres agrègent toutes les campagnes ouvertes, aucune ne
+     * peut être nommée seule. On renvoie une chaîne vide, et la vue supprime alors
+     * le séparateur pour n'afficher que « Tableau de bord ».
+     */
     public function year_name()
     {
-    	$data = Year::where('state','=', 1)->get();
-        return $data->count() > 0 ? $data[0]->name :  '';
+        if (session()->get('speculation_id') === 'tout') {
+            return '';
+        }
+
+        return optional((new GetSelectedYear())->run())->name ?? '';
     }
 
     public function year()

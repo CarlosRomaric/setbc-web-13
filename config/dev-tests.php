@@ -261,6 +261,22 @@ return [
                         . "en cours ». Si cette brique se trompe, TOUS les chiffres se trompent.",
                     'guards' => [],
                 ],
+                'dashboard-title' => [
+                    'name' => 'Titre du tableau de bord',
+                    'file' => 'tests/Feature/Campaign/DashboardTitleTest.php',
+                    'filter' => 'DashboardTitleTest',
+                    'type' => 'feature',
+                    'count' => 4,
+                    'what' => "Le nom de campagne affiché à côté de « Tableau de bord » suit le produit "
+                        . "choisi dans le sélecteur : campagne Cacao si Cacao, campagne Café si Café, "
+                        . "et rien du tout sur « TOUT », qui agrège les deux.",
+                    'why' => "Plusieurs campagnes sont ouvertes en même temps, une par spéculation. Un "
+                        . "titre qui ne suit pas la sélection fait lire les chiffres d'un produit sous "
+                        . "le nom de la campagne d'un autre.",
+                    'guards' => [
+                        "Bug corrigé : le titre renvoyait la première campagne ouverte trouvée en base, sans regarder la sélection. Un utilisateur passé sur Café lisait le nom de la campagne Cacao.",
+                    ],
+                ],
                 'sealed' => [
                     'name' => 'Scellés — encodage et archivage',
                     'file' => 'tests/Feature/Api/SealedEncodingTest.php',
