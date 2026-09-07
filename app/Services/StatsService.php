@@ -760,7 +760,12 @@ class StatsService
 
         $yearPlaceholders = implode(',', array_fill(0, count($activeYears), '?'));
 
-        if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
+        // CONSEIL et AUTRES sont des profils NATIONAUX : comme ADMIN, DEVELOPER et
+        // PANELYS, ils voient l'ensemble du pays, pas une coopérative. Ils tombaient
+        // auparavant dans le `else` ci-dessous, qui n'affecte pas son résultat — la
+        // card « Total acheté du mois » leur affichait donc 0 en permanence.
+        if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()
+            || in_array($user->type, ['CONSEIL', 'AUTRES'], true)) {
             $result = DB::select("
                 SELECT SUM(purchase_items.weight) as TotalWeight
                 FROM purchase_items
@@ -786,7 +791,10 @@ class StatsService
             ", array_merge($activeYears, [$currentYear, $currentMonth, $user->delegation->id]));
             $total_purchases_weight_month = ($result[0]->TotalWeight ?? 0) / 1000;
         } else {
-            // Comportement conservé : requête exécutée mais résultat non affecté => total reste 0.
+            // Ne reste ici que les profils COOPÉRATIVE (admin coop, ADG, superviseur),
+            // à qui le dashboard ne présente PAS la card « Total acheté du mois ».
+            // Comportement conservé : requête exécutée mais résultat non affecté
+            // => total reste 0. À reprendre le jour où la card leur sera exposée.
             $result = DB::select("
                 SELECT SUM(purchase_items.weight) as TotalWeight
                 FROM purchase_items

@@ -1,5 +1,8 @@
 @extends('backend.layouts.app')
-@section('section-title') <b class="uppercase">Tableau de bord / {{ $data['year_name'] }}</b> @endsection
+{{-- Le « / campagne » ne s'affiche que si une campagne est nommée. Sur la
+     sélection « TOUT », year_name() renvoie une chaîne vide : sans ce test on
+     laisserait une barre oblique orpheline après « Tableau de bord ». --}}
+@section('section-title') <b class="uppercase">Tableau de bord{{ $data['year_name'] ? ' / '.$data['year_name'] : '' }}</b> @endsection
 @push('styles')
     <style>
         /* Uniformise la hauteur de toutes les cartes de statistiques du tableau de bord.

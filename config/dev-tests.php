@@ -215,7 +215,7 @@ return [
                     // viser que des noms de CLASSES, pas un répertoire.
                     'path' => 'tests/Feature/Stats',
                     'type' => 'feature',
-                    'count' => 56,
+                    'count' => 57,
                     'what' => "Comptages d'achats, poids (jour / mois / campagne / tonnes), sacs, cash payé, "
                         . "paiements en attente et échoués, dépôt-vente, cartes délégués, taux d'achat "
                         . "attendu, producteurs impactés, coopératives actives, stock et chargements.",
@@ -224,6 +224,7 @@ return [
                     'guards' => [
                         "Un vrai bug trouvé au passage : pour une coopérative, le nombre d'achats d'une campagne PASSÉE comptait en réalité la campagne EN COURS.",
                         "Second bug corrigé : « Stock chargé » et le terme soustrait du « Stock réel » additionnaient les chargements de TOUS les statuts. Seuls les « Terminé » comptent — un chargement « Démarré », « En attente » ou « En pause » n'est pas parti, sa marchandise est encore au magasin. Le stock chargé était surévalué, le stock réel sous-évalué.",
+                        "Troisième bug corrigé : la card « Total acheté du mois » affichait 0 en permanence aux profils nationaux CONSEIL et AUTRES. Ils tombaient dans une branche qui exécute sa requête sans jamais en affecter le résultat ; ils ont désormais le périmètre global, comme ADMIN.",
                         "Valide aussi que la fonction SQL ROW_NUMBER() se comporte comme attendu.",
                     ],
                 ],
@@ -260,6 +261,22 @@ return [
                     'why' => "Presque tous les calculs de l'application dépendent de « quelle est la campagne "
                         . "en cours ». Si cette brique se trompe, TOUS les chiffres se trompent.",
                     'guards' => [],
+                ],
+                'dashboard-title' => [
+                    'name' => 'Titre du tableau de bord',
+                    'file' => 'tests/Feature/Campaign/DashboardTitleTest.php',
+                    'filter' => 'DashboardTitleTest',
+                    'type' => 'feature',
+                    'count' => 4,
+                    'what' => "Le nom de campagne affiché à côté de « Tableau de bord » suit le produit "
+                        . "choisi dans le sélecteur : campagne Cacao si Cacao, campagne Café si Café, "
+                        . "et rien du tout sur « TOUT », qui agrège les deux.",
+                    'why' => "Plusieurs campagnes sont ouvertes en même temps, une par spéculation. Un "
+                        . "titre qui ne suit pas la sélection fait lire les chiffres d'un produit sous "
+                        . "le nom de la campagne d'un autre.",
+                    'guards' => [
+                        "Bug corrigé : le titre renvoyait la première campagne ouverte trouvée en base, sans regarder la sélection. Un utilisateur passé sur Café lisait le nom de la campagne Cacao.",
+                    ],
                 ],
                 'sealed' => [
                     'name' => 'Scellés — encodage et archivage',
