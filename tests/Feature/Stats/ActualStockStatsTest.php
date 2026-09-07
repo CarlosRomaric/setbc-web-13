@@ -20,11 +20,16 @@ use Tests\TestCase;
  * calculateActualStock().
  *
  * Règles figées :
- *  - total_stock_loading : somme des poids chargés (grammes) de la coopérative,
- *    sans filtre d'année ni de statut ;
+ *  - total_stock_loading : somme des poids chargés de la coopérative, sans filtre
+ *    d'année, mais restreinte aux chargements « Terminé » ;
  *  - calculateActualStock : (poids acheté − poids chargé) / 1000, borné à 0,
  *    poids acheté = somme des purchase_items des achats des délégués (type 'delegue')
  *    de la coopérative ; restitué formaté à 3 décimales.
+ *
+ * Le filtre de statut est le point sensible : un chargement encore « Démarré »,
+ * « En attente » ou « En pause » n'est pas parti, sa marchandise est toujours au
+ * magasin et doit donc rester dans le stock. Le fixture ci-dessous mélange
+ * volontairement les deux cas pour que toute régression sur ce filtre casse le test.
  */
 class ActualStockStatsTest extends TestCase
 {
@@ -32,7 +37,7 @@ class ActualStockStatsTest extends TestCase
 
     private User $delegue;
 
-    /** Coopérative + délégué + 8000 g chargés + 20000 g achetés. */
+    /** Coopérative + délégué + 5000 chargés « Terminé » (+3000 ignorés) + 20000 achetés. */
     private function seedAndActAs(): void
     {
         $cacao = Speculation::factory()->cacao()->create();
@@ -41,7 +46,8 @@ class ActualStockStatsTest extends TestCase
         $coop = Agribusiness::factory()->create();
         $this->delegue = User::factory()->coop($coop)->create(['type' => 'delegue']);
 
-        // Chargements (pas de filtre statut/année ici) : 5000 + 3000 = 8000 g.
+        // Deux chargements, dont un seul « Terminé » : seuls ses 5000 comptent,
+        // les 3000 « En attente » restent en stock.
         foreach ([5000, 3000] as $i => $weight) {
             $chargement = Chargement::create([
                 'user_id' => $this->delegue->id,
@@ -71,13 +77,14 @@ class ActualStockStatsTest extends TestCase
         $this->actingAs($this->delegue);
     }
 
-    public function test_total_stock_loading_somme_les_poids_charges_en_grammes(): void
+    public function test_total_stock_loading_ne_somme_que_les_chargements_termines(): void
     {
         $this->seedAndActAs();
 
         $total = (new StatsController())->total_stock_loading();
 
-        $this->assertEquals(8000, $total);
+        // 5000 « Terminé » ; les 3000 « En attente » sont exclus.
+        $this->assertEquals(5000, $total);
     }
 
     public function test_actual_stock_est_achats_moins_chargements_en_tonnes(): void
@@ -86,7 +93,8 @@ class ActualStockStatsTest extends TestCase
 
         $data = (new StatsController())->calculateActualStock()->getData(true);
 
-        // (20000 - 8000) / 1000 = 12.000 tonnes.
-        $this->assertSame('12.000', $data['result']);
+        // (20000 - 5000) / 1000 = 15.000 tonnes : le chargement « En attente »
+        // n'est pas déduit, sa marchandise n'a pas quitté le magasin.
+        $this->assertSame('15.000', $data['result']);
     }
 }
