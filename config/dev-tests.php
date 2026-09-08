@@ -892,7 +892,7 @@ return [
                     'file' => 'tests/Feature/Purchase/PurchaseEtatVersementTest.php',
                     'filter' => 'PurchaseEtatVersementTest',
                     'type' => 'feature',
-                    'count' => 12,
+                    'count' => 19,
                     'what' => "La colonne « Etat » de l'historique des achats dit si l'argent est arrive "
                         . "chez le producteur : credite sur sa carte pour un achat classique, recu sur son "
                         . "telephone pour un achat Mobile Money. Verifie la regle, et le rapprochement en "
@@ -904,7 +904,26 @@ return [
                     'guards' => [
                         "Le rapprochement est borne au producteur de l'achat : sans cela on afficherait le versement d'un producteur sur l'achat d'un autre. Un test le verifie explicitement.",
                         "Un achat marque PAYE dont le versement a echoue doit rester alertant, jamais vert.",
+                        "Un achat IMPAYE affiche « Relance a effectuer », pas « Paiement echoue » : la ligne paiement_failed creee au meme moment est ce que le delegue relance depuis son terminal. Le libelle doit dicter le geste, pas classer la ligne.",
+                        "Un depot-vente non regle est examine AVANT le canal : tant que la cooperative n'a pas paye, la question « par quel canal » n'a pas de reponse. Il affichait « Statut inconnu » faute de statut de paiement sur l'achat.",
                         "L'etat est lu via une sous-requete unique, pas via Purchase::farmerPayout() dont le commentaire interdit l'usage en liste (N+1). Le test de cout de requetes reste vert.",
+                    ],
+                ],
+                'purchase-etat-tooltip' => [
+                    'name' => "Infobulle de la colonne Etat",
+                    'file' => 'tests/Feature/Purchase/PurchaseEtatTooltipTest.php',
+                    'filter' => 'PurchaseEtatTooltipTest',
+                    'type' => 'feature',
+                    'count' => 4,
+                    'what' => "Le badge « Etat » porte, au survol, une infobulle dessinee qui explique quoi "
+                        . "faire. Verifie que le detail voyage bien jusqu'au HTML, que le repli sans "
+                        . "JavaScript reste en place, et que le script n'est emis qu'UNE fois par page.",
+                    'why' => "La vue est rendue une fois par ligne. Sans @once, une page de 25 achats "
+                        . "embarquerait 25 copies du script et autant de jeux d'ecouteurs : rien ne "
+                        . "planterait, l'infobulle s'ouvrirait simplement 25 fois par survol.",
+                    'guards' => [
+                        "La bulle doit rester en « position: fixed » : le conteneur du tableau porte overflow-x-auto ET overflow-hidden, et rognerait une bulle « absolute » — seulement en bout de ligne ou en bas de page, la ou personne ne regarde.",
+                        "Le script est pousse dans la pile « scripts » et non « styles » : @stack('styles') est rendu dans le <head>, avant le contenu, donc une pile poussee depuis une cellule y arriverait trop tard et serait perdue.",
                     ],
                 ],
                 'purchase-table-scope' => [

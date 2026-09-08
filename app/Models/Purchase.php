@@ -96,11 +96,81 @@ class Purchase extends Model
      */
     public function etatVersement(): array
     {
+        /**
+         * LE DEPOT-VENTE PASSE AVANT LE CANAL, ET CE N'EST PAS UN DETAIL D'ORDRE.
+         *
+         * En depot-vente, la cooperative emporte la marchandise et paie plus tard.
+         * Tant que le reglement n'a pas eu lieu, la question « par quel canal
+         * l'argent est-il parti ? » n'a pas encore de sens : il n'est pas parti.
+         *
+         * Sans ce test en tete, un depot-vente non regle tombait dans la branche
+         * carte, ou purchases.status vaut NULL faute de paiement — et s'affichait
+         * « Statut inconnu ». Or il n'a rien d'inconnu : on sait exactement ou il
+         * en est, il attend son reglement.
+         *
+         * Une fois le depot-vente regle, PaiementDepotVente ecrit status = 1 sur la
+         * ligne depot-vente ET « PAYE » sur l'achat, avec le montant carte. La suite
+         * de cette methode le lit alors comme n'importe quel achat carte, ce qui est
+         * exact : le reglement passe bien par transferByMatricule().
+         */
+        if ($this->depotVenteNonRegle()) {
+            return $this->etatDepotVenteEnAttente();
+        }
+
         if ($this->isMobileMoney()) {
             return $this->etatVersementMobileMoney();
         }
 
         return $this->etatVersementCarte();
+    }
+
+    /**
+     * L'achat est-il un depot-vente dont la cooperative ne s'est pas encore acquittee ?
+     *
+     * On lit la RELATION CHARGEE, pas « depotventes()->exists() » : cette derniere
+     * refait une requete a chaque appel, et l'appel a lieu une fois par ligne
+     * affichee. PurchaseListService precharge deja « depotventes » — voir la
+     * constante RELATIONS — donc la lecture ne coute rien dans la liste.
+     *
+     * « status » est une colonne TEXTE dont le defaut est '0' : on compare donc a
+     * la chaine '1', et tout ce qui n'est pas '1' compte comme non regle. C'est le
+     * sens prudent — devant un statut inattendu, mieux vaut annoncer une dette
+     * qu'un paiement.
+     */
+    private function depotVenteNonRegle(): bool
+    {
+        if ($this->depotventes->isEmpty()) {
+            return false;
+        }
+
+        return $this->depotventes->contains(function ($depotvente) {
+            return (string) $depotvente->status !== '1';
+        });
+    }
+
+    /**
+     * Le producteur attend son reglement.
+     *
+     * L'echeance figure dans le detail quand elle est connue : c'est elle qui dit a
+     * l'agent si le retard est normal ou non, et elle est deja prechargee avec la
+     * relation.
+     */
+    private function etatDepotVenteEnAttente(): array
+    {
+        $detail = "La cooperative a emporte la marchandise mais n'a pas encore paye le producteur. "
+            . "Le reglement se fait depuis l'ecran des depots-vente.";
+
+        $echeance = optional($this->depotventes->firstWhere('status', '!=', '1'))->due_date;
+
+        if (! empty($echeance)) {
+            $detail .= ' Echeance : ' . date('d-m-Y', strtotime($echeance)) . '.';
+        }
+
+        return [
+            'libelle' => 'Pas encore regle',
+            'ton' => 'attente',
+            'detail' => $detail,
+        ];
     }
 
     /**
@@ -124,15 +194,35 @@ class Purchase extends Model
             return [
                 'libelle' => 'Credite sur la carte',
                 'ton' => 'ok',
-                'detail' => "Panelys a confirme le transfert pendant l'achat. L'argent est sur la carte du producteur.",
+                'detail' => "Push a confirme le transfert pendant l'achat. L'argent est sur la carte du producteur.",
             ];
         }
 
+        /**
+         * « IMPAYE » N'EST PAS UNE FIN DE PARCOURS, C'EST UNE FILE D'ATTENTE.
+         *
+         * Quand le transfert vers la carte est refuse, PurchaseController ecrit
+         * « IMPAYE » sur l'achat ET cree une ligne paiement_failed, dans le meme
+         * bloc. Cette ligne est precisement ce que le delegue relance depuis son
+         * terminal (API /payment-retry), et elle est SUPPRIMEE une fois l'argent
+         * parti. Sa presence, donc « IMPAYE », veut dire « il reste quelque chose
+         * a faire », pas « c'est perdu ».
+         *
+         * Le libelle disait « Paiement echoue » : exact sur le fond, trompeur sur
+         * la conduite a tenir. Un agent qui lit « echoue » classe la ligne ; il
+         * doit au contraire la faire relancer.
+         *
+         * Le ton passe de « echec » a « alerte » pour la meme raison : le rouge
+         * reste reserve aux situations qu'aucun geste depuis le terminal ne
+         * denoue.
+         */
         if ($this->status === 'IMPAYE') {
             return [
-                'libelle' => 'Paiement echoue',
-                'ton' => 'echec',
-                'detail' => "Le transfert vers la carte a ete refuse. Le producteur n'a rien recu ; le motif figure dans les paiements en echec.",
+                'libelle' => 'Relance a effectuer',
+                'ton' => 'alerte',
+                'detail' => "Le transfert vers la carte a ete refuse et le producteur n'a rien recu. "
+                    . "Le delegue doit relancer le paiement depuis son terminal ; le motif du refus "
+                    . "figure dans les paiements en attente.",
             ];
         }
 
@@ -155,14 +245,14 @@ class Purchase extends Model
                 return [
                     'libelle' => 'Recu sur le telephone',
                     'ton' => 'ok',
-                    'detail' => "Panelys a confirme le reglement. C'est le seul etat qui prouve que le producteur a son argent.",
+                    'detail' => "Push a confirme le reglement. C'est le seul etat qui prouve que le producteur a son argent.",
                 ];
 
             case FarmerPayout::STATE_COMPLETED_PENDING_SETTLEMENT:
                 return [
                     'libelle' => 'Reglement en cours',
                     'ton' => 'attente',
-                    'detail' => "L'argent est sorti et le transfert est lance, mais Panelys n'a pas encore confirme l'arrivee. Le systeme reverifie tout seul.",
+                    'detail' => "L'argent est sorti et le transfert est lance, mais Push n'a pas encore confirme l'arrivee. Le systeme reverifie tout seul.",
                 ];
 
             case FarmerPayout::STATE_DRAFT:
@@ -170,7 +260,7 @@ class Purchase extends Model
                 return [
                     'libelle' => 'Envoi en cours',
                     'ton' => 'attente',
-                    'detail' => "La demande vient de partir chez Panelys et n'a pas encore de reponse. Ne rien relancer : le sort de l'operation est inconnu.",
+                    'detail' => "La demande vient de partir chez Push et n'a pas encore de reponse. Ne rien relancer : le sort de l'operation est inconnu.",
                 ];
 
             case FarmerPayout::STATE_PARTIAL:
@@ -192,14 +282,14 @@ class Purchase extends Model
                 return [
                     'libelle' => 'Sans confirmation',
                     'ton' => 'alerte',
-                    'detail' => "L'argent est sorti et Panelys n'a rien confirme apres 49 heures. Une verification manuelle est necessaire.",
+                    'detail' => "L'argent est sorti et Push n'a rien confirme apres 49 heures. Une verification manuelle est necessaire.",
                 ];
         }
 
         return [
             'libelle' => 'Versement introuvable',
             'ton' => 'neutre',
-            'detail' => "Aucune operation Panelys n'a pu etre rapprochee de cet achat. A signaler : un achat Mobile Money devrait toujours en avoir une.",
+            'detail' => "Aucune operation Push n'a pu etre rapprochee de cet achat. A signaler : un achat Mobile Money devrait toujours en avoir une.",
         ];
     }
 
