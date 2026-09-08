@@ -3,6 +3,7 @@
 namespace Tests\Feature\Purchase;
 
 use App\Models\Agribusiness;
+use App\Models\Depotvente;
 use App\Models\FarmerPayout;
 use App\Models\Purchase;
 use App\Models\Speculation;
@@ -144,6 +145,71 @@ class PurchaseEtatVersementTest extends TestCase
     }
 
     // ========================================================================
+    // 1 bis. LE DÉPÔT-VENTE
+    // ========================================================================
+
+    /**
+     * En dépôt-vente, la coopérative emporte la marchandise et paie plus tard.
+     * L'achat reste donc sans statut de paiement — ce qui l'envoyait dans la
+     * branche carte et l'affichait « Statut inconnu ». Il n'a rien d'inconnu.
+     */
+    public function test_un_depot_vente_non_regle_annonce_une_dette_pas_un_statut_inconnu(): void
+    {
+        $etat = $this->achatEnDepotVente('0', null)->etatVersement();
+
+        $this->assertSame('Pas encore regle', $etat['libelle']);
+        $this->assertSame('attente', $etat['ton']);
+        $this->assertStringNotContainsString('inconnu', $etat['libelle']);
+    }
+
+    /** L'échéance guide l'agent : elle figure dans le détail quand elle est connue. */
+    public function test_le_detail_d_un_depot_vente_porte_son_echeance(): void
+    {
+        $etat = $this->achatEnDepotVente('0', '2026-04-30')->etatVersement();
+
+        $this->assertStringContainsString('30-04-2026', $etat['detail']);
+    }
+
+    /**
+     * ⚠️ L'ORDRE DES TESTS DANS etatVersement() EST LE SUJET.
+     *
+     * Le dépôt-vente est examiné AVANT le canal : tant que la coopérative n'a pas
+     * payé, la question « par quel canal ? » n'a pas de réponse. Un achat marqué
+     * Mobile Money et réglé côté versement ne doit donc pas passer pour reçu.
+     */
+    public function test_un_depot_vente_non_regle_l_emporte_sur_le_canal_mobile_money(): void
+    {
+        $achat = $this->achatEnDepotVente('0', null);
+        $achat->gateway = Purchase::GATEWAY_MOBILE_MONEY;
+        $achat->etat_versement = FarmerPayout::STATE_PAID;
+
+        $this->assertSame('Pas encore regle', $achat->etatVersement()['libelle']);
+    }
+
+    /**
+     * Une fois réglé, PaiementDepotVente écrit status = 1 sur le dépôt-vente et
+     * « PAYE » sur l'achat, avec le montant carte. L'achat se lit alors comme
+     * n'importe quel achat carte — le règlement passe bien par la carte.
+     */
+    public function test_un_depot_vente_regle_redevient_un_achat_carte_ordinaire(): void
+    {
+        $achat = $this->achatEnDepotVente('1', null);
+        $achat->status = 'PAYE';
+
+        $etat = $achat->etatVersement();
+
+        $this->assertSame('Credite sur la carte', $etat['libelle']);
+        $this->assertSame('ok', $etat['ton']);
+    }
+
+    /** Un statut inattendu compte comme non réglé : mieux vaut annoncer une dette. */
+    public function test_un_statut_de_depot_vente_inattendu_est_traite_comme_non_regle(): void
+    {
+        $this->assertSame('Pas encore regle', $this->achatEnDepotVente(null, null)->etatVersement()['libelle']);
+        $this->assertSame('Pas encore regle', $this->achatEnDepotVente('2', null)->etatVersement()['libelle']);
+    }
+
+    // ========================================================================
     // 2. LE RAPPROCHEMENT EN BASE
     // ========================================================================
 
@@ -235,6 +301,24 @@ class PurchaseEtatVersementTest extends TestCase
     // ========================================================================
     // OUTILLAGE
     // ========================================================================
+
+    /**
+     * Un achat porteur d'une ligne dépôt-vente, sans base : la relation est posée
+     * à la main, exactement comme PurchaseListService la précharge dans la liste.
+     */
+    private function achatEnDepotVente($statutDepotVente, $echeance): Purchase
+    {
+        $depotvente = new Depotvente();
+        $depotvente->status = $statutDepotVente;
+        $depotvente->due_date = $echeance;
+
+        $achat = new Purchase();
+        $achat->amount_push = 14000;
+        $achat->cash_amount = 0;
+        $achat->setRelation('depotventes', collect([$depotvente]));
+
+        return $achat;
+    }
 
     private function achatMobileMoney(string $etat): Purchase
     {

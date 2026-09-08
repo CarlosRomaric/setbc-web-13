@@ -96,11 +96,81 @@ class Purchase extends Model
      */
     public function etatVersement(): array
     {
+        /**
+         * LE DEPOT-VENTE PASSE AVANT LE CANAL, ET CE N'EST PAS UN DETAIL D'ORDRE.
+         *
+         * En depot-vente, la cooperative emporte la marchandise et paie plus tard.
+         * Tant que le reglement n'a pas eu lieu, la question « par quel canal
+         * l'argent est-il parti ? » n'a pas encore de sens : il n'est pas parti.
+         *
+         * Sans ce test en tete, un depot-vente non regle tombait dans la branche
+         * carte, ou purchases.status vaut NULL faute de paiement — et s'affichait
+         * « Statut inconnu ». Or il n'a rien d'inconnu : on sait exactement ou il
+         * en est, il attend son reglement.
+         *
+         * Une fois le depot-vente regle, PaiementDepotVente ecrit status = 1 sur la
+         * ligne depot-vente ET « PAYE » sur l'achat, avec le montant carte. La suite
+         * de cette methode le lit alors comme n'importe quel achat carte, ce qui est
+         * exact : le reglement passe bien par transferByMatricule().
+         */
+        if ($this->depotVenteNonRegle()) {
+            return $this->etatDepotVenteEnAttente();
+        }
+
         if ($this->isMobileMoney()) {
             return $this->etatVersementMobileMoney();
         }
 
         return $this->etatVersementCarte();
+    }
+
+    /**
+     * L'achat est-il un depot-vente dont la cooperative ne s'est pas encore acquittee ?
+     *
+     * On lit la RELATION CHARGEE, pas « depotventes()->exists() » : cette derniere
+     * refait une requete a chaque appel, et l'appel a lieu une fois par ligne
+     * affichee. PurchaseListService precharge deja « depotventes » — voir la
+     * constante RELATIONS — donc la lecture ne coute rien dans la liste.
+     *
+     * « status » est une colonne TEXTE dont le defaut est '0' : on compare donc a
+     * la chaine '1', et tout ce qui n'est pas '1' compte comme non regle. C'est le
+     * sens prudent — devant un statut inattendu, mieux vaut annoncer une dette
+     * qu'un paiement.
+     */
+    private function depotVenteNonRegle(): bool
+    {
+        if ($this->depotventes->isEmpty()) {
+            return false;
+        }
+
+        return $this->depotventes->contains(function ($depotvente) {
+            return (string) $depotvente->status !== '1';
+        });
+    }
+
+    /**
+     * Le producteur attend son reglement.
+     *
+     * L'echeance figure dans le detail quand elle est connue : c'est elle qui dit a
+     * l'agent si le retard est normal ou non, et elle est deja prechargee avec la
+     * relation.
+     */
+    private function etatDepotVenteEnAttente(): array
+    {
+        $detail = "La cooperative a emporte la marchandise mais n'a pas encore paye le producteur. "
+            . "Le reglement se fait depuis l'ecran des depots-vente.";
+
+        $echeance = optional($this->depotventes->firstWhere('status', '!=', '1'))->due_date;
+
+        if (! empty($echeance)) {
+            $detail .= ' Echeance : ' . date('d-m-Y', strtotime($echeance)) . '.';
+        }
+
+        return [
+            'libelle' => 'Pas encore regle',
+            'ton' => 'attente',
+            'detail' => $detail,
+        ];
     }
 
     /**
