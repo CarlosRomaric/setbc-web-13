@@ -124,7 +124,7 @@ class Purchase extends Model
             return [
                 'libelle' => 'Credite sur la carte',
                 'ton' => 'ok',
-                'detail' => "Panelys a confirme le transfert pendant l'achat. L'argent est sur la carte du producteur.",
+                'detail' => "Push a confirme le transfert pendant l'achat. L'argent est sur la carte du producteur.",
             ];
         }
 
@@ -155,14 +155,14 @@ class Purchase extends Model
                 return [
                     'libelle' => 'Recu sur le telephone',
                     'ton' => 'ok',
-                    'detail' => "Panelys a confirme le reglement. C'est le seul etat qui prouve que le producteur a son argent.",
+                    'detail' => "Push a confirme le reglement. C'est le seul etat qui prouve que le producteur a son argent.",
                 ];
 
             case FarmerPayout::STATE_COMPLETED_PENDING_SETTLEMENT:
                 return [
                     'libelle' => 'Reglement en cours',
                     'ton' => 'attente',
-                    'detail' => "L'argent est sorti et le transfert est lance, mais Panelys n'a pas encore confirme l'arrivee. Le systeme reverifie tout seul.",
+                    'detail' => "L'argent est sorti et le transfert est lance, mais Push n'a pas encore confirme l'arrivee. Le systeme reverifie tout seul.",
                 ];
 
             case FarmerPayout::STATE_DRAFT:
@@ -170,7 +170,7 @@ class Purchase extends Model
                 return [
                     'libelle' => 'Envoi en cours',
                     'ton' => 'attente',
-                    'detail' => "La demande vient de partir chez Panelys et n'a pas encore de reponse. Ne rien relancer : le sort de l'operation est inconnu.",
+                    'detail' => "La demande vient de partir chez Push et n'a pas encore de reponse. Ne rien relancer : le sort de l'operation est inconnu.",
                 ];
 
             case FarmerPayout::STATE_PARTIAL:
@@ -192,14 +192,14 @@ class Purchase extends Model
                 return [
                     'libelle' => 'Sans confirmation',
                     'ton' => 'alerte',
-                    'detail' => "L'argent est sorti et Panelys n'a rien confirme apres 49 heures. Une verification manuelle est necessaire.",
+                    'detail' => "L'argent est sorti et Push n'a rien confirme apres 49 heures. Une verification manuelle est necessaire.",
                 ];
         }
 
         return [
             'libelle' => 'Versement introuvable',
             'ton' => 'neutre',
-            'detail' => "Aucune operation Panelys n'a pu etre rapprochee de cet achat. A signaler : un achat Mobile Money devrait toujours en avoir une.",
+            'detail' => "Aucune operation Push n'a pu etre rapprochee de cet achat. A signaler : un achat Mobile Money devrait toujours en avoir une.",
         ];
     }
 
