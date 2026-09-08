@@ -197,22 +197,6 @@ class PurchaseTable extends DataTableComponent
                     return view('backend.purchase.amount', compact('row'));
                 }),
 
-            /**
-             * L'argent est-il arrive chez le producteur ?
-             *
-             * Placee juste apres le montant regle, parce que c'est la question qui
-             * suit immediatement « combien ». La regle vit dans le modele ; l'etat
-             * lui-meme est rapproche en une seule sous-requete par
-             * PurchaseListService, jamais ligne par ligne.
-             *
-             * Non triable a dessein : « etat_versement » est un alias de
-             * sous-requete, pas une colonne de la table.
-             */
-            Column::make('Etat', 'id')
-                ->format(function ($value, $column, $row) {
-                    return view('backend.purchase.etat', compact('row'));
-                }),
-
             Column::make('Producteur', 'id')
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.fullname', compact('row'));

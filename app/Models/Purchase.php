@@ -79,17 +79,17 @@ class Purchase extends Model
      * seul de ses huit etats la constitue : PAID.
      *
      * ------------------------------------------------------------------------
-     *  D'OU VIENT etat_versement
+     *  D'OU VIENT L'ETAT DU VERSEMENT
      * ------------------------------------------------------------------------
      *
-     * NE PAS appeler farmerPayout() ici. Cette relation fait une requete a chaque
-     * appel, sans cache : dans une colonne de liste, ce serait un N+1 sur toute la
-     * page — son propre commentaire le dit. PurchaseListService rapproche donc le
-     * versement en UNE seule sous-requete et depose l'etat dans l'attribut
-     * « etat_versement ».
+     * De la relation farmerPayout(), dont le commentaire precise qu'elle requete a
+     * chaque appel et n'a donc sa place que sur un ECRAN DE DETAIL. C'est
+     * exactement le cas ici : cet etat n'est plus affiche dans la liste des achats
+     * mais dans la fenetre « Etat du paiement », ouverte pour UN achat.
      *
-     * Quand cet attribut est absent — un achat lu hors de cette liste — on repond
-     * « introuvable » plutot que de declencher la requete interdite.
+     * L'attribut « etat_versement » reste lu en priorite s'il est present : un
+     * appelant qui aurait deja rapproche le versement — par une sous-requete, par
+     * exemple — evite ainsi la requete.
      *
      * @return array{libelle:string, ton:string, detail:string}
      *         ton : ok | attente | alerte | echec | neutre
@@ -234,13 +234,31 @@ class Purchase extends Model
     }
 
     /**
+     * L'etat brut du versement : l'attribut prerapproche s'il existe, sinon
+     * l'operation Panelys retrouvee par la relation.
+     *
+     * L'attribut peut valoir null APRES rapprochement — un achat sans operation —
+     * d'ou array_key_exists plutot qu'un simple test de nullite : sans lui, un
+     * appelant ayant deja etabli qu'il n'y a rien a trouver relancerait la
+     * recherche pour rien.
+     */
+    private function etatVersementBrut(): ?string
+    {
+        if (array_key_exists('etat_versement', $this->getAttributes())) {
+            return $this->getAttributes()['etat_versement'];
+        }
+
+        return optional($this->farmerPayout())->state;
+    }
+
+    /**
      * Achat Mobile Money : c'est l'etat du VERSEMENT qui fait foi, pas celui de
      * l'achat. Les huit etats sont ceux de FarmerPayout ; leur ordre ci-dessous
      * suit la vie d'une operation, du depart au reglement.
      */
     private function etatVersementMobileMoney(): array
     {
-        switch ($this->etat_versement ?? null) {
+        switch ($this->etatVersementBrut()) {
             case FarmerPayout::STATE_PAID:
                 return [
                     'libelle' => 'Recu sur le telephone',

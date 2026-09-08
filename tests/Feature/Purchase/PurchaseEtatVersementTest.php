@@ -9,7 +9,6 @@ use App\Models\Purchase;
 use App\Models\Speculation;
 use App\Models\User;
 use App\Models\Year;
-use App\Services\Purchase\PurchaseListService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -228,16 +227,20 @@ class PurchaseEtatVersementTest extends TestCase
     }
 
     // ========================================================================
-    // 2. LE RAPPROCHEMENT EN BASE
+    // 2. LE RAPPROCHEMENT DE L'OPERATION PUSH
     // ========================================================================
+    //
+    // La fenetre « Etat du paiement » ouvre pour UN achat : le rapprochement passe
+    // par Purchase::farmerPayout(), la relation prevue pour un ecran de detail.
+    // Ces tests visent donc le verdict rendu a l'utilisateur, pas le mecanisme.
 
     /**
-     * La sous-requête retrouve le versement par le MOTIF de l'opération, bâti sur
-     * la référence d'origine de l'achat.
+     * Le versement se retrouve par le MOTIF de l'opération, bâti sur la référence
+     * d'origine de l'achat.
      */
-    public function test_la_liste_rapproche_le_versement_par_le_motif(): void
+    public function test_le_versement_se_retrouve_par_le_motif(): void
     {
-        [$coop, $delegue, $annee] = $this->contexte();
+        [, $delegue, $annee] = $this->contexte();
 
         $achat = $this->achatEnBase($delegue, $annee, 'SETBC-001', 'SETBC-001');
         $this->versementEnBase($achat->farmer_id, [
@@ -245,19 +248,19 @@ class PurchaseEtatVersementTest extends TestCase
             'state' => FarmerPayout::STATE_PAID,
         ]);
 
-        $ligne = $this->ligneDeListe($delegue, $coop, $annee, $achat->id);
+        $etat = $achat->fresh()->etatVersement();
 
-        $this->assertSame(FarmerPayout::STATE_PAID, $ligne->etat_versement);
-        $this->assertSame('ok', $ligne->etatVersement()['ton']);
+        $this->assertSame('Recu sur le telephone', $etat['libelle']);
+        $this->assertSame('ok', $etat['ton']);
     }
 
     /**
      * Une fois le dépôt abouti, purchases.reference porte la référence de dépôt.
      * Le motif ne correspond alors plus qu'à setbc_reference — d'où les deux clés.
      */
-    public function test_la_liste_rapproche_encore_apres_le_remplacement_de_la_reference(): void
+    public function test_le_versement_se_retrouve_encore_apres_le_remplacement_de_la_reference(): void
     {
-        [$coop, $delegue, $annee] = $this->contexte();
+        [, $delegue, $annee] = $this->contexte();
 
         // reference remplacée par celle du dépôt, setbc_reference garde l'originale.
         $achat = $this->achatEnBase($delegue, $annee, 'DEPOT-XYZ', 'SETBC-002');
@@ -266,9 +269,7 @@ class PurchaseEtatVersementTest extends TestCase
             'state' => FarmerPayout::STATE_PAYOUT_FAILED,
         ]);
 
-        $ligne = $this->ligneDeListe($delegue, $coop, $annee, $achat->id);
-
-        $this->assertSame(FarmerPayout::STATE_PAYOUT_FAILED, $ligne->etat_versement);
+        $this->assertSame('Sorti, non recu', $achat->fresh()->etatVersement()['libelle']);
     }
 
     /**
@@ -277,7 +278,7 @@ class PurchaseEtatVersementTest extends TestCase
      */
     public function test_le_versement_d_un_autre_producteur_n_est_jamais_rapproche(): void
     {
-        [$coop, $delegue, $annee] = $this->contexte();
+        [, $delegue, $annee] = $this->contexte();
 
         $achat = $this->achatEnBase($delegue, $annee, 'SETBC-003', 'SETBC-003');
 
@@ -290,15 +291,17 @@ class PurchaseEtatVersementTest extends TestCase
             'state' => FarmerPayout::STATE_PAID,
         ]);
 
-        $ligne = $this->ligneDeListe($delegue, $coop, $annee, $achat->id);
-
-        $this->assertNull($ligne->etat_versement, "Le versement d'un autre producteur ne doit pas remonter.");
+        $this->assertSame(
+            'Versement introuvable',
+            $achat->fresh()->etatVersement()['libelle'],
+            "Le versement d'un autre producteur ne doit jamais etre affiche sur cet achat."
+        );
     }
 
     /** Deux opérations pour un même achat : c'est la plus récente qui décrit l'état. */
-    public function test_la_liste_retient_le_versement_le_plus_recent(): void
+    public function test_c_est_le_versement_le_plus_recent_qui_est_retenu(): void
     {
-        [$coop, $delegue, $annee] = $this->contexte();
+        [, $delegue, $annee] = $this->contexte();
 
         $achat = $this->achatEnBase($delegue, $annee, 'SETBC-004', 'SETBC-004');
 
@@ -311,9 +314,7 @@ class PurchaseEtatVersementTest extends TestCase
             'state' => FarmerPayout::STATE_PAID,
         ]);
 
-        $ligne = $this->ligneDeListe($delegue, $coop, $annee, $achat->id);
-
-        $this->assertSame(FarmerPayout::STATE_PAID, $ligne->etat_versement);
+        $this->assertSame('Recu sur le telephone', $achat->fresh()->etatVersement()['libelle']);
     }
 
     // ========================================================================
@@ -390,16 +391,4 @@ class PurchaseEtatVersementTest extends TestCase
         ], $attributs));
     }
 
-    /** La ligne telle que l'écran la reçoit, sous-requête d'état comprise. */
-    private function ligneDeListe(User $delegue, Agribusiness $coop, Year $annee, $achatId): Purchase
-    {
-        $ligne = (new PurchaseListService($delegue, $coop->id, 'tout', $annee->id))
-            ->query()
-            ->where('purchases.id', $achatId)
-            ->first();
-
-        $this->assertNotNull($ligne, "L'achat doit être visible dans la liste du délégué.");
-
-        return $ligne;
-    }
 }

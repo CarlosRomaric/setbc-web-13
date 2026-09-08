@@ -4,7 +4,6 @@ namespace App\Services\Purchase;
 
 use App\Models\Agribusiness;
 use App\Models\Farmer;
-use App\Models\FarmerPayout;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\Speculation;
@@ -65,13 +64,6 @@ class PurchaseListService
     public const COLONNES = [
         'purchases.id',
         'purchases.reference',
-        /**
-         * Necessaire au rapprochement du versement Mobile Money : purchases.reference
-         * est REMPLACEE par la reference de depot des que Panelys repond, alors que
-         * setbc_reference garde l'originale — celle qui a servi a batir le motif de
-         * l'operation. Sans elle, un achat regle perdrait son propre versement.
-         */
-        'purchases.setbc_reference',
         'purchases.type',
         'purchases.origin',
         'purchases.status',
@@ -536,7 +528,6 @@ class PurchaseListService
     {
         return Purchase::query()
             ->select(self::COLONNES)
-            ->addSelect(['etat_versement' => $this->sousRequeteEtatVersement()])
             ->with(self::RELATIONS)
             ->orderByDesc('purchases.created_at')
             /**
@@ -552,76 +543,6 @@ class PurchaseListService
              * L'identifiant, unique, supprime cette ambiguïté.
              */
             ->orderBy('purchases.id');
-    }
-
-    /**
-     * ========================================================================
-     *  L'ETAT DU VERSEMENT MOBILE MONEY, EN UNE SEULE REQUETE
-     * ========================================================================
-     *
-     * La colonne « Etat » de la liste doit dire si l'argent est arrive chez le
-     * producteur. Pour un achat Mobile Money, cette reponse ne se lit pas sur
-     * l'achat : elle se lit sur l'operation Panelys correspondante, dans
-     * farmer_payouts.
-     *
-     * ------------------------------------------------------------------------
-     *  POURQUOI UNE SOUS-REQUETE, ET PAS LA RELATION DU MODELE
-     * ------------------------------------------------------------------------
-     *
-     * Purchase::farmerPayout() sait deja faire ce rapprochement, mais son propre
-     * commentaire l'interdit ici : elle refait une requete a CHAQUE appel, sans
-     * cache. Vingt-cinq lignes affichees, ce sont vingt-cinq requetes de plus.
-     *
-     * Une sous-requete correlee placee dans le SELECT donne le meme resultat en
-     * UNE requete. Elle est evaluee ligne par ligne par le moteur, mais uniquement
-     * sur les lignes de la page — et l'index farmer_payouts_farmer_id_index la
-     * borne aux quelques operations du producteur concerne.
-     *
-     * ------------------------------------------------------------------------
-     *  LES TROIS REPERES DE RAPPROCHEMENT
-     * ------------------------------------------------------------------------
-     *
-     * Il n'existe AUCUNE cle etrangere entre les deux tables, et ce n'est pas un
-     * oubli : farmer_payouts sert aussi des versements lances hors achat. On
-     * reprend donc mot pour mot les reperes de Purchase::farmerPayout() :
-     *
-     *   1. le motif « Achat <setbc_reference> » — la reference d'origine ;
-     *   2. le motif « Achat <reference> » — utile tant que Panelys n'a pas encore
-     *      remplace la reference de l'achat ;
-     *   3. la reference de depot, qui DEVIENT purchases.reference une fois le
-     *      depot abouti. Elle rattrape les achats dont le motif serait absent.
-     *
-     * Le tout borne au PRODUCTEUR de l'achat : sans cela, deux operations de meme
-     * montant se ressembleraient assez pour se confondre, et on afficherait le
-     * versement d'un producteur sur l'achat d'un autre.
-     *
-     * ------------------------------------------------------------------------
-     *  PORTABILITE
-     * ------------------------------------------------------------------------
-     *
-     * La requete est batie avec le constructeur, jamais en SQL brut : « limit(1) »
-     * devient « LIMIT 1 » sur MySQL et « TOP 1 » sur SQL Server, que la production
-     * utilise. Un « LIMIT 1 » ecrit a la main aurait fonctionne en local et casse
-     * en production.
-     */
-    private function sousRequeteEtatVersement()
-    {
-        $prefixe = Purchase::PAYOUT_REASON_PREFIX;
-
-        return FarmerPayout::query()
-            ->select('farmer_payouts.state')
-            ->whereColumn('farmer_payouts.farmer_id', 'purchases.farmer_id')
-            ->where(function ($sous) use ($prefixe) {
-                $sous->whereRaw('farmer_payouts.transaction_reason = CONCAT(?, purchases.setbc_reference)', [$prefixe])
-                    ->orWhereRaw('farmer_payouts.transaction_reason = CONCAT(?, purchases.reference)', [$prefixe])
-                    ->orWhereColumn('farmer_payouts.deposit_reference', 'purchases.reference');
-            })
-            /**
-             * La plus RECENTE. Un achat dont le depot a echoue puis ete relance
-             * porte deux operations ; seule la derniere decrit l'etat actuel.
-             */
-            ->orderByDesc('farmer_payouts.id')
-            ->limit(1);
     }
 
     // ------------------------------------------------------------------------
