@@ -887,6 +887,26 @@ return [
                             . "forcément, PhpSpreadsheet en dépendait déjà.",
                     ],
                 ],
+                'purchase-etat-versement' => [
+                    'name' => "Colonne Etat : l'argent est-il arrive ?",
+                    'file' => 'tests/Feature/Purchase/PurchaseEtatVersementTest.php',
+                    'filter' => 'PurchaseEtatVersementTest',
+                    'type' => 'feature',
+                    'count' => 12,
+                    'what' => "La colonne « Etat » de l'historique des achats dit si l'argent est arrive "
+                        . "chez le producteur : credite sur sa carte pour un achat classique, recu sur son "
+                        . "telephone pour un achat Mobile Money. Verifie la regle, et le rapprochement en "
+                        . "base entre un achat et son operation Panelys.",
+                    'why' => "Un achat Mobile Money passe PAYE des que le DEPOT aboutit, avant que le "
+                        . "producteur ait recu quoi que ce soit. Le statut de l'achat ne prouve donc rien : "
+                        . "sans cette colonne, rien a l'ecran ne distingue un paiement recu d'un versement "
+                        . "echoue.",
+                    'guards' => [
+                        "Le rapprochement est borne au producteur de l'achat : sans cela on afficherait le versement d'un producteur sur l'achat d'un autre. Un test le verifie explicitement.",
+                        "Un achat marque PAYE dont le versement a echoue doit rester alertant, jamais vert.",
+                        "L'etat est lu via une sous-requete unique, pas via Purchase::farmerPayout() dont le commentaire interdit l'usage en liste (N+1). Le test de cout de requetes reste vert.",
+                    ],
+                ],
                 'purchase-table-scope' => [
                     'name' => 'Historique des achats — qui voit quoi',
                     'file' => 'tests/Feature/Purchase/PurchaseTableScopeTest.php',
