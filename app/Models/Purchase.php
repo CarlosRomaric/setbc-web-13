@@ -198,11 +198,31 @@ class Purchase extends Model
             ];
         }
 
+        /**
+         * « IMPAYE » N'EST PAS UNE FIN DE PARCOURS, C'EST UNE FILE D'ATTENTE.
+         *
+         * Quand le transfert vers la carte est refuse, PurchaseController ecrit
+         * « IMPAYE » sur l'achat ET cree une ligne paiement_failed, dans le meme
+         * bloc. Cette ligne est precisement ce que le delegue relance depuis son
+         * terminal (API /payment-retry), et elle est SUPPRIMEE une fois l'argent
+         * parti. Sa presence, donc « IMPAYE », veut dire « il reste quelque chose
+         * a faire », pas « c'est perdu ».
+         *
+         * Le libelle disait « Paiement echoue » : exact sur le fond, trompeur sur
+         * la conduite a tenir. Un agent qui lit « echoue » classe la ligne ; il
+         * doit au contraire la faire relancer.
+         *
+         * Le ton passe de « echec » a « alerte » pour la meme raison : le rouge
+         * reste reserve aux situations qu'aucun geste depuis le terminal ne
+         * denoue.
+         */
         if ($this->status === 'IMPAYE') {
             return [
-                'libelle' => 'Paiement echoue',
-                'ton' => 'echec',
-                'detail' => "Le transfert vers la carte a ete refuse. Le producteur n'a rien recu ; le motif figure dans les paiements en echec.",
+                'libelle' => 'Relance a effectuer',
+                'ton' => 'alerte',
+                'detail' => "Le transfert vers la carte a ete refuse et le producteur n'a rien recu. "
+                    . "Le delegue doit relancer le paiement depuis son terminal ; le motif du refus "
+                    . "figure dans les paiements en attente.",
             ];
         }
 

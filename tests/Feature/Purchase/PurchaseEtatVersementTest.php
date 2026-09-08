@@ -60,7 +60,12 @@ class PurchaseEtatVersementTest extends TestCase
         $this->assertSame('Credite sur la carte', $etat['libelle']);
     }
 
-    public function test_un_achat_carte_impaye_signale_un_echec(): void
+    /**
+     * « IMPAYE » designe une file d'attente, pas une fin de parcours : la ligne
+     * paiement_failed creee au meme moment est ce que le delegue relance depuis
+     * son terminal. Le libelle doit donc dicter le geste, pas constater l'echec.
+     */
+    public function test_un_achat_carte_impaye_demande_une_relance(): void
     {
         $achat = new Purchase();
         $achat->gateway = null;
@@ -68,7 +73,20 @@ class PurchaseEtatVersementTest extends TestCase
         $achat->amount_push = 14000;
         $achat->cash_amount = 0;
 
-        $this->assertSame('echec', $achat->etatVersement()['ton']);
+        $etat = $achat->etatVersement();
+
+        $this->assertSame('Relance a effectuer', $etat['libelle']);
+        $this->assertSame('alerte', $etat['ton'], "Le rouge reste reserve a ce qu'aucun geste ne denoue.");
+        $this->assertStringContainsString('terminal', $etat['detail'], "Le detail doit nommer l'action attendue.");
+    }
+
+    /** Un depot-vente non regle prime : il n'y a pas encore de paiement a relancer. */
+    public function test_un_depot_vente_impaye_reste_un_depot_vente_a_regler(): void
+    {
+        $achat = $this->achatEnDepotVente('0', null);
+        $achat->status = 'IMPAYE';
+
+        $this->assertSame('Pas encore regle', $achat->etatVersement()['libelle']);
     }
 
     /**
