@@ -172,6 +172,25 @@
                                 </a>
                             </div>
                             @endif
+
+                            {{--
+                                « L'argent est-il arrive chez le producteur ? »
+
+                                Cet etat vivait dans une colonne de l'historique des
+                                achats. L'y calculer imposait de rapprocher l'operation
+                                Push de CHAQUE ligne affichee ; ouvert pour un seul
+                                achat, le rapprochement redevient une simple relation.
+
+                                Aucune permission ne le garde : il ne montre rien que
+                                le detail de la transaction n'affiche deja, il le
+                                traduit seulement en « recu / pas recu / a relancer ».
+                            --}}
+                            <div class="flex flex-col p-2 mt-2 text-center">
+                                <a onclick="Livewire.emit('openModal', 'purchase.etat-versement-modal', { purchaseId: '{{ $purchase->id }}' })"
+                                   class="py-2 text-gray-800 bg-gray-200 rounded cursor-pointer btn hover:bg-gray-300">
+                                    État du paiement
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </div>
