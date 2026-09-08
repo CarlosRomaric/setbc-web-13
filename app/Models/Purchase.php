@@ -47,6 +47,163 @@ class Purchase extends Model
     }
 
     /**
+     * ========================================================================
+     *  L'ARGENT EST-IL VRAIMENT ARRIVE CHEZ LE PRODUCTEUR ?
+     * ========================================================================
+     *
+     * C'est la question que pose la colonne « Etat » de la liste des achats, et
+     * elle n'a PAS la meme reponse selon le canal de paiement.
+     *
+     * ------------------------------------------------------------------------
+     *  ACHAT CLASSIQUE (carte push) : la reponse est immediate
+     * ------------------------------------------------------------------------
+     *
+     * Le credit de la carte est SYNCHRONE : Panelys repond pendant l'achat, et
+     * PurchaseController ecrit aussitot le verdict dans purchases.status —
+     * « PAYE » si le transfert a reussi, « IMPAYE » sinon. Rien ne se joue apres :
+     * le statut de l'achat SUFFIT a prouver que l'argent est arrive.
+     *
+     * ------------------------------------------------------------------------
+     *  ACHAT MOBILE MONEY : le statut de l'achat NE PROUVE RIEN
+     * ------------------------------------------------------------------------
+     *
+     * C'est le piege que cette methode existe pour eviter.
+     *
+     * Un achat Mobile Money passe « PAYE » des que le DEPOT a abouti, c'est-a-dire
+     * des que l'argent a quitte le compte de la cooperative. Le versement vers le
+     * telephone, lui, est ASYNCHRONE et peut tres bien echouer ensuite. Un achat
+     * Mobile Money marque « PAYE » avec un producteur qui n'a rien recu n'est donc
+     * pas une anomalie d'affichage : c'est un cas normal du systeme.
+     *
+     * La seule preuve d'arrivee est l'etat du versement dans farmer_payouts, et un
+     * seul de ses huit etats la constitue : PAID.
+     *
+     * ------------------------------------------------------------------------
+     *  D'OU VIENT etat_versement
+     * ------------------------------------------------------------------------
+     *
+     * NE PAS appeler farmerPayout() ici. Cette relation fait une requete a chaque
+     * appel, sans cache : dans une colonne de liste, ce serait un N+1 sur toute la
+     * page — son propre commentaire le dit. PurchaseListService rapproche donc le
+     * versement en UNE seule sous-requete et depose l'etat dans l'attribut
+     * « etat_versement ».
+     *
+     * Quand cet attribut est absent — un achat lu hors de cette liste — on repond
+     * « introuvable » plutot que de declencher la requete interdite.
+     *
+     * @return array{libelle:string, ton:string, detail:string}
+     *         ton : ok | attente | alerte | echec | neutre
+     */
+    public function etatVersement(): array
+    {
+        if ($this->isMobileMoney()) {
+            return $this->etatVersementMobileMoney();
+        }
+
+        return $this->etatVersementCarte();
+    }
+
+    /**
+     * Achat classique : le statut de l'achat fait foi.
+     *
+     * Le cas « aucun montant electronique » est traite a part, et ce n'est pas du
+     * zele : un achat regle integralement en especes n'a jamais rien envoye sur une
+     * carte. Afficher « credite sur la carte » y serait faux.
+     */
+    private function etatVersementCarte(): array
+    {
+        if ((int) $this->amount_push === 0 && (int) $this->cash_amount > 0) {
+            return [
+                'libelle' => 'Regle en especes',
+                'ton' => 'neutre',
+                'detail' => "Aucun montant n'est passe par la carte : le producteur a ete paye de la main a la main.",
+            ];
+        }
+
+        if ($this->status === 'PAYE') {
+            return [
+                'libelle' => 'Credite sur la carte',
+                'ton' => 'ok',
+                'detail' => "Panelys a confirme le transfert pendant l'achat. L'argent est sur la carte du producteur.",
+            ];
+        }
+
+        if ($this->status === 'IMPAYE') {
+            return [
+                'libelle' => 'Paiement echoue',
+                'ton' => 'echec',
+                'detail' => "Le transfert vers la carte a ete refuse. Le producteur n'a rien recu ; le motif figure dans les paiements en echec.",
+            ];
+        }
+
+        return [
+            'libelle' => 'Statut inconnu',
+            'ton' => 'neutre',
+            'detail' => "L'achat ne porte aucun statut de paiement. Cas frequent sur les achats anciens ou non encore traites.",
+        ];
+    }
+
+    /**
+     * Achat Mobile Money : c'est l'etat du VERSEMENT qui fait foi, pas celui de
+     * l'achat. Les huit etats sont ceux de FarmerPayout ; leur ordre ci-dessous
+     * suit la vie d'une operation, du depart au reglement.
+     */
+    private function etatVersementMobileMoney(): array
+    {
+        switch ($this->etat_versement ?? null) {
+            case FarmerPayout::STATE_PAID:
+                return [
+                    'libelle' => 'Recu sur le telephone',
+                    'ton' => 'ok',
+                    'detail' => "Panelys a confirme le reglement. C'est le seul etat qui prouve que le producteur a son argent.",
+                ];
+
+            case FarmerPayout::STATE_COMPLETED_PENDING_SETTLEMENT:
+                return [
+                    'libelle' => 'Reglement en cours',
+                    'ton' => 'attente',
+                    'detail' => "L'argent est sorti et le transfert est lance, mais Panelys n'a pas encore confirme l'arrivee. Le systeme reverifie tout seul.",
+                ];
+
+            case FarmerPayout::STATE_DRAFT:
+            case FarmerPayout::STATE_SENT:
+                return [
+                    'libelle' => 'Envoi en cours',
+                    'ton' => 'attente',
+                    'detail' => "La demande vient de partir chez Panelys et n'a pas encore de reponse. Ne rien relancer : le sort de l'operation est inconnu.",
+                ];
+
+            case FarmerPayout::STATE_PARTIAL:
+            case FarmerPayout::STATE_PAYOUT_FAILED:
+                return [
+                    'libelle' => 'Sorti, non recu',
+                    'ton' => 'alerte',
+                    'detail' => "L'argent a quitte le compte de la cooperative mais n'est pas arrive sur le telephone. Le versement est a relancer.",
+                ];
+
+            case FarmerPayout::STATE_DEPOSIT_FAILED:
+                return [
+                    'libelle' => 'Echec du depot',
+                    'ton' => 'echec',
+                    'detail' => "Rien n'est sorti du compte de la cooperative. Personne n'a perdu d'argent, et le paiement peut etre relance en entier.",
+                ];
+
+            case FarmerPayout::STATE_STALE:
+                return [
+                    'libelle' => 'Sans confirmation',
+                    'ton' => 'alerte',
+                    'detail' => "L'argent est sorti et Panelys n'a rien confirme apres 49 heures. Une verification manuelle est necessaire.",
+                ];
+        }
+
+        return [
+            'libelle' => 'Versement introuvable',
+            'ton' => 'neutre',
+            'detail' => "Aucune operation Panelys n'a pu etre rapprochee de cet achat. A signaler : un achat Mobile Money devrait toujours en avoir une.",
+        ];
+    }
+
+    /**
      * Le montant TOTAL de l'achat, prêt à afficher.
      *
      * Deux sources, dans cet ordre :
