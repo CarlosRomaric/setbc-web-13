@@ -357,7 +357,8 @@ class DelegueSaveTable extends DataTableComponent
         }
 
         // La cooperative elle-meme : une seule requete pour toute la page.
-        $requete->with('agribusiness:id,reference,name');
+        // Seule la reference est affichee — inutile de ramener le nom.
+        $requete->with('agribusiness:id,reference');
 
         $campagne = config('ccc.campagne');
 
