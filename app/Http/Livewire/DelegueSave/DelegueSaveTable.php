@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\DelegueSave;
 
 use App\Models\User;
+use App\Models\CccAgrementState;
 use App\Models\DelegueSave;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -146,6 +147,7 @@ class DelegueSaveTable extends DataTableComponent
             return [
                 Column::make('Matricule', 'reference')
                     ->sortable(),
+                ...$this->colonnesCcc(),
                 Column::make('Nom et prenoms')
                     ->format(function ($value, $column, $row) {
                         return view('backend.user.fullname', compact('row'));
@@ -190,6 +192,38 @@ class DelegueSaveTable extends DataTableComponent
         }
     }
 
+    /**
+     * Les deux colonnes CCC, ou rien selon le profil.
+     *
+     * Rendues sous forme de tableau pour etre etalees avec « ... » dans la liste
+     * des colonnes : une colonne conditionnelle glissee au milieu d'un tableau
+     * litteral se lit mal, et un @if dans un tableau ne se fait pas.
+     *
+     * @return array<int, Column>
+     */
+    private function colonnesCcc(): array
+    {
+        if (! $this->montreLesColonnesCcc()) {
+            return [];
+        }
+
+        return [
+            Column::make('Matricule cooperative')
+                ->format(function ($value, $column, $row) {
+                    return view('backend.delegue-save.matricule-cooperative', compact('row'));
+                }),
+
+            /**
+             * Non triable a dessein : l'etat est bati a partir d'alias de
+             * sous-requetes, pas de colonnes de la table.
+             */
+            Column::make('Agrement')
+                ->format(function ($value, $column, $row) {
+                    return view('backend.delegue-save.agrement', compact('row'));
+                }),
+        ];
+    }
+
     public function query(): Builder
     {
 
@@ -232,7 +266,7 @@ class DelegueSaveTable extends DataTableComponent
                     $query->whereDate('created_at', '<=', $endDate);
                 });
         } else {
-            return DelegueSave::query()
+            $requete = DelegueSave::query()
                 ->where('status', '<>', 2)
                 ->orderByDesc('created_at')
                 ->when($this->getFilter('search'), function ($query, $search) {
@@ -256,6 +290,97 @@ class DelegueSaveTable extends DataTableComponent
                 ->when($this->getFilter('end_date'), function ($query, $endDate) {
                     $query->whereDate('created_at', '<=', $endDate);
                 });
+
+            return $this->avecColonnesCcc($requete);
         }
+    }
+
+    /**
+     * ========================================================================
+     *  LES DEUX COLONNES CCC : QUI LES VOIT, ET A QUEL PRIX
+     * ========================================================================
+     *
+     * « Matricule cooperative » et « Agrement » ne sont montres qu'aux
+     * ADMINISTRATEURS et aux DEVELOPPEURS. Ce n'est pas un detail de
+     * presentation : elles coutent deux sous-requetes par page, et l'ecran ne
+     * doit pas les payer pour des profils qui ne les affichent pas.
+     *
+     * Le role DEVELOPER voit ce que voit l'administrateur : c'est lui qui
+     * diagnostique un import CCC en panne, et « Inconnue de l'import » est
+     * precisement le signal qu'il vient chercher.
+     *
+     * columns() et query() interrogent donc LA MEME methode. Les laisser diverger
+     * donnerait, au choix, une colonne toujours vide ou une requete alourdie pour
+     * rien — deux pannes silencieuses.
+     */
+    private function montreLesColonnesCcc(): bool
+    {
+        return auth()->user()->isAdmin() || auth()->user()->isDeveloper();
+    }
+
+    /**
+     * Attache de quoi renseigner les deux colonnes, sans une requete par ligne.
+     *
+     * ------------------------------------------------------------------------
+     *  POURQUOI DEUX SOUS-REQUETES ET PAS UNE
+     * ------------------------------------------------------------------------
+     *
+     * Une cooperative ABSENTE du miroir et une cooperative PRESENTE mais pas
+     * encore agreee rendent toutes deux une date nulle. Elles n'appellent
+     * pourtant pas la meme action : la premiere signale un import en panne ou une
+     * reference qui ne correspond a rien, la seconde attend simplement le
+     * Conseil. « ccc_etat » sert donc de temoin de presence.
+     *
+     * ------------------------------------------------------------------------
+     *  LE RAPPROCHEMENT
+     * ------------------------------------------------------------------------
+     *
+     * Il n'y a pas de cle etrangere entre delegue_saves et le miroir : on passe
+     * par la cooperative, dont la reference est le CODE_OP du Conseil. La
+     * comparaison se fait en majuscules et sans espaces, comme sur la page
+     * /developer/agrements-ccc, parce que les deux referentiels ne s'accordent
+     * pas toujours sur la casse.
+     *
+     * ⚠️ Sans campagne configuree, on n'attache RIEN : comparer cam_code a null
+     * ne ramenerait jamais rien, et la colonne annoncerait « inconnue de
+     * l'import » pour toutes les cooperatives — un diagnostic faux. Le modele
+     * distingue ce cas et le nomme.
+     *
+     * ⚠️ Requete batie avec le constructeur, jamais en SQL brut : « limit(1) »
+     * devient « LIMIT 1 » sur MySQL et « TOP 1 » sur SQL Server, que la
+     * production utilise.
+     */
+    private function avecColonnesCcc(Builder $requete): Builder
+    {
+        if (! $this->montreLesColonnesCcc()) {
+            return $requete;
+        }
+
+        // La cooperative elle-meme : une seule requete pour toute la page.
+        $requete->with('agribusiness:id,reference,name');
+
+        $campagne = config('ccc.campagne');
+
+        if (! $campagne) {
+            return $requete;
+        }
+
+        foreach (['ccc_etat' => 'etat', 'ccc_date_agrement' => 'date_agrement'] as $alias => $colonne) {
+            $requete->addSelect([$alias => CccAgrementState::query()
+                ->select('ccc_agrement_states.' . $colonne)
+                ->join('agribusinesses', function ($jointure) {
+                    $jointure->whereRaw('UPPER(LTRIM(RTRIM(agribusinesses.reference))) = ccc_agrement_states.code_op');
+                })
+                ->whereColumn('agribusinesses.id', 'delegue_saves.agribusiness_id')
+                ->where('ccc_agrement_states.cam_code', $campagne)
+                // La plus recente : une cooperative peut porter plusieurs lignes.
+                ->orderByDesc('ccc_agrement_states.date_agrement')
+                ->limit(1),
+            ]);
+        }
+
+        // addSelect efface le « select * » implicite : sans cette ligne, la liste
+        // ne ramenerait plus que les deux alias.
+        return $requete->addSelect('delegue_saves.*');
     }
 }
