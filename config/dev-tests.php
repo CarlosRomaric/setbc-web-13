@@ -280,6 +280,24 @@ return [
                         "Bug corrigé : le titre renvoyait la première campagne ouverte trouvée en base, sans regarder la sélection. Un utilisateur passé sur Café lisait le nom de la campagne Cacao.",
                     ],
                 ],
+                'delegue-save-agrement' => [
+                    'name' => "Agrement CCC sur les demandes de delegues",
+                    'file' => 'tests/Feature/DelegueSave/DelegueSaveAgrementColumnTest.php',
+                    'filter' => 'DelegueSaveAgrementColumnTest',
+                    'type' => 'feature',
+                    'count' => 7,
+                    'what' => "Les colonnes « Matricule cooperative » et « Agrement » de l'ecran des "
+                        . "demandes de creation de delegues. Verifie que le verdict d'agrement suit la "
+                        . "regle du modele CCC, et que les trois situations restent distinctes.",
+                    'why' => "Une cooperative non agreee par le Conseil ne devrait pas voir ses delegues "
+                        . "crees. Le savoir avant de traiter la demande evite le travail inutile.",
+                    'guards' => [
+                        "« Agree » n'est ni validation_agrement ni control_agrem : le premier vaut 1 des le depot de la demande (1 933 lignes sur 1 933 en campagne 2026, dont 13 reellement agreees). Seule date_agrement fait foi.",
+                        "Le plancher au 31/08/2026 ecarte les dates sentinelles de SYDORE, datees du 1er janvier 1900, qui passeraient autrement pour des agrements.",
+                        "« Pas encore agreee » et « inconnue de l'import » ne doivent pas se confondre : la premiere attend le Conseil, la seconde signale un import en panne.",
+                        "Sans CCC_CAMPAGNE, la colonne le dit au lieu d'annoncer « inconnue de l'import » partout — ce qui ferait chercher une panne la ou il ne manque qu'une variable d'environnement.",
+                    ],
+                ],
                 'sealed' => [
                     'name' => 'Scellés — encodage et archivage',
                     'file' => 'tests/Feature/Api/SealedEncodingTest.php',
