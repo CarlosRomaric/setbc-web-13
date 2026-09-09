@@ -283,9 +283,9 @@ return [
                 'delegue-save-agrement' => [
                     'name' => "Agrement CCC sur les demandes de delegues",
                     'file' => 'tests/Feature/DelegueSave/DelegueSaveAgrementColumnTest.php',
-                    'filter' => 'DelegueSaveAgrementColumnTest',
+                    'filter' => 'DelegueSaveAgrementColumnTest|DelegueSaveCccColumnsVisibilityTest',
                     'type' => 'feature',
-                    'count' => 7,
+                    'count' => 11,
                     'what' => "Les colonnes « Matricule cooperative » et « Agrement » de l'ecran des "
                         . "demandes de creation de delegues. Verifie que le verdict d'agrement suit la "
                         . "regle du modele CCC, et que les trois situations restent distinctes.",
@@ -296,6 +296,7 @@ return [
                         "Le plancher au 31/08/2026 ecarte les dates sentinelles de SYDORE, datees du 1er janvier 1900, qui passeraient autrement pour des agrements.",
                         "« Pas encore agreee » et « inconnue de l'import » ne doivent pas se confondre : la premiere attend le Conseil, la seconde signale un import en panne.",
                         "Sans CCC_CAMPAGNE, la colonne le dit au lieu d'annoncer « inconnue de l'import » partout — ce qui ferait chercher une panne la ou il ne manque qu'une variable d'environnement.",
+                        "Seuls ADMINISTRATEUR et DEVELOPER voient les colonnes. columns() et query() consultent la MEME methode : un profil qui ne les affiche pas ne paie pas leurs deux sous-requetes. Les laisser diverger donnerait une colonne vide ou une requete alourdie pour rien — deux pannes silencieuses.",
                     ],
                 ],
                 'sealed' => [

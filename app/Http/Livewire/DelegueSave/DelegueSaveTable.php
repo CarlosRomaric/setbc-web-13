@@ -301,9 +301,13 @@ class DelegueSaveTable extends DataTableComponent
      * ========================================================================
      *
      * « Matricule cooperative » et « Agrement » ne sont montres qu'aux
-     * ADMINISTRATEURS. Ce n'est pas un detail de presentation : elles coutent
-     * deux sous-requetes par page, et l'ecran ne doit pas les payer pour des
-     * profils qui ne les affichent pas.
+     * ADMINISTRATEURS et aux DEVELOPPEURS. Ce n'est pas un detail de
+     * presentation : elles coutent deux sous-requetes par page, et l'ecran ne
+     * doit pas les payer pour des profils qui ne les affichent pas.
+     *
+     * Le role DEVELOPER voit ce que voit l'administrateur : c'est lui qui
+     * diagnostique un import CCC en panne, et « Inconnue de l'import » est
+     * precisement le signal qu'il vient chercher.
      *
      * columns() et query() interrogent donc LA MEME methode. Les laisser diverger
      * donnerait, au choix, une colonne toujours vide ou une requete alourdie pour
@@ -311,7 +315,7 @@ class DelegueSaveTable extends DataTableComponent
      */
     private function montreLesColonnesCcc(): bool
     {
-        return auth()->user()->isAdmin();
+        return auth()->user()->isAdmin() || auth()->user()->isDeveloper();
     }
 
     /**
