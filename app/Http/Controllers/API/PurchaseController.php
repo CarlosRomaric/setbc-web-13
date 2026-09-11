@@ -21,7 +21,7 @@ use App\Models\ChargementItem;
 use App\Models\PaiementFailed;
 use App\Models\VerifiedPurchase;
 use Illuminate\Http\JsonResponse;
-use App\Models\PurchaseContentious;
+use App\Services\Sealed\SealedUsage;
 use Illuminate\Support\Facades\Log;
 use App\Http\Controllers\Controller;
 use App\Models\VerifiedPurchaseItem;
@@ -721,25 +721,7 @@ class PurchaseController extends Controller
 
     private function createSealed($user, $code, $purchaseItem)
     {
-        $sealed = Sealed::where('code', $code)->where('statut', 'USED')->first();
-        if ($sealed) {
-            $purchaseContentious = PurchaseContentious::create([
-                'code' => $code,
-                'comment' => 'DOUBLON DE SCELLE',
-                'user_id' => $user->id
-            ]);
-        } else {
-            $sealed = Sealed::where('code', $code)->first();
-            if ($sealed) {
-                $sealed->statut = 'USED';
-                $sealed->save();
-            } else {
-                Log::warning("Sealed not found for code: {$code}", [
-                    'user_id' => $user->id,
-                    'purchase_item_id' => $purchaseItem->id
-                ]);
-            }
-        }
+        app(SealedUsage::class)->markUsed($user, (string) $code, optional($purchaseItem)->id);
     }
 
     /**

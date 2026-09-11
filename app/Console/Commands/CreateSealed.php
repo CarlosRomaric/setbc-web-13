@@ -125,6 +125,12 @@ class CreateSealed extends Command
         $this->info("No overlaps found. Proceeding with creation...");
         $this->updateProgress('starting', 'Aucun chevauchement trouvé. Démarrage de la création...');
 
+        // Scellés de la plage déjà créés à l'usage (voir SealedUsage) : ils ne
+        // sont pas réinsérés mais rattachés au lot, en gardant leur statut USED.
+        $adoptables = $this->adoptableCodes($deptCode, $year, $startNumber, $endNumber);
+        $adoptedByBadge = [];
+        $adopted = 0;
+
         // Create lot
         $lot = new Lot();
         $lot->number = Lot::count() + 1;
@@ -178,25 +184,33 @@ class CreateSealed extends Command
                 $paddedNumber = str_pad($i, 8, "0", STR_PAD_LEFT);
                 $code = $prefix . $paddedNumber;
 
-                $sealedsBatch[] = [
-                    'id' => \Illuminate\Support\Str::uuid()->toString(),
-                    'code' => $code,
-                    'sealed_badge_id' => $sealed_badge_id,
-                    'statut' => 'NO USED',
-                    'lot_id' => $lot_id,
-                    'created_at' => Carbon::now(),
-                    'updated_at' => Carbon::now(),
-                ];
+                if (isset($adoptables[$code])) {
+                    // L'id du carnet est un objet Uuid (voir App\Models\Model) : inutilisable tel quel comme clé.
+                    $adoptedByBadge[(string) $sealed_badge_id][] = $code;
+                    $adopted++;
+                } else {
+                    $sealedsBatch[] = [
+                        'id' => \Illuminate\Support\Str::uuid()->toString(),
+                        'code' => $code,
+                        'sealed_badge_id' => $sealed_badge_id,
+                        'statut' => 'NO USED',
+                        'lot_id' => $lot_id,
+                        'created_at' => Carbon::now(),
+                        'updated_at' => Carbon::now(),
+                    ];
 
-                $created++;
+                    $created++;
+                }
+
+                $done = $created + $adopted;
 
                 // Update progress every 1000 codes
-                if ($created % 1000 == 0 || $i == $endNumber) {
-                    $percent = round(($created / $totalToCreate) * 100, 1);
-                    $this->info("Progress: {$created}/{$totalToCreate} ({$percent}%) - Last code: {$code}");
-                    $this->updateProgress('creating', "Création en cours: {$created}/{$totalToCreate} ({$percent}%)", [
+                if ($done % 1000 == 0 || $i == $endNumber) {
+                    $percent = round(($done / $totalToCreate) * 100, 1);
+                    $this->info("Progress: {$done}/{$totalToCreate} ({$percent}%) - Last code: {$code}");
+                    $this->updateProgress('creating', "Création en cours: {$done}/{$totalToCreate} ({$percent}%)", [
                         'total' => $totalToCreate,
-                        'current' => $created,
+                        'current' => $done,
                         'percent' => $percent,
                         'last_code' => $code,
                         'delegation' => $delegation->delegation_name,
@@ -209,12 +223,24 @@ class CreateSealed extends Command
                 Sealed::insert($sealedsBatch);
             }
 
+            // Au plus 100 codes par carnet : on reste loin de la limite de
+            // 2 100 paramètres de SQL Server.
+            foreach ($adoptedByBadge as $badgeId => $codes) {
+                Sealed::whereIn('code', $codes)
+                    ->whereNotNull('auto_created_at')
+                    ->whereNull('lot_id')
+                    ->update(['lot_id' => $lot_id, 'sealed_badge_id' => $badgeId]);
+            }
+
             DB::commit();
 
             $this->info("Successfully created {$created} sealed codes");
-            $this->updateProgress('completed', "Création terminée! {$created} scellés créés avec succès.", [
+            if ($adopted > 0) {
+                $this->info("Attached {$adopted} sealed codes already created on use");
+            }
+            $this->updateProgress('completed', "Création terminée! {$created} scellés créés, {$adopted} scellés créés à l'usage rattachés au lot.", [
                 'total' => $totalToCreate,
-                'current' => $created,
+                'current' => $created + $adopted,
                 'percent' => 100,
                 'delegation' => $delegation->delegation_name,
                 'lot_id' => $lot_id,
@@ -235,6 +261,9 @@ class CreateSealed extends Command
 
     /**
      * Check for overlapping sealeds in the specified range
+     *
+     * Les scellés créés à l'usage et encore sans lot ne comptent pas : ils
+     * attendent justement ce lot. Un scellé d'un lot existant, lui, bloque.
      */
     protected function checkOverlaps($deptCode, $year, $startNumber, $endNumber)
     {
@@ -247,6 +276,9 @@ class CreateSealed extends Command
 
         $existingCodes = Sealed::where('code', '>=', $startCode)
             ->where('code', '<=', $endCode)
+            ->where(function ($query) {
+                $query->whereNull('auto_created_at')->orWhereNotNull('lot_id');
+            })
             ->limit(10)
             ->pluck('code')
             ->toArray();
@@ -260,6 +292,23 @@ class CreateSealed extends Command
         }
 
         return $overlaps;
+    }
+
+    /**
+     * Codes de la plage créés à l'usage et encore sans lot, en clés de tableau
+     * pour un test d'appartenance en O(1) dans la boucle de création.
+     */
+    protected function adoptableCodes($deptCode, $year, $startNumber, $endNumber): array
+    {
+        $prefix = $deptCode . $year;
+
+        return Sealed::where('code', '>=', $prefix . str_pad($startNumber, 8, "0", STR_PAD_LEFT))
+            ->where('code', '<=', $prefix . str_pad($endNumber, 8, "0", STR_PAD_LEFT))
+            ->whereNotNull('auto_created_at')
+            ->whereNull('lot_id')
+            ->pluck('code')
+            ->flip()
+            ->all();
     }
 
     /**
