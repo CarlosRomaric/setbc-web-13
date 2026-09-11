@@ -4,6 +4,7 @@ namespace App\Services\Sealed;
 
 use App\Models\Delegation;
 use App\Models\PurchaseContentious;
+use App\Models\PurchaseItem;
 use App\Models\Sealed;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -49,6 +50,51 @@ class SealedUsage
                 'error' => $e->getMessage(),
             ]);
         }
+    }
+
+    /**
+     * Scellé d'un sac déjà acheté, au moment du chargement.
+     *
+     * Un code présent dans purchase_items a été scanné à l'achat : le scellé
+     * existe physiquement, même si son lot n'a jamais été créé (sacs achetés
+     * avant la création à l'usage). On le crée donc SANS la règle de structure
+     * de isValidCode : l'achat en est la preuve.
+     *
+     * Un même code peut figurer dans plusieurs achats — c'est le cas des
+     * demi-sacs. Le scellé n'est créé qu'une fois.
+     *
+     * Renvoie null si le code ne figure dans aucun achat, ou en cas d'erreur.
+     */
+    public function findOrCreateForPurchasedCode(string $code): ?Sealed
+    {
+        $sealed = Sealed::where('code', $code)->first();
+
+        if ($sealed) {
+            return $sealed;
+        }
+
+        try {
+            $this->withLock($code, function () use ($code) {
+                // Relu sous verrou : un autre scan a pu le créer entre-temps.
+                if (Sealed::where('code', $code)->exists() || ! PurchaseItem::where('code', $code)->exists()) {
+                    return;
+                }
+
+                Sealed::create([
+                    'code' => $code,
+                    'statut' => 'USED',
+                    'auto_created_at' => now(),
+                ]);
+
+                Log::info("Scellé {$code} créé au chargement (acheté, absent de la base)");
+            });
+        } catch (Throwable $e) {
+            Log::error("Scellé {$code} : création au chargement impossible", ['error' => $e->getMessage()]);
+
+            return null;
+        }
+
+        return Sealed::where('code', $code)->first();
     }
 
     /**

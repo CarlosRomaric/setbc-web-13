@@ -1157,7 +1157,9 @@ class PurchaseController extends Controller
             ], 400);
         }
 
-        $sealed = Sealed::where('code', $code)->first();
+        // Un sac acheté avant la création de son lot n'a pas de scellé en base :
+        // l'achat trouvé ci-dessus prouve qu'il existe, on le crée.
+        $sealed = app(SealedUsage::class)->findOrCreateForPurchasedCode((string) $code);
 
         if (!$sealed) {
             \Log::warning('Sealed not found in database', [
