@@ -1249,7 +1249,12 @@
             }
 
             function generatePieChart(data) {
-                let columns = data.map(item => [`${item.delegation_name}: ${item.total_weight} t`, item.total_weight]);
+                // Le poids vient de SUM(purchase_items.weight), et cette colonne est
+                // stockee en KILOGRAMMES : partout ailleurs dans le modele Purchase on
+                // divise par 1000 pour afficher des tonnes, mais pas ici. Le libelle
+                // annoncait donc « t » sur des kilos, soit un facteur 1000 d'ecart.
+                // On affiche l'unite reelle de la donnee plutot que de convertir.
+                let columns = data.map(item => [`${item.delegation_name}: ${item.total_weight} Kg`, item.total_weight]);
 
                 let chart3 = c3.generate({
                     bindto: '#chart-3',
