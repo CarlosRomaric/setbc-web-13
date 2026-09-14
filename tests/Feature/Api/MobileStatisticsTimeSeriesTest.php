@@ -4,6 +4,7 @@ namespace Tests\Feature\Api;
 
 use App\Http\Controllers\API\MobileStatisticsController;
 use App\Models\DailyStatisticsCache;
+use App\Models\Year;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Request;
@@ -24,6 +25,10 @@ class MobileStatisticsTimeSeriesTest extends TestCase
 
     public function test_time_series_lit_le_cache_en_une_seule_requete(): void
     {
+        // Le graphe part du début de la campagne principale en cours (table years).
+        Year::query()->update(['type' => 'Hors test']);
+        Year::factory()->create(['type' => 'Campagne principale', 'year_start_at' => '2025-10-01', 'state' => 1]);
+
         // Pré-remplit le cache pour tous les jours passés de la campagne
         // (delegation_id NULL = pas de filtre délégation).
         $start = Carbon::parse('2025-10-01');

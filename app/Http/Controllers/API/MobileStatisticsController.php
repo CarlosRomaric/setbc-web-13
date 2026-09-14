@@ -11,6 +11,8 @@ use App\Models\PurchaseItem;
 use App\Models\Delegation;
 use App\Models\Depotvente;
 use App\Models\DailyStatisticsCache;
+use App\Services\Statistics\CurrentCampaign;
+use App\Services\Statistics\KpiStatisticsWarmer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
@@ -23,8 +25,8 @@ class MobileStatisticsController extends Controller
         $delegationId = $request->get('delegation_id');
         $cooperativeCodes = $request->get('cooperative_codes') ? json_decode($request->get('cooperative_codes'), true) : null;
 
-        // Campaign starts on 2025-10-01
-        $campaignStartDate = Carbon::parse('2025-10-01')->startOfDay();
+        // Début de la campagne principale en cours (table years)
+        $campaignStartDate = CurrentCampaign::startDate();
         $today = Carbon::now()->endOfDay();
 
         $data = [];
@@ -125,14 +127,21 @@ class MobileStatisticsController extends Controller
 
     public function index(Request $request)
     {
-        $period = $request->get('period', 'today');
-        $customStartDate = $request->get('start_date');
-        $customEndDate = $request->get('end_date');
-        $delegationId = $request->get('delegation_id'); // Optional delegation filter
-        $cooperativeCodes = $request->get('cooperative_codes') ? json_decode($request->get('cooperative_codes'), true) : null;
+        $input = [
+            'period' => $request->get('period', 'today'),
+            'start_date' => $request->get('start_date'),
+            'end_date' => $request->get('end_date'),
+            'delegation_id' => $request->get('delegation_id'), // Optional delegation filter
+            'cooperative_codes' => $request->get('cooperative_codes'),
+        ];
+        [$period, $customStartDate, $customEndDate, $delegationId, $cooperativeCodes] = $this->parseStatisticsParams($input);
 
         // Generate cache key based on request parameters
         $cacheKey = $this->generateCacheKey($period, $customStartDate, $customEndDate, $delegationId, $cooperativeCodes);
+
+        // Vue consultée : le rafraîchissement de fond (kpi:warm-statistics) la
+        // recalculera tant qu'on continue de la demander.
+        app(KpiStatisticsWarmer::class)->track($cacheKey, $input);
 
         // Try to get data from cache
         $cachedData = Cache::get($cacheKey);
@@ -145,6 +154,46 @@ class MobileStatisticsController extends Controller
                 'from_cache' => true
             ]);
         }
+
+        $cachedData = $this->computeAndCache($period, $customStartDate, $customEndDate, $delegationId, $cooperativeCodes);
+
+        return response()->json([
+            'status' => true,
+            'data' => $cachedData['data'],
+            'cached_at' => $cachedData['cached_at'],
+            'from_cache' => false
+        ]);
+    }
+
+    /**
+     * Paramètres bruts d'une vue (tels que reçus en query string) →
+     * [période, début, fin, délégation, codes coopératives décodés].
+     * Partagé avec le rafraîchissement de fond pour qu'il recalcule
+     * exactement ce que l'écran demande.
+     */
+    public function parseStatisticsParams(array $input): array
+    {
+        $cooperativeCodes = $input['cooperative_codes'] ?? null;
+
+        return [
+            $input['period'] ?? 'today',
+            $input['start_date'] ?? null,
+            $input['end_date'] ?? null,
+            $input['delegation_id'] ?? null,
+            $cooperativeCodes ? json_decode($cooperativeCodes, true) : null,
+        ];
+    }
+
+    /**
+     * Calcule les statistiques d'une vue et les met en cache. Appelé par
+     * index() quand le cache est vide, et par le rafraîchissement de fond
+     * avec sa propre durée de vie.
+     *
+     * @return array{data: array, cached_at: string}
+     */
+    public function computeAndCache($period, $customStartDate, $customEndDate, $delegationId, $cooperativeCodes, ?int $cacheDuration = null): array
+    {
+        $cacheKey = $this->generateCacheKey($period, $customStartDate, $customEndDate, $delegationId, $cooperativeCodes);
 
         [$startDate, $endDate] = $this->getDateRange($period, $customStartDate, $customEndDate);
         [$prevStartDate, $prevEndDate] = $this->getPreviousPeriodRange($startDate, $endDate);
@@ -185,27 +234,29 @@ class MobileStatisticsController extends Controller
         ];
 
         // Cache duration: 6 months for campaign_start, 5 minutes for others
-        $cacheDuration = $period === 'campaign_start' ? 15552000 : 300;
-        $cachedAt = Carbon::now()->format('Y-m-d H:i:s');
-        Cache::put($cacheKey, [
+        $cacheDuration = $cacheDuration ?? ($period === 'campaign_start' ? 15552000 : 300);
+        $cachedData = [
             'data' => $data,
-            'cached_at' => $cachedAt
-        ], $cacheDuration);
+            'cached_at' => Carbon::now()->format('Y-m-d H:i:s')
+        ];
+        Cache::put($cacheKey, $cachedData, $cacheDuration);
 
-        return response()->json([
-            'status' => true,
-            'data' => $data,
-            'cached_at' => $cachedAt,
-            'from_cache' => false
-        ]);
+        return $cachedData;
     }
 
-    private function generateCacheKey($period, $startDate, $endDate, $delegationId, $cooperativeCodes = null)
+    public function generateCacheKey($period, $startDate, $endDate, $delegationId, $cooperativeCodes = null)
     {
         $key = "mobile_statistics_{$period}";
 
         if ($period === 'custom' && $startDate && $endDate) {
             $key .= "_{$startDate}_{$endDate}";
+        }
+
+        // La période suit la campagne en cours : une nouvelle campagne prend
+        // une nouvelle clé au lieu de resservir les chiffres de l'ancienne
+        // (ce cache dure 6 mois quand il est calculé à la demande).
+        if ($period === 'campaign_start') {
+            $key .= '_' . CurrentCampaign::startDate()->format('Y-m-d');
         }
 
         if ($delegationId) {
@@ -250,8 +301,8 @@ class MobileStatisticsController extends Controller
                 $lastMonthEnd = $now->copy()->subMonth()->endOfMonth();
                 return [$lastMonthStart, $lastMonthEnd];
             case 'campaign_start':
-                $campaignStart = Carbon::create(2025, 10, 1)->startOfDay();
-                return [$campaignStart, $now->copy()->endOfDay()];
+                // Début de la campagne principale en cours (table years)
+                return [CurrentCampaign::startDate(), $now->copy()->endOfDay()];
             case 'mid_campaign':
                 $midCampaignStart = Carbon::create(2026, 3, 1)->startOfDay();
                 return [$midCampaignStart, $now->copy()->endOfDay()];
@@ -279,53 +330,19 @@ class MobileStatisticsController extends Controller
             }
         }
 
-        $totalPurchases = $query->count();
-
-        // Get purchases that are 100% cash (amount_push = 0 or null)
-        $cashOnlyQuery = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate])
-            ->where(function($q) {
-                $q->where('purchases.amount_push', '=', 0)
-                  ->orWhereNull('purchases.amount_push');
-            });
-
-        if ($delegationId || $cooperativeCodes) {
-            $cashOnlyQuery->join('users', 'purchases.user_id', '=', 'users.id')
-                  ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
-
-            if ($delegationId) {
-                $cashOnlyQuery->where('agribusinesses.delegation_id', $delegationId);
-            }
-
-            if ($cooperativeCodes && is_array($cooperativeCodes)) {
-                $cashOnlyQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
-            }
-        }
-
-        $cashOnlyPurchases = $cashOnlyQuery->count();
-
-        // Get purchases that contain push payment (amount_push > 0)
-        $withPushQuery = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate])
-            ->where('purchases.amount_push', '>', 0);
-
-        if ($delegationId || $cooperativeCodes) {
-            $withPushQuery->join('users', 'purchases.user_id', '=', 'users.id')
-                  ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
-
-            if ($delegationId) {
-                $withPushQuery->where('agribusinesses.delegation_id', $delegationId);
-            }
-
-            if ($cooperativeCodes && is_array($cooperativeCodes)) {
-                $withPushQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
-            }
-        }
-
-        $withPushPurchases = $withPushQuery->count();
+        // Un seul passage sur les achats au lieu de trois COUNT : les CASE
+        // reprennent à l'identique les anciens filtres (un amount_push négatif
+        // ne tombe, comme avant, ni dans cash_only ni dans with_push).
+        $counts = $query->toBase()
+            ->selectRaw('COUNT(*) as total_count')
+            ->selectRaw('SUM(CASE WHEN purchases.amount_push = 0 OR purchases.amount_push IS NULL THEN 1 ELSE 0 END) as cash_only')
+            ->selectRaw('SUM(CASE WHEN purchases.amount_push > 0 THEN 1 ELSE 0 END) as with_push')
+            ->first();
 
         return [
-            'total_count' => $totalPurchases,
-            'cash_only' => $cashOnlyPurchases, // 100% espèces
-            'with_push' => $withPushPurchases // Contains amount_push > 0
+            'total_count' => (int) $counts->total_count,
+            'cash_only' => (int) $counts->cash_only, // 100% espèces
+            'with_push' => (int) $counts->with_push // Contains amount_push > 0
         ];
     }
 
@@ -470,7 +487,6 @@ class MobileStatisticsController extends Controller
             ->whereBetween('purchases.created_at', [$startDate, $endDate]);
 
         $pushQuery = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate]);
-        $cashQuery = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate]);
 
         // Query for depot vente amount (existing: based on purchase created_at)
         $depotVenteQuery = PurchaseItem::join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
@@ -515,17 +531,6 @@ class MobileStatisticsController extends Controller
 
             if ($cooperativeCodes && is_array($cooperativeCodes)) {
                 $pushQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
-            }
-
-            $cashQuery->join('users', 'purchases.user_id', '=', 'users.id')
-                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
-
-            if ($delegationId) {
-                $cashQuery->where('agribusinesses.delegation_id', $delegationId);
-            }
-
-            if ($cooperativeCodes && is_array($cooperativeCodes)) {
-                $cashQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
             }
 
             $depotVenteQuery->join('users', 'purchases.user_id', '=', 'users.id')
@@ -574,24 +579,31 @@ class MobileStatisticsController extends Controller
         }
 
         $totalAmount = $totalAmountQuery->sum('purchase_items.amount');
-        $pushAmount = $pushQuery->sum('amount_push');
-        $cashAmount = $cashQuery->sum('cash_amount');
+
+        // Push et espèces portent sur les mêmes achats : une seule requête.
+        // `?: 0` reproduit le retour de Builder::sum() quand il n'y a aucune ligne.
+        $pushCash = $pushQuery->toBase()
+            ->selectRaw('SUM(amount_push) as push_amount')
+            ->selectRaw('SUM(cash_amount) as cash_amount')
+            ->first();
+        $pushAmount = $pushCash->push_amount ?: 0;
+        $cashAmount = $pushCash->cash_amount ?: 0;
+
         $depotVenteAmount = $depotVenteQuery->sum('purchase_items.amount');
         $depotVentePushAmount = $depotVentePushQuery->sum('purchases.amount_push');
 
-        // Get unique farmer IDs from both regular push purchases and depot vente push
-        $regularPushFarmerIds = $regularPushFarmersQuery->distinct()->pluck('purchases.farmer_id');
-        $depotVentePushFarmerIds = $depotVentePushFarmersQuery->distinct()->pluck('purchases.farmer_id');
-
-        // Merge and get unique count (union of both sets)
-        $uniquePushFarmers = $regularPushFarmerIds->merge($depotVentePushFarmerIds)->unique()->count();
+        // Unique farmers across regular push purchases and depot vente push.
+        // Le UNION dédoublonne côté base, comme merge()->unique() le faisait en
+        // PHP après avoir rapatrié tous les identifiants (un NULL compte une fois
+        // dans les deux cas).
+        $pushFarmersUnion = $regularPushFarmersQuery->toBase()->select('purchases.farmer_id')
+            ->union($depotVentePushFarmersQuery->toBase()->select('purchases.farmer_id'));
+        $uniquePushFarmers = DB::query()->fromSub($pushFarmersUnion, 'push_farmers')->count();
 
         // Get delegations distribution for push farmers
         // SQL Server-safe: Use JOIN with original queries instead of whereIn to avoid 2100 parameter limit
-        $allPushFarmerIds = $regularPushFarmerIds->merge($depotVentePushFarmerIds)->unique();
-
         $pushFarmersDelegations = [];
-        if ($allPushFarmerIds->count() > 0) {
+        if ($uniquePushFarmers > 0) {
             // Build query that recreates the farmer ID selection without using whereIn
             $pushFarmersQuery = DB::table('farmers')
                 ->whereExists(function($query) use ($startDate, $endDate, $delegationId, $cooperativeCodes) {
@@ -649,48 +661,32 @@ class MobileStatisticsController extends Controller
 
     private function getRechargementStats($startDate, $endDate, $delegationId = null, $cooperativeCodes = null)
     {
-        $totalQuery = Rechargement::whereBetween('rechargements.created_at', [$startDate, $endDate]);
-        $bankQuery = Rechargement::whereBetween('rechargements.created_at', [$startDate, $endDate])->where('rechargements.type', '!=', 'POS');
-        $posQuery = Rechargement::whereBetween('rechargements.created_at', [$startDate, $endDate])->where('rechargements.type', '=', 'POS');
+        $query = Rechargement::whereBetween('rechargements.created_at', [$startDate, $endDate]);
 
         if ($delegationId || $cooperativeCodes) {
-            $totalQuery->join('users', 'rechargements.user_id', '=', 'users.id')
+            $query->join('users', 'rechargements.user_id', '=', 'users.id')
                 ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
 
             if ($delegationId) {
-                $totalQuery->where('agribusinesses.delegation_id', $delegationId);
+                $query->where('agribusinesses.delegation_id', $delegationId);
             }
 
             if ($cooperativeCodes && is_array($cooperativeCodes)) {
-                $totalQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
-            }
-
-            $bankQuery->join('users', 'rechargements.user_id', '=', 'users.id')
-                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
-
-            if ($delegationId) {
-                $bankQuery->where('agribusinesses.delegation_id', $delegationId);
-            }
-
-            if ($cooperativeCodes && is_array($cooperativeCodes)) {
-                $bankQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
-            }
-
-            $posQuery->join('users', 'rechargements.user_id', '=', 'users.id')
-                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
-
-            if ($delegationId) {
-                $posQuery->where('agribusinesses.delegation_id', $delegationId);
-            }
-
-            if ($cooperativeCodes && is_array($cooperativeCodes)) {
-                $posQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
+                $query->whereIn('agribusinesses.reference', $cooperativeCodes);
             }
         }
 
-        $totalRechargement = $totalQuery->sum('rechargements.amount');
-        $bankRechargement = $bankQuery->sum('rechargements.amount');
-        $posRechargement = $posQuery->sum('rechargements.amount');
+        // Total, banque et POS en un seul passage. Un type NULL reste exclu de
+        // la banque comme du POS, exactement comme avec les anciens `!=` / `=`.
+        $sums = $query->toBase()
+            ->selectRaw('SUM(rechargements.amount) as total_amount')
+            ->selectRaw("SUM(CASE WHEN rechargements.type <> 'POS' THEN rechargements.amount END) as bank_amount")
+            ->selectRaw("SUM(CASE WHEN rechargements.type = 'POS' THEN rechargements.amount END) as pos_amount")
+            ->first();
+
+        $totalRechargement = $sums->total_amount ?: 0;
+        $bankRechargement = $sums->bank_amount ?: 0;
+        $posRechargement = $sums->pos_amount ?: 0;
 
         return [
             'total_amount' => $totalRechargement,
@@ -728,23 +724,47 @@ class MobileStatisticsController extends Controller
             ->limit(25)
             ->get();
 
-        $result = [];
-        foreach ($topCooperatives as $cooperative) {
-            $farmers = DB::table('farmers')
+        // Producteurs et montant push des 25 coopératives en deux requêtes
+        // groupées, au lieu de deux requêtes par coopérative (50 balayages de
+        // la période). Mêmes filtres qu'avant : coopérative + période seulement.
+        $topCooperativeIds = $topCooperatives->pluck('id')->all();
+
+        $farmersByCooperative = collect();
+        $pushAmountByCooperative = collect();
+
+        if ($topCooperativeIds) {
+            $farmersByCooperative = DB::table('farmers')
                 ->join('purchases', 'farmers.id', '=', 'purchases.farmer_id')
                 ->join('users', 'purchases.user_id', '=', 'users.id')
-                ->where('users.agribusiness_id', $cooperative->id)
+                ->whereIn('users.agribusiness_id', $topCooperativeIds)
                 ->whereBetween('purchases.created_at', [$startDate, $endDate])
-                ->select('farmers.firstname', 'farmers.lastname', 'farmers.identifier')
+                ->select('users.agribusiness_id', 'farmers.firstname', 'farmers.lastname', 'farmers.identifier')
                 ->distinct()
-                ->get();
+                ->get()
+                // Clés en minuscules : users.agribusiness_id et agribusinesses.id
+                // peuvent revenir du pilote dans une casse différente.
+                ->groupBy(function ($row) {
+                    return strtolower($row->agribusiness_id);
+                });
 
-            // Get push amount for this cooperative
-            $pushAmount = DB::table('purchases')
+            $pushAmountByCooperative = DB::table('purchases')
                 ->join('users', 'purchases.user_id', '=', 'users.id')
-                ->where('users.agribusiness_id', $cooperative->id)
+                ->whereIn('users.agribusiness_id', $topCooperativeIds)
                 ->whereBetween('purchases.created_at', [$startDate, $endDate])
-                ->sum('purchases.amount_push');
+                ->groupBy('users.agribusiness_id')
+                ->select('users.agribusiness_id', DB::raw('SUM(purchases.amount_push) as push_amount'))
+                ->get()
+                ->mapWithKeys(function ($row) {
+                    return [strtolower($row->agribusiness_id) => $row->push_amount];
+                });
+        }
+
+        $result = [];
+        foreach ($topCooperatives as $cooperative) {
+            $farmers = $farmersByCooperative->get(strtolower($cooperative->id), collect());
+
+            // `?: 0` : même retour que l'ancien Builder::sum() par coopérative.
+            $pushAmount = $pushAmountByCooperative->get(strtolower($cooperative->id)) ?: 0;
 
             $result[] = [
                 'cooperative_id' => $cooperative->id,
@@ -1041,11 +1061,23 @@ class MobileStatisticsController extends Controller
             ->limit(50)
             ->get();
 
-        // Add weight to each transaction
-        $topTransactions = $topTransactions->map(function ($transaction) {
-            $weight = PurchaseItem::where('purchase_id', $transaction->purchase_id)
-                ->sum('weight');
-            $transaction->total_weight = $weight;
+        // Add weight to each transaction : une requête groupée pour les 50
+        // achats au lieu d'une par achat.
+        $weightsByPurchase = collect();
+        if ($topTransactions->isNotEmpty()) {
+            $weightsByPurchase = PurchaseItem::whereIn('purchase_id', $topTransactions->pluck('purchase_id')->all())
+                ->groupBy('purchase_id')
+                ->toBase()
+                ->select('purchase_id', DB::raw('SUM(weight) as total_weight'))
+                ->get()
+                ->mapWithKeys(function ($row) {
+                    return [strtolower($row->purchase_id) => $row->total_weight];
+                });
+        }
+
+        $topTransactions = $topTransactions->map(function ($transaction) use ($weightsByPurchase) {
+            // `?: 0` : même retour que l'ancien sum() par achat.
+            $transaction->total_weight = $weightsByPurchase->get(strtolower($transaction->purchase_id)) ?: 0;
             return $transaction;
         });
 
