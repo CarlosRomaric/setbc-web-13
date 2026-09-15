@@ -78,14 +78,15 @@
 
 
     // Route::post('sign-up', [LoginController::class, 'sign_up'])->name('backend.auth.sign-up');
-    // Formulaire d'inscription fermé : les nouvelles coopératives sont intégrées
-    // au Système National de Traçabilité directement depuis le SIDORE. Les noms
-    // de routes sont conservés, les vues signup-step-* les référençant encore.
-    // Pour rouvrir l'inscription, restaurer les deux lignes commentées.
-    // Route::post('signup-step-1', [CooperativeSignupController::class, 'signUpFormCoopStepOne'])->name('backend.auth.signup-step-1');
-    // Route::post('signup-step-2', [CooperativeSignupController::class, 'signUpFormCoopStepTwo'])->name('backend.auth.signup-step-2');
-    Route::post('signup-step-1', [CooperativeSignupController::class, 'inscriptionIndisponiblePost'])->name('backend.auth.signup-step-1');
-    Route::post('signup-step-2', [CooperativeSignupController::class, 'inscriptionIndisponiblePost'])->name('backend.auth.signup-step-2');
+    // Formulaire d'inscription des coopératives OUVERT. Pour le fermer à nouveau
+    // (coopératives intégrées depuis le SIDORE), remplacer ces deux routes par
+    // les deux lignes commentées : elles renvoient vers la page d'indisponibilité.
+    // Les GET /inscription et /inscription_ plus bas doivent être fermés en même
+    // temps, sinon le formulaire s'affiche mais son envoi est refusé.
+    Route::post('signup-step-1', [CooperativeSignupController::class, 'signUpFormCoopStepOne'])->name('backend.auth.signup-step-1');
+    Route::post('signup-step-2', [CooperativeSignupController::class, 'signUpFormCoopStepTwo'])->name('backend.auth.signup-step-2');
+    // Route::post('signup-step-1', [CooperativeSignupController::class, 'inscriptionIndisponiblePost'])->name('backend.auth.signup-step-1');
+    // Route::post('signup-step-2', [CooperativeSignupController::class, 'inscriptionIndisponiblePost'])->name('backend.auth.signup-step-2');
 
     Route::get('/calculate-purchase-weight/{month}/{year}', [PurchaseController::class, 'calculatePurchaseWeight']);
     Route::get('/calculate-impacted-farmers', [StatsController::class, 'countImpactedFarmers']);
@@ -101,12 +102,13 @@
             Route::get('/forget', [PasswordController::class, 'showForgetForm'])->name('auth.showForgetForm');
 
             // Route::get('/sign-up', [LoginController::class, 'showSignUpForm'])->name('auth.showSignUpForm');
-            // Même fermeture que pour les POST plus haut : les deux entrées du
-            // formulaire redirigent vers la page d'indisponibilité.
-            // Route::get('/inscription', [CooperativeSignupController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
-            // Route::get('/inscription_', [CooperativeSignupController::class, 'showSignUpFormCoopStepTwo'])->name('auth.showSignUpFormCoop-2');
-            Route::redirect('/inscription', '/inscription-indisponible')->name('auth.showSignUpFormCoop-1');
-            Route::redirect('/inscription_', '/inscription-indisponible')->name('auth.showSignUpFormCoop-2');
+            // Entrées du formulaire d'inscription, ouvertes comme les POST plus haut.
+            // Pour fermer : utiliser les deux redirections commentées, en même temps
+            // que les POST.
+            Route::get('/inscription', [CooperativeSignupController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
+            Route::get('/inscription_', [CooperativeSignupController::class, 'showSignUpFormCoopStepTwo'])->name('auth.showSignUpFormCoop-2');
+            // Route::redirect('/inscription', '/inscription-indisponible')->name('auth.showSignUpFormCoop-1');
+            // Route::redirect('/inscription_', '/inscription-indisponible')->name('auth.showSignUpFormCoop-2');
             Route::get('/inscription-indisponible', [CooperativeSignupController::class, 'inscriptionIndisponible'])->name('auth.signup-unavailable');
             Route::post('/check-matricule', [CooperativeSignupController::class, 'checkMatricule'])->name('auth.checkMatricule');
             Route::post('login', [LoginController::class, 'login'])->name('auth.login');
