@@ -7,6 +7,11 @@
             <span class="inline-block px-4 py-2 mx-1 font-semibold text-gray-800 bg-white border border-gray-400 rounded shadow outline-none btn-green hover:bg-gray-100 focus:shadow-outline">{!! $nameTwo !!} <i class="fa fa-eye" ></i></span>
         </a>
     @endif
+    @if(isset($linkSix) && !empty($linkSix))
+        <a href="{{ $linkSix }}" class="flex items-center mx-1 my-2 text-center">
+            <span class="inline-block px-4 py-2 mx-1 font-semibold text-gray-800 bg-white border border-gray-400 rounded shadow outline-none btn-green hover:bg-gray-100 focus:shadow-outline">{{ $nameSix }} <i class="fa fa-list" ></i></span>
+        </a>
+    @endif
     @if(isset($nameThree) && !empty($nameThree))
         <a class="flex items-center mx-1 my-2 text-center" onclick="Livewire.emit('openModal', 'chargement.transfert-chargement', {{ json_encode(['chargement' => $row->id]) }})">
             <span class="px-4 py-2 mx-1 font-semibold text-gray-800 border border-gray-400 rounded shadow outline-none cursor-pointer btn-green hover:bg-gray-100 focus:shadow-outline">
