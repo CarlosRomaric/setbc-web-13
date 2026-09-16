@@ -121,9 +121,22 @@ class LinkedServerCccReaderTest extends TestCase
 
         $requete = $this->requetes[0];
 
-        // « <> '0' » dans la requête distante devient « <> ''0'' » dans le littéral.
-        $this->assertStringContainsString("<> ''0''", $requete);
-        $this->assertStringNotContainsString("<> ''''0''''", $requete);
+        // La requête distante écarte les liens dont l'identifiant de gérant est
+        // vide ou à zéro : « NOT IN ('', '0') ». Une fois placée dans le
+        // littéral d'OPENQUERY, chaque apostrophe est doublée UNE fois, ce qui
+        // donne « NOT IN ('''', ''0'') ».
+        //
+        // Cette assertion visait auparavant « <> ''0'' ». Le test n'a pas suivi
+        // quand la condition est devenue un NOT IN (commit 77bf8ca4, pour écarter
+        // aussi l'identifiant vide) : il cherchait un opérateur qui n'existe plus.
+        // Ce qu'il vérifie, lui, n'a pas changé d'un pouce.
+        $this->assertStringContainsString("NOT IN ('''', ''0'')", $requete);
+
+        // Doublées DEUX fois, les mêmes littéraux donneraient ceci. SQL Server
+        // refuserait la requête, et aucun test d'intégration ne le verrait sans
+        // un vrai serveur lié derrière un VPN.
+        $this->assertStringNotContainsString("''''0''''", $requete);
+        $this->assertStringNotContainsString("''''''''", $requete);
     }
 
     /**
