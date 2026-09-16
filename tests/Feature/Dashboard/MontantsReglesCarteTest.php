@@ -107,7 +107,14 @@ class MontantsReglesCarteTest extends TestCase
     {
         $rendu = $this->tableauDeBord();
 
-        $this->assertStringContainsString('Montants réglés', $rendu);
+        // On vise le balisage exact de l'intitulé, et non le mot seul :
+        // « Montants » apparaît aussi dans le titre du graphique
+        // « Montants dépensés », plus bas dans la même page.
+        $this->assertStringContainsString('>Montants</p>', $rendu);
+
+        // Le troisième montant porte désormais sa nature dans son libellé :
+        // le dépôt-vente n'est pas réglé, contrairement aux deux autres.
+        $this->assertStringContainsString('Dépôt-vente (Non réglé)', $rendu);
 
         // La grille à trois colonnes n'appartenait qu'à ces trois cartes-là :
         // sa disparition prouve qu'elles ont bien été réunies, et non juste

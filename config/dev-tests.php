@@ -136,12 +136,12 @@ return [
                 ],
 
                 'dashboard-montants-regles' => [
-                    'name' => 'Tableau de bord — la carte « Montants réglés »',
+                    'name' => 'Tableau de bord — la carte « Montants »',
                     'file' => 'tests/Feature/Dashboard/MontantsReglesCarteTest.php',
                     'filter' => 'MontantsReglesCarteTest',
                     'type' => 'feature',
                     'count' => 7,
-                    'what' => "Espèces, Push et dépôt tiennent dans une seule carte, disposée comme "
+                    'what' => "Espèces, Push et dépôt-vente tiennent dans une seule carte, disposée comme "
                         . "la carte « Coopératives ». Les six emplacements que remplit "
                         . "public/js/stats.js sont toujours là.",
                     'why' => "Ces montants ne sont PAS rendus par le serveur : le gabarit pose des "

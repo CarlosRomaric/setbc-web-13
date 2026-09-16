@@ -334,7 +334,7 @@
                             </svg>
                         </div>
                         <div class="space-y-1">
-                            <p class="text-xs text-white uppercase g-s">Montants réglés</p>
+                            <p class="text-xs text-white uppercase g-s">Montants</p>
 
                             {{--
                                 Le message de chargement et le montant sont enfermés
@@ -348,30 +348,32 @@
                                 de quelques pixels vers la droite. Le même piège est
                                 signalé plus bas, au-dessus de la carte « Stock chargé ».
 
-                                « flex-none w-28 » sur les libellés : sans largeur fixe,
+                                « flex-none w-44 » sur les libellés : sans largeur fixe,
                                 chacun prend la sienne et les montants démarrent à trois
                                 abscisses différentes — la colonne paraît de travers.
                                 La largeur est calculée pour le PLUS LONG des trois,
-                                « Dépôt-vente ». Renommer un libellé plus long encore
-                                demande de l'élargir : whitespace-nowrap lui interdit de
-                                passer à la ligne, il déborderait donc sur le montant.
+                                « Dépôt-vente (Non réglé) ». Elle est déjà passée de w-28
+                                à w-44 le jour où ce libellé s'est allongé : renommer plus
+                                long encore demande de l'élargir à nouveau, car
+                                whitespace-nowrap interdit le retour à la ligne — le
+                                libellé déborderait sur le montant au lieu de se replier.
                             --}}
                             <div class="flex items-baseline space-x-2">
-                                <span class="flex-none w-28 whitespace-nowrap text-xs text-white uppercase">Espèces</span>
+                                <span class="flex-none w-44 whitespace-nowrap text-xs text-white uppercase">Espèces</span>
                                 <span class="min-w-0 truncate">
                                     <span class="text-base font-semibold text-white g-title-s loading-messages-amount-paid-cash">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-amount-paid-cash"></span>
                                 </span>
                             </div>
 
                             <div class="flex items-baseline space-x-2">
-                                <span class="flex-none w-28 whitespace-nowrap text-xs text-white uppercase">Push</span>
+                                <span class="flex-none w-44 whitespace-nowrap text-xs text-white uppercase">Push</span>
                                 <span class="min-w-0 truncate">
                                     <span class="text-base font-semibold text-white g-title-s loading-messages-amount-paid-card">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-amount-paid-card"></span>
                                 </span>
                             </div>
 
                             <div class="flex items-baseline space-x-2">
-                                <span class="flex-none w-28 whitespace-nowrap text-xs text-white uppercase">Dépôt-vente</span>
+                                <span class="flex-none w-44 whitespace-nowrap text-xs text-white uppercase">Dépôt-vente (Non réglé)</span>
                                 <span class="min-w-0 truncate">
                                     <span class="text-base font-semibold text-white g-title-s loading-message-unpaid-depot-vente-amount">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-unpaid-depot-vente-amount"></span>
                                 </span>
