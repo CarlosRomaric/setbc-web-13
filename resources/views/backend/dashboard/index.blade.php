@@ -367,57 +367,75 @@
 
                     {{--
                         ============================================================
-                         LES TROIS COMPOSANTES DU RÈGLEMENT
+                         LES TROIS COMPOSANTES DU RÈGLEMENT, DANS UNE SEULE CARTE
                         ============================================================
 
                         ⚠️ **ELLES SONT DES INFORMATIONS PRINCIPALES, PAS DES
                         DÉTAILS.** Le Conseil en a besoin directement sur le
                         tableau de bord : elles ne doivent donc jamais repartir
                         dans une info-bulle, un écran secondaire ou derrière une
-                        flèche.
+                        flèche. Les réunir ne les enterre pas — les trois montants
+                        restent lus d'un seul coup d'œil, comme avant.
+
+                        Elles occupaient trois cartes alignées pour trois nombres
+                        qui se lisent ENSEMBLE : on regarde l'un pour situer les
+                        autres, exactement comme « Actives » et « Créées » du côté
+                        des coopératives. D'où la même disposition ici — un
+                        intitulé, puis une ligne par montant.
 
                         ⚠️ « Montant réglé sur carte » a été renommé
                         « Montant réglé via Push » : c'est bien le moyen de
                         paiement digital Push qu'il mesure (purchases.amount_push),
                         et l'ancien libellé laissait croire à une carte bancaire.
+
+                        ⚠️ LES NOMS DE CLASSES loading-messages-* ET
+                        result-container-* SONT LE CONTRAT AVEC public/js/stats.js,
+                        qui les remplit par sélecteur de classe. Les renommer
+                        laisserait les trois montants bloqués sur
+                        « Chargement... », sans la moindre erreur visible.
                     --}}
-                    <div class="grid grid-cols-1 gap-4 md:grid-cols-3 row">
+                    <div class="grid grid-cols-1 gap-4 row">
                         <div class="dash-card bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
                             <div class="fa-icon ">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" fill="none" viewBox="0 0 24 24" stroke="#678635">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#678635">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
                                 </svg>
                             </div>
-                            <div class="space-y-2">
-                                <p class="text-xs text-gray-400 uppercase g-s">Montant réglé en espèces</p>
-                                <h1 class="text-base font-semibold g-title-s loading-messages-amount-paid-cash">Chargement...</h1>
-                                <h1 class="text-base font-semibold g-title-s result-container-amount-paid-cash"></h1>
-                            </div>
-                        </div>
+                            <div class="space-y-1">
+                                <p class="text-xs text-gray-400 uppercase g-s">Montants réglés</p>
 
-                        <div class="dash-card bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
-                            <div class="fa-icon ">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" fill="none" viewBox="0 0 24 24" stroke="#678635">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
-                                </svg>
-                            </div>
-                            <div class="space-y-2">
-                                <p class="text-xs text-gray-400 uppercase g-s">Montant réglé via Push</p>
-                                <h1 class="text-base font-semibold g-title-s loading-messages-amount-paid-card">Chargement...</h1>
-                                <h1 class="text-base font-semibold g-title-s result-container-amount-paid-card"></h1>
-                            </div>
-                        </div>
+                                {{--
+                                    Le message de chargement et le montant sont enfermés
+                                    dans un MÊME enfant du conteneur « flex space-x-2 ».
 
-                        <div class="dash-card bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
-                            <div class="fa-icon ">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" fill="none" viewBox="0 0 24 24" stroke="#678635">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
-                                </svg>
-                            </div>
-                            <div class="space-y-2">
-                                <p class="text-xs text-gray-400 uppercase g-s">Montant en dépôt</p>
-                                <h1 class="text-base font-semibold g-title-s loading-message-unpaid-depot-vente-amount">Chargement...</h1>
-                                <h1 class="text-base font-semibold g-title-s result-container-unpaid-depot-vente-amount"></h1>
+                                    Ce n'est pas de la décoration : les deux ne coexistent
+                                    jamais, le premier étant masqué dès que le second
+                                    arrive. S'ils étaient deux enfants directs du flex, la
+                                    marge posée par space-x-2 sur le SECOND survivrait au
+                                    .hide() du premier, et le montant s'afficherait décalé
+                                    de quelques pixels vers la droite. Le même piège est
+                                    signalé plus bas, au-dessus de la carte « Stock chargé ».
+                                --}}
+                                <div class="flex items-baseline space-x-2">
+                                    <span class="text-xs text-gray-400 uppercase">Espèces</span>
+                                    <span>
+                                        <span class="text-base font-semibold g-title-s loading-messages-amount-paid-cash">Chargement...</span><span class="text-base font-semibold g-title-s result-container-amount-paid-cash"></span>
+                                    </span>
+                                </div>
+
+                                <div class="flex items-baseline space-x-2">
+                                    <span class="text-xs text-gray-400 uppercase">Push</span>
+                                    <span>
+                                        <span class="text-base font-semibold g-title-s loading-messages-amount-paid-card">Chargement...</span><span class="text-base font-semibold g-title-s result-container-amount-paid-card"></span>
+                                    </span>
+                                </div>
+
+                                <div class="flex items-baseline space-x-2">
+                                    <span class="text-xs text-gray-400 uppercase">Dépôt</span>
+                                    <span>
+                                        <span class="text-base font-semibold g-title-s loading-message-unpaid-depot-vente-amount">Chargement...</span><span class="text-base font-semibold g-title-s result-container-unpaid-depot-vente-amount"></span>
+                                    </span>
+                                </div>
                             </div>
                         </div>
                     </div>
