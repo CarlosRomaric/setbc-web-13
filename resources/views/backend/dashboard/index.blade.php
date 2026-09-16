@@ -415,23 +415,31 @@
                                     .hide() du premier, et le montant s'afficherait décalé
                                     de quelques pixels vers la droite. Le même piège est
                                     signalé plus bas, au-dessus de la carte « Stock chargé ».
+
+                                    « flex-none w-28 » sur les libellés : sans largeur fixe,
+                                    chacun prend la sienne et les montants démarrent à trois
+                                    abscisses différentes — la colonne paraît de travers.
+                                    La largeur est calculée pour le PLUS LONG des trois,
+                                    « Dépôt-vente ». Renommer un libellé plus long encore
+                                    demande de l'élargir : whitespace-nowrap lui interdit de
+                                    passer à la ligne, il déborderait donc sur le montant.
                                 --}}
                                 <div class="flex items-baseline space-x-2">
-                                    <span class="flex-none w-20 text-xs text-white uppercase">Espèces</span>
+                                    <span class="flex-none w-28 whitespace-nowrap text-xs text-white uppercase">Espèces</span>
                                     <span>
                                         <span class="text-base font-semibold text-white g-title-s loading-messages-amount-paid-cash">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-amount-paid-cash"></span>
                                     </span>
                                 </div>
 
                                 <div class="flex items-baseline space-x-2">
-                                    <span class="flex-none w-20 text-xs text-white uppercase">Push</span>
+                                    <span class="flex-none w-28 whitespace-nowrap text-xs text-white uppercase">Push</span>
                                     <span>
                                         <span class="text-base font-semibold text-white g-title-s loading-messages-amount-paid-card">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-amount-paid-card"></span>
                                     </span>
                                 </div>
 
                                 <div class="flex items-baseline space-x-2">
-                                    <span class="flex-none w-20 text-xs text-white uppercase">Dépôt-vente</span>
+                                    <span class="flex-none w-28 whitespace-nowrap text-xs text-white uppercase">Dépôt-vente</span>
                                     <span>
                                         <span class="text-base font-semibold text-white g-title-s loading-message-unpaid-depot-vente-amount">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-unpaid-depot-vente-amount"></span>
                                     </span>
