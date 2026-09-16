@@ -62,9 +62,28 @@ class CccAgrementMirrorSyncTest extends TestCase
         $this->assertSame(0, $compte['transitions'], "L'amorçage ne doit déclencher aucune reprise.");
         $this->assertSame(0, $compte['candidats']);
 
+        // Deux lignes seulement sont figées en « amorce » : celles déjà agréées.
+        //
+        // La troisième est une demande encore en attente de décision, et elle
+        // reste en « ignore ». La différence est capitale : l'état « amorce »
+        // pose `traite_le`, qui fait sortir une ligne du circuit POUR TOUJOURS.
+        // Figer une demande non instruite reviendrait à jeter par avance la
+        // décision que le Conseil prendra la semaine suivante.
+        //
+        // Ce test attendait 3 lignes « amorce », ce qui était précisément le
+        // bogue corrigé par le commit b53e943f — en production, l'amorçage avait
+        // neutralisé d'un coup 1 828 demandes non instruites. L'assertion n'avait
+        // pas été mise à jour avec le correctif.
         $this->assertSame(
-            3,
-            CccAgrementState::where('etat', CccAgrementState::ETAT_AMORCE)->count()
+            2,
+            CccAgrementState::where('etat', CccAgrementState::ETAT_AMORCE)->count(),
+            'Seuls les agréments DÉJÀ accordés doivent être figés.'
+        );
+
+        $this->assertSame(
+            1,
+            CccAgrementState::where('etat', CccAgrementState::ETAT_IGNORE)->count(),
+            'La demande non instruite doit rester observable.'
         );
     }
 
