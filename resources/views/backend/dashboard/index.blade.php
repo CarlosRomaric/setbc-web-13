@@ -256,6 +256,167 @@
                         </a>
                     </div>
 
+
+                    {{--
+                        ============================================================
+                         LE MONTANT TOTAL ACHETÉ — LA CARTE DE RÉFÉRENCE
+                        ============================================================
+
+                        ⚠️ Les trois cartes financières qui suivent en sont la
+                        DÉCOMPOSITION : espèces et Push pour le règlement,
+                        dépôt-vente pour ce qui reste dû. Elles ne
+                        s'additionnent pas nécessairement au franc près — il
+                        reste toujours ce qui n'est pas encore réglé — et c'est
+                        pour cela que le total est affiché à part, en tête.
+                    --}}
+                    <div class="dash-card bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                        <div class="fa-icon ">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#063844">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <div class="space-y-2">
+                            <p class="text-xs text-gray-400 uppercase g-sd">Montant total acheté</p>
+                            <h1 class="text-xl font-semibold g-title-sd loading-message-purchase-amount">Chargement en cours...</h1>
+                            <h1 class="text-xl font-semibold g-title-sd result-container-purchase-amount"></h1>
+                        </div>
+                    </div>
+                </div>
+
+                {{--
+                    ============================================================
+                     LES TROIS COMPOSANTES DU RÈGLEMENT, DANS UNE SEULE CARTE
+                    ============================================================
+
+                    ⚠️ **ELLES SONT DES INFORMATIONS PRINCIPALES, PAS DES
+                    DÉTAILS.** Le Conseil en a besoin directement sur le
+                    tableau de bord : elles ne doivent donc jamais repartir
+                    dans une info-bulle, un écran secondaire ou derrière une
+                    flèche. Les réunir ne les enterre pas — les trois montants
+                    restent lus d'un seul coup d'œil, comme avant.
+
+                    Elles occupaient trois cartes alignées pour trois nombres
+                    qui se lisent ENSEMBLE : on regarde l'un pour situer les
+                    autres, exactement comme « Actives » et « Créées » du côté
+                    des coopératives. D'où la même disposition ici — un
+                    intitulé, puis une ligne par montant.
+
+                    ⚠️ « Montant réglé sur carte » a été renommé
+                    « Montant réglé via Push » : c'est bien le moyen de
+                    paiement digital Push qu'il mesure (purchases.amount_push),
+                    et l'ancien libellé laissait croire à une carte bancaire.
+
+                    ⚠️ LES NOMS DE CLASSES loading-messages-* ET
+                    result-container-* SONT LE CONTRAT AVEC public/js/stats.js,
+                    qui les remplit par sélecteur de classe. Les renommer
+                    laisserait les trois montants bloqués sur
+                    « Chargement... », sans la moindre erreur visible.
+                --}}
+                <div class="grid grid-cols-1 gap-4 row">
+                    <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                        <div class="fa-icon ">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#678635">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                            </svg>
+                        </div>
+                        <div class="space-y-1">
+                            <p class="text-xs text-white uppercase g-s">Montants réglés</p>
+
+                            {{--
+                                Le message de chargement et le montant sont enfermés
+                                dans un MÊME enfant du conteneur « flex space-x-2 ».
+
+                                Ce n'est pas de la décoration : les deux ne coexistent
+                                jamais, le premier étant masqué dès que le second
+                                arrive. S'ils étaient deux enfants directs du flex, la
+                                marge posée par space-x-2 sur le SECOND survivrait au
+                                .hide() du premier, et le montant s'afficherait décalé
+                                de quelques pixels vers la droite. Le même piège est
+                                signalé plus bas, au-dessus de la carte « Stock chargé ».
+
+                                « flex-none w-28 » sur les libellés : sans largeur fixe,
+                                chacun prend la sienne et les montants démarrent à trois
+                                abscisses différentes — la colonne paraît de travers.
+                                La largeur est calculée pour le PLUS LONG des trois,
+                                « Dépôt-vente ». Renommer un libellé plus long encore
+                                demande de l'élargir : whitespace-nowrap lui interdit de
+                                passer à la ligne, il déborderait donc sur le montant.
+                            --}}
+                            <div class="flex items-baseline space-x-2">
+                                <span class="flex-none w-28 whitespace-nowrap text-xs text-white uppercase">Espèces</span>
+                                <span>
+                                    <span class="text-base font-semibold text-white g-title-s loading-messages-amount-paid-cash">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-amount-paid-cash"></span>
+                                </span>
+                            </div>
+
+                            <div class="flex items-baseline space-x-2">
+                                <span class="flex-none w-28 whitespace-nowrap text-xs text-white uppercase">Push</span>
+                                <span>
+                                    <span class="text-base font-semibold text-white g-title-s loading-messages-amount-paid-card">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-amount-paid-card"></span>
+                                </span>
+                            </div>
+
+                            <div class="flex items-baseline space-x-2">
+                                <span class="flex-none w-28 whitespace-nowrap text-xs text-white uppercase">Dépôt-vente</span>
+                                <span>
+                                    <span class="text-base font-semibold text-white g-title-s loading-message-unpaid-depot-vente-amount">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-unpaid-depot-vente-amount"></span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{--
+                    ============================================================
+                     LES COOPÉRATIVES TIENNENT DANS UNE SEULE CARTE
+                    ============================================================
+
+                    « Actives » et « Créées » occupaient deux cartes pour deux
+                    nombres qui se lisent ensemble — on regarde l'un POUR
+                    situer l'autre. Les réunir libère une place, et c'est cette
+                    place qui accueille les indicateurs financiers du Conseil.
+
+                    ⚠️ Le lien « coopératives actives » reste porté par la
+                    moitié gauche uniquement : le total créé, lui, ne mène
+                    nulle part. Une carte entière cliquable enverrait vers la
+                    liste des ACTIVES quelqu'un qui vient de cliquer sur le
+                    nombre de créées.
+                --}}
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
+                    @php
+                        $canSeeActiveCoops = auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isDelegation();
+                    @endphp
+                    <div class="dash-card bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                        <div class="fa-icon ">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#063844">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                            </svg>
+                        </div>
+                        <div class="space-y-1">
+                            <p class="text-xs text-gray-400 uppercase g-sd">Coopératives</p>
+
+                            <div class="flex items-baseline space-x-2">
+                                <span class="text-xs text-gray-400 uppercase">Actives</span>
+                                @if($canSeeActiveCoops)
+                                    <a href="{{ route('backend.cooperatives-active.index') }}" class="text-xl font-semibold g-title-sd hover:underline">
+                                        <span id="loading-messages-cooperatives-active">…</span><span id="result-container-cooperatives-active"></span>
+                                    </a>
+                                @else
+                                    <span class="text-xl font-semibold g-title-sd">
+                                        <span id="loading-messages-cooperatives-active">…</span><span id="result-container-cooperatives-active"></span>
+                                    </span>
+                                @endif
+                            </div>
+
+                            <div class="flex items-baseline space-x-2">
+                                <span class="text-xs text-gray-400 uppercase">Créées</span>
+                                <span class="text-xl font-semibold g-title-sd">
+                                    <span id="loading-messages-cooperatives-created">…</span><span id="result-container-cooperatives-created"></span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
                     @if (auth()->user()->isDeveloper() || auth()->user()->isDelegation() || auth()->user()->isAdmin() || auth()->user()->isConseil())
                     <div class="dash-card dash-card--link bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
                         <svg class="dash-card__arrow" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
@@ -287,166 +448,6 @@
                     </div>
                     @endif
                 </div>
-
-                    {{--
-                        ============================================================
-                         LES COOPÉRATIVES TIENNENT DANS UNE SEULE CARTE
-                        ============================================================
-
-                        « Actives » et « Créées » occupaient deux cartes pour deux
-                        nombres qui se lisent ensemble — on regarde l'un POUR
-                        situer l'autre. Les réunir libère une place, et c'est cette
-                        place qui accueille les indicateurs financiers du Conseil.
-
-                        ⚠️ Le lien « coopératives actives » reste porté par la
-                        moitié gauche uniquement : le total créé, lui, ne mène
-                        nulle part. Une carte entière cliquable enverrait vers la
-                        liste des ACTIVES quelqu'un qui vient de cliquer sur le
-                        nombre de créées.
-                    --}}
-                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
-                        @php
-                            $canSeeActiveCoops = auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isDelegation();
-                        @endphp
-                        <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
-                            <div class="fa-icon ">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#063844">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
-                                </svg>
-                            </div>
-                            <div class="space-y-1">
-                                <p class="text-xs text-gray-400 uppercase g-sd">Coopératives</p>
-
-                                <div class="flex items-baseline space-x-2">
-                                    <span class="text-xs text-gray-400 uppercase">Actives</span>
-                                    @if($canSeeActiveCoops)
-                                        <a href="{{ route('backend.cooperatives-active.index') }}" class="text-xl font-semibold g-title-sd hover:underline">
-                                            <span id="loading-messages-cooperatives-active">…</span><span id="result-container-cooperatives-active"></span>
-                                        </a>
-                                    @else
-                                        <span class="text-xl font-semibold g-title-sd">
-                                            <span id="loading-messages-cooperatives-active">…</span><span id="result-container-cooperatives-active"></span>
-                                        </span>
-                                    @endif
-                                </div>
-
-                                <div class="flex items-baseline space-x-2">
-                                    <span class="text-xs text-gray-400 uppercase">Créées</span>
-                                    <span class="text-xl font-semibold g-title-sd">
-                                        <span id="loading-messages-cooperatives-created">…</span><span id="result-container-cooperatives-created"></span>
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-
-                        {{--
-                            ============================================================
-                             LE MONTANT TOTAL ACHETÉ — LA CARTE DE RÉFÉRENCE
-                            ============================================================
-
-                            ⚠️ Les trois cartes financières qui suivent en sont la
-                            DÉCOMPOSITION : espèces et Push pour le règlement,
-                            dépôt-vente pour ce qui reste dû. Elles ne
-                            s'additionnent pas nécessairement au franc près — il
-                            reste toujours ce qui n'est pas encore réglé — et c'est
-                            pour cela que le total est affiché à part, en tête.
-                        --}}
-                        <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
-                            <div class="fa-icon ">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#063844">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                </svg>
-                            </div>
-                            <div class="space-y-2">
-                                <p class="text-xs text-gray-400 uppercase g-sd">Montant total acheté</p>
-                                <h1 class="text-xl font-semibold g-title-sd loading-message-purchase-amount">Chargement en cours...</h1>
-                                <h1 class="text-xl font-semibold g-title-sd result-container-purchase-amount"></h1>
-                            </div>
-                        </div>
-                    </div>
-
-                    {{--
-                        ============================================================
-                         LES TROIS COMPOSANTES DU RÈGLEMENT, DANS UNE SEULE CARTE
-                        ============================================================
-
-                        ⚠️ **ELLES SONT DES INFORMATIONS PRINCIPALES, PAS DES
-                        DÉTAILS.** Le Conseil en a besoin directement sur le
-                        tableau de bord : elles ne doivent donc jamais repartir
-                        dans une info-bulle, un écran secondaire ou derrière une
-                        flèche. Les réunir ne les enterre pas — les trois montants
-                        restent lus d'un seul coup d'œil, comme avant.
-
-                        Elles occupaient trois cartes alignées pour trois nombres
-                        qui se lisent ENSEMBLE : on regarde l'un pour situer les
-                        autres, exactement comme « Actives » et « Créées » du côté
-                        des coopératives. D'où la même disposition ici — un
-                        intitulé, puis une ligne par montant.
-
-                        ⚠️ « Montant réglé sur carte » a été renommé
-                        « Montant réglé via Push » : c'est bien le moyen de
-                        paiement digital Push qu'il mesure (purchases.amount_push),
-                        et l'ancien libellé laissait croire à une carte bancaire.
-
-                        ⚠️ LES NOMS DE CLASSES loading-messages-* ET
-                        result-container-* SONT LE CONTRAT AVEC public/js/stats.js,
-                        qui les remplit par sélecteur de classe. Les renommer
-                        laisserait les trois montants bloqués sur
-                        « Chargement... », sans la moindre erreur visible.
-                    --}}
-                    <div class="grid grid-cols-1 gap-4 row">
-                        <div class="dash-card bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
-                            <div class="fa-icon ">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#678635">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                                </svg>
-                            </div>
-                            <div class="space-y-1">
-                                <p class="text-xs text-white uppercase g-s">Montants réglés</p>
-
-                                {{--
-                                    Le message de chargement et le montant sont enfermés
-                                    dans un MÊME enfant du conteneur « flex space-x-2 ».
-
-                                    Ce n'est pas de la décoration : les deux ne coexistent
-                                    jamais, le premier étant masqué dès que le second
-                                    arrive. S'ils étaient deux enfants directs du flex, la
-                                    marge posée par space-x-2 sur le SECOND survivrait au
-                                    .hide() du premier, et le montant s'afficherait décalé
-                                    de quelques pixels vers la droite. Le même piège est
-                                    signalé plus bas, au-dessus de la carte « Stock chargé ».
-
-                                    « flex-none w-28 » sur les libellés : sans largeur fixe,
-                                    chacun prend la sienne et les montants démarrent à trois
-                                    abscisses différentes — la colonne paraît de travers.
-                                    La largeur est calculée pour le PLUS LONG des trois,
-                                    « Dépôt-vente ». Renommer un libellé plus long encore
-                                    demande de l'élargir : whitespace-nowrap lui interdit de
-                                    passer à la ligne, il déborderait donc sur le montant.
-                                --}}
-                                <div class="flex items-baseline space-x-2">
-                                    <span class="flex-none w-28 whitespace-nowrap text-xs text-white uppercase">Espèces</span>
-                                    <span>
-                                        <span class="text-base font-semibold text-white g-title-s loading-messages-amount-paid-cash">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-amount-paid-cash"></span>
-                                    </span>
-                                </div>
-
-                                <div class="flex items-baseline space-x-2">
-                                    <span class="flex-none w-28 whitespace-nowrap text-xs text-white uppercase">Push</span>
-                                    <span>
-                                        <span class="text-base font-semibold text-white g-title-s loading-messages-amount-paid-card">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-amount-paid-card"></span>
-                                    </span>
-                                </div>
-
-                                <div class="flex items-baseline space-x-2">
-                                    <span class="flex-none w-28 whitespace-nowrap text-xs text-white uppercase">Dépôt-vente</span>
-                                    <span>
-                                        <span class="text-base font-semibold text-white g-title-s loading-message-unpaid-depot-vente-amount">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-unpaid-depot-vente-amount"></span>
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
 
             </div>
 
