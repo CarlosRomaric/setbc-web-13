@@ -163,7 +163,7 @@
                             <div class="my-3 form-group picture_back_identity_document_pca row"
                                 id="input-back-identity-pca">
                                 <label for="picture_back_identity_document_pca"
-                                    class="py-2 text-right text-blue col-md-6 text-end">Pièce (verso) <i class="mr-3 text-danger" id="pca-verso-required-star" style="display:none;">*</i> : </label>
+                                    class="py-2 text-right text-blue col-md-6 text-end">Pièce (verso) <i class="mr-3 text-danger" id="pca-verso-required-star">*</i> : </label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control"
@@ -321,7 +321,7 @@
                             <div class="my-3 form-group picture_back_identity_document_manager row"
                                 id="input-back-identity-manager">
                                 <label for="picture_back_identity_document_manager"
-                                    class="py-2 text-right text-blue col-md-6 text-end">Pièce (verso) <i class="mr-3 text-danger" id="manager-verso-required-star" style="display:none;">*</i> :</label>
+                                    class="py-2 text-right text-blue col-md-6 text-end">Pièce (verso) <i class="mr-3 text-danger" id="manager-verso-required-star">*</i> :</label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control"
@@ -1051,6 +1051,18 @@
             resetRecaptcha();
         });
 
+        /*
+         * L'ASTÉRISQUE DU VERSO EST VISIBLE PAR DÉFAUT, ET SE CACHE POUR LE PASSEPORT.
+         *
+         * Ce n'est pas l'inverse, et la nuance compte. La règle serveur est
+         * « required_unless:type_piece_pca,passeport » : tant que le type choisi n'est
+         * PAS un passeport, le verso est obligatoire — y compris quand aucun type n'est
+         * encore sélectionné, ce qui est l'état à l'ouverture de la page.
+         *
+         * L'astérisque partait auparavant masqué et n'apparaissait qu'au premier
+         * changement de ce menu. À l'arrivée sur le formulaire, l'écran annonçait donc
+         * un champ facultatif que le serveur refusait de laisser vide.
+         */
         $('#type_piece_pca').change(function () {
             if ($(this).val() === 'passeport') {
                 $('#input-back-identity-pca').hide();

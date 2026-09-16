@@ -175,6 +175,25 @@ return [
                     ],
                 ],
 
+                'asterisque-verso' => [
+                    'name' => 'Inscription coopérative — l’astérisque du verso de la pièce',
+                    'file' => 'tests/Feature/Auth/AsterisqueVersoPieceTest.php',
+                    'filter' => 'AsterisqueVersoPieceTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "À l'ouverture de la partie 2, le verso de la pièce du PCA et du "
+                        . "gérant porte son astérisque — et la règle serveur le justifie.",
+                    'why' => "L'astérisque était écrit avec « display:none » et n'apparaissait qu'au "
+                        . "premier changement du menu « Type de pièce ». Ce menu étant vide à "
+                        . "l'ouverture, et une valeur vide n'étant pas « passeport », le serveur "
+                        . "exigeait le verso pendant que l'écran le présentait comme facultatif.",
+                    'guards' => [
+                        "Même défaut que la sous-préfecture, mais dans l'autre sens : là un astérisque sans règle derrière, ici une règle sans astérisque devant. Les deux font mentir l'écran, et ne se voient qu'au moment de valider.",
+                        "Quatre cas relient l'astérisque à la règle : rendre le verso facultatif par défaut rend le test rouge et rappelle qu'il faut alors retirer l'astérisque.",
+                        "⚠️ Le basculement au choix d'un passeport est fait en JavaScript : aucun test PHP ne l'exécute, il se vérifie à l'écran.",
+                    ],
+                ],
+
                 'inscription-ouverte' => [
                     'name' => 'Inscription coopérative — le formulaire est ouvert',
                     'file' => 'tests/Feature/Auth/InscriptionOuverteTest.php',
