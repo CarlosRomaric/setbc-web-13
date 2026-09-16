@@ -345,21 +345,21 @@
                             --}}
                             <div class="flex items-baseline space-x-2">
                                 <span class="flex-none w-28 whitespace-nowrap text-xs text-white uppercase">Espèces</span>
-                                <span>
+                                <span class="min-w-0 truncate">
                                     <span class="text-base font-semibold text-white g-title-s loading-messages-amount-paid-cash">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-amount-paid-cash"></span>
                                 </span>
                             </div>
 
                             <div class="flex items-baseline space-x-2">
                                 <span class="flex-none w-28 whitespace-nowrap text-xs text-white uppercase">Push</span>
-                                <span>
+                                <span class="min-w-0 truncate">
                                     <span class="text-base font-semibold text-white g-title-s loading-messages-amount-paid-card">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-amount-paid-card"></span>
                                 </span>
                             </div>
 
                             <div class="flex items-baseline space-x-2">
                                 <span class="flex-none w-28 whitespace-nowrap text-xs text-white uppercase">Dépôt-vente</span>
-                                <span>
+                                <span class="min-w-0 truncate">
                                     <span class="text-base font-semibold text-white g-title-s loading-message-unpaid-depot-vente-amount">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-unpaid-depot-vente-amount"></span>
                                 </span>
                             </div>
@@ -399,11 +399,11 @@
                             <div class="flex items-baseline space-x-2">
                                 <span class="text-xs text-white uppercase">Actives</span>
                                 @if($canSeeActiveCoops)
-                                    <a href="{{ route('backend.cooperatives-active.index') }}" class="text-xl font-semibold text-white g-title-sd hover:underline">
+                                    <a href="{{ route('backend.cooperatives-active.index') }}" class="min-w-0 truncate text-xl font-semibold text-white g-title-sd hover:underline">
                                         <span id="loading-messages-cooperatives-active">…</span><span id="result-container-cooperatives-active"></span>
                                     </a>
                                 @else
-                                    <span class="text-xl font-semibold text-white g-title-sd">
+                                    <span class="min-w-0 truncate text-xl font-semibold text-white g-title-sd">
                                         <span id="loading-messages-cooperatives-active">…</span><span id="result-container-cooperatives-active"></span>
                                     </span>
                                 @endif
@@ -411,7 +411,7 @@
 
                             <div class="flex items-baseline space-x-2">
                                 <span class="text-xs text-white uppercase">Créées</span>
-                                <span class="text-xl font-semibold text-white g-title-sd">
+                                <span class="min-w-0 truncate text-xl font-semibold text-white g-title-sd">
                                     <span id="loading-messages-cooperatives-created">…</span><span id="result-container-cooperatives-created"></span>
                                 </span>
                             </div>
@@ -456,13 +456,6 @@
                             --}}
                             <div class="space-y-1">
                                 <p class="text-xs text-white uppercase g-sd">Producteurs actifs</p>
-
-                                <div class="flex items-baseline space-x-2">
-                                    <span class="flex-none w-32 whitespace-nowrap text-xs text-white uppercase">Total</span>
-                                    <span>
-                                        <span class="text-base font-semibold text-white g-title-s loading-messages-impacted-farmers">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-impacted-farmers"></span>
-                                    </span>
-                                </div>
 
                                 <div class="flex items-baseline space-x-2">
                                     <span class="flex-none w-32 whitespace-nowrap text-xs text-white uppercase">Avec carte</span>
