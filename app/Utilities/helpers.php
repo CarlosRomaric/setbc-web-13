@@ -104,6 +104,50 @@ if (!function_exists('checkCustomerExistsPush')) {
 }
 
 
+if (!function_exists('asset_versionne')) {
+    /**
+     * L'URL d'une ressource, suivie de la date de modification DU FICHIER.
+     *
+     * ------------------------------------------------------------------------
+     *  POURQUOI PAS config('app.asset_version')
+     * ------------------------------------------------------------------------
+     *
+     * Parce qu'il vaut la chaîne vide. Le fichier de configuration prévoit bien
+     * un identifiant aléatoire par défaut :
+     *
+     *     'asset_version' => env('ASSET_VERSION', Uuid::uuid4()->toString())
+     *
+     * mais ce défaut ne s'applique JAMAIS : « ASSET_VERSION= » est présent dans
+     * le .env, donc env() renvoie la chaîne vide plutôt que de retomber sur le
+     * défaut — un défaut ne sert que si la clé est absente, pas si elle est
+     * vide. Le suffixe « ?asset_version= » est donc constant, et ne casse aucun
+     * cache.
+     *
+     * ------------------------------------------------------------------------
+     *  CE QUE FAIT CELLE-CI
+     * ------------------------------------------------------------------------
+     *
+     * Elle date chaque ressource PAR ELLE-MÊME. L'URL change exactement quand le
+     * fichier change : ni à chaque requête, ce qui empêcherait toute mise en
+     * cache et coûterait de la bande passante, ni jamais.
+     *
+     * Le fichier absent est rendu sans suffixe plutôt que de faire échouer la
+     * page : une ressource manquante est un problème, une page blanche en est un
+     * plus grave.
+     */
+    function asset_versionne($chemin)
+    {
+        $fichier = public_path($chemin);
+
+        if (!is_file($fichier)) {
+            return asset($chemin);
+        }
+
+        return asset($chemin) . '?v=' . filemtime($fichier);
+    }
+}
+
+
 if (!function_exists('formatNumberWithThousandSeparator')) {
     function formatNumberWithThousandSeparator($number)
     {
