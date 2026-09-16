@@ -6,8 +6,9 @@
 @push('styles')
     <style>
         /* Uniformise la hauteur de toutes les cartes de statistiques du tableau de bord.
-           9.5rem couvre la carte la plus haute (Producteurs actifs : 2 lignes en plus)
-           pour que le centrage vertical tombe au même endroit sur toutes les cartes. */
+           9.5rem couvre les cartes les plus hautes — « Producteurs actifs » et
+           « Montants réglés », qui affichent un intitulé plus trois lignes — pour que
+           le centrage vertical tombe au même endroit sur toutes les cartes. */
         .dash-card { min-height: 9.5rem; }
         /* Vue coopérative (cartes denses py-2.5) : hauteur réduite mais uniforme */
         .dash-card.py-2\.5 { min-height: 7rem; }
@@ -182,9 +183,9 @@
                     est saisi depuis le site. Voir StatsService::loadedWeightBetweenTons().
                 --}}
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
-                    <div class="dash-card bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5 col-md-3">
+                    <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5 col-md-3">
                         <div class="fa-icon ">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#678635">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#063844">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"></path>
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"></path>
                             </svg>
@@ -196,9 +197,9 @@
                         </div>
                     </div>
 
-                    <div class="dash-card bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5 col-md-3">
+                    <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5 col-md-3">
                         <div class="fa-icon ">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#678635">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#063844">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                             </svg>
                         </div>
@@ -393,24 +394,24 @@
                             </svg>
                         </div>
                         <div class="space-y-1">
-                            <p class="text-xs text-gray-400 uppercase g-sd">Coopératives</p>
+                            <p class="text-xs text-white uppercase g-sd">Coopératives</p>
 
                             <div class="flex items-baseline space-x-2">
-                                <span class="text-xs text-gray-400 uppercase">Actives</span>
+                                <span class="text-xs text-white uppercase">Actives</span>
                                 @if($canSeeActiveCoops)
-                                    <a href="{{ route('backend.cooperatives-active.index') }}" class="text-xl font-semibold g-title-sd hover:underline">
+                                    <a href="{{ route('backend.cooperatives-active.index') }}" class="text-xl font-semibold text-white g-title-sd hover:underline">
                                         <span id="loading-messages-cooperatives-active">…</span><span id="result-container-cooperatives-active"></span>
                                     </a>
                                 @else
-                                    <span class="text-xl font-semibold g-title-sd">
+                                    <span class="text-xl font-semibold text-white g-title-sd">
                                         <span id="loading-messages-cooperatives-active">…</span><span id="result-container-cooperatives-active"></span>
                                     </span>
                                 @endif
                             </div>
 
                             <div class="flex items-baseline space-x-2">
-                                <span class="text-xs text-gray-400 uppercase">Créées</span>
-                                <span class="text-xl font-semibold g-title-sd">
+                                <span class="text-xs text-white uppercase">Créées</span>
+                                <span class="text-xl font-semibold text-white g-title-sd">
                                     <span id="loading-messages-cooperatives-created">…</span><span id="result-container-cooperatives-created"></span>
                                 </span>
                             </div>
@@ -429,18 +430,48 @@
 
                             </div>
 
-                            <div class="space-y-2">
-                                <p class="text-xs text-gray-400 uppercase g-sd">Producteurs actifs </p>
-                                {{-- Pas de « flex space-x-* » ici : voir l'explication complète
-                                     au-dessus de la carte « Stock chargé ». En deux mots, ces deux
-                                     titres ne coexistent jamais, et la marge que cette classe pose
-                                     sur le SECOND enfant survivait au .hide() du premier — le total
-                                     s'affichait décalé de quelques pixels vers la droite. --}}
-                                <h1 class="text-xl font-semibold g-title-s loading-messages-impacted-farmers">Chargement en cours...</h1>
-                                <h1 class="text-xl font-semibold g-title-s result-container-impacted-farmers" ></h1>
-                                <div class="leading-tight" style="font-size:14px; color:#fff">
-                                    <div>Avec carte : <span class="font-semibold result-container-impacted-with-card">-</span></div>
-                                    <div>Pré-enregistrés : <span class="font-semibold result-container-impacted-pre-registered">-</span></div>
+                            {{--
+                                Même disposition que la carte « Montants réglés » : un
+                                intitulé, puis une ligne par valeur, libellé à gauche et
+                                nombre à droite.
+
+                                Le total et ses deux décompositions étaient auparavant de
+                                natures typographiques différentes — un grand nombre, puis
+                                deux lignes de texte courant en 14 px. On lit pourtant les
+                                trois ENSEMBLE : le total ne veut rien dire sans la part
+                                qui détient une carte.
+
+                                « flex-none w-32 » : la largeur est calibrée sur le plus
+                                long des trois libellés, « Pré-enregistrés ». Sans elle,
+                                chaque nombre démarrerait à une abscisse différente.
+                                whitespace-nowrap lui interdit de passer à la ligne — un
+                                libellé plus long déborderait donc sur le nombre.
+
+                                ⚠️ Le message d'attente et le total sont enfermés dans un
+                                MÊME enfant du conteneur flex. Ils ne coexistent jamais, le
+                                premier étant masqué dès que le second arrive ; s'ils
+                                étaient deux enfants directs, la marge de space-x-2 posée
+                                sur le SECOND survivrait au .hide() du premier et le total
+                                s'afficherait décalé.
+                            --}}
+                            <div class="space-y-1">
+                                <p class="text-xs text-white uppercase g-sd">Producteurs actifs</p>
+
+                                <div class="flex items-baseline space-x-2">
+                                    <span class="flex-none w-32 whitespace-nowrap text-xs text-white uppercase">Total</span>
+                                    <span>
+                                        <span class="text-base font-semibold text-white g-title-s loading-messages-impacted-farmers">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-impacted-farmers"></span>
+                                    </span>
+                                </div>
+
+                                <div class="flex items-baseline space-x-2">
+                                    <span class="flex-none w-32 whitespace-nowrap text-xs text-white uppercase">Avec carte</span>
+                                    <span class="text-base font-semibold text-white g-title-s result-container-impacted-with-card">-</span>
+                                </div>
+
+                                <div class="flex items-baseline space-x-2">
+                                    <span class="flex-none w-32 whitespace-nowrap text-xs text-white uppercase">Pré-enregistrés</span>
+                                    <span class="text-base font-semibold text-white g-title-s result-container-impacted-pre-registered">-</span>
                                 </div>
                             </div>
 
