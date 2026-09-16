@@ -151,6 +151,25 @@ return [
                     ],
                 ],
 
+                'signup-step-1' => [
+                    'name' => 'Inscription coopérative — champs obligatoires de l’étape 1',
+                    'file' => 'tests/Feature/Auth/SignupStepOneValidationTest.php',
+                    'filter' => 'SignupStepOneValidationTest',
+                    'type' => 'feature',
+                    'count' => 5,
+                    'what' => "La sous-préfecture du siège est réellement exigée avant de passer "
+                        . "à l’étape 2 : absente, vide ou trop longue, la requête est refusée "
+                        . "et aucun brouillon n’est créé.",
+                    'why' => "Le libellé portait un astérisque rouge, mais SignupStepOneRequest n’avait "
+                        . "AUCUNE règle pour ce champ : on passait à l’étape suivante en le laissant "
+                        . "vide. À l’écran, tout disait le contraire.",
+                    'guards' => [
+                        "Un astérisque dans une vue n’est PAS une validation : seule la règle serveur l’est. Le test passe par HTTP, comme le ferait quelqu’un qui contourne le formulaire.",
+                        "Le test du cas nominal est là pour prouver que la nouvelle règle ne bloque pas une saisie légitime.",
+                        "⚠️ La sous-préfecture saisie n’est à ce jour écrite NULLE PART en base : elle transite par le brouillon puis disparaît. La rendre obligatoire ne corrige pas cela.",
+                    ],
+                ],
+
                 'reject' => [
                     'name' => 'Rejet d\'une demande d\'inscription',
                     'file' => 'tests/Feature/Auth/RejectCooperativeTest.php',
