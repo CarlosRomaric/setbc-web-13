@@ -135,6 +135,25 @@ return [
                     ],
                 ],
 
+                'dashboard-stats-cache' => [
+                    'name' => 'Tableau de bord — stats.js ne doit pas rester en cache',
+                    'file' => 'tests/Feature/Dashboard/StatsScriptCacheBustingTest.php',
+                    'filter' => 'StatsScriptCacheBustingTest',
+                    'type' => 'feature',
+                    'count' => 1,
+                    'what' => "public/js/stats.js est servi avec une version qui change quand le "
+                        . "fichier change (?v=<date de modification>).",
+                    'why' => "Sans version, un navigateur garde sa copie et n'exécute pas les appels "
+                        . "ajoutés depuis : les cartes concernées restent indéfiniment sur "
+                        . "« Chargement en cours... ». C'est arrivé sur « Total chargé du jour » "
+                        . "et « du mois ».",
+                    'guards' => [
+                        "Panne très difficile à diagnostiquer : le serveur n'est JAMAIS appelé, ses journaux sont donc vides, la page ne montre aucune erreur, et le problème disparaît chez qui vide son cache.",
+                        "⚠️ Le reste du site utilise « ?asset_version= », qui ne protège de RIEN : cette valeur est la chaîne vide, car « ASSET_VERSION= » figure dans le .env et un défaut ne s'applique que si la clé est ABSENTE.",
+                        "L'assertion exige des chiffres après « ?v= » : un paramètre présent mais vide serait constant, donc aussi inutile que pas de paramètre.",
+                    ],
+                ],
+
                 'dashboard-montants-regles' => [
                     'name' => 'Tableau de bord — la carte « Montants »',
                     'file' => 'tests/Feature/Dashboard/MontantsReglesCarteTest.php',

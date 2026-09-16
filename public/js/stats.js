@@ -69,6 +69,20 @@ function formatTonnes(valeur) {
     return formatNombre(valeur, 3);
 }
 
+/**
+ * L'indicateur n'a pas pu être récupéré : on le DIT.
+ *
+ * Sans cela, une requête en échec laisse la carte sur « Chargement en cours... »
+ * pour toujours. C'est le pire des affichages : il annonce un travail en cours
+ * qui n'aura jamais lieu, et personne ne va regarder la console du navigateur.
+ * Un tiret est honnête — la valeur est indisponible, et ça se voit.
+ *
+ * @param selecteurAttente  le sélecteur du message d'attente de la carte
+ */
+function signalerIndisponible(selecteurAttente) {
+    $(selecteurAttente).html('—').attr('title', 'Valeur indisponible : la requête a échoué.');
+}
+
 // Function to get agribusiness_id from URL query parameter
 function getAgribusinessIdFromUrl() {
     const urlParams = new URLSearchParams(window.location.search);
@@ -410,8 +424,13 @@ function loadStatsData() {
                  // Cache ou vide le message de chargement
                 $('.loading-messages-impacted-farmers').hide();
             },
-
-
+            // Ce bloc n'avait AUCUN gestionnaire d'erreur : une requête en échec
+            // laissait la carte sur « Chargement en Cours ... » pour toujours,
+            // sans la moindre trace.
+            error: function (error) {
+                console.error('Erreur producteurs actifs :', error);
+                signalerIndisponible('.loading-messages-impacted-farmers');
+            }
     });
 
     /* ========================================================================
@@ -430,6 +449,7 @@ function loadStatsData() {
         },
         error: function (error) {
             console.error('Erreur :', error);
+            signalerIndisponible('.loading-message-chargement-day');
         }
     });
 
@@ -445,6 +465,7 @@ function loadStatsData() {
         },
         error: function (error) {
             console.error('Erreur :', error);
+            signalerIndisponible('.loading-message-chargement-month');
         }
     });
 
@@ -467,6 +488,7 @@ function loadStatsData() {
         },
         error: function (error) {
             console.error('Erreur :', error);
+            signalerIndisponible('.loading-message-purchase-amount');
         }
     });
 }
