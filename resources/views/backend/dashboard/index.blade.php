@@ -402,7 +402,7 @@
                                 </svg>
                             </div>
                             <div class="space-y-1">
-                                <p class="text-xs text-gray-400 uppercase g-s">Montants réglés</p>
+                                <p class="text-xs text-white uppercase g-s">Montants réglés</p>
 
                                 {{--
                                     Le message de chargement et le montant sont enfermés
@@ -417,23 +417,23 @@
                                     signalé plus bas, au-dessus de la carte « Stock chargé ».
                                 --}}
                                 <div class="flex items-baseline space-x-2">
-                                    <span class="text-xs text-gray-400 uppercase">Espèces</span>
+                                    <span class="flex-none w-20 text-xs text-white uppercase">Espèces</span>
                                     <span>
-                                        <span class="text-base font-semibold g-title-s loading-messages-amount-paid-cash">Chargement...</span><span class="text-base font-semibold g-title-s result-container-amount-paid-cash"></span>
+                                        <span class="text-base font-semibold text-white g-title-s loading-messages-amount-paid-cash">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-amount-paid-cash"></span>
                                     </span>
                                 </div>
 
                                 <div class="flex items-baseline space-x-2">
-                                    <span class="text-xs text-gray-400 uppercase">Push</span>
+                                    <span class="flex-none w-20 text-xs text-white uppercase">Push</span>
                                     <span>
-                                        <span class="text-base font-semibold g-title-s loading-messages-amount-paid-card">Chargement...</span><span class="text-base font-semibold g-title-s result-container-amount-paid-card"></span>
+                                        <span class="text-base font-semibold text-white g-title-s loading-messages-amount-paid-card">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-amount-paid-card"></span>
                                     </span>
                                 </div>
 
                                 <div class="flex items-baseline space-x-2">
-                                    <span class="text-xs text-gray-400 uppercase">Dépôt</span>
+                                    <span class="flex-none w-20 text-xs text-white uppercase">Dépôt-vente</span>
                                     <span>
-                                        <span class="text-base font-semibold g-title-s loading-message-unpaid-depot-vente-amount">Chargement...</span><span class="text-base font-semibold g-title-s result-container-unpaid-depot-vente-amount"></span>
+                                        <span class="text-base font-semibold text-white g-title-s loading-message-unpaid-depot-vente-amount">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-unpaid-depot-vente-amount"></span>
                                     </span>
                                 </div>
                             </div>
