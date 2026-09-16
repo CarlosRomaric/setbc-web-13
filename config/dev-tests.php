@@ -135,6 +135,27 @@ return [
                     ],
                 ],
 
+                'dashboard-montants-regles' => [
+                    'name' => 'Tableau de bord — la carte « Montants »',
+                    'file' => 'tests/Feature/Dashboard/MontantsReglesCarteTest.php',
+                    'filter' => 'MontantsReglesCarteTest',
+                    'type' => 'feature',
+                    'count' => 7,
+                    'what' => "Espèces, Push et dépôt-vente tiennent dans une seule carte, disposée comme "
+                        . "la carte « Coopératives ». Les six emplacements que remplit "
+                        . "public/js/stats.js sont toujours là.",
+                    'why' => "Ces montants ne sont PAS rendus par le serveur : le gabarit pose des "
+                        . "emplacements vides et le JavaScript les remplit par AJAX. Renommer une "
+                        . "classe en réorganisant la carte laisserait le montant bloqué sur "
+                        . "« Chargement... », sans erreur PHP, sans erreur JS, sans rien dans les "
+                        . "journaux.",
+                    'guards' => [
+                        "L'assertion exige que le nom de classe soit SUIVI d'un guillemet ou d'une espace. Une simple recherche de sous-chaîne se laissait berner : « ...-cash-v2 » la contenait toujours, et le test restait vert. Vérifié en cassant la vue exprès.",
+                        "⚠️ Ce test ne voit PAS la mise en page : il protège le contrat avec le JavaScript, pas l'apparence. L'aspect visuel se vérifie à l'écran.",
+                        "Les mêmes noms de classes servent à un second bloc du même fichier, destiné à un autre profil : le JavaScript les remplit par sélecteur de classe, donc les deux à la fois.",
+                    ],
+                ],
+
                 'inscription-ouverte' => [
                     'name' => 'Inscription coopérative — le formulaire est ouvert',
                     'file' => 'tests/Feature/Auth/InscriptionOuverteTest.php',
