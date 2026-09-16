@@ -90,7 +90,9 @@
         <div class="flex items-center justify-between mb-4">
             <div>
                 <h3 class="text-lg font-semibold text-gray-800">Évolution des KPIs depuis le début de la campagne</h3>
-                <p class="text-sm text-gray-500 mt-1">Campagne 2025-2026 (depuis le 01/10/2025)</p>
+                @if($campaign)
+                    <p class="text-sm text-gray-500 mt-1">{{ $campaign['name'] }} (depuis le {{ $campaign['start']->format('d/m/Y') }})</p>
+                @endif
             </div>
             <button id="close-graphs-btn" class="text-gray-400 hover:text-gray-600">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Models\CccAgrementState;
+use App\Services\Ccc\AgrementMiroir;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -50,7 +50,7 @@ class AlignerCooperativesSurAgrements extends Command
                             {--campagne= : campagne CCC (defaut : config ccc.campagne)}
                             {--instantane= : fichier CSV ou ecrire le statut AVANT modification}
                             {--jamais-reactiver= : fichier de references a ne jamais rouvrir, une par ligne}
-                            {--ne-jamais-fermer= : fichier de references a ne jamais fermer, une par ligne}
+                            {--ne-jamais-fermer= : fichier de references a ne jamais fermer, EN PLUS de config ccc.alignement.ne_jamais_fermer}
                             {--appliquer : ECRIRE REELLEMENT (sans ce drapeau, simulation)}';
 
     protected $description = "Ferme les cooperatives non agreees et rouvre celles que le Conseil a agreees";
@@ -79,7 +79,7 @@ class AlignerCooperativesSurAgrements extends Command
         }
 
         $jamaisRouvrir = $this->listeDeReferences('jamais-reactiver');
-        $neJamaisFermer = $this->listeDeReferences('ne-jamais-fermer');
+        $neJamaisFermer = $this->referencesProtegees();
         $cooperatives = DB::table('agribusinesses')->select('id', 'reference', 'sigle', 'status')->get();
 
         $aFermer = [];
@@ -95,11 +95,18 @@ class AlignerCooperativesSurAgrements extends Command
                     $aRouvrir[] = $c;
                 }
             } elseif ((int) $c->status !== 0) {
-                // Une entite protegee reste ouverte meme sans agrement. C'est le
-                // cas des traitants « A… », qui achetent reellement mais dont
-                // l'agrement ne transite pas par agrement_op : les fermer parce
-                // qu'ils n'ont pas un agrement qu'ils ne peuvent pas obtenir par
-                // ce canal serait un dommage collateral, pas une decision.
+                // Une entite protegee reste ouverte meme sans agrement : c'est la
+                // decision d'un agent SETBC, et elle prime sur le silence de
+                // SYDORE. Le cas type est celui des traitants « A… », qui
+                // achetent reellement mais dont l'agrement ne transite pas par
+                // agrement_op ; s'y ajoutent les agrements accordes mais pas
+                // encore saisis, et les derogations. Les fermer serait un
+                // dommage collateral, pas une decision.
+                //
+                // La protection ne joue QUE dans ce sens : elle empeche la
+                // fermeture, elle n'ouvre rien. Une cooperative listee mais
+                // deja fermee reste fermee — on est ici dans la branche
+                // « status !== 0 », donc elle est ouverte.
                 if (isset($neJamaisFermer[$ref])) {
                     $epargnees++;
 
@@ -132,6 +139,23 @@ class AlignerCooperativesSurAgrements extends Command
         if (! empty($neJamaisFermer)) {
             $this->line('  Protegees de la fermeture    : ' . count($neJamaisFermer)
                 . ' (dont ' . $epargnees . ' epargnees a ce passage)');
+        }
+
+        // Une reference protegee qui ne correspond a aucune cooperative est
+        // presque toujours une faute de frappe — et une faute de frappe dans
+        // cette liste ne protege rien du tout. Comme la coopérative visee se
+        // fera fermer au prochain passage sans que personne ne comprenne
+        // pourquoi, on le dit tout de suite.
+        $protegeesInconnues = array_keys(array_diff_key(
+            $neJamaisFermer,
+            array_flip($cooperatives->map(function ($c) {
+                return strtoupper(trim((string) $c->reference));
+            })->all())
+        ));
+
+        if (! empty($protegeesInconnues)) {
+            $this->warn('  Protegees INTROUVABLES en base (faute de frappe ?) : '
+                . implode(', ', array_slice($protegeesInconnues, 0, 20)));
         }
 
         if (! empty($absentes)) {
@@ -203,6 +227,7 @@ class AlignerCooperativesSurAgrements extends Command
         if (! empty($aFermer) || ! empty($aRouvrir)) {
             Log::info('cooperatives:aligner-sur-agrements', [
                 'campagne' => $campagne,
+                'epargnees' => $epargnees,
                 'fermees' => count($aFermer),
                 'rouvertes' => count($aRouvrir),
                 'references_fermees' => array_slice(array_column($aFermer, 'reference'), 0, 50),
@@ -235,15 +260,40 @@ class AlignerCooperativesSurAgrements extends Command
      */
     private function referencesAgreees(int $campagne): array
     {
-        $refs = CccAgrementState::query()
-            ->where('cam_code', $campagne)
-            ->whereNotNull('date_agrement')
-            ->pluck('code_op')
-            ->all();
+        // Le critere vit dans AgrementMiroir, et non ici : la regle de connexion
+        // au site (DisabledAgribusinessRule) et le choix de la campagne affichee
+        // (Year::enCours()) posent desormais la MEME question. Trois copies d'un
+        // critere subtil finissent toujours par diverger, et celle qu'on oublie
+        // de mettre a jour ouvre ou ferme l'acces a tort.
+        return app(AgrementMiroir::class)->references($campagne);
+    }
 
+    /**
+     * Les references que la commande ne fermera JAMAIS, quoi qu'en dise SYDORE.
+     *
+     * L'exception vit dans la CONFIGURATION (ccc.alignement.ne_jamais_fermer),
+     * et non dans un fichier passe en option, pour une raison operationnelle :
+     * la commande tourne sous cron, et le cron de Kernel.php ne passe aucune
+     * option. Une liste qui n'existerait que dans --ne-jamais-fermer serait donc
+     * inerte exactement la ou elle compte — a 20 minutes apres chaque heure,
+     * quand la commande ferme reellement des cooperatives.
+     *
+     * Dans la configuration, elle est versionnee, relue en revue, et deployee
+     * avec le code. Le fichier --ne-jamais-fermer reste accepte et s'AJOUTE a
+     * la configuration : il depanne une exploitation qui doit proteger une
+     * cooperative sans attendre un deploiement.
+     *
+     * ⚠️ Ne pas oublier « php artisan config:cache » apres modification : en
+     * production la configuration est mise en cache, et l'ancienne liste
+     * resterait en vigueur.
+     *
+     * @return array<string,true> references en majuscules, indexees pour un test en O(1)
+     */
+    private function referencesProtegees(): array
+    {
         $out = [];
 
-        foreach ($refs as $ref) {
+        foreach ((array) config('ccc.alignement.ne_jamais_fermer', []) as $ref) {
             $cle = strtoupper(trim((string) $ref));
 
             if ($cle !== '') {
@@ -251,7 +301,7 @@ class AlignerCooperativesSurAgrements extends Command
             }
         }
 
-        return $out;
+        return $out + $this->listeDeReferences('ne-jamais-fermer');
     }
 
     /**
@@ -265,10 +315,9 @@ class AlignerCooperativesSurAgrements extends Command
      *     que la prochaine execution rouvrirait sinon, au seul motif que le
      *     Conseil l'a agreee.
      *
-     *   --ne-jamais-fermer : ne JAMAIS fermer. Les traitants « A… » achetent
-     *     reellement mais leur agrement ne passe pas par agrement_op ; sans
-     *     cette liste, chaque passage les refermerait, y compris apres une
-     *     reouverture manuelle.
+     *   --ne-jamais-fermer : ne JAMAIS fermer. Complement d'urgence a
+     *     ccc.alignement.ne_jamais_fermer, qui est la source normale — voir
+     *     referencesProtegees().
      *
      * Les lignes vides et celles commencant par # sont ignorees.
      *

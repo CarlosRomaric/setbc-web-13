@@ -43,6 +43,25 @@ class FarmerPreRegisterExcel extends ModalComponent
             return;
         }
 
+        // ⚠️ LE FORMAT, ET PAS SEULEMENT LA PRÉSENCE.
+        //
+        // Le champ est bien « type=email » dans la vue, mais le bouton est un
+        // « type=button » avec wire:click : il n'y a AUCUN <form>, donc la
+        // validation native du navigateur ne se déclenche jamais. Elle est
+        // décorative.
+        //
+        // Sans ce contrôle, une adresse à laquelle il manque simplement le « @ »
+        // (« socowizscoops17gmail.com », relevé en production) traversait tout :
+        // la fenêtre se fermait sur « votre fichier vous sera envoyé par email »,
+        // le job construisait l'extraction ENTIÈRE, puis mourait sur la dernière
+        // ligne, à l'envoi. L'utilisateur n'a jamais rien reçu, ni fichier, ni
+        // explication — 34 fois entre octobre 2025 et juillet 2026.
+        if (!filter_var($this->email, FILTER_VALIDATE_EMAIL)) {
+            $this->emailError = 'L\'adresse email n\'est pas valide';
+            $this->alert('error', 'L\'adresse email n\'est pas valide');
+            return;
+        }
+
         // Validation des dates - maintenant obligatoires
         if (empty($this->startDate) || empty($this->endDate)) {
             $this->dateError = 'Veuillez sélectionner une période complète (date de début et date de fin)';

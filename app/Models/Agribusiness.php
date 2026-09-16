@@ -70,7 +70,7 @@ class Agribusiness extends Model
 
         // When "TOUT" is selected, sum across all active years (Cacao + Café)
         if ($speculationId === 'tout') {
-            $yearIds = Year::where('state', 1)->pluck('id')->toArray();
+            $yearIds = Year::enCours()->pluck('id')->toArray();
 
             if (empty($yearIds)) {
                 return 0;
@@ -129,7 +129,7 @@ class Agribusiness extends Model
         }
 
         // Campagnes en cours (state = 1) filtrées par la spéculation ; « tout » = toutes.
-        $yearIds = Year::where('state', 1)
+        $yearIds = Year::enCours()
             ->when($speculationId !== 'tout', function ($q) use ($speculationId) {
                 $q->where('speculation_id', $speculationId);
             })

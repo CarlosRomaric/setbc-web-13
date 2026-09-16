@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Delegation;
 use App\Models\Agribusiness;
+use App\Services\Statistics\CurrentCampaign;
 use Illuminate\Http\Request;
 
 class KpiStatisticsController extends Controller
@@ -19,7 +20,10 @@ class KpiStatisticsController extends Controller
         // Get cooperative codes from config
         $pushAgriCooperatives = config('cooperatives.push_agri_2025', []);
 
-        return view('backend.kpi-statistics.index', compact('delegations', 'pushAgriCooperatives'));
+        // Campagne principale en cours, affichée en tête du graphe d'évolution
+        $campaign = CurrentCampaign::main();
+
+        return view('backend.kpi-statistics.index', compact('delegations', 'pushAgriCooperatives', 'campaign'));
     }
 
     public function cooperativeDetails($id, Request $request)

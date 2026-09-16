@@ -10,9 +10,8 @@ use App\Models\Farmer;
 use App\Models\Year;
 use App\Models\Speculation;
 
-use App\Models\Sealed;
-use App\Models\PurchaseContentious;
 use App\Models\Depotvente;
+use App\Services\Sealed\SealedUsage;
 use Carbon\Carbon;
 use PaneFlys\Sms\Facades\Sms;
 use App\Jobs\SendSmsJob;
@@ -259,18 +258,7 @@ class DepotventeController extends Controller
 
     private function createSealed($user, $code, $purchaseItem)
     {
-        $sealed = Sealed::where('code', $code)->where('statut', 'USED')->first();
-        if ($sealed) {
-            $purchaseContentious = PurchaseContentious::create([
-                'code' => $code,
-                'comment' => 'DOUBLON DE SCELLE',
-                'user_id' => $user->id
-            ]);
-        } else {
-            $sealed = Sealed::where('code', $code)->first();
-            $sealed->statut = 'USED';
-            $sealed->save();
-        }
+        app(SealedUsage::class)->markUsed($user, (string) $code, optional($purchaseItem)->id);
     }
 
     private function code()

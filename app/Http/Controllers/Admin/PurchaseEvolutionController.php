@@ -18,7 +18,7 @@ class PurchaseEvolutionController extends Controller
     public function getPurchaseEvolution()
     {
         // Récupérer la campagne en cours (année avec state = 1)
-        $currentYear = Year::where('state', 1)->first();
+        $currentYear = Year::enCours()->first();
 
         if (!$currentYear) {
             return response()->json([

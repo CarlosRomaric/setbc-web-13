@@ -67,7 +67,7 @@ class FarmerKo extends Model
     {
        $amount = 0;
 	   $year = new Year;
-       foreach($year->where('state','=', 1)->first()->purchases()->get() as $purchase):
+       foreach($year->enCours()->first()->purchases()->get() as $purchase):
 
             foreach($purchase->purchaseItems()->get() as $purchaseItem):
 
