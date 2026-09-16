@@ -96,17 +96,29 @@ class CooperativeSignupController extends Controller
     }
 
     // ========================================================================
-    //  FERMETURE DU FORMULAIRE
+    //  DE QUOI REFERMER LE FORMULAIRE — AUJOURD'HUI INUTILISÉ
     // ========================================================================
+    //
+    // ⚠️ LE FORMULAIRE D'INSCRIPTION EST OUVERT.
+    //
+    // Il a été fermé un temps, les nouvelles coopératives étant intégrées au
+    // Système National de Traçabilité depuis le SIDORE, puis rouvert. Les deux
+    // méthodes qui suivent sont ce qu'il reste de cette fermeture : on les garde
+    // prêtes, parce que la décision a déjà changé deux fois.
+    //
+    // La marche à suivre pour refermer est décrite dans routes/web.php, au-dessus
+    // des routes concernées. Elle tient en un point : il faut fermer LES QUATRE
+    // points d'entrée, les deux GET et les deux POST. Fermer les pages en
+    // laissant les POST ouverts ne ferme rien du tout — il suffit de reproduire
+    // la requête AJAX pour continuer à créer des coopératives.
 
     /**
      * Page d'indisponibilité de l'inscription.
      *
-     * Les nouvelles coopératives ne s'enregistrent plus elles-mêmes : elles sont
-     * intégrées au Système National de Traçabilité depuis le SIDORE. Les quatre
-     * points d'entrée du formulaire (les deux GET et les deux POST) aboutissent
-     * tous ici, pour qu'aucun ne reste ouvert. Les méthodes d'étape ci-dessous
-     * restent en place : ce sont les routes qui ne les atteignent plus.
+     * Contrairement à la méthode suivante, celle-ci est TOUJOURS ROUTÉE
+     * (/inscription-indisponible). Sa page reste donc servie, même formulaire
+     * ouvert : c'est une adresse qui a pu circuler, et elle explique quoi faire
+     * plutôt que de renvoyer une 404.
      */
     public function inscriptionIndisponible()
     {
@@ -117,9 +129,16 @@ class CooperativeSignupController extends Controller
      * Réponse opposée aux POST du formulaire, qui sont appelés en AJAX : le
      * même message, dans la forme JSON que les vues signup-step-* savent lire.
      *
-     * Branchée directement sur les routes signup-step-1 et signup-step-2, donc
-     * sans le FormRequest d'origine : une soumission mal formée doit recevoir
-     * ce refus, et non la redirection de validation vers le formulaire.
+     * ⚠️ AUCUNE ROUTE NE POINTE VERS ELLE aujourd'hui : les deux POST
+     * signup-step-* mènent aux vraies méthodes d'étape. Elle n'est pas morte
+     * pour autant, elle attend — les deux lignes qui la rebranchent sont en
+     * commentaire dans routes/web.php.
+     *
+     * Elle se branche DIRECTEMENT sur la route, donc sans le FormRequest : c'est
+     * délibéré. La validation d'un FormRequest s'exécute AVANT le corps de la
+     * méthode ; une garde placée à l'intérieur du contrôleur laisserait donc une
+     * soumission mal formée partir vers la redirection de validation sans jamais
+     * voir le refus.
      */
     public function inscriptionIndisponiblePost()
     {
