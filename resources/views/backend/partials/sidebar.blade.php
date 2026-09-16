@@ -741,7 +741,27 @@
             <div class="flex flex-col items-center space-x-2">
                 <!-- AVATAR IMAGE BY FIRST LETTER OF NAME -->
                 <h1>{{ auth()->user() ? auth()->user()->lastname." ".auth()->user()->firstname : "" }}</h1>
-                <h5 class="text-xs">{{ auth()->user() && auth()->user()->roles ? auth()->user()->roles->first()->name == 'ADG' ? 'Gestionnaire de Chargements': auth()->user()->roles->first()->name  : "" }}</h5>
+                {{--
+                    🐞 CETTE LIGNE FAISAIT TOMBER TOUT LE BACK-OFFICE POUR UN
+                    COMPTE SANS RÔLE.
+
+                    Le test « auth()->user()->roles » portait sur une COLLECTION :
+                    vide, elle reste un objet, donc TRUTHY. Le ternaire passait
+                    alors à « ->first()->name » avec un first() à null — soit
+                    « Attempt to read property "name" on null », une erreur 500
+                    sur CHAQUE page, la barre latérale étant dans le gabarit
+                    commun.
+
+                    ⚠️ Un compte sans rôle n'est pas un cas d'école : les comptes
+                    d'intégration et les comptes fraîchement créés en sont
+                    dépourvus, et c'est exactement dans ce cas qu'on a besoin
+                    d'atteindre l'écran pour leur en attribuer un.
+
+                    « optional() » plutôt qu'un test de count() : le libellé
+                    devient simplement vide, comme dans les autres branches.
+                --}}
+                @php($roleAffiche = optional(optional(auth()->user())->roles->first())->name)
+                <h5 class="text-xs">{{ $roleAffiche === 'ADG' ? 'Gestionnaire de Chargements' : $roleAffiche }}</h5>
             </div>
             <a href="{{ route('backend.users.settings') }}">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">

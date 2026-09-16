@@ -9,6 +9,7 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Hash;
 use App\Models\User;
 
@@ -150,8 +151,34 @@ class UserController extends Controller
     }
 
 
+    /**
+     * ============================================================================
+     *  ACTIVER / DÉSACTIVER UN COMPTE
+     * ============================================================================
+     *
+     * ⚠️ **CETTE MÉTHODE N'AVAIT AUCUN CONTRÔLE D'ACCÈS.** Ni `authorize()`, ni
+     * vérification de rôle : « GET /users/{user}/status » basculait l'état de
+     * N'IMPORTE QUEL compte pour N'IMPORTE QUEL utilisateur connecté qui en
+     * devinait l'adresse — y compris un délégué sur le compte d'un
+     * administrateur. Le seul obstacle était l'absence de bouton à l'écran, ce
+     * qui n'est pas un obstacle : l'adresse se lit dans le HTML de n'importe
+     * quelle page qui l'affiche.
+     *
+     * ⚠️ **LE DROIT REQUIS DÉPEND DE LA CIBLE, PAS DE LA PAGE D'OÙ L'ON VIENT.**
+     * C'est ce qui rend la règle tenable : désactiver un gestionnaire de
+     * chargements demande « ADG EDITION », désactiver un délégué « DELEGUE
+     * EDITION », et ainsi de suite. Le Conseil perd ainsi la main sur les
+     * gestionnaires de chargements (voir BoCccPermissionSeeder) sans que
+     * personne d'autre ne perde quoi que ce soit.
+     *
+     * ⚠️ La liste ÉCHOUE FERMÉ : un type de compte qui n'y figure pas exige
+     * « USER EDITION », le droit d'administration générale. Ajouter un nouveau
+     * type d'utilisateur ne doit pas ouvrir une porte par omission.
+     */
     public function status(User $user)
     {
+        $this->refuserSiInterdit($user);
+
         // Vérifier si l'utilisateur est un délégué
         if ($user->type === 'DELEGUE') {
             // Vérifier si le délégué a un solde supérieur à 0
@@ -171,6 +198,78 @@ class UserController extends Controller
         $user->update();
 
         return redirect()->back();
+    }
+
+    /**
+     * ============================================================================
+     *  🔐 QUI PEUT ADMINISTRER CE COMPTE
+     * ============================================================================
+     *
+     * Deux règles, et la première est celle que le Conseil a demandée.
+     *
+     * ----------------------------------------------------------------------------
+     *  1. UN GESTIONNAIRE DE CHARGEMENTS EXIGE « ADG EDITION », ET RIEN D'AUTRE
+     * ----------------------------------------------------------------------------
+     *
+     * ⚠️ **PAS D'ÉQUIVALENCE AVEC « USER EDITION » ICI, ET C'EST TOUT L'OBJET.**
+     * Le droit d'administration générale est très largement distribué ; s'il
+     * valait ouverture sur les ADG, retirer « ADG EDITION » au Conseil ne
+     * changerait rien du tout. La demande est explicite : le Conseil ne doit
+     * pouvoir ni modifier ni désactiver un gestionnaire de chargements.
+     *
+     * ⚠️ Conséquence à connaître : un profil qui n'a QUE « USER EDITION » — le
+     * DÉVELOPPEUR en base de développement — perdrait cet accès. Le seeder
+     * BoCccPermissionSeeder lui accorde donc « ADG EDITION » explicitement. Si un
+     * autre profil doit garder la main sur les ADG, c'est là qu'il faut
+     * l'ajouter, pas ici.
+     *
+     * ----------------------------------------------------------------------------
+     *  2. LES AUTRES COMPTES : LE DROIT DE LEUR MÉTIER, OU CELUI D'ADMINISTRATION
+     * ----------------------------------------------------------------------------
+     *
+     * ⚠️ **LES DROITS RECOPIENT EXACTEMENT CE QUE LES ÉCRANS EXIGENT DÉJÀ POUR
+     * AFFICHER LE BOUTON.** Ce n'est pas une harmonisation : c'est la seule façon
+     * de fermer la porte sans retirer un accès à quelqu'un qui l'a aujourd'hui.
+     *
+     * D'où la bizarrerie assumée du PISTEUR, qui demande « DELEGUE EDITION » et
+     * non « PISTEUR EDITION » : c'est ce que teste Pisteur\PisteurTable pour
+     * afficher « Désactiver ». Exiger ici « PISTEUR EDITION » couperait l'accès
+     * aux profils DELEGATION, qui ne portent que le premier. Corriger cette
+     * bizarrerie est une décision métier, pas un effet de bord d'un correctif de
+     * sécurité.
+     *
+     * « USER EDITION » reste accepté en alternative parce que l'écran
+     * d'administration des utilisateurs, lui, ne demande que celui-là — et
+     * permet d'atteindre n'importe quel compte.
+     *
+     * ⚠️ La liste ÉCHOUE FERMÉ : un type de compte absent exige « USER EDITION ».
+     * Ajouter un nouveau type d'utilisateur ne doit pas ouvrir une porte par
+     * omission.
+     */
+    private function refuserSiInterdit(User $cible): void
+    {
+        $type = strtoupper((string) $cible->type);
+
+        if ($type === 'ADG') {
+            $this->authorize('ADG EDITION');
+
+            return;
+        }
+
+        $droits = [
+            'DELEGUE' => 'DELEGUE EDITION',
+            // ⚠️ Volontaire : c'est le droit que teste l'écran des pisteurs.
+            'PISTEUR' => 'DELEGUE EDITION',
+            'MAGASINIER' => 'MAGASINIER EDITION',
+        ];
+
+        $droitDuMetier = $droits[$type] ?? null;
+
+        if ($droitDuMetier && Gate::allows($droitDuMetier)) {
+            return;
+        }
+
+        $this->authorize('USER EDITION');
     }
 
     public function checkBalance(User $user)

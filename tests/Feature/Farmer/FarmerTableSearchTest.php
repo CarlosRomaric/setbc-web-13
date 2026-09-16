@@ -7,7 +7,9 @@ use App\Models\Agribusiness;
 use App\Models\Delegation;
 use App\Models\Farmer;
 use App\Models\Purchase;
+use App\Models\Speculation;
 use App\Models\User;
+use App\Models\Year;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -61,6 +63,31 @@ class FarmerTableSearchTest extends TestCase
 {
     use DatabaseTransactions;
 
+    /**
+     * ⚠️ UNE SEULE CAMPAGNE EN COURS, ET TOUS LES ACHATS DEDANS.
+     *
+     * L'écran filtre désormais sur L'ACTIVITÉ d'une campagne : sans campagne
+     * commune, chaque `Purchase::factory()` en fabriquerait une nouvelle (voir
+     * PurchaseFactory), toutes « en cours » et toutes nommées « Cacao ». La
+     * campagne retenue par défaut serait alors l'une d'elles au hasard, et les
+     * producteurs rattachés aux autres disparaîtraient de la liste — un test qui
+     * échoue une fois sur deux sans que rien n'ait changé.
+     *
+     * En figeant la campagne ici, ces tests éprouvent bien le chemin NOMINAL de
+     * l'écran (la jointure sur l'activité), cloisonnement compris.
+     */
+    private Year $campagne;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->campagne = Year::factory()
+            ->current()
+            ->forSpeculation(Speculation::factory()->cacao()->create())
+            ->create(['year_start_at' => '2025-10-01', 'year_end_at' => '2026-03-31']);
+    }
+
     /** Une coopérative, avec son administrateur et son délégué. */
     private function cooperative(string $name): array
     {
@@ -87,7 +114,11 @@ class FarmerTableSearchTest extends TestCase
     {
         $farmer = Farmer::factory()->create($attributes);
 
-        Purchase::factory()->forFarmer($farmer)->byUser($delegue)->create();
+        Purchase::factory()
+            ->forFarmer($farmer)
+            ->byUser($delegue)
+            ->forYear($this->campagne)
+            ->create();
 
         return $farmer;
     }
@@ -254,21 +285,63 @@ class FarmerTableSearchTest extends TestCase
     }
 
     /**
-     * Le DÉVELOPPEUR est le seul profil sans cloisonnement : il voit tout, y
-     * compris un producteur qui n'a encore aucun achat — ce qui le distingue de
-     * l'administrateur, dont la vue passe forcément par un achat.
+     * ============================================================================
+     *  L'ÉCRAN EST UNE LISTE D'ACTIVITÉ — Y COMPRIS POUR LE DÉVELOPPEUR
+     * ============================================================================
+     *
+     * ⚠️ C'EST UN CHANGEMENT DE SENS, ET IL EST VOLONTAIRE. Cet écran ne montre
+     * plus « toutes les fiches enregistrées » mais « les producteurs qui ont
+     * transacté ». Sur une campagne, un producteur sans achat n'y a donc pas sa
+     * place, quel que soit le profil qui regarde.
+     *
+     * Le développeur garde malgré tout son accès de diagnostic : « Toutes les
+     * campagnes » lève la condition d'existence pour LUI SEUL. C'est ce que ce
+     * test vérifie dans ses deux moitiés — la seconde est la porte à ne pas
+     * refermer, sans quoi une fiche créée par erreur deviendrait introuvable
+     * depuis le back-office.
      */
-    public function test_un_developpeur_voit_tout_y_compris_un_producteur_sans_achat(): void
+    public function test_un_developpeur_retrouve_un_producteur_sans_achat_via_toutes_les_campagnes(): void
     {
         [, , $delegue] = $this->cooperative('COOP A');
 
         $avecAchat = $this->farmerOf($delegue, ['lastname' => 'YAO']);
         $sansAchat = Farmer::factory()->create(['lastname' => 'YAO']);
 
-        $visibles = $this->visibleIdentifiers($this->userWithRole('DEVELOPER'));
+        $developpeur = $this->userWithRole('DEVELOPER');
 
-        $this->assertContains($avecAchat->identifier, $visibles);
-        $this->assertContains($sansAchat->identifier, $visibles);
+        // Sur une campagne : seuls les producteurs actifs.
+        $surLaCampagne = $this->visibleIdentifiers($developpeur);
+
+        $this->assertContains($avecAchat->identifier, $surLaCampagne);
+        $this->assertNotContains($sansAchat->identifier, $surLaCampagne);
+
+        // Toutes campagnes : le développeur voit aussi la fiche sans achat.
+        $toutes = $this->visibleIdentifiers($developpeur, [
+            'filters.year_id' => FarmerTable::TOUTES_CAMPAGNES,
+        ]);
+
+        $this->assertContains($avecAchat->identifier, $toutes);
+        $this->assertContains($sansAchat->identifier, $toutes);
+    }
+
+    /**
+     * Les autres profils, eux, ne retrouvent PAS une fiche sans achat, même en
+     * « toutes campagnes » : pour eux, la condition d'existence est aussi le
+     * cloisonnement. La lever ouvrirait la liste entière.
+     */
+    public function test_les_autres_profils_ne_voient_jamais_un_producteur_sans_achat(): void
+    {
+        [, $admin, $delegue] = $this->cooperative('COOP A');
+
+        $avecAchat = $this->farmerOf($delegue, ['lastname' => 'YAO']);
+        $sansAchat = Farmer::factory()->create(['lastname' => 'YAO']);
+
+        $toutes = $this->visibleIdentifiers($admin, [
+            'filters.year_id' => FarmerTable::TOUTES_CAMPAGNES,
+        ]);
+
+        $this->assertContains($avecAchat->identifier, $toutes);
+        $this->assertNotContains($sansAchat->identifier, $toutes);
     }
 
     /**

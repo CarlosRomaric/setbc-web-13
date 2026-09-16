@@ -188,6 +188,11 @@
             Route::get('/calculate-total-pending-payment-amount', [StatsController::class, 'calculateTotalPendingPaymentAmount']);
             Route::get('/calculate-total-unpaid-depot-vente-amount', [StatsController::class, 'calculateTotalUnpaidDepotVenteAmount']);
 
+            // Les indicateurs ajoutes au tableau de bord du Conseil.
+            Route::get('/calculate-total-chargement-day', [StatsController::class, 'calculateTotalChargementDay']);
+            Route::get('/calculate-total-chargement-month', [StatsController::class, 'calculateTotalChargementMonth']);
+            Route::get('/calculate-total-purchase-amount', [StatsController::class, 'calculateTotalPurchaseAmount']);
+
             Route::get('/purchase-stats/{year}', [StatsController::class, 'getPurchaseStats']);
 
             Route::get('/calculate-total-purchase-weight-year/{year}', [YearController::class, 'calculateTotalPurchaseWeight']);

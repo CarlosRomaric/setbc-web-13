@@ -5,7 +5,10 @@ namespace App\Services\Agribusiness;
 use App\Models\Agribusiness;
 use App\Models\Delegation;
 use App\Models\User;
+use App\Services\Ccc\AgrementMiroir;
+use App\Support\CampagnePeriode;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * ============================================================================
@@ -64,6 +67,15 @@ class AgribusinessListService
      */
     public const PREFIXE_REFERENCE = 'SC';
 
+    /** Les valeurs reconnues des filtres « Activité » et « Agrément ». */
+    public const ACTIVE = 'active';
+
+    public const INACTIVE = 'inactive';
+
+    public const AGREEE = 'agreee';
+
+    public const NON_AGREEE = 'non_agreee';
+
     /**
      * Plafond du nombre d'identifiants résolus en amont lors d'une recherche.
      *
@@ -92,16 +104,54 @@ class AgribusinessListService
     private $metrics;
 
     /**
-     * @param User        $user          L'utilisateur dont on calcule le périmètre.
-     * @param string|null $delegationId  La délégation consultée (session « delegation_id »).
-     * @param string|null $speculationId La spéculation choisie (session « speculation_id »), ou « tout ».
-     * @param mixed       $yearId        La campagne choisie (session « year_id »), 0 ou null si aucune.
+     * La campagne et la période d'ACTIVITÉ retenues, ou null.
+     *
+     * ⚠️ Facultative : sans elle, l'écran se comporte comme avant (campagne
+     * déduite de la spéculation, aucune borne de date). C'est ce qui permet
+     * d'ajouter ces filtres sans déplacer les chiffres des appelants qui ne les
+     * proposent pas encore.
+     *
+     * @var CampagnePeriode|null
      */
-    public function __construct(User $user, $delegationId = null, $speculationId = null, $yearId = null)
+    private $periode;
+
+    /**
+     * @param User                 $user          L'utilisateur dont on calcule le périmètre.
+     * @param string|null          $delegationId  La délégation consultée (session « delegation_id »).
+     * @param string|null          $speculationId La spéculation choisie (session « speculation_id »), ou « tout ».
+     * @param mixed                $yearId        La campagne choisie (session « year_id »), 0 ou null si aucune.
+     * @param CampagnePeriode|null $periode       La campagne ET la période d'activité de l'écran.
+     */
+    public function __construct(User $user, $delegationId = null, $speculationId = null, $yearId = null, ?CampagnePeriode $periode = null)
     {
         $this->user = $user;
         $this->delegationId = $delegationId;
-        $this->metrics = new AgribusinessMetrics($speculationId, $yearId);
+        $this->periode = $periode;
+        $this->metrics = new AgribusinessMetrics($speculationId, $yearId, $periode);
+    }
+
+    public function periode(): ?CampagnePeriode
+    {
+        return $this->periode;
+    }
+
+    /**
+     * Le filtre « Agréée / Non agréée » est-il exploitable ?
+     *
+     * ⚠️ **UN MIROIR VIDE N'EST PAS « PERSONNE N'EST AGRÉÉ ».** C'est
+     * « l'import des agréments n'a pas tourné pour cette campagne ». Sans cette
+     * porte, une panne d'import ferait basculer d'un coup toutes les
+     * coopératives du côté « non agréées » — et l'écran l'affirmerait sans le
+     * moindre avertissement.
+     *
+     * L'écran s'en sert pour ne PAS proposer le filtre plutôt que pour proposer
+     * une réponse fausse.
+     */
+    public function agrementConnu(): bool
+    {
+        $campagne = $this->periode ? $this->periode->campagneCcc() : null;
+
+        return $campagne !== null && app(AgrementMiroir::class)->renseigne($campagne);
     }
 
     // ------------------------------------------------------------------------
@@ -121,12 +171,126 @@ class AgribusinessListService
      */
     public function query(array $criteres = []): Builder
     {
-        $query = $this->requeteCloisonnee($criteres['delegation_filter'] ?? null);
+        $query = $this->requeteCloisonnee();
 
-        $this->appliquerRecherche($query, $criteres['search'] ?? null);
-        $this->appliquerDates($query, $criteres['start_date'] ?? null, $criteres['end_date'] ?? null);
+        $this->appliquerCriteres($query, $criteres);
 
         return $query;
+    }
+
+    /**
+     * ============================================================================
+     *  LE SOCLE COMMUN À L'ÉCRAN ET AU FICHIER — SANS LE CLOISONNEMENT
+     * ============================================================================
+     *
+     * ⚠️ **CETTE REQUÊTE N'EST PAS CLOISONNÉE. NE JAMAIS L'EXÉCUTER TELLE
+     * QUELLE.** Elle rend le préfixe « SC », les chiffres joints et le tri — pas
+     * le « qui a le droit de voir quoi ». L'appelant DOIT poser son propre
+     * périmètre avant de l'exécuter.
+     *
+     * Elle existe parce que **le périmètre de l'export n'est pas celui de
+     * l'écran**, et que c'est délibéré (voir le tableau en tête
+     * d'AgribusinessExportService : un profil coopérative voit toute sa
+     * délégation à l'écran mais n'exporte que la sienne). Les CHIFFRES, eux,
+     * doivent être rigoureusement les mêmes des deux côtés — d'où ce partage.
+     *
+     * Publique et nommée sans ambiguïté plutôt que recopiée dans l'export : deux
+     * copies d'une requête d'agrégats finissent toujours par diverger, et c'est
+     * exactement l'écart écran / fichier qu'on cherche à rendre impossible.
+     */
+    public function requeteCommune(): Builder
+    {
+        return $this->requeteDeBase();
+    }
+
+    /**
+     * Les critères de l'écran — recherche, délégation, activité, agrément.
+     *
+     * ⚠️ Ils ne restreignent JAMAIS au-delà de ce que le cloisonnement autorise :
+     * chacun s'ajoute en ET. Un « delegation_filter » forgé à la main par un
+     * utilisateur borné à sa délégation ne peut donc que réduire sa liste, pas
+     * l'élargir.
+     */
+    public function appliquerCriteres(Builder $query, array $criteres): void
+    {
+        $this->appliquerDelegationChoisie($query, $criteres['delegation_filter'] ?? null);
+        $this->appliquerRecherche($query, $criteres['search'] ?? null);
+        $this->appliquerActivite($query, $criteres['activity_status'] ?? null);
+        $this->appliquerAgrement($query, $criteres['agrement_status'] ?? null);
+    }
+
+    /** Le filtre « Délégation régionale » de l'écran. */
+    private function appliquerDelegationChoisie(Builder $query, $delegationId): void
+    {
+        if ($delegationId) {
+            $query->where('agribusinesses.delegation_id', $delegationId);
+        }
+    }
+
+    /**
+     * ============================================================================
+     *  ACTIVE / INACTIVE — UN FAIT, PAS UN STATUT DE COMPTE
+     * ============================================================================
+     *
+     * ⚠️ **ON NE LIT PAS `agribusinesses.status`.** Cette colonne dit si le compte
+     * est ouvert ou fermé — elle est écrite par la commande d'alignement sur les
+     * agréments, ou à la main pour fraude (voir Cooperative\CooperativeNonAgreee).
+     * Une coopérative au compte parfaitement ouvert qui n'a rien acheté de la
+     * campagne n'est pas « active » au sens où le Conseil l'entend.
+     *
+     * La définition retenue est donc : **quantité achetée > 0 sur le périmètre
+     * sélectionné**. Elle découle directement de la table dérivée des achats,
+     * ce qui garantit que le filtre et la colonne affichée ne peuvent pas se
+     * contredire.
+     *
+     * ⚠️ « inactive » doit attraper DEUX cas : la coopérative absente de la table
+     * dérivée (aucun achat du tout) et celle qui y figure avec un poids nul. Ne
+     * tester que le second laisserait passer l'immense majorité des inactives,
+     * sans que rien ne le signale.
+     */
+    private function appliquerActivite(Builder $query, $statut): void
+    {
+        if ($statut === self::ACTIVE) {
+            $query->where('activite.purchased_weight', '>', 0);
+
+            return;
+        }
+
+        if ($statut === self::INACTIVE) {
+            $query->where(function (Builder $q) {
+                $q->whereNull('activite.purchased_weight')
+                    ->orWhere('activite.purchased_weight', '<=', 0);
+            });
+        }
+    }
+
+    /**
+     * Agréée / Non agréée, POUR LA CAMPAGNE CHOISIE.
+     *
+     * ⚠️ Sans campagne du Conseil connue, ou avec un miroir d'agréments vide, le
+     * filtre ne restreint RIEN. Il vaut mieux une liste complète, que
+     * l'utilisateur voit, qu'une liste amputée sur la foi d'un référentiel qui
+     * n'a pas été importé. Voir agrementConnu().
+     */
+    private function appliquerAgrement(Builder $query, $statut): void
+    {
+        if (! in_array($statut, [self::AGREEE, self::NON_AGREEE], true) || ! $this->agrementConnu()) {
+            return;
+        }
+
+        $campagne = $this->periode->campagneCcc();
+
+        $existe = function ($q) use ($campagne) {
+            $q->selectRaw('1')
+                ->from('ccc_agrement_states')
+                ->whereColumn('ccc_agrement_states.code_op', 'agribusinesses.reference')
+                ->where('ccc_agrement_states.cam_code', '=', $campagne)
+                ->whereNotNull('ccc_agrement_states.date_agrement');
+        };
+
+        $statut === self::AGREEE
+            ? $query->whereExists($existe)
+            : $query->whereNotExists($existe);
     }
 
     // ------------------------------------------------------------------------
@@ -154,19 +318,19 @@ class AgribusinessListService
      * défaut » : mieux vaut une liste vide, qu'on remarque, qu'une liste complète,
      * qu'on ne remarque pas.
      */
-    private function requeteCloisonnee($delegationChoisie = null): Builder
+    private function requeteCloisonnee(): Builder
     {
         $query = $this->requeteDeBase();
 
         $delegationId = $this->delegationId;
 
         if ($this->voitToutesLesDelegations() && empty($delegationId)) {
-            return $query->when(
-                $delegationChoisie,
-                function (Builder $q, $id) {
-                    return $q->where('agribusinesses.delegation_id', $id);
-                }
-            );
+            // ⚠️ Le filtre « Délégation régionale » n'est PLUS posé ici : il est
+            // devenu un critère comme les autres (appliquerCriteres), pour que
+            // l'export puisse le respecter tout en gardant SON propre
+            // cloisonnement. Le déplacer ne l'affaiblit pas — un critère ne peut
+            // que restreindre, jamais élargir.
+            return $query;
         }
 
         if (empty($delegationId)) {
@@ -241,25 +405,78 @@ class AgribusinessListService
      */
     private function requeteDeBase(): Builder
     {
+        /**
+         * L'agrément est une SOUS-REQUÊTE DE SELECT, pas une jointure : on
+         * l'AFFICHE, on ne trie jamais dessus, et la base ne l'évalue donc que
+         * pour les lignes de la page. Le FILTRE « Agréée / Non agréée », lui,
+         * passe par un EXISTS distinct (voir appliquerAgrement) — un EXISTS
+         * s'arrête à la première ligne trouvée là où ce COUNT les compte toutes.
+         *
+         * ⚠️ Elle vaut null quand la campagne du Conseil n'est pas connue : la
+         * colonne est alors absente de la requête, et libelleAgrement() dit
+         * « Non renseigné » plutôt que d'inventer une réponse.
+         */
+        $agrement = $this->metrics->agreementFlag();
+
         return Agribusiness::query()
-            ->where('reference', 'like', self::PREFIXE_REFERENCE . '%')
+            ->when($agrement, fn (Builder $q) => $q->addSelect(['agreed' => $agrement]))
+            // ⚠️ Qualifié : la requête porte désormais des jointures, et une
+            // colonne nue deviendrait ambiguë au premier ajout de colonne
+            // homonyme dans une table dérivée.
+            ->where('agribusinesses.reference', 'like', self::PREFIXE_REFERENCE . '%')
+            ->select('agribusinesses.*')
             ->addSelect([
                 'delegation_name' => $this->metrics->delegationName(),
-                'purchased_weight' => $this->metrics->purchasedWeight(),
             ])
             /**
-             * ⚠️ UN TRI EXPLICITE EST OBLIGATOIRE, PAS COSMÉTIQUE. Sans ORDER BY,
-             * une base est libre de renvoyer les lignes dans l'ordre qui l'arrange,
-             * et cet ordre peut CHANGER d'une requête à l'autre : avec de la
-             * pagination par-dessus, la même coopérative apparaît deux fois pendant
+             * ============================================================================
+             *  LES CHIFFRES ARRIVENT PAR DEUX JOINTURES, PAS PAR QUATRE
+             *  SOUS-REQUÊTES PAR LIGNE
+             * ============================================================================
+             *
+             * ⚠️ **LEFT JOIN, ET SURTOUT PAS INNER JOIN.** Une coopérative sans
+             * aucun achat sur le périmètre doit rester dans la liste — c'est
+             * exactement ce que demande le filtre « Inactive », et c'est aussi ce
+             * qui permet de trier « les plus gros acheteurs d'abord, les zéros
+             * ensuite ». Un INNER JOIN les ferait disparaître sans erreur.
+             *
+             * ⚠️ D'où le COALESCE sur chaque colonne : l'absence de ligne jointe
+             * donne NULL, et une cellule vide se confond avec une colonne oubliée.
+             * On affiche 0, qui se lit.
+             */
+            ->leftJoinSub($this->metrics->achatsParCooperative(), 'activite', function ($jointure) {
+                $jointure->on('activite.agribusiness_id', '=', 'agribusinesses.id');
+            })
+            ->leftJoinSub($this->metrics->chargementsParCooperative(), 'chargement', function ($jointure) {
+                $jointure->on('chargement.agribusiness_id', '=', 'agribusinesses.id');
+            })
+            ->selectRaw('COALESCE(activite.purchased_weight, 0) AS purchased_weight')
+            ->selectRaw('COALESCE(activite.active_farmers, 0) AS active_farmers')
+            ->selectRaw('COALESCE(chargement.loaded_weight, 0) AS loaded_weight')
+            /**
+             * ============================================================================
+             *  LE TRI PAR DÉFAUT : LA QUANTITÉ ACHETÉE, DÉCROISSANTE
+             * ============================================================================
+             *
+             * C'est ce que demande le Conseil : la coopérative qui a le plus
+             * acheté en tête, celles à zéro en fin de liste. Le COALESCE n'est pas
+             * cosmétique — sans lui, les NULL du LEFT JOIN se placeraient en
+             * PREMIER sur certaines bases et en dernier sur d'autres, et l'ordre
+             * changerait en passant de MySQL (local) à SQL Server (production).
+             *
+             * ⚠️ UN ORDRE TOTAL EST OBLIGATOIRE, PAS COSMÉTIQUE. Sans le départage
+             * par identifiant, deux coopératives à égalité — et il y en a
+             * beaucoup, toutes celles à zéro — peuvent être renvoyées dans un
+             * ordre qui CHANGE d'une requête à l'autre. Avec de la pagination
+             * par-dessus, la même coopérative apparaît alors deux fois pendant
              * qu'une autre n'apparaît jamais.
              *
              * Ce tri est le tri PAR DÉFAUT. Quand l'utilisateur clique un en-tête,
-             * c'est AgribusinessTable::applySorting() qui le retire et le repose EN
-             * DERNIER, pour que le tri demandé passe en premier tout en gardant un
-             * départage. Lire cette méthode avant d'ajouter un orderBy() ici.
+             * c'est AgribusinessTable::applySorting() qui le retire et le repose
+             * EN DERNIER. Lire cette méthode avant d'ajouter un orderBy() ici.
              */
-            ->orderByDesc('agribusinesses.created_at');
+            ->orderByRaw('COALESCE(activite.purchased_weight, 0) DESC')
+            ->orderBy('agribusinesses.id');
     }
 
     /**
@@ -354,15 +571,27 @@ class AgribusinessListService
         });
     }
 
-    /** Les deux bornes de date, sur la date de création de la coopérative. */
-    private function appliquerDates(Builder $query, $debut, $fin): void
-    {
-        if ($debut) {
-            $query->whereDate('agribusinesses.created_at', '>=', $debut);
-        }
-
-        if ($fin) {
-            $query->whereDate('agribusinesses.created_at', '<=', $fin);
-        }
-    }
+    /**
+     * ============================================================================
+     *  ⚠️ IL N'Y A PLUS DE FILTRE SUR LA DATE DE CRÉATION — C'EST VOULU
+     * ============================================================================
+     *
+     * Les deux bornes de date portaient sur `agribusinesses.created_at`,
+     * c'est-à-dire sur l'ENREGISTREMENT de la coopérative dans SETBC. Elles
+     * portent désormais sur son ACTIVITÉ, et elles ne sont plus posées ici : ce
+     * sont les tables dérivées des achats et des chargements qui les appliquent
+     * (voir AgribusinessMetrics), puisque ce sont elles qui savent quels achats
+     * comptent.
+     *
+     * Les deux questions n'ont rien à voir. « Les coopératives créées entre le
+     * 1er et le 15 septembre » ne dit rien de l'activité de la campagne : une
+     * coopérative de 2019 qui achète tous les jours en était absente, une
+     * coopérative créée le 2 septembre et qui n'a jamais acheté y figurait.
+     * C'est la seconde que l'écran montrait, et la première que le Conseil
+     * demande.
+     *
+     * ⚠️ Si quelqu'un a besoin de retrouver les coopératives par date de
+     * création, il faut un filtre SÉPARÉ et nommé comme tel — pas réutiliser
+     * celui-ci, sous peine de remettre deux sens sous un même libellé.
+     */
 }

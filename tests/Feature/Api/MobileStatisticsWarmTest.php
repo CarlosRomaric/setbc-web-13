@@ -26,6 +26,21 @@ use Tests\TestCase;
  */
 class MobileStatisticsWarmTest extends TestCase
 {
+    /**
+     * ⚠️ LE PRÉFIXE DES CLÉS DE CACHE, AVEC SA VERSION.
+     *
+     * Ces tests figent la forme LITTÉRALE des clés, parce que c'est elle qui
+     * décide si un utilisateur reçoit un chiffre recalculé ou un chiffre vieux de
+     * six mois (l'onglet « Campagne Principale » est mis en cache 180 jours).
+     *
+     * Le préfixe est repris de la constante plutôt que recopié : changer la
+     * version fait alors passer TOUS ces tests d'un coup, ce qui est bien ce
+     * qu'on veut — ils vérifient la FORME de la clé, pas son numéro de version.
+     * Les recopier ferait de chaque correction de calcul une corvée de vingt
+     * remplacements, et c'est ainsi qu'on finit par ne plus l'incrémenter.
+     */
+    private const PREFIXE = 'mobile_statistics_' . MobileStatisticsController::VERSION_CACHE . '_';
+
     use DatabaseTransactions;
 
     protected function setUp(): void
@@ -62,8 +77,8 @@ class MobileStatisticsWarmTest extends TestCase
 
         $campaignStart = CurrentCampaign::startDate()->format('Y-m-d');
         $this->assertEqualsCanonicalizing([
-            'mobile_statistics_today', 'mobile_statistics_yesterday', 'mobile_statistics_last_week',
-            'mobile_statistics_last_month', "mobile_statistics_campaign_start_{$campaignStart}", 'mobile_statistics_mid_campaign',
+            self::PREFIXE . 'today', self::PREFIXE . 'yesterday', self::PREFIXE . 'last_week',
+            self::PREFIXE . 'last_month', self::PREFIXE . "campaign_start_{$campaignStart}", self::PREFIXE . 'mid_campaign',
         ], array_keys($this->registry()));
     }
 
@@ -73,7 +88,7 @@ class MobileStatisticsWarmTest extends TestCase
 
         $this->statistics(['period' => 'last_month', 'delegation_id' => $delegation->id]);
 
-        $this->assertSame(["mobile_statistics_last_month_delegation_{$delegation->id}"], array_keys($this->registry()));
+        $this->assertSame([self::PREFIXE . "last_month_delegation_{$delegation->id}"], array_keys($this->registry()));
     }
 
     public function test_la_vue_rafraichie_donne_les_memes_chiffres_que_le_calcul_a_la_demande(): void
@@ -120,11 +135,11 @@ class MobileStatisticsWarmTest extends TestCase
 
         // 2 minutes plus tard : « aujourd'hui » (120 s) est échu, pas « mois dernier » (300 s).
         Carbon::setTestNow(Carbon::parse('2026-09-14 10:02:00'));
-        $this->assertSame(["mobile_statistics_today_delegation_{$delegation->id}"], array_keys($warmer->refreshDue()));
+        $this->assertSame([self::PREFIXE . "today_delegation_{$delegation->id}"], array_keys($warmer->refreshDue()));
 
         // 5 minutes après le calcul initial, « mois dernier » l'est à son tour.
         Carbon::setTestNow(Carbon::parse('2026-09-14 10:05:00'));
-        $this->assertContains("mobile_statistics_last_month_delegation_{$delegation->id}", array_keys($warmer->refreshDue()));
+        $this->assertContains(self::PREFIXE . "last_month_delegation_{$delegation->id}", array_keys($warmer->refreshDue()));
     }
 
     public function test_une_vue_calculee_avant_minuit_est_recalculee_des_le_passage_suivant(): void
@@ -137,7 +152,7 @@ class MobileStatisticsWarmTest extends TestCase
         // 45 s plus tard, mais un autre jour : « hier » ne désigne plus la même journée.
         Carbon::setTestNow(Carbon::parse('2026-09-14 00:00:15'));
         $this->assertSame(
-            ["mobile_statistics_yesterday_delegation_{$delegation->id}"],
+            [self::PREFIXE . "yesterday_delegation_{$delegation->id}"],
             array_keys(app(KpiStatisticsWarmer::class)->refreshDue())
         );
     }
@@ -164,8 +179,8 @@ class MobileStatisticsWarmTest extends TestCase
         }
 
         $this->assertEqualsCanonicalizing([
-            "mobile_statistics_last_month_delegation_{$delegation->id}",
-            "mobile_statistics_yesterday_delegation_{$delegation->id}",
+            self::PREFIXE . "last_month_delegation_{$delegation->id}",
+            self::PREFIXE . "yesterday_delegation_{$delegation->id}",
         ], array_keys($this->registry()));
     }
 

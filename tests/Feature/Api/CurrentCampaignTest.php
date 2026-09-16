@@ -18,6 +18,21 @@ use Tests\TestCase;
  */
 class CurrentCampaignTest extends TestCase
 {
+    /**
+     * ⚠️ LE PRÉFIXE DES CLÉS DE CACHE, AVEC SA VERSION.
+     *
+     * Ces tests figent la forme LITTÉRALE des clés, parce que c'est elle qui
+     * décide si un utilisateur reçoit un chiffre recalculé ou un chiffre vieux de
+     * six mois (l'onglet « Campagne Principale » est mis en cache 180 jours).
+     *
+     * Le préfixe est repris de la constante plutôt que recopié : changer la
+     * version fait alors passer TOUS ces tests d'un coup, ce qui est bien ce
+     * qu'on veut — ils vérifient la FORME de la clé, pas son numéro de version.
+     * Les recopier ferait de chaque correction de calcul une corvée de vingt
+     * remplacements, et c'est ainsi qu'on finit par ne plus l'incrémenter.
+     */
+    private const PREFIXE = 'mobile_statistics_' . MobileStatisticsController::VERSION_CACHE . '_';
+
     use DatabaseTransactions;
 
     protected function setUp(): void
@@ -76,7 +91,7 @@ class CurrentCampaignTest extends TestCase
         $this->campaign('2026-09-01', 1);
 
         $this->assertNotSame($before, $controller->generateCacheKey('campaign_start', null, null, null));
-        $this->assertSame('mobile_statistics_campaign_start_2026-09-01', $controller->generateCacheKey('campaign_start', null, null, null));
+        $this->assertSame(self::PREFIXE . 'campaign_start_2026-09-01', $controller->generateCacheKey('campaign_start', null, null, null));
     }
 
     public function test_pendant_la_campagne_intermediaire_reste_sur_la_derniere_principale(): void

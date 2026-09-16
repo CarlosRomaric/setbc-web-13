@@ -175,7 +175,7 @@ class AgribusinessTableTest extends TestCase
      * masquée (« ExceptionHandler is not instantiable »), avec un EXIT 255 alors
      * que la suite s'annonce verte. Piège connu, déjà rencontré sur les stats.
      */
-    private function achat(Agribusiness $coop, array $poidsDesSacs, ?Year $campagne = null): Purchase
+    private function achat(Agribusiness $coop, array $poidsDesSacs, ?Year $campagne = null, ?string $date = null): Purchase
     {
         $acheteur = User::factory()->create([
             'type' => 'DELEGUE',
@@ -186,7 +186,7 @@ class AgribusinessTableTest extends TestCase
             ->forFarmer(Farmer::factory()->create())
             ->byUser($acheteur)
             ->forYear($campagne ?? $this->campagne)
-            ->create();
+            ->create($date ? ['created_at' => $date] : []);
 
         foreach ($poidsDesSacs as $poids) {
             DB::table('purchase_items')->insert([
@@ -435,24 +435,81 @@ class AgribusinessTableTest extends TestCase
         $this->assertNotContains('SCSUD1', $visibles);
     }
 
-    /** Les deux filtres de date bornent sur la date de création. */
-    public function test_les_filtres_de_date_bornent_sur_la_date_de_creation(): void
+    /**
+     * ============================================================================
+     *  🐞 LES DEUX FILTRES DE DATE BORNAIENT SUR LA DATE DE CRÉATION
+     * ============================================================================
+     *
+     * ⚠️ C'EST UN CHANGEMENT DE SENS ASSUMÉ, PAS UNE RÉGRESSION. « Date de
+     * début » / « Date de fin » portaient sur `agribusinesses.created_at`,
+     * c'est-à-dire la date d'ENREGISTREMENT de la coopérative dans SETBC.
+     *
+     * Les deux questions n'ont rien à voir : une coopérative de 2019 qui achète
+     * tous les jours était ABSENTE d'un écran filtré « du 1er au 15 septembre »,
+     * tandis qu'une coopérative créée le 2 septembre et qui n'a jamais rien
+     * acheté y figurait. C'est la seconde que l'écran montrait, et la première
+     * que le Conseil demande.
+     *
+     * Les filtres s'appellent désormais « Activité — du / au » et portent sur les
+     * achats. Le libellé a changé en même temps que le sens : laisser l'ancien
+     * aurait garanti la confusion.
+     *
+     * ⚠️ Ce test échouait AUSSI pour une autre raison, sans rapport : à partir de
+     * PHP 8.2, `DateTime::getLastErrors()` rend `false` quand il n'y a aucune
+     * erreur, et le `array_sum()` du socle rappasoft lève alors une TypeError sur
+     * une date VALIDE. Voir Http\Livewire\Tables\FiltresDeDate.
+     */
+    public function test_les_filtres_de_date_bornent_sur_l_activite(): void
     {
-        $ancienne = $this->cooperative(['reference' => 'SCVIEILLE']);
-        $ancienne->forceFill(['created_at' => '2024-01-15 10:00:00'])->save();
+        $inactive = $this->cooperative(['reference' => 'SCVIEILLE']);
+        $active = $this->cooperative(['reference' => 'SCRECENTE']);
 
-        $recente = $this->cooperative(['reference' => 'SCRECENTE']);
-        $recente->forceFill(['created_at' => '2026-05-20 10:00:00'])->save();
+        // Les deux sont enregistrées de longue date : la date de création ne doit
+        // plus jouer aucun rôle.
+        $inactive->forceFill(['created_at' => '2024-01-15 10:00:00'])->save();
+        $active->forceFill(['created_at' => '2024-01-15 10:00:00'])->save();
+
+        $this->achat($inactive, [100], null, '2025-10-05 08:00:00');
+        $this->achat($active, [100], null, '2025-11-15 08:00:00');
 
         $admin = $this->administrateur();
 
-        $depuis2025 = $this->referencesVisibles($admin, ['start_date' => '2025-01-01']);
-        $this->assertContains('SCRECENTE', $depuis2025);
-        $this->assertNotContains('SCVIEILLE', $depuis2025);
+        $enNovembre = $this->quantitesVisibles($admin, [
+            'activity_start' => '2025-11-01',
+            'activity_end' => '2025-11-30',
+        ]);
 
-        $avant2025 = $this->referencesVisibles($admin, ['end_date' => '2025-01-01']);
-        $this->assertContains('SCVIEILLE', $avant2025);
-        $this->assertNotContains('SCRECENTE', $avant2025);
+        $this->assertSame(100, (int) $enNovembre['SCRECENTE']);
+        $this->assertSame(0, (int) $enNovembre['SCVIEILLE'], 'Un achat d\'octobre ne doit pas compter en novembre.');
+
+        $enOctobre = $this->quantitesVisibles($admin, [
+            'activity_start' => '2025-10-01',
+            'activity_end' => '2025-10-31',
+        ]);
+
+        $this->assertSame(100, (int) $enOctobre['SCVIEILLE']);
+        $this->assertSame(0, (int) $enOctobre['SCRECENTE']);
+    }
+
+    /**
+     * Les quantités achetées, indexées par référence, pour les filtres donnés.
+     *
+     * ⚠️ On regarde la QUANTITÉ et non la simple présence : avec le filtre
+     * d'activité, une coopérative sans achat sur la période reste dans la liste
+     * (à zéro) — c'est ce qui permet au filtre « Inactives » d'exister et au tri
+     * de placer les zéros en fin.
+     */
+    private function quantitesVisibles(User $user, array $filtres): array
+    {
+        $composant = Livewire::actingAs($user)->test(AgribusinessTable::class);
+
+        foreach ($filtres as $cle => $valeur) {
+            $composant->set('filters.' . $cle, $valeur);
+        }
+
+        return $composant->instance()->query()->get()
+            ->pluck('purchased_weight', 'reference')
+            ->all();
     }
 
     // ------------------------------------------------------------------------

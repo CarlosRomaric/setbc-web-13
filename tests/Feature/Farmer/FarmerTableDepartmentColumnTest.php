@@ -580,12 +580,18 @@ class FarmerTableDepartmentColumnTest extends TestCase
         $this->assertSame('DIVO', $ligne['Département/Délégation']);
     }
 
-    /** Les lignes de l'export, pour l'utilisateur connecté. */
+    /**
+     * Les lignes de l'export, produites par le MÊME service que l'export réel.
+     *
+     * ⚠️ On ne passe plus par le composant Livewire : l'export ne vit plus dans
+     * l'écran. Le fichier et l'écran partent désormais de la même requête
+     * (FarmerListService), ce qui rend impossible l'écart qu'ils pouvaient avoir.
+     */
     private function lignesExport(): array
     {
-        return Livewire::actingAs($this->admin)
-            ->test(FarmerTable::class)
-            ->instance()
-            ->getDataForExcel();
+        return (new \App\Services\Farmer\FarmerExportService(
+            $this->admin,
+            \App\Support\CampagnePeriode::pour($this->campagne->id)
+        ))->rows();
     }
 }
