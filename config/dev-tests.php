@@ -170,6 +170,25 @@ return [
                     ],
                 ],
 
+                'signup-pca-gerant' => [
+                    'name' => 'Inscription coopérative — « PCA et Gérant à la fois »',
+                    'file' => 'tests/Feature/Auth/SignupSameAsPcaTest.php',
+                    'filter' => 'SignupSameAsPcaTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "Quand le président est aussi le gérant, sa pièce d'identité déjà "
+                        . "téléversée est réutilisée au lieu d'être redemandée, et ses "
+                        . "informations sont reportées jusqu'à l'enregistrement.",
+                    'why' => "La case ne recopiait que le nom et les prénoms, à l'écran seulement. La "
+                        . "même personne devait téléverser deux fois la même carte d'identité.",
+                    'guards' => [
+                        "Un fichier ne se recopie PAS en JavaScript : aucun navigateur n'autorise un script à remplir un <input file>. La reprise se fait donc côté serveur — c'est ce que ces tests vérifient.",
+                        "Trois tests sur six sont des garde-fous : sans la case, la pièce du gérant reste obligatoire. L'assouplissement ne doit jamais déborder sur le cas général.",
+                        "Le selfie du gérant reste exigé même case cochée : le PCA n'en fournit aucun, il n'y a rien à reprendre.",
+                        "⚠️ L'e-mail n'est volontairement PAS reporté : celui du gérant est l'e-mail de la COOPÉRATIVE, et la validation exige qu'il diffère de celui du PCA.",
+                    ],
+                ],
+
                 'reject' => [
                     'name' => 'Rejet d\'une demande d\'inscription',
                     'file' => 'tests/Feature/Auth/RejectCooperativeTest.php',

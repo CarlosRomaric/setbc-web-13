@@ -23,6 +23,19 @@ class SignupStepTwoRequest extends FormRequest
         }
     }
     /**
+     * L'utilisateur a-t-il coché « je suis à la fois PCA et Gérant » ?
+     *
+     * Une case à cocher non cochée n'est tout simplement PAS envoyée par le
+     * navigateur : le champ est alors absent, et non égal à false. C'est pour
+     * cela qu'on compare à la chaîne 'on', la valeur qu'un navigateur envoie
+     * pour une case cochée sans attribut value.
+     */
+    public function estAussiLePca(): bool
+    {
+        return $this->input('sameAsPca') === 'on';
+    }
+
+    /**
      * Determine if the user is authorized to make this request.
      *
      * @return bool
@@ -133,6 +146,24 @@ class SignupStepTwoRequest extends FormRequest
 
         if ($this->input('managerAndFocalPoint') == 'on') {
             $rules['delegueemail'] = 'nullable';
+        }
+
+        // « Je suis à la fois PCA et Gérant » : la pièce d'identité du gérant est
+        // celle du PCA, déjà fournie plus haut dans le même formulaire. Le
+        // navigateur ne PEUT PAS recopier un fichier d'un champ à l'autre (aucun
+        // script n'a le droit de remplir un <input file>), c'est donc le
+        // contrôleur qui réutilise les fichiers du PCA.
+        //
+        // Sans cette exception, la validation réclamerait un fichier que le
+        // formulaire n'affiche même plus : la demande serait bloquée sans que
+        // l'utilisateur puisse y faire quoi que ce soit.
+        //
+        // Attention : on n'assouplit QUE les deux pièces. La photo d'identité
+        // (portrait_photo_manager) reste exigée — le PCA n'en fournit aucune,
+        // il n'y a donc rien à reprendre.
+        if ($this->estAussiLePca()) {
+            $rules['picture_front_identity_document_manager'] = 'nullable|image|max:2048';
+            $rules['picture_back_identity_document_manager'] = 'nullable|image|max:2048';
         }
 
         return $rules;
