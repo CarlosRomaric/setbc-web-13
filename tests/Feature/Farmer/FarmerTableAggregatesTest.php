@@ -8,6 +8,7 @@ use App\Models\Farmer;
 use App\Models\Purchase;
 use App\Models\Speculation;
 use App\Models\User;
+use App\Services\Cooperative\CooperativeNonAgreee;
 use App\Models\Year;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -80,6 +81,21 @@ class FarmerTableAggregatesTest extends TestCase
             'type' => 'DELEGUE',
             'agribusiness_id' => $agribusiness->id,
         ]);
+
+        // ⚠️ ON PAIE ICI, HORS MESURE, UN COÛT CONSTANT — SINON LE TEST MENT.
+        //
+        // Depuis que le back-office peut se replier sur la campagne précédente
+        // (App\Support\CampagneVisible), toute résolution de campagne demande
+        // « la coopérative de cet utilisateur est-elle fermée faute d'agrément ? ».
+        // La réponse coûte UNE requête, UNE seule fois par requête HTTP : elle
+        // est ensuite mémorisée sur le modèle et dans le service.
+        //
+        // Les deux mesures ci-dessous partagent le même processus et le même
+        // objet $admin. Sans ce préchauffage, la PREMIÈRE mesure porterait ce
+        // coût constant et la seconde non : le test conclurait à une variation
+        // du coût avec le nombre de lignes là où il n'y en a aucune — l'exact
+        // contraire de ce qu'il surveille.
+        app(CooperativeNonAgreee::class)->pourUtilisateur($this->admin);
     }
 
     /**

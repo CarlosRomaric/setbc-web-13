@@ -13,8 +13,11 @@
             Exporter
         </button>
         @canany(['CHARGEMENT AJOUT'])
-            <a onclick="Livewire.emit('openModal', 'chargement.create-chargement')" class="btn-primary">Nouveau chargement  <i class="fa fa-plus"></i></a>
+            <a onclick="Livewire.emit('openModal', 'chargement.create-chargement')" class="btn-primary" title="Chargement constitué par le scan du magasinier">Nouveau chargement  <i class="fa fa-plus"></i></a>
         @endcanany
+        @can(\App\Support\ChargementDepuisAchatsAccess::PERMISSION)
+            <a href="{{ route('backend.chargements.depuis-achats') }}" class="btn-primary" title="Choisir les sacs dans les achats enregistrés, sans scan">Constituer depuis les achats  <i class="fa fa-list"></i></a>
+        @endcan
     </div>
 
     {{-- Filter bar --}}

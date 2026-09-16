@@ -58,6 +58,17 @@ class CalibrateCccDepartements extends Command
 
     protected $description = "Déduit la correspondance code département du Conseil -> département SETBC, à partir des coopératives déjà appariées";
 
+    /**
+     * Ce que le lecteur du serveur lié accepte comme code opérateur.
+     *
+     * Recopié de LinkedServerCccReader::listeDeCodes() — volontairement, et non
+     * partagé : là-bas c'est une GARDE DE SÉCURITÉ qui doit rester stricte quoi
+     * qu'il arrive, ici c'est un simple filtre de confort. Les faire dépendre
+     * l'une de l'autre inviterait un jour à assouplir la première pour arranger
+     * la seconde.
+     */
+    private const MATRICULE_EXPLOITABLE = '/^[A-Za-z0-9]{1,10}$/';
+
     public function handle(CccReader $reader): int
     {
         $seuil = (int) $this->option('seuil');
@@ -70,6 +81,33 @@ class CalibrateCccDepartements extends Command
             ->whereNotNull('reference')
             ->whereNotNull('departement')
             ->pluck('departement', 'reference');
+
+        if ($nosCoops->isEmpty()) {
+            $this->error('Aucune coopérative SETBC exploitable : rien à calibrer.');
+
+            return 1;
+        }
+
+        // ⚠️ La production contient des matricules qui n'en sont pas — des lignes
+        // de jeu d'essai (« Exercitation invento », « bob_refernce_test ») restées
+        // dans `agribusinesses`. Le lecteur du serveur lié les REFUSE, à juste
+        // titre : sa liste blanche est ce qui protège la requête distante, et
+        // elle lève une exception plutôt que de laisser passer.
+        //
+        // Mais cette exception fait tomber la commande ENTIÈRE : une seule ligne
+        // corrompue et les 2 700 autres ne sont jamais calibrées. C'est donc à
+        // l'appelant de ne pas soumettre de code invalide — on écarte ici, en le
+        // disant, plutôt que de heurter la garde du lecteur.
+        $ecartes = $nosCoops->keys()->filter(function ($reference) {
+            return !preg_match(self::MATRICULE_EXPLOITABLE, trim((string) $reference));
+        })->values();
+
+        if ($ecartes->isNotEmpty()) {
+            $nosCoops = $nosCoops->except($ecartes->all());
+
+            $this->warn($ecartes->count()." référence(s) écartée(s), matricule inexploitable : "
+                .$ecartes->take(10)->implode(', ').($ecartes->count() > 10 ? ', …' : ''));
+        }
 
         if ($nosCoops->isEmpty()) {
             $this->error('Aucune coopérative SETBC exploitable : rien à calibrer.');

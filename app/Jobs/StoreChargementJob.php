@@ -12,6 +12,7 @@ use App\Models\Chargement;
 use App\Models\Sealed;
 use App\Models\VerifiedPurchase;
 use App\Models\ChargementItem;
+use App\Services\Sealed\SealedUsage;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Database\Eloquent\Builder;
 use Mail;
@@ -120,6 +121,16 @@ class StoreChargementJob implements ShouldQueue
             // Log::info("chargement sealeds");
             // Log::info(count($sealedItems));
 
+            // Sacs achetés avant la création de leur lot : le scellé manque en
+            // base. Un seul manquant faisait échouer tout le chargement.
+            $sealedUsage = app(SealedUsage::class);
+            foreach (array_diff(array_unique($itemCodes), $sealedItems->keys()->all()) as $missingCode) {
+                $createdSealed = $sealedUsage->findOrCreateForPurchasedCode((string) $missingCode);
+                if ($createdSealed) {
+                    $sealedItems[$missingCode] = $createdSealed;
+                }
+            }
+
             // Retrieve all verified purchases with items having codes in $itemCodes
             $verifiedPurchases = VerifiedPurchase::with('items')
                 ->whereHas('items', function (Builder $builder) use ($itemCodes) {
@@ -140,7 +151,12 @@ class StoreChargementJob implements ShouldQueue
 
                 // Log::info("item");
                 // Log::info(json_encode($item));
-                $sealed = $sealedItems[$item['code']];
+                $sealed = $sealedItems[$item['code']] ?? null;
+
+                if (is_null($sealed)) {
+                    Log::warning("Chargement {$item['chargement_id']} : scellé {$item['code']} absent de la base et d'aucun achat, sac ignoré");
+                    continue;
+                }
 
                 $item = (object)$item;
                 $data = [

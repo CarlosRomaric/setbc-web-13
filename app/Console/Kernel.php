@@ -29,6 +29,11 @@ class Kernel extends ConsoleKernel
     {
         $schedule->command('chargement:statut')->everyThreeMinutes();
 
+        // Écran « Statistiques KPI » : recalcule en tâche de fond les vues
+        // consultées récemment, pour que l'écran les serve depuis le cache.
+        // Ne fait rien quand personne n'a ouvert l'écran depuis 3 h.
+        $schedule->command('kpi:warm-statistics')->everyMinute()->withoutOverlapping(15)->runInBackground();
+
         // Règlement des transferts mobile money producteurs (backoff géré par la commande)
         $schedule->command('farmer-payouts:check-status')->everyTwoMinutes()->withoutOverlapping();
 
@@ -70,6 +75,10 @@ class Kernel extends ConsoleKernel
         $schedule->command('bank:rechargements')->daily()->at('06:00');
         $schedule->command('dv:notify')->daily()->at('07:00');
         $schedule->command('depotventes:expiring')->daily()->at('08:00');
+
+        // Carnets utilisés avant la création de leur lot : à régulariser par
+        // « sealed:create ». N'envoie rien s'il n'y a rien à signaler.
+        $schedule->command('sealeds:auto-created-report')->dailyAt('07:30');
         $schedule->command('excel:cooperative')->weekly()->sundays()->at('12:00');
         $schedule->command('excel:transactions')->weekly()->sundays()->at('12:05');
 

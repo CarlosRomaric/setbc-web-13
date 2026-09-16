@@ -3,6 +3,8 @@
 namespace App\Http\Livewire\Chargement;
 
 use App\Services\Chargement\ChargementListService;
+use App\Services\Chargement\ConstitutionDepuisAchats;
+use App\Support\ChargementDepuisAchatsAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -62,6 +64,9 @@ class ChargementTable extends DataTableComponent
      * Garde : ChargementTableMassDeleteTest.
      */
     protected string $tableName = 'chargements';
+
+    /** Mémo de peutConstituerDepuisAchats() — privé, donc jamais envoyé au navigateur. */
+    private ?bool $peutConstituerDepuisAchats = null;
 
     public function __construct()
     {
@@ -253,6 +258,19 @@ class ChargementTable extends DataTableComponent
         $linkFive = 'chargement.reclamation-chargement';
         $currentUser = Auth::user();
 
+        // « Compléter depuis les achats » : un chargement « En attente », encore
+        // vide, de son auteur — la règle de ConstitutionDepuisAchats, qui la
+        // revérifie à l'ouverture et à la validation.
+        $nameSix = '';
+        $linkSix = '';
+        if ($this->peutConstituerDepuisAchats()
+            && $row->status == ConstitutionDepuisAchats::STATUT_A_COMPLETER
+            && $row->chargementItems->isEmpty()
+            && (string) $row->user_id === (string) $currentUser->id) {
+            $nameSix = 'Compléter depuis les achats';
+            $linkSix = route('backend.chargements.depuis-achats', ['chargement' => $row->id]);
+        }
+
         return view('backend.chargement.actions', compact(
             'nameOne',
             'nameTwo',
@@ -261,9 +279,24 @@ class ChargementTable extends DataTableComponent
             'linkFour',
             'nameFive',
             'linkFive',
+            'nameSix',
+            'linkSix',
             'row',
             'currentUser'
         ));
+    }
+
+    /**
+     * Gate lu UNE fois par rendu : chaque Gate::check interroge les rôles en
+     * base, et actions() est appelée pour chaque ligne.
+     */
+    private function peutConstituerDepuisAchats(): bool
+    {
+        if ($this->peutConstituerDepuisAchats === null) {
+            $this->peutConstituerDepuisAchats = Gate::check(ChargementDepuisAchatsAccess::PERMISSION);
+        }
+
+        return $this->peutConstituerDepuisAchats;
     }
 
     /**

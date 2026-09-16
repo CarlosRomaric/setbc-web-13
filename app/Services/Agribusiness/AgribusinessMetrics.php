@@ -97,7 +97,7 @@ class AgribusinessMetrics
         }
 
         if ($this->speculationId === 'tout') {
-            $this->campagnes = Year::where('state', 1)->pluck('id')->all();
+            $this->campagnes = Year::enCours()->pluck('id')->all();
 
             return $this->campagnes;
         }
@@ -108,7 +108,7 @@ class AgribusinessMetrics
         // porte parfois 0 pour dire « aucune campagne choisie », valeur qu'un
         // simple test de nullité laisserait passer comme un identifiant.
         if ($yearId === 0 || is_null($yearId)) {
-            $yearId = Year::where('state', 1)
+            $yearId = Year::enCours()
                 ->where('speculation_id', Speculation::where('speculation_name', 'Cacao')->value('id'))
                 ->value('id');
         }

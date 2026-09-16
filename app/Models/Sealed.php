@@ -2,9 +2,26 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 
 class Sealed extends Model
 {
+
+    /**
+     * Même format que created_at dans App\Models\Model : sur SQL Server, une
+     * date « Y-m-d » passée à une colonne datetime est lue selon la langue de
+     * la connexion (jour et mois inversés en français).
+     */
+    public function setAutoCreatedAtAttribute($date)
+    {
+        if (is_null($date)) {
+            $this->attributes['auto_created_at'] = null;
+        } elseif (config('database.default') == 'mysql') {
+            $this->attributes['auto_created_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
+        } else {
+            $this->attributes['auto_created_at'] = Carbon::parse($date)->format('Ymd H:i');
+        }
+    }
 
     public function lot()
     {

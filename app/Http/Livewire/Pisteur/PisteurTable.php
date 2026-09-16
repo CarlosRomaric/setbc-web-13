@@ -246,7 +246,7 @@ class PisteurTable extends DataTableComponent
     public function query(): Builder
     {
 
-        $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id'))) ? Year::where([['state', 1], ['speculation_id', Speculation::where('speculation_name', 'Cacao')->first()->id]])->first() : Year::find(session()->get('year_id'));
+        $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id'))) ? Year::enCours()->where('speculation_id', Speculation::where('speculation_name', 'Cacao')->first()->id)->first() : Year::find(session()->get('year_id'));
 
         // Requête de base qui inclut les utilisateurs PISTEUR et DELEGUE liés à des agribusinesses avec référence commençant par 'A'
         $baseQuery = User::query()

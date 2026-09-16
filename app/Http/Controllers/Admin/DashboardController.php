@@ -283,7 +283,7 @@ class DashboardController extends Controller
         	$year = new Year;
 
     	if(is_null(session()->get('year_id')))
-        	$year = Year::where('state','=',1)->get()->first();
+        	$year = Year::enCours()->get()->first();
 
     	if(!is_null(session()->get('year_id')))
         	$year = $this->year;
@@ -363,12 +363,15 @@ class DashboardController extends Controller
             return '';
         }
 
+        // La campagne vient de GetSelectedYear, qui interroge Year::enCours() :
+        // la portée nommée introduite par develop2 s'applique donc ici aussi, sans
+        // que cette méthode ait à requêter Year elle-même.
         return optional((new GetSelectedYear())->run())->name ?? '';
     }
 
     public function year()
     {
-    	$data = Year::where('state','=', 1)->get();
+    	$data = Year::enCours()->get();
         return $data->count() > 0 ? date('Y', strtotime($data[0]->year)) :  '';
     }
 
@@ -824,7 +827,7 @@ class DashboardController extends Controller
 
 	public function dashboard_speculation(Request $request)
     {
-    	$year = Year::where([['speculation_id','=',$request->speculation_id],['state','=',1]])->first();
+    	$year = Year::enCours()->where('speculation_id', $request->speculation_id)->first();
         //dd($year);
    		session()->put('speculation_id',$request->speculation_id);
 

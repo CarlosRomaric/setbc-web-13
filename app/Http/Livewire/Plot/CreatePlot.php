@@ -48,7 +48,7 @@ class CreatePlot extends ModalComponent
 
         $quota_farmer = new QuotaFarmer;
         $plots = 0;
-    	$year = Year::where('state',1)->first();
+    	$year = Year::enCours()->first();
 
         foreach($this->farmer->plot as $plot):
             $plots += $plot->area;

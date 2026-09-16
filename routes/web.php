@@ -302,6 +302,7 @@
             Route::prefix('chargements')->group(function () {
                 Route::get('/', [ChargementController::class, 'index'])->name('chargements.index');
                 Route::post('/destroy/{id}', [ChargementController::class, 'destroy'])->name('chargements.destroy');
+                Route::get('/depuis-achats/{chargement?}', [ChargementController::class, 'depuisAchats'])->name('chargements.depuis-achats');
             });
 
             Route::prefix('historique-chargements')->group(function () {

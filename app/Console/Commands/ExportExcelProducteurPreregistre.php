@@ -52,7 +52,19 @@ class ExportExcelProducteurPreregistre extends Command
         $ending_date = $endDate ? $endDate . " 23:59:59" : date('Y-m-t 23:59:59');
 
         // Get farmers with KYC = -2 within the date range
-        $farmers = Farmer::where('kyc', -2)
+        //
+        // ⚠️ Le -2 est compare en CHAINE, jamais en entier. `farmers.kyc` est une
+        // colonne texte (varchar en local, nvarchar en prod) et la prod contient
+        // des lignes valant litteralement '(NULL)'. Comparer a l'entier -2 fait
+        // convertir TOUTE la colonne en int cote SQL Server (l'int l'emporte sur
+        // le nvarchar) et la commande tombe avant d'avoir lu une seule ligne :
+        //   SQLSTATE[22018] Conversion failed when converting the nvarchar value
+        //   '(NULL)' to data type int.
+        // C'etait le dernier endroit du code a comparer en entier ; tous les
+        // autres (FarmerPreRegisterTable, FarmerPreRegisterExcelJob,
+        // DeveloperFarmerExtractionController, MobileStatisticsController,
+        // StatsService) utilisent deja la chaine.
+        $farmers = Farmer::where('kyc', '-2')
             ->whereBetween('created_at', [$starting_date, $ending_date])
             ->get();
 
