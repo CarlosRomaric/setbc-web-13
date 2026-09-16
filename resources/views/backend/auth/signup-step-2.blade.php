@@ -185,7 +185,7 @@
                         </div>
 
                         <div class="mb-3 form-check">
-                                <input class="form-check-input" type="checkbox" id="sameAsPCA">
+                                <input class="form-check-input" type="checkbox" id="sameAsPCA" name="sameAsPca">
                                 <label class="form-check-label" for="sameAsPCA">
 
                                     Cochez la case, si vous êtes à la fois PCA et Gérant de la société.
@@ -277,7 +277,7 @@
                                 </div>
                             </div>
 
-                            <div class="my-3 form-group row">
+                            <div class="my-3 form-group row" id="input-type-piece-gerant">
                                 <label for="type_piece_gerant" class="py-2 text-right text-blue col-md-6 text-end">Type
                                     de pièce <i class="mr-3 text-danger">*</i> : </label>
                                 <div class="input-with-image col-md-6 type_piece_gerant">
@@ -740,28 +740,68 @@
             }
         });
 
+        // ====================================================================
+        //  « JE SUIS À LA FOIS PCA ET GÉRANT »
+        // ====================================================================
+        //
+        // Quand la case est cochée, le gérant EST le PCA : on recopie ce qui a
+        // déjà été saisi plus haut au lieu de le redemander.
+        //
+        // Trois catégories de champs, trois traitements différents — et la
+        // différence n'est pas un caprice :
+        //
+        //   1. Nom, prénoms, téléphone -> recopiés ici, en JavaScript.
+        //
+        //   2. Pièce d'identité (type + recto + verso) -> IMPOSSIBLE à recopier
+        //      en JavaScript : pour des raisons de sécurité, aucun navigateur
+        //      n'autorise un script à placer un fichier dans un <input file>.
+        //      On masque donc ces champs et c'est le SERVEUR qui réutilise les
+        //      fichiers du PCA (voir CooperativeSignupController).
+        //
+        //   3. L'e-mail n'est PAS recopié. Celui du gérant est l'e-mail de la
+        //      COOPÉRATIVE, pas un e-mail personnel, et la validation serveur
+        //      exige explicitement qu'il diffère de celui du PCA.
+        //
+        // La photo d'identité (le selfie) reste à fournir : le PCA n'en a pas.
         $('#sameAsPCA').change(function () {
             if (this.checked) {
                 // Initialiser les valeurs
                 syncManagerFields();
 
-                // Rendre les champs non modifiables
-                $('#managerlastname, #managerfistname').prop('readonly', true);
+                // Rendre les champs non modifiables : tant que la case est
+                // cochée, la seule source de vérité est la partie PCA.
+                $('#managerlastname, #managerfistname, #phonecoop').prop('readonly', true);
 
-                // Activer le suivi des champs PCA
-                $('#name_pca, #firstname_pca').on('input', syncManagerFields);
+                // Masquer les champs pièce du gérant, que le serveur reprendra.
+                $('#input-type-piece-gerant, #input-front-identity-manager, #input-back-identity-manager').hide();
+
+                // Activer le suivi des champs PCA : si l'utilisateur corrige son
+                // nom plus haut, la reprise doit suivre (critère AC2 de l'US-03).
+                $('#name_pca, #firstname_pca, #phone_pca').on('input', syncManagerFields);
+                $('#type_piece_pca').on('change', syncManagerFields);
             } else {
                 // Réinitialiser les champs
-                $('#managerlastname, #managerfistname').val('').prop('readonly', false);
+                $('#managerlastname, #managerfistname, #phonecoop').val('').prop('readonly', false);
+
+                // Rendre à nouveau la pièce du gérant saisissable.
+                $('#input-type-piece-gerant, #input-front-identity-manager, #input-back-identity-manager').show();
+                $('#type_piece_gerant').val('').trigger('change');
 
                 // Supprimer le suivi pour éviter des conflits
-                $('#name_pca, #firstname_pca').off('input', syncManagerFields);
+                $('#name_pca, #firstname_pca, #phone_pca').off('input', syncManagerFields);
+                $('#type_piece_pca').off('change', syncManagerFields);
             }
         });
 
         function syncManagerFields() {
             $('#managerlastname').val($('#name_pca').val());
             $('#managerfistname').val($('#firstname_pca').val());
+            $('#phonecoop').val($('#phone_pca').val());
+
+            // Le type de pièce est un simple <select> : lui, on peut le recopier.
+            // Il part avec le formulaire et décrit les fichiers que le serveur
+            // va reprendre du PCA.
+            $('#type_piece_gerant').val($('#type_piece_pca').val());
         }
 
         $('#picture_back_identity_document_manager').change(function (event) {
@@ -872,7 +912,12 @@
                 return false;
             }
 
-            if (typeGerant !== 'passeport' && !$('#picture_back_identity_document_manager').val()) {
+            // Case « PCA et Gérant » cochée : le gérant ne téléverse rien, le
+            // serveur reprend les fichiers du PCA. Exiger un fichier ici
+            // bloquerait un formulaire pourtant complet.
+            if (!$('#sameAsPCA').is(':checked')
+                && typeGerant !== 'passeport'
+                && !$('#picture_back_identity_document_manager').val()) {
                 Swal.fire('Erreur', 'Le verso de la pièce d\'identité du Gérant est obligatoire.', 'error');
                 return false;
             }

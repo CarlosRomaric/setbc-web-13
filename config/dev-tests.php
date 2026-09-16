@@ -135,6 +135,26 @@ return [
                     ],
                 ],
 
+                'inscription-ouverte' => [
+                    'name' => 'Inscription coopérative — le formulaire est ouvert',
+                    'file' => 'tests/Feature/Auth/InscriptionOuverteTest.php',
+                    'filter' => 'InscriptionOuverteTest',
+                    'type' => 'feature',
+                    'count' => 5,
+                    'what' => "Les quatre points d'entrée du formulaire public répondent : les deux "
+                        . "pages s'affichent, et les deux soumissions sont VALIDÉES (422) au lieu "
+                        . "d'être refusées (403). La page d'indisponibilité reste servie.",
+                    'why' => "Le formulaire a été fermé puis rouvert. Les tests de la fermeture, eux, "
+                        . "étaient restés : ils échouaient en permanence en annonçant une fermeture "
+                        . "qui n'existait plus. Un test rouge en continu n'apprend qu'une chose à "
+                        . "l'équipe : ignorer le rouge.",
+                    'guards' => [
+                        "Ce formulaire crée des comptes SANS authentification préalable : ouvert ou fermé n'est pas un détail, et la décision a déjà changé deux fois. Ces tests disent dans quel état il est aujourd'hui.",
+                        "Les QUATRE points d'entrée sont couverts, pas seulement les deux pages : fermer les GET en laissant les POST ouverts ne ferme rien — il suffit de rejouer la requête AJAX.",
+                        "⚠️ Le jour où le formulaire sera refermé, c'est ce fichier qu'il faudra remplacer par son miroir, et non le laisser échouer.",
+                    ],
+                ],
+
                 'signup' => [
                     'name' => 'Inscription coopérative — accès à l\'étape 2',
                     'file' => 'tests/Feature/Auth/SignupStepTwoAccessTest.php',
@@ -148,6 +168,45 @@ return [
                         . "Une coopérative déjà inscrite passait quand même.",
                     'guards' => [
                         "Ces tests tournent SANS serveur Redis : le brouillon est injecté en mémoire. C'est tout l'intérêt d'être passé par une interface (SignupDraftRepository).",
+                    ],
+                ],
+
+                'signup-step-1' => [
+                    'name' => 'Inscription coopérative — champs obligatoires de l’étape 1',
+                    'file' => 'tests/Feature/Auth/SignupStepOneValidationTest.php',
+                    'filter' => 'SignupStepOneValidationTest',
+                    'type' => 'feature',
+                    'count' => 5,
+                    'what' => "La sous-préfecture du siège est réellement exigée avant de passer "
+                        . "à l’étape 2 : absente, vide ou trop longue, la requête est refusée "
+                        . "et aucun brouillon n’est créé.",
+                    'why' => "Le libellé portait un astérisque rouge, mais SignupStepOneRequest n’avait "
+                        . "AUCUNE règle pour ce champ : on passait à l’étape suivante en le laissant "
+                        . "vide. À l’écran, tout disait le contraire.",
+                    'guards' => [
+                        "Un astérisque dans une vue n’est PAS une validation : seule la règle serveur l’est. Le test passe par HTTP, comme le ferait quelqu’un qui contourne le formulaire.",
+                        "Le test du cas nominal est là pour prouver que la nouvelle règle ne bloque pas une saisie légitime.",
+                        "La sous-préfecture saisie est désormais écrite en base (colonne agribusiness_signs.sub_prefecture). Elle transitait auparavant par le brouillon puis disparaissait, faute de colonne de la bonne nature.",
+                    ],
+                ],
+
+                'signup-pca-gerant' => [
+                    'name' => 'Inscription coopérative — « PCA et Gérant à la fois »',
+                    'file' => 'tests/Feature/Auth/SignupSameAsPcaTest.php',
+                    'filter' => 'SignupSameAsPcaTest',
+                    'type' => 'feature',
+                    'count' => 7,
+                    'what' => "Quand le président est aussi le gérant, sa pièce d'identité déjà "
+                        . "téléversée est réutilisée au lieu d'être redemandée, et ses "
+                        . "informations sont reportées jusqu'à l'enregistrement.",
+                    'why' => "La case ne recopiait que le nom et les prénoms, à l'écran seulement. La "
+                        . "même personne devait téléverser deux fois la même carte d'identité.",
+                    'guards' => [
+                        "Un fichier ne se recopie PAS en JavaScript : aucun navigateur n'autorise un script à remplir un <input file>. La reprise se fait donc côté serveur — c'est ce que ces tests vérifient.",
+                        "Trois tests sur six sont des garde-fous : sans la case, la pièce du gérant reste obligatoire. L'assouplissement ne doit jamais déborder sur le cas général.",
+                        "Le selfie du gérant reste exigé même case cochée : le PCA n'en fournit aucun, il n'y a rien à reprendre.",
+                        "⚠️ L'e-mail n'est volontairement PAS reporté : celui du gérant est l'e-mail de la COOPÉRATIVE, et la validation exige qu'il diffère de celui du PCA.",
+                        "Un 7e test couvre un sujet voisin : la sous-préfecture du siège, saisie à l'étape 1, arrive désormais jusqu'à la demande. Il vit ici parce que c'est le seul harnais qui joue un envoi complet de l'étape 2.",
                     ],
                 ],
 

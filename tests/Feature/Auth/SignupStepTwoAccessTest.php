@@ -28,20 +28,15 @@ class SignupStepTwoAccessTest extends TestCase
     /** @var ArraySignupDraftRepository */
     private $drafts;
 
+    /**
+     * Ces tests ont été neutralisés un temps, le formulaire d'inscription ayant
+     * été fermé : leurs routes ne servaient plus rien à atteindre. Le formulaire
+     * a depuis été rouvert, et la couverture du garde anti-doublon revient avec
+     * lui — c'est précisément quand le formulaire est ouvert qu'elle protège.
+     */
     protected function setUp(): void
     {
         parent::setUp();
-
-        // Le formulaire d'inscription est fermé depuis le 31/08/2026 : les routes
-        // /inscription et /inscription_ redirigent vers la page d'indisponibilité
-        // sans jamais atteindre le contrôleur (voir InscriptionFermeeTest).
-        //
-        // Ces tests passent par HTTP : ils ne peuvent donc plus s'exécuter. La
-        // logique qu'ils couvrent — le garde anti-doublon — est INTACTE dans
-        // CooperativeSignupController ; elle est seulement devenue inatteignable.
-        // Retirer ce skip le jour où l'inscription rouvre : la couverture doit
-        // revenir avec elle, c'est précisément à ce moment-là qu'elle protège.
-        $this->markTestSkipped("Formulaire d'inscription fermé : ces routes ne servent plus le formulaire.");
 
         $this->drafts = new ArraySignupDraftRepository();
         $this->app->instance(SignupDraftRepository::class, $this->drafts);

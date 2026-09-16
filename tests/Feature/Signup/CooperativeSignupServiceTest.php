@@ -69,6 +69,7 @@ class CooperativeSignupServiceTest extends TestCase
             'departement' => '1',
             'address' => 'Adresse de test',
             'area' => 'Zone de test',
+            'sub_prefecture' => 'NIABLE',
             'photo_commercial_register' => 'commercial-register/rc.png',
             'photo_dfe' => 'dfe/dfe.png',
             'certification_id' => '["une-certification"]',
@@ -103,6 +104,11 @@ class CooperativeSignupServiceTest extends TestCase
         $this->assertSame('CDT', $enBase->sigle);
         $this->assertSame('1', (string) $enBase->departement);
         $this->assertSame('Zone de test', $enBase->area);
+        // La sous-préfecture est saisie à l'étape 1 depuis toujours, mais
+        // n'arrivait jusqu'ici nulle part : la colonne attendait un
+        // identifiant (sub_prefecture_id) là où le formulaire donne un
+        // libellé. Elle accueille désormais le texte tel quel.
+        $this->assertSame('NIABLE', $enBase->sub_prefecture);
         $this->assertSame('dfe/dfe.png', $enBase->photo_dfe);
         $this->assertSame('["BNI"]', $enBase->choice_bank);
         $this->assertSame('250', (string) $enBase->producers_number);
