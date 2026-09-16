@@ -83,7 +83,7 @@ class AgribusinessController extends Controller
             $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
             if ($cacaoSpeculation) {
                 session()->put('speculation_id', $cacaoSpeculation->id);
-                $cacaoYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
+                $cacaoYear = Year::enCours()->where('speculation_id', $cacaoSpeculation->id)->first();
                 if ($cacaoYear) {
                     session()->put('year_id', $cacaoYear->id);
                     session()->put('year_purchase_id', $cacaoYear->id);

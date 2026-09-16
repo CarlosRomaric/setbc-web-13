@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Farmer;
 use App\Models\FarmerSync;
 use Illuminate\Bus\Queueable;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Queue\SerializesModels;
@@ -49,6 +50,24 @@ class FarmerPreRegisterExcelJob implements ShouldQueue
      */
     public function handle()
     {
+        // ⚠️ ON REFUSE L'ADRESSE AVANT DE TRAVAILLER, PAS APRÈS.
+        //
+        // L'envoi est la toute DERNIÈRE ligne de cette méthode. Une adresse
+        // invalide faisait donc échouer le job après avoir parcouru les
+        // producteurs et construit le classeur entier : tout le travail était
+        // fait, et jeté. Le contrôle est désormais aussi dans le formulaire
+        // (FarmerPreRegisterExcel), mais un job peut être rejoué depuis la file
+        // avec une charge utile ancienne — ce garde-ci est celui qui tient.
+        if (!filter_var((string) $this->email, FILTER_VALIDATE_EMAIL)) {
+            Log::error('Extraction des pré-enregistrés : adresse email invalide, extraction abandonnée', [
+                'email' => $this->email,
+                'fichier' => $this->filename,
+                'user_id' => $this->userId,
+            ]);
+
+            return;
+        }
+
         $data = [];
         
         $farmerQuery = $this->query();
@@ -136,6 +155,49 @@ class FarmerPreRegisterExcelJob implements ShouldQueue
         return $baseQuery;
     }
 
+
+    /**
+     * Un échec ne doit plus jamais rester silencieux.
+     *
+     * Ce job n'en avait pas : entre octobre 2025 et juillet 2026, 34 extractions
+     * ont échoué sans que personne — ni le demandeur, ni l'équipe — n'en sache
+     * rien. La fenêtre annonçait « votre fichier vous sera envoyé par email »,
+     * et c'était le dernier signe de vie.
+     *
+     * ⚠️ On ne prévient le demandeur QUE si son adresse est délivrable. Quand
+     * c'est justement elle qui est en cause, lui écrire échouerait à son tour :
+     * il ne reste alors que la trace, et c'est déjà infiniment mieux que rien.
+     */
+    public function failed(\Throwable $erreur): void
+    {
+        Log::error("Extraction des pré-enregistrés en échec pour {$this->email}", [
+            'fichier' => $this->filename,
+            'periode' => [$this->startDate, $this->endDate],
+            'user_id' => $this->userId,
+            'erreur' => $erreur->getMessage(),
+        ]);
+
+        if (!filter_var((string) $this->email, FILTER_VALIDATE_EMAIL)) {
+            return;
+        }
+
+        try {
+            Mail::raw(
+                "Bonjour,\n\n"
+                    . "Votre extraction « {$this->filename} » n'a pas pu être générée.\n\n"
+                    . "Réessayez sur une période plus courte. Si le problème persiste, "
+                    . "signalez-le en précisant la période demandée.\n\n"
+                    . "SETBC",
+                function ($message) {
+                    $message->to($this->email)->subject("SETBC | Votre extraction n'a pas abouti");
+                }
+            );
+        } catch (\Throwable $envoiEnEchec) {
+            Log::error("Impossible de prévenir {$this->email} de l'échec de son extraction", [
+                'erreur' => $envoiEnEchec->getMessage(),
+            ]);
+        }
+    }
 
     private function sendEmail($filePath, $filename)
     {

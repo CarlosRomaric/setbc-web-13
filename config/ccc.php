@@ -280,6 +280,94 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Alignement des statuts sur les agréments
+    |--------------------------------------------------------------------------
+    |
+    | Ce qui suit ne concerne PAS l'import : c'est la commande
+    | « cooperatives:aligner-sur-agrements », qui ferme chaque heure les
+    | coopératives dont SYDORE ne connaît aucun agrément pour la campagne.
+    */
+    'alignement' => [
+
+        /*
+        | Les matricules que la commande ne fermera JAMAIS, quoi qu'en dise SYDORE.
+        |
+        | POURQUOI CETTE LISTE EXISTE. SYDORE n'est pas la seule autorité sur le
+        | terrain. Une coopérative peut être légitimement ouverte par SETBC alors
+        | que agrement_op ne porte encore rien pour elle : agrément accordé mais
+        | pas encore saisi, agrément qui ne transite pas par ce canal (les
+        | traitants « A… »), dérogation, ou simple retard du référentiel. Sans
+        | cette liste, le passage suivant refermerait la coopérative vingt
+        | minutes après qu'un agent l'a ouverte — et recommencerait toutes les
+        | heures, sans que personne ne comprenne pourquoi.
+        |
+        | LA DÉCISION HUMAINE L'EMPORTE, ET SEULEMENT DANS CE SENS. Y figurer
+        | empêche la FERMETURE ; cela n'ouvre rien tout seul. Une coopérative
+        | listée mais fermée reste fermée jusqu'à ce qu'un humain l'ouvre ou que
+        | son agrément arrive. La liste protège un statut, elle n'en accorde pas.
+        |
+        | ⚠️ C'est une liste de DÉROGATIONS, pas un fourre-tout : chaque ligne
+        | soustrait une coopérative au contrôle du Conseil pour toute la
+        | campagne. On écrit donc le motif et la date en commentaire, et on relit
+        | la liste à chaque ouverture de campagne — une dérogation qu'on a
+        | oublié de retirer est une coopérative qui achète sans agrément.
+        |
+        | Format : le matricule tel qu'il est en base (`agribusinesses.reference`),
+        | la casse n'a pas d'importance. CCC_NE_JAMAIS_FERMER (séparé par des
+        | virgules) s'y AJOUTE, pour parer au plus pressé sans déploiement.
+        */
+        'ne_jamais_fermer' => array_merge([
+
+            // 'SC012345', // motif — demandé par X — 2026-09-01
+
+        ], array_filter(array_map('trim', explode(',', (string) env('CCC_NE_JAMAIS_FERMER', ''))))),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Accès au site des coopératives NON AGRÉÉES
+    |--------------------------------------------------------------------------
+    |
+    | Une coopérative fermée faute d'agrément garde l'accès au SITE, en lecture
+    | de la campagne précédente (voir App\Services\Cooperative\CooperativeNonAgreee).
+    | L'application mobile, elle, lui reste fermée sans exception : une
+    | coopérative sans agrément n'achète pas au bord du champ.
+    |
+    | ⚠️ MAIS PAS À N'IMPORTE QUI. Sans cette liste, la dérogation suivrait la
+    | COOPÉRATIVE et profiterait à TOUS ses comptes — 6 670 en production, dont
+    | 1 721 ADG et 2 058 magasiniers, alors que l'intention est de laisser les
+    | seuls responsables consulter ce qu'ils viennent de vivre. On en compte
+    | 2 867 : c'est le périmètre voulu.
+    |
+    | ⚠️ CETTE LISTE N'ACCORDE RIEN À ELLE SEULE. Elle ne fait qu'AUTORISER la
+    | dérogation. Y figurer ne dispense d'aucune autre règle : un compte
+    | désactivé (`users.is_active = 0`) reste refusé, et un rôle de terrain
+    | reste refusé par ForbiddenRoleRule — y compris porté EN PLUS d'un rôle
+    | listé ici, car hasRole() répond « oui » dès qu'un seul rôle correspond.
+    |
+    | ⚠️ ELLE NE CONCERNE QUE LES COOPÉRATIVES FERMÉES. Elle ne retire rien à
+    | personne : le magasinier d'une coopérative AGRÉÉE garde exactement l'accès
+    | au site qu'il a aujourd'hui. Pour le lui retirer partout, c'est
+    | ForbiddenRoleRule qu'il faudrait modifier — un autre sujet, qui toucherait
+    | les coopératives ouvertes.
+    |
+    | ⚠️ AUCUNE VARIABLE D'ENVIRONNEMENT NE VIENT S'Y AJOUTER, contrairement à
+    | `ne_jamais_fermer`. C'est délibéré : élargir qui entre dans le
+    | back-office est une décision qui se relit en revue et se déploie avec le
+    | code, pas un dépannage qu'on pose dans un .env à trois heures du matin.
+    |
+    | Les noms doivent correspondre EXACTEMENT à `roles.name`.
+    */
+    'acces_non_agree' => [
+
+        'roles_autorises' => [
+            'ADMIN. COOPERATIVE',
+            'ADMIN. COOPERATIVE SUPERVISEUR',
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Valeurs par défaut des champs que le Conseil ne détient pas
     |--------------------------------------------------------------------------
     |

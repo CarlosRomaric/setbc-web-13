@@ -13,14 +13,14 @@ final class GetSelectedYear
        
         if (session()->get('year_id') == 0 || is_null(session()->get('year_id'))) {
             return Year::query()
-                ->where('state', '=', 1)
+                ->enCours()
                 ->whereHas('speculation', fn ($query) => $query->where('speculation_name', '=', 'Cacao'))
                 ->first();
         }
 
         if(session()->get('speculation_id') == 'tout'){
             return Year::query()
-                ->where('state', '=', 1)
+                ->enCours()
                 ->first();
         }
         

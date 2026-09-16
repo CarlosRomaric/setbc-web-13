@@ -294,14 +294,14 @@ class StatsController extends Controller
 
             $yearId = null;
             if ($speculation_id !== 'tout') {
-                $yearId = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
+                $yearId = Year::enCours()->where('speculation_id', $speculation_id)->get()->first()->id;
             }
 
             $paiementFailedWeight = (new StatsService())->failedPaymentWeight($user->agribusiness->id, $yearId);
         } else {
             // Profils CONSEIL / DELEGATION / AUTRES.
             if ($speculation_id !== 'tout') {
-                $year = Year::where('speculation_id', $speculation_id)->where('state', 1)->first();
+                $year = Year::enCours()->where('speculation_id', $speculation_id)->first();
                 if (!$year) {
                     return response()->json(['error' => 'Aucune campagne active trouvée pour cette spéculation.'], 404);
                 }

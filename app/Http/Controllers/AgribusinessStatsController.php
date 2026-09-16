@@ -24,7 +24,7 @@ class AgribusinessStatsController extends Controller
         }
 
         // Get all current active years (for both Cacao and Café)
-        $currentYears = Year::where('state', 1)->with('speculation')->get();
+        $currentYears = Year::enCours()->with('speculation')->get();
 
         if ($currentYears->isEmpty()) {
             return view('agribusiness-stats.index', [

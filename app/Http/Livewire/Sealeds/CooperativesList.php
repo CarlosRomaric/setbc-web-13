@@ -105,7 +105,10 @@ class CooperativesList extends Component
                     $rowStr = strtoupper(implode(' ', array_filter($row, function ($val) {
                         return $val !== null && $val !== '';
                     })));
-                    if (strpos($rowStr, 'CODE OPERATEUR') !== false || strpos($rowStr, 'SIGLE OPERATEUR') !== false) {
+                    // Le rapport de distribution n'a que "OPERATEUR" / "CODES" : on reconnaît aussi l'en-tête aux colonnes de série
+                    $hasSerieHeaders = (strpos($rowStr, 'DEBUT') !== false || strpos($rowStr, 'DEDUT') !== false)
+                        && strpos($rowStr, 'FIN') !== false;
+                    if (strpos($rowStr, 'CODE OPERATEUR') !== false || strpos($rowStr, 'SIGLE OPERATEUR') !== false || $hasSerieHeaders) {
                         $headerRow = $idx;
                         break;
                     }
@@ -122,9 +125,11 @@ class CooperativesList extends Component
                     $codeCol = $sigleCol = $debutCol = $finCol = $delegationCol = null;
 
                     foreach ($headers as $i => $colUpper) {
-                        if (strpos($colUpper, 'CODE') !== false && strpos($colUpper, 'OPERATEUR') !== false) {
+                        if ((strpos($colUpper, 'CODE') !== false && strpos($colUpper, 'OPERATEUR') !== false)
+                            || preg_match('/^CODES?$/', $colUpper)) {
                             $codeCol = $i;
-                        } elseif (strpos($colUpper, 'SIGLE') !== false && strpos($colUpper, 'OPERATEUR') !== false) {
+                        } elseif ((strpos($colUpper, 'SIGLE') !== false && strpos($colUpper, 'OPERATEUR') !== false)
+                            || $colUpper === 'OPERATEUR') {
                             $sigleCol = $i;
                         } elseif ((strpos($colUpper, 'DEDUT') !== false || strpos($colUpper, 'DEBUT') !== false || strpos($colUpper, 'START') !== false)
                             && (strpos($colUpper, 'SERIE') !== false || strpos($colUpper, 'NUMERO') !== false)) {
@@ -338,19 +343,16 @@ class CooperativesList extends Component
             $delegation = $coop['delegation'] ?? null;
             $ranges = $coop['ranges'] ?? [];
 
-            // If no delegation found, extract from reference or sealed range
+            // If no delegation found, extract from sealed range, then from reference
             if (!$delegation) {
-                $identifier = null;
+                // The first 2 digits of the sealed range are the delegation code, whatever the reference format
+                // (SC111583 has ranges starting with 05 = BONGOUANOU, not 11 = SAN-PEDRO)
+                $firstRange = $ranges[0]['start_range'] ?? null;
+                $identifier = $firstRange ? substr((string)$firstRange, 0, 2) : null;
 
-                if (stripos($reference, 'SC') === 0) {
-                    // SC format: SC + 2-digit delegation code (e.g., SC01, SC07)
+                // Fallback for SC format: SC + 2-digit delegation code (e.g., SC01, SC07)
+                if (!isset($this->delegationMapping_codes[$identifier]) && stripos($reference, 'SC') === 0) {
                     $identifier = substr($reference, 2, 2);
-                } elseif (stripos($reference, 'A') === 0 && !empty($ranges)) {
-                    // A format: get identifier from first 2 digits of the sealed range
-                    $firstRange = $ranges[0]['start_range'] ?? null;
-                    if ($firstRange) {
-                        $identifier = substr((string)$firstRange, 0, 2);
-                    }
                 }
 
                 if ($identifier && isset($this->delegationMapping_codes[$identifier])) {

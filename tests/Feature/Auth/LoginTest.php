@@ -111,7 +111,7 @@ class LoginTest extends TestCase
 
         $this->attemptLogin($user->username)
             ->assertSessionHas('status', 'error')
-            ->assertSessionHas('message', 'Votre compte a été désactivé, merci de vous renseigner auprès de votre coopérative.');
+            ->assertSessionHas('message', 'Bonjour, votre société est en attente de codification. Votre accès à la plateforme sera rétabli prochainement. Pour toute information, veuillez contacter le Conseil du Café-Cacao.');
 
         $this->assertGuest();
     }

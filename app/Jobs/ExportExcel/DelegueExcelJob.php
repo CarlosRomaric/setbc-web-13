@@ -70,7 +70,7 @@ class DelegueExcelJob implements ShouldQueue
         $user = User::find($userId);
 
         // Récupérer l'année
-        $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id'))) ? Year::where([['state', 1], ['speculation_id', Speculation::where('speculation_name', 'Cacao')->first()->id]])->first() : Year::find(session()->get('year_id'));
+        $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id'))) ? Year::enCours()->where('speculation_id', Speculation::where('speculation_name', 'Cacao')->first()->id)->first() : Year::find(session()->get('year_id'));
 
         // Construire la requête
         $query = User::query()
@@ -172,7 +172,7 @@ class DelegueExcelJob implements ShouldQueue
         $user = User::find($this->userId);
         Log::info($this->userId);
 
-        $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id'))) ? Year::where([['state', 1], ['speculation_id', Speculation::where('speculation_name', 'Cacao')->first()->id]])->first() : Year::find(session()->get('year_id'));
+        $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id'))) ? Year::enCours()->where('speculation_id', Speculation::where('speculation_name', 'Cacao')->first()->id)->first() : Year::find(session()->get('year_id'));
 
         if ($user->type == "CONSEIL" || $user->type == "AUTRES") {
 

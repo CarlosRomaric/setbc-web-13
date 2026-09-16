@@ -34,7 +34,7 @@ class PurchaseController extends Controller
             $agribusiness_id = $agribusiness->id;
         }
         
-    	$year = Year::where('state','=',1)->first();
+    	$year = Year::enCours()->first();
     	$path = $year->name.' / '.date('Y',strtotime($year->year)).' / ';
     
         if(!is_null($save->id)){
@@ -99,7 +99,7 @@ class PurchaseController extends Controller
 	    $user_name = $user->lastname.' '.$user->firstname;
 	    $user_type = $user->type;
     
-    	$year = Year::where('state','=',1)->first();
+    	$year = Year::enCours()->first();
     	$path = $year->name.' / '.date('Y',strtotime($year->year)).' / ';
     
         return view('backend.purchase.purchase-user', compact('user','user_name','user_type','path'));

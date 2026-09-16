@@ -42,6 +42,13 @@ return [
             'e.botcheme@panelys.com,i.fleifel@panelys.com'
         )),
 
+        // Rapport quotidien des scellés créés à l'usage (carnets dont le lot
+        // reste à créer) et des scellés inconnus non conformes.
+        'scelles_auto_crees' => explode(',', env(
+            'SETBC_MAIL_SCELLES_AUTO_CREES',
+            'i.fleifel@panelys.com,g.mian@panelys.com,c.nguetta@panelys.com'
+        )),
+
     ],
 
     /*

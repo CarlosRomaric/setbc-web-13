@@ -253,7 +253,7 @@ class DepotventeTable extends DataTableComponent
                     $query->whereDate('created_at', '<=', $endDate);
                 });
         } else {
-            $years = Year::where('state', 1)->get()->pluck('id')->toArray();
+            $years = Year::enCours()->get()->pluck('id')->toArray();
 
             return Depotvente::query()
                 ->latest('created_at')

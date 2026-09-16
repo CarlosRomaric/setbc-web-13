@@ -12,13 +12,16 @@ use App\Services\Ccc\CccDocumentFetcher;
 use App\Services\Ccc\CccDocumentIndisponibleFetcher;
 use App\Services\Ccc\CccDocumentStore;
 use App\Services\Ccc\CccIndisponibleReader;
+use App\Services\Ccc\AgrementMiroir;
 use App\Services\Ccc\CccReader;
 use App\Services\Ccc\CopieLocaleCccReader;
 use App\Services\Ccc\FilesystemCccDocumentFetcher;
 use App\Services\Ccc\LinkedServerCccReader;
 use App\Services\Ccc\SftpCccDocumentFetcher;
+use App\Services\Cooperative\CooperativeNonAgreee;
 use App\Services\Sms\PanelysSmsGateway;
 use App\Services\Sms\SmsGateway;
+use App\Support\CampagneVisible;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 
@@ -111,6 +114,26 @@ class AppServiceProvider extends ServiceProvider
         // Tests\Support\FakeSmsGateway) : aucun SMS réel n'est jamais envoyé — ni
         // facturé — pendant la suite de tests.
         $this->app->bind(SmsGateway::class, PanelysSmsGateway::class);
+
+        // --------------------------------------------------------------------
+        // 4) « CETTE COOPÉRATIVE EST-ELLE FERMÉE FAUTE D'AGRÉMENT ? »
+        // --------------------------------------------------------------------
+        //
+        // « singleton » et non « bind » : la différence est ici FONCTIONNELLE,
+        // pas cosmétique. Ces deux objets mémorisent leur réponse pour la durée
+        // de la requête, et cette mémoire n'a de valeur que si tout le monde
+        // parle au MÊME objet.
+        //
+        // Avec « bind », chaque appelant recevrait un exemplaire neuf, à la
+        // mémoire vide : le tableau de bord relirait le miroir des agréments
+        // — près de 10 000 lignes — une fois par tuile.
+        //
+        // La règle de connexion (DisabledAgribusinessRule) et la portée
+        // Year::enCours() consultent ainsi le même verdict, ce qui garantit en
+        // prime qu'ils ne peuvent pas se contredire au sein d'une même requête.
+        $this->app->singleton(AgrementMiroir::class);
+        $this->app->singleton(CooperativeNonAgreee::class);
+        $this->app->singleton(CampagneVisible::class);
 
         $this->enregistrerLeReferentielDuConseil();
     }

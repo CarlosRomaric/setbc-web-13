@@ -613,7 +613,7 @@ class Purchase extends Model
     {
         $query->when($filters['year_id'] ?? null, function ($query, $yearId) {
             if (is_null($yearId)) {
-                $lastYear = Year::where('state', 1)->first();
+                $lastYear = Year::enCours()->first();
                 if (!$lastYear) {
                     $yearId = $lastYear->id;
                 }
