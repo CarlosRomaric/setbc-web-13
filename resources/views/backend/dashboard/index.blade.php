@@ -1489,6 +1489,22 @@
 
 
 
-     <script src="{{ asset('js/stats.js') }}"></script>
+     {{--
+         Le paramètre de version est INDISPENSABLE ici.
+
+         Sans lui, le navigateur garde sa copie de stats.js et ne va plus la
+         rechercher. Or ce fichier contient les appels qui remplissent les
+         cartes : une copie périmée n'exécute pas les indicateurs ajoutés
+         depuis, et ces cartes-là restent indéfiniment sur « Chargement en
+         cours... » — sans erreur, sans rien dans les journaux du serveur, qui
+         de son côté n'a jamais été appelé.
+
+         ⚠️ On n'utilise PAS « ?asset_version= » comme le reste du site : cette
+         valeur est la chaîne vide (voir asset_versionne(), qui l'explique), donc
+         le suffixe est constant et ne casse aucun cache. asset_versionne() date
+         la ressource par sa propre date de modification : l'URL change quand le
+         fichier change, et seulement à ce moment-là.
+     --}}
+     <script src="{{ asset_versionne('js/stats.js') }}"></script>
 
 @endpush
