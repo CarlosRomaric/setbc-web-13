@@ -278,7 +278,20 @@
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-sd">Montant total acheté</p>
-                            <h1 class="text-xl font-semibold g-title-sd loading-message-purchase-amount">Chargement en cours...</h1>
+                            {{--
+                                « w-32 » sur le message d'attente, et sur lui seul.
+
+                                stats.js y écrit « Chargement en cours... » en une seule
+                                chaîne : on ne peut pas y glisser un retour à la ligne
+                                depuis le gabarit, puisque le JavaScript écrase ce que
+                                contient l'élément. On borne donc sa largeur, et le texte
+                                se coupe de lui-même après « Chargement ».
+
+                                ⚠️ La largeur ne touche PAS la ligne du montant, juste en
+                                dessous : les deux sont des éléments distincts, et le
+                                montant doit rester libre de s'étendre.
+                            --}}
+                            <h1 class="w-32 text-xl font-semibold g-title-sd loading-message-purchase-amount">Chargement en cours...</h1>
                             <h1 class="text-xl font-semibold g-title-sd result-container-purchase-amount"></h1>
                         </div>
                     </div>
