@@ -9,6 +9,8 @@ use App\Models\Purchase;
 use App\Models\Speculation;
 use App\Models\User;
 use App\Services\Cooperative\CooperativeNonAgreee;
+use App\Services\Farmer\FarmerExportService;
+use App\Support\CampagnePeriode;
 use App\Models\Year;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -145,12 +147,21 @@ class FarmerTableAggregatesTest extends TestCase
     // ------------------------------------------------------------------------
 
     /**
-     * Le montant réglé = la somme des sacs de TOUS les achats du producteur,
-     * campagnes confondues. C'est ce que faisait totalAmountQuery() : aucun
-     * filtre de campagne. On le fige tel quel — changer ce périmètre serait une
-     * décision métier, pas un effet de bord d'optimisation.
+     * ============================================================================
+     *  🐞 LE MONTANT RÉGLÉ EST BORNÉ À LA CAMPAGNE — CE N'ÉTAIT PAS LE CAS
+     * ============================================================================
+     *
+     * Il sommait TOUS les achats du producteur, campagnes confondues, quand la
+     * colonne « Quantité vendue » d'à côté ne comptait que la campagne en cours.
+     * Sur la même ligne, ces deux valeurs ne parlaient donc pas de la même
+     * période — et aucune ne suivait le filtre de l'écran.
+     *
+     * Le périmètre a été aligné : c'est une décision métier, prise et assumée
+     * (« toutes les valeurs agrégées doivent être calculées sur la campagne
+     * et/ou la période sélectionnée »), pas un effet de bord d'optimisation.
+     * L'historique complet reste accessible par « Toutes les campagnes ».
      */
-    public function test_le_montant_regle_somme_les_sacs_de_toutes_les_campagnes(): void
+    public function test_le_montant_regle_ne_compte_que_la_campagne_retenue(): void
     {
         $ancienne = Year::factory()->past()->create();
         $farmer = Farmer::factory()->create();
@@ -160,7 +171,31 @@ class FarmerTableAggregatesTest extends TestCase
 
         $row = $this->rows()->firstWhere('id', $farmer->id);
 
+        $this->assertSame(1500, (int) $row->paid_amount);
+    }
+
+    /**
+     * Et l'historique complet reste atteignable : « Toutes les campagnes » retire
+     * toute borne, sur la liste comme sur les totaux.
+     */
+    public function test_toutes_les_campagnes_somment_l_historique_complet(): void
+    {
+        $ancienne = Year::factory()->past()->create();
+        $farmer = Farmer::factory()->create();
+
+        $this->achat($farmer, 0, [[10, 1000], [5, 500]]);
+        $this->achat($farmer, 0, [[20, 2000]], $ancienne);
+
+        $row = Livewire::actingAs($this->admin)
+            ->test(FarmerTable::class)
+            ->set('filters.year_id', FarmerTable::TOUTES_CAMPAGNES)
+            ->instance()
+            ->query()
+            ->get()
+            ->firstWhere('id', $farmer->id);
+
         $this->assertSame(3500, (int) $row->paid_amount);
+        $this->assertSame(35, (int) $row->sold_weight);
     }
 
     /**
@@ -365,10 +400,7 @@ class FarmerTableAggregatesTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $lignes = Livewire::actingAs($this->admin)
-            ->test(FarmerTable::class)
-            ->instance()
-            ->getDataForExcel();
+        $lignes = $this->lignesExport();
 
         $ligne = collect($lignes)->firstWhere('Matricule', $farmer->identifier);
 
@@ -383,10 +415,7 @@ class FarmerTableAggregatesTest extends TestCase
         $farmer = Farmer::factory()->create();
         $this->achat($farmer, 0, [[10, 1000]]);
 
-        $lignes = Livewire::actingAs($this->admin)
-            ->test(FarmerTable::class)
-            ->instance()
-            ->getDataForExcel();
+        $lignes = $this->lignesExport();
 
         $ligne = collect($lignes)->firstWhere('Matricule', $farmer->identifier);
 
@@ -395,16 +424,26 @@ class FarmerTableAggregatesTest extends TestCase
         $this->assertSame('-', $ligne['Département/Délégation']);
     }
 
+    /**
+     * Les lignes du fichier, produites par le MÊME service que l'export réel.
+     *
+     * ⚠️ On ne passe plus par le composant Livewire : l'export ne vit plus dans
+     * l'écran. C'est tout l'objet du déplacement — le fichier et l'écran partent
+     * désormais de la même requête (FarmerListService), ce qui rend impossible
+     * l'écart qu'ils avaient. Voir FarmerExportService.
+     */
+    private function lignesExport(): array
+    {
+        return (new FarmerExportService($this->admin, CampagnePeriode::pour($this->campagne->id)))->rows();
+    }
+
     /** Compte les requêtes nécessaires pour produire l'export complet. */
     private function compterRequetesDeLExport(): int
     {
         DB::flushQueryLog();
         DB::enableQueryLog();
 
-        Livewire::actingAs($this->admin)
-            ->test(FarmerTable::class)
-            ->instance()
-            ->getDataForExcel();
+        $this->lignesExport();
 
         $n = count(DB::getQueryLog());
         DB::disableQueryLog();

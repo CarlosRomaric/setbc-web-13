@@ -3,60 +3,86 @@
 namespace App\Http\Livewire\Delegation;
 
 use App\Jobs\ExportDelegationDataJob;
-use Livewire\Component;
-use LivewireUI\Modal\ModalComponent;
+use App\Support\CampagnePeriode;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
+use LivewireUI\Modal\ModalComponent;
 
+/**
+ * ============================================================================
+ *  LA FENÊTRE D'EXTRACTION DES DÉLÉGATIONS RÉGIONALES
+ * ============================================================================
+ *
+ * ⚠️ **LA PÉRIODE VIENT DE L'ÉCRAN, PAS DE CETTE FENÊTRE.** Elle y était saisie
+ * à part, et portait sur la date de CRÉATION de la délégation — une information
+ * sans rapport avec l'activité que le fichier est censé restituer. L'utilisateur
+ * pouvait donc recevoir un fichier sans aucun rapport avec ce qu'il regardait,
+ * sans que rien ne le signale.
+ *
+ * La fenêtre AFFICHE désormais le périmètre retenu, et ne le laisse pas modifier.
+ */
 class DelegationExcel extends ModalComponent
 {
     use LivewireAlert;
-    public $queryDelegation;
+
+    /** Le contexte déposé par DelegationTable::exportSelected(). */
+    public $queryDelegation = [];
+
     public $email;
-    public $startDate;
-    public $endDate;
-    public $emailError;
-    public $dateError;
 
-
+    public $emailError = '';
 
     public function rules()
     {
-        $rules = [
-            'email' => 'required|email',
-            'startDate' => 'nullable|date',
-            'endDate' => 'nullable|date',
-        ];
+        return ['email' => 'required|email'];
+    }
 
-        return $rules;
+    /**
+     * Le périmètre, en une phrase lisible — pour que l'utilisateur sache ce
+     * qu'il va recevoir AVANT de lancer une extraction qui arrive par courriel.
+     */
+    public function getPerimetreProperty(): string
+    {
+        $campagneId = $this->queryDelegation['campagne_activite'] ?? null;
+
+        if (! $campagneId) {
+            return 'Toutes les délégations régionales';
+        }
+
+        $periode = CampagnePeriode::pour(
+            $campagneId,
+            $this->queryDelegation['debut_activite'] ?? null,
+            $this->queryDelegation['fin_activite'] ?? null
+        );
+
+        $campagne = $periode->campagne();
+        $libelle = $campagne ? $campagne->name : 'Campagne sélectionnée';
+
+        return $periode->estRestreinte()
+            ? $libelle . ' — du ' . ($periode->debut() ?: '…') . ' au ' . ($periode->fin() ?: '…')
+            : $libelle . ' — campagne entière';
     }
 
     public function exportSelected()
     {
-        $this->validate();
+        $this->emailError = '';
 
-        // Validation des dates
-        if ($this->startDate && $this->endDate && strtotime($this->startDate) > strtotime($this->endDate)) {
-            $this->dateError = "La date de début ne peut pas être postérieure à la date de fin.";
+        if (empty($this->email) || ! filter_var($this->email, FILTER_VALIDATE_EMAIL)) {
+            // ⚠️ L'adresse est validée ICI, et pas seulement dans le navigateur :
+            // c'est elle qui décide où part le fichier.
+            $this->emailError = "Veuillez renseigner une adresse email valide";
+            $this->alert('error', $this->emailError);
+
             return;
         }
 
-        if ($this->startDate && !$this->endDate) {
-            $this->dateError = "Veuillez spécifier la date de fin.";
-            return;
-        }
+        ExportDelegationDataJob::dispatch(
+            $this->queryDelegation,
+            $this->email,
+            'document-liste-des-delegations-' . date('d-m-Y-H-i')
+        );
 
-        if (!$this->startDate && $this->endDate) {
-            $this->dateError = "Veuillez spécifier la date de début.";
-            return;
-        }
-
-        // Mise à jour des dates dans le queryDelegation
-        $this->queryDelegation['start_date'] = $this->startDate;
-        $this->queryDelegation['end_date'] = $this->endDate;
-
-        ExportDelegationDataJob::dispatch($this->queryDelegation, $this->email, 'document-liste-des-delegations-'.date('d-m-Y-H-m'), $this->startDate, $this->endDate);
         $this->closeModal();
-        $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');
+        $this->alert('success', 'Votre fichier est en cours de préparation, il vous sera envoyé par email une fois le fichier prêt');
     }
 
     public function render()

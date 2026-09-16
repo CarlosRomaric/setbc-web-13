@@ -30,30 +30,27 @@
             @endif
         </div>
         
-        <div class="w-full px-3 mb-6 md:mb-0">
-            <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="startDate">
-                Date de début
-            </label>
-            <input
-                class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ !empty($dateError) ? ' border-red-500' : '' }} rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white"
-                wire:model.lazy="startDate"
-                type="date"
-                id="startDate">
+        {{--
+            ⚠️ LA PÉRIODE N'EST PLUS SAISIE ICI, ELLE EST AFFICHÉE.
+
+            Les deux champs supprimés portaient sur la date de CRÉATION des
+            coopératives, alors que l'écran filtre sur leur ACTIVITÉ : deux sens
+            différents pour un même mot. L'utilisateur pouvait recevoir un fichier
+            sans rapport avec ce qu'il regardait, sans que rien ne le signale.
+
+            L'extraction reprend désormais exactement les filtres de l'écran.
+        --}}
+        <div class="w-full px-3 mt-4">
+            <div class="p-3 text-sm text-blue-800 rounded-lg bg-blue-50">
+                <strong>Périmètre de l'extraction :</strong>
+                <span class="font-semibold">{{ $this->perimetre }}</span>
+                <p class="mt-1">
+                    Le fichier reprend exactement les filtres appliqués à l'écran. Pour
+                    changer de période ou de statut, fermez cette fenêtre et modifiez les filtres.
+                </p>
+            </div>
         </div>
 
-        <div class="w-full px-3 mb-6 md:mb-0">
-            <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="endDate">
-                Date de fin
-            </label>
-            <input
-                class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ !empty($dateError) ? ' border-red-500' : '' }} rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white"
-                wire:model.lazy="endDate"
-                type="date"
-                id="endDate">
-            @if(!empty($dateError))
-                <p class="text-red-500 text-sm">{{ $dateError }}</p>
-            @endif
-        </div>
     </x-slot>
     <x-slot name="buttons">
        <div class="flex justify-between mt-4">

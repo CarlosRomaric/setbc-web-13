@@ -122,28 +122,46 @@ class AdgTable extends DataTableComponent
                 ->format(function ($value, $column, $row) {
                     return view('backend.user.phone-splitter', compact('row'));
                 }),
+            /**
+             * ============================================================================
+             *  LES ACTIONS SUR UN GESTIONNAIRE DE CHARGEMENTS
+             * ============================================================================
+             *
+             * « Modifier » et « Désactiver » administrent le COMPTE : elles
+             * demandent « ADG EDITION ». Le profil CONSEIL ne l'a plus (voir
+             * BoCccPermissionSeeder) : la colonne reste, vide, pour lui.
+             *
+             * ⚠️ **CE MASQUAGE NE PROTÈGE RIEN À LUI SEUL.** Il retire des liens,
+             * pas des droits. Les portes réelles sont ailleurs, et il y en a DEUX,
+             * parce qu'il y a deux chemins :
+             *
+             *   « Désactiver » -> UserController::status(), qui n'avait AUCUN
+             *                     contrôle d'accès : l'adresse suffisait.
+             *   « Modifier »   -> Livewire\Adg\EditAdg, joignable par la route
+             *                     interne de Livewire avec son seul nom.
+             *
+             * Ne jamais retirer l'une en croyant que l'autre en tient lieu.
+             *
+             * 🐞 « Reclamation » était affectée à $nameFour / $linkFour… que le
+             * compact() ci-dessous NE TRANSMET PAS à la vue. Le bouton n'a donc
+             * jamais pu s'afficher. On retire ces deux variables mortes plutôt que
+             * de les laisser suggérer une fonctionnalité qui n'existe pas — si ce
+             * bouton doit exister, c'est un développement, pas un oubli de
+             * compact().
+             */
             Column::make('Actions', 'id')
                 ->format(function ($value, $column, $row) {
-                    $nameOne = "";
-                    $linkOne = "";
-                    $nameTwo = "";
-                    $linkTwo = "";
-                    $nameThree = "";
-                    $linkThree = "";
-                    $nameFour = "";
-                    $linkFour = "";
-
-                    if (Gate::check('ADG EDITION')) {
-                        $nameOne = $row->is_active ? "Modifier" : "";
-                        $nameTwo = $row->is_active ? "Désactiver" : "Activer";
-                        $linkTwo = route('backend.users.status', ['user' => $value]);
-                        $nameFour = "Reclamation";
-                        $linkFour = 'adg.adg-reclamation';
-                        return view('backend.adg.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'row'));
+                    if (! Gate::check('ADG EDITION')) {
+                        return null;
                     }
 
+                    $nameOne = $row->is_active ? "Modifier" : "";
+                    $nameTwo = $row->is_active ? "Désactiver" : "Activer";
+                    $linkTwo = route('backend.users.status', ['user' => $value]);
+                    $nameThree = "";
+                    $linkThree = "";
 
-                    return null;
+                    return view('backend.adg.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'row'));
                 })
         ];
     }

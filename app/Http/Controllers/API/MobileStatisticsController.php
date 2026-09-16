@@ -9,6 +9,7 @@ use App\Models\Farmer;
 use App\Models\Rechargement;
 use App\Models\PurchaseItem;
 use App\Models\Delegation;
+use App\Models\Year;
 use App\Models\Depotvente;
 use App\Models\DailyStatisticsCache;
 use App\Services\Statistics\CurrentCampaign;
@@ -198,12 +199,25 @@ class MobileStatisticsController extends Controller
         [$startDate, $endDate] = $this->getDateRange($period, $customStartDate, $customEndDate);
         [$prevStartDate, $prevEndDate] = $this->getPreviousPeriodRange($startDate, $endDate);
 
+        /**
+         * ⚠️ L'ALIGNEMENT SUR LA CAMPAGNE NE VAUT QUE POUR LA PÉRIODE COURANTE.
+         * Voir la documentation de $campagneAlignee : l'appliquer à la période de
+         * COMPARAISON, qui tombe dans la campagne précédente, ramènerait zéro et
+         * afficherait « +100 % » sur toutes les flèches d'évolution.
+         */
+        $this->campagneAlignee = $this->campagneDeLaPeriode($period);
+
         // Current period stats
         $purchases = $this->getPurchaseStats($startDate, $endDate, $delegationId, $cooperativeCodes);
         $cooperatives = $this->getCooperativeStats($startDate, $endDate, $delegationId, $cooperativeCodes);
         $farmers = $this->getFarmerStats($startDate, $endDate, $delegationId, $cooperativeCodes);
         $payments = $this->getPaymentStats($startDate, $endDate, $delegationId, $cooperativeCodes);
         $rechargements = $this->getRechargementStats($startDate, $endDate, $delegationId, $cooperativeCodes);
+        $topCooperatives = $this->getTopCooperatives($startDate, $endDate, $delegationId, $cooperativeCodes);
+
+        // ⚠️ Remis à null AVANT la période de comparaison, et pas après : les
+        // méthodes ci-dessous sont les mêmes, et c'est cette propriété qui décide.
+        $this->campagneAlignee = null;
 
         // Previous period stats
         $prevPurchases = $this->getPurchaseStats($prevStartDate, $prevEndDate, $delegationId, $cooperativeCodes);
@@ -227,7 +241,8 @@ class MobileStatisticsController extends Controller
             'farmers' => $this->addComparison($farmers, $prevFarmers),
             'payments' => $this->addComparison($payments, $prevPayments),
             'rechargements' => $this->addComparison($rechargements, $prevRechargements),
-            'top_cooperatives' => $this->getTopCooperatives($startDate, $endDate, $delegationId, $cooperativeCodes),
+            // Calculé plus haut, tant que l'alignement sur la campagne est actif.
+            'top_cooperatives' => $topCooperatives,
             'top_pos_delegations' => $this->getTopPosDelegations($startDate, $endDate, $delegationId, $cooperativeCodes),
             'top_bank_delegations' => $this->getTopBankDelegations($startDate, $endDate, $delegationId, $cooperativeCodes),
             'top_total_rechargement_delegations' => $this->getTopTotalRechargementDelegations($startDate, $endDate, $delegationId, $cooperativeCodes)
@@ -244,9 +259,25 @@ class MobileStatisticsController extends Controller
         return $cachedData;
     }
 
+    /**
+     * ============================================================================
+     *  ⚠️ LA VERSION DE LA CLÉ — À INCRÉMENTER À CHAQUE CHANGEMENT DE CALCUL
+     * ============================================================================
+     *
+     * L'onglet « Campagne Principale » est mis en cache **six mois**
+     * (15 552 000 s). Sans changement de clé, une correction de calcul mise en
+     * production continuerait donc de servir les ANCIENS chiffres jusqu'à la
+     * campagne suivante — et personne ne comprendrait pourquoi le correctif « n'a
+     * rien changé ».
+     *
+     * v2 : alignement des onglets de campagne sur `purchases.year_id`, pour que
+     * cet écran et le tableau de bord mesurent enfin la même chose.
+     */
+    public const VERSION_CACHE = 'v2';
+
     public function generateCacheKey($period, $startDate, $endDate, $delegationId, $cooperativeCodes = null)
     {
-        $key = "mobile_statistics_{$period}";
+        $key = "mobile_statistics_" . self::VERSION_CACHE . "_{$period}";
 
         if ($period === 'custom' && $startDate && $endDate) {
             $key .= "_{$startDate}_{$endDate}";
@@ -268,6 +299,94 @@ class MobileStatisticsController extends Controller
         }
 
         return $key;
+    }
+
+    /**
+     * ============================================================================
+     *  ⚠️ L'ÉCART ENTRE CET ÉCRAN ET LE TABLEAU DE BORD
+     * ============================================================================
+     *
+     * Les deux mesuraient « la campagne en cours » avec DEUX DÉFINITIONS
+     * DIFFÉRENTES :
+     *
+     *   tableau de bord  ->  WHERE purchases.year_id = <campagne>
+     *   écran KPI        ->  WHERE purchases.created_at BETWEEN <début> AND <fin>
+     *
+     * Elles ne donnent pas le même résultat, et l'écart a deux sources :
+     *
+     *  1. **Les achats synchronisés tardivement.** Un achat de la campagne
+     *     PRÉCÉDENTE remonté en novembre porte un `created_at` de novembre : il
+     *     tombait donc dans la fenêtre de la campagne EN COURS et gonflait cet
+     *     écran, sans figurer au tableau de bord.
+     *
+     *  2. **Les achats antidatés par l'horloge des terminaux.** À la
+     *     synchronisation hors ligne, `created_at` vient de l'horloge du TPE, et
+     *     les V2s qui perdent l'heure au redémarrage repartent d'une date
+     *     d'usine. Mesuré en production le 2026-09-15 : 68 achats (27,6 T) de la
+     *     campagne en cours portaient une date de 2023 ou 2024. Le tableau de
+     *     bord les compte — leur `year_id` est juste — cet écran non.
+     *
+     * Le `year_id` est posé à l'insertion depuis la campagne active CÔTÉ
+     * SERVEUR : c'est lui qui fait foi, et c'est donc lui qu'on ajoute ici.
+     * Combiné à la fenêtre qui part du premier jour de campagne, il règle les
+     * deux cas d'un coup — le premier par exclusion, le second parce qu'aucune
+     * borne basse ne vient plus écarter un achat mal daté.
+     *
+     * ----------------------------------------------------------------------------
+     *  ⚠️ CE QUE CETTE CORRECTION NE COUVRE PAS, ET POURQUOI
+     * ----------------------------------------------------------------------------
+     *
+     * Elle ne s'applique QU'AUX ONGLETS DE CAMPAGNE. Les onglets courts
+     * (aujourd'hui, hier, semaine dernière…) mesurent une fenêtre de temps, pas
+     * une campagne : deux campagnes peuvent être ouvertes simultanément (cacao et
+     * café), et leur imposer une campagne unique changerait leur sens.
+     *
+     * Elle ne s'applique pas non plus à la PÉRIODE DE COMPARAISON. Pour un onglet
+     * de campagne, la période précédente tombe dans la campagne précédente :
+     * l'y contraindre avec l'identifiant de la campagne COURANTE ramènerait zéro,
+     * et toutes les flèches d'évolution afficheraient « +100 % ». Définir « la
+     * campagne précédente » est une décision métier qui n'a pas été prise.
+     *
+     * @var string|null
+     */
+    private $campagneAlignee = null;
+
+    /**
+     * L'identifiant de campagne à imposer pour cette période, ou null.
+     *
+     * ⚠️ `where('state', 1)` et non Year::enCours() : on est côté API, où la
+     * campagne en cours doit être la vraie (voir la note de Year::scopeEnCours()).
+     */
+    private function campagneDeLaPeriode($period): ?string
+    {
+        if (! in_array($period, ['campaign_start', 'mid_campaign'], true)) {
+            return null;
+        }
+
+        $campagne = Year::where('state', 1)
+            ->whereHas('speculation', fn ($q) => $q->where('speculation_name', '=', 'Cacao'))
+            ->orderByDesc('year_start_at')
+            ->first();
+
+        return $campagne ? (string) $campagne->id : null;
+    }
+
+    /**
+     * Pose la campagne alignée sur une requête déjà jointe à « purchases ».
+     *
+     * ⚠️ Sans campagne alignée, elle ne fait RIEN : le comportement des onglets
+     * courts est strictement inchangé.
+     *
+     * @param mixed $query
+     * @return mixed
+     */
+    private function alignerSurLaCampagne($query)
+    {
+        if ($this->campagneAlignee !== null) {
+            $query->where('purchases.year_id', '=', $this->campagneAlignee);
+        }
+
+        return $query;
     }
 
     private function getDateRange($period, $customStartDate = null, $customEndDate = null)
@@ -315,7 +434,9 @@ class MobileStatisticsController extends Controller
 
     private function getPurchaseStats($startDate, $endDate, $delegationId = null, $cooperativeCodes = null)
     {
-        $query = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate]);
+        $query = $this->alignerSurLaCampagne(
+            Purchase::whereBetween('purchases.created_at', [$startDate, $endDate])
+        );
 
         if ($delegationId || $cooperativeCodes) {
             $query->join('users', 'purchases.user_id', '=', 'users.id')
@@ -348,7 +469,7 @@ class MobileStatisticsController extends Controller
 
     private function getCooperativeStats($startDate, $endDate, $delegationId = null, $cooperativeCodes = null)
     {
-        $query = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate])
+        $query = $this->alignerSurLaCampagne(Purchase::whereBetween('purchases.created_at', [$startDate, $endDate]))
             ->join('users', 'purchases.user_id', '=', 'users.id')
             ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
 
@@ -369,7 +490,9 @@ class MobileStatisticsController extends Controller
 
     private function getFarmerStats($startDate, $endDate, $delegationId = null, $cooperativeCodes = null)
     {
-        $query = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate]);
+        $query = $this->alignerSurLaCampagne(
+            Purchase::whereBetween('purchases.created_at', [$startDate, $endDate])
+        );
 
         if ($delegationId || $cooperativeCodes) {
             $query->join('users', 'purchases.user_id', '=', 'users.id')
@@ -483,15 +606,21 @@ class MobileStatisticsController extends Controller
 
     private function getPaymentStats($startDate, $endDate, $delegationId = null, $cooperativeCodes = null)
     {
-        $totalAmountQuery = PurchaseItem::join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
-            ->whereBetween('purchases.created_at', [$startDate, $endDate]);
+        $totalAmountQuery = $this->alignerSurLaCampagne(
+            PurchaseItem::join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+                ->whereBetween('purchases.created_at', [$startDate, $endDate])
+        );
 
-        $pushQuery = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate]);
+        $pushQuery = $this->alignerSurLaCampagne(
+            Purchase::whereBetween('purchases.created_at', [$startDate, $endDate])
+        );
 
         // Query for depot vente amount (existing: based on purchase created_at)
-        $depotVenteQuery = PurchaseItem::join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
-            ->join('depotventes', 'purchases.id', '=', 'depotventes.purchase_id')
-            ->whereBetween('purchases.created_at', [$startDate, $endDate]);
+        $depotVenteQuery = $this->alignerSurLaCampagne(
+            PurchaseItem::join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+                ->join('depotventes', 'purchases.id', '=', 'depotventes.purchase_id')
+                ->whereBetween('purchases.created_at', [$startDate, $endDate])
+        );
 
         // Query for depot vente PUSH amount - sum of amount_push for purchases with regulated depot vente
         // These are purchases with depot vente where status changed from 0 to 1 (regulated)
@@ -501,8 +630,10 @@ class MobileStatisticsController extends Controller
             ->whereBetween('depotventes.updated_at', [$startDate, $endDate]); // Filter by regulation date
 
         // Query for unique farmers affected by push payments (amount_push > 0 in regular purchases)
-        $regularPushFarmersQuery = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate])
-            ->where('purchases.amount_push', '>', 0);
+        $regularPushFarmersQuery = $this->alignerSurLaCampagne(
+            Purchase::whereBetween('purchases.created_at', [$startDate, $endDate])
+                ->where('purchases.amount_push', '>', 0)
+        );
 
         // Query for unique farmers affected by depot vente push payments (regulated depot ventes)
         $depotVentePushFarmersQuery = Purchase::join('depotventes', 'purchases.id', '=', 'depotventes.purchase_id')
@@ -704,6 +835,11 @@ class MobileStatisticsController extends Controller
             ->join('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
             ->whereBetween('purchases.created_at', [$startDate, $endDate]);
 
+        // Même alignement sur la campagne que les agrégats du haut de page : sans
+        // lui, le classement des coopératives ne porterait pas sur la même
+        // population que les totaux qu'il est censé détailler.
+        $this->alignerSurLaCampagne($query);
+
         if ($delegationId) {
             $query->where('agribusinesses.delegation_id', $delegationId);
         }
@@ -738,6 +874,7 @@ class MobileStatisticsController extends Controller
                 ->join('users', 'purchases.user_id', '=', 'users.id')
                 ->whereIn('users.agribusiness_id', $topCooperativeIds)
                 ->whereBetween('purchases.created_at', [$startDate, $endDate])
+                ->when($this->campagneAlignee, fn ($q) => $q->where('purchases.year_id', '=', $this->campagneAlignee))
                 ->select('users.agribusiness_id', 'farmers.firstname', 'farmers.lastname', 'farmers.identifier')
                 ->distinct()
                 ->get()
@@ -751,6 +888,7 @@ class MobileStatisticsController extends Controller
                 ->join('users', 'purchases.user_id', '=', 'users.id')
                 ->whereIn('users.agribusiness_id', $topCooperativeIds)
                 ->whereBetween('purchases.created_at', [$startDate, $endDate])
+                ->when($this->campagneAlignee, fn ($q) => $q->where('purchases.year_id', '=', $this->campagneAlignee))
                 ->groupBy('users.agribusiness_id')
                 ->select('users.agribusiness_id', DB::raw('SUM(purchases.amount_push) as push_amount'))
                 ->get()

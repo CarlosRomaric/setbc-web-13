@@ -27,39 +27,23 @@
             @enderror
         </div>
 
-        <div class="w-full px-3 mb-6 md:mb-0">
-            <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="startDate">
-                Date de début
-            </label>
-            <input
-                class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('startDate') ? ' border-red-500' : '' }} rounded
-                        py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                wire:model.lazy="startDate"
-                name="startDate" id="startDate" type="date">
-            @error('startDate')
-                <p class="text-red-500 text-sm">{{ $message }}</p>
-            @enderror
+        {{--
+            ⚠️ LA PÉRIODE N'EST PLUS SAISIE ICI, ELLE EST AFFICHÉE.
+
+            Les deux champs supprimés portaient sur la date de CRÉATION de la
+            délégation, alors que l'écran mesure son ACTIVITÉ. L'extraction
+            reprend désormais exactement les filtres de l'écran.
+        --}}
+        <div class="w-full px-3 mt-4">
+            <div class="p-3 text-sm text-blue-800 rounded-lg bg-blue-50">
+                <strong>Périmètre de l'extraction :</strong>
+                <span class="font-semibold">{{ $this->perimetre }}</span>
+                <p class="mt-1">
+                    Le fichier reprend exactement les filtres appliqués à l'écran.
+                </p>
+            </div>
         </div>
 
-        <div class="w-full px-3 mb-6 md:mb-0">
-            <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="endDate">
-                Date de fin
-            </label>
-            <input
-                class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('endDate') ? ' border-red-500' : '' }} rounded
-                        py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                wire:model.lazy="endDate"
-                name="endDate" id="endDate" type="date">
-            @error('endDate')
-                <p class="text-red-500 text-sm">{{ $message }}</p>
-            @enderror
-        </div>
-
-        @if($dateError)
-        <div class="w-full px-3 mb-6 md:mb-0">
-            <p class="text-red-500 text-sm">{{ $dateError }}</p>
-        </div>
-        @endif
     </x-slot>
     <x-slot name="buttons">
        <div class="flex justify-between mt-4">

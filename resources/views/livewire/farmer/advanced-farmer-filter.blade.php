@@ -60,7 +60,7 @@
                     Tous les critères restants sont du texte simple. Le bloc de
                     saisie de dates qui vivait ici a été retiré avec le critère
                     « Période » ; s'il devait revenir, il faudrait aussi le
-                    retraiter dans FarmerTable::applySearchFilters().
+                    retraiter dans FarmerListService::appliquerCriteresNommes().
                 --}}
                 <input
                     type="text"

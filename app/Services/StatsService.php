@@ -1575,7 +1575,29 @@ class StatsService
 
             $result = DB::select($query, $params);
         } else {
-            if ($user->type == "CONSEIL" || !is_null($sessionAgribusinessId)) {
+            /**
+             * ============================================================================
+             *  🐞 LE CONSEIL LISAIT 0 FCFA SUR CETTE CARTE
+             * ============================================================================
+             *
+             * La condition était « $user->type == "CONSEIL" || $sessionAgribusinessId ».
+             * Elle envoyait donc le Conseil dans la branche « une coopérative
+             * précise » — avec « users.agribusiness_id = ? » et, pour paramètre,
+             * un identifiant NUL.
+             *
+             * En SQL, « = NULL » ne correspond à AUCUNE ligne. La somme valait
+             * donc zéro, sans erreur ni message. Et le cas se produisait
+             * SYSTÉMATIQUEMENT sur le tableau de bord, puisque celui-ci efface
+             * « agribusinesses_id » de la session pour les profils nationaux
+             * (DashboardController::__invoke).
+             *
+             * ⚠️ Le Conseil consultant UNE coopérative précise (session
+             * renseignée) passe toujours par cette branche : c'est le
+             * « $sessionAgribusinessId » qui commande, pas le type de profil. Le
+             * Conseil SANS coopérative consultée tombe désormais dans la branche
+             * nationale, juste en dessous — qui est son vrai périmètre.
+             */
+            if (!is_null($sessionAgribusinessId)) {
                 $params = [$selectedYearId, $sessionAgribusinessId];
                 $speculationCondition = '';
 
@@ -1789,7 +1811,24 @@ class StatsService
             }
         } else {
             if ($user->type == "CONSEIL") {
-                $params = [$selectedYearId, $sessionAgribusinessId];
+                /**
+                 * ============================================================================
+                 *  🐞 MÊME DÉFAUT QUE SUR LA CARTE « MONTANT RÉGLÉ SUR CARTE »
+                 * ============================================================================
+                 *
+                 * Cette branche comparait « users.agribusiness_id = ? » à un
+                 * identifiant NUL — le tableau de bord effaçant la coopérative de
+                 * la session pour les profils nationaux. En SQL, « = NULL » ne
+                 * correspond à AUCUNE ligne : le Conseil lisait donc 0 FCFA sur
+                 * une carte censée porter le montant réglé en espèces de tout le
+                 * pays.
+                 *
+                 * ⚠️ Le périmètre du Conseil est NATIONAL : on ne joint plus
+                 * « users » du tout, et on borne à la campagne sélectionnée —
+                 * exactement comme la carte « Montant réglé sur carte », pour que
+                 * les deux moitiés d'un même total soient comparables.
+                 */
+                $params = [$selectedYearId];
                 $speculationCondition = '';
 
                 if ($speculationId !== 'tout') {
@@ -1800,10 +1839,8 @@ class StatsService
                 $result = DB::select("
                     SELECT SUM(purchases.cash_amount) as TotalCashAmount
                     FROM purchases
-                    JOIN users ON purchases.user_id = users.id
                     JOIN years ON purchases.year_id = years.id
                     WHERE purchases.year_id = ?
-                    AND users.agribusiness_id = ?
                     $speculationCondition
                 ", $params);
             } else {
@@ -1831,6 +1868,204 @@ class StatsService
         }
 
         return $result[0]->TotalCashAmount ?? 0;
+    }
+
+    // ========================================================================
+    //  LES INDICATEURS DU TABLEAU DE BORD DU CONSEIL
+    // ========================================================================
+
+    /**
+     * ============================================================================
+     *  🔐 LE PÉRIMÈTRE D'UN AGRÉGAT, POSÉ SUR UNE REQUÊTE
+     * ============================================================================
+     *
+     * ⚠️ **ÉCRIT UNE SEULE FOIS, ET PAS RECOPIÉ DANS CHAQUE MÉTHODE.** Les
+     * agrégats historiques de ce service répètent chacun leur propre cascade de
+     * `if` sur le profil, en SQL brut — d'où les deux branches « CONSEIL » qui
+     * comparaient un identifiant de coopérative à NULL et rendaient 0 sans que
+     * rien ne le signale.
+     *
+     * Trois cas, et la dernière FERME :
+     *
+     *   1. une coopérative est consultée (session) : elle, et elle seule ;
+     *   2. profil NATIONAL (Conseil, administrateur, développeur, Panelys,
+     *      AUTRES) : aucune restriction — c'est le pays ;
+     *   3. profil DELEGATION : sa délégation ;
+     *   4. tout le reste : sa coopérative, ou RIEN s'il n'en a pas.
+     *
+     * ⚠️ La requête doit déjà être jointe à « users » sous l'alias donné. On ne
+     * joint pas « agribusinesses » d'office : la plupart des cas n'en ont pas
+     * besoin, et une jointure inutile sur un agrégat national se paie.
+     *
+     * @param \Illuminate\Database\Query\Builder $query
+     */
+    private function limiterAuPerimetre($query, User $user, $sessionAgribusinessId, string $aliasUsers = 'users'): void
+    {
+        if (! is_null($sessionAgribusinessId)) {
+            $query->where($aliasUsers . '.agribusiness_id', '=', $sessionAgribusinessId);
+
+            return;
+        }
+
+        if ($this->voitToutLePays($user)) {
+            return;
+        }
+
+        if ($user->type === 'DELEGATION') {
+            $query->join('agribusinesses', 'agribusinesses.id', '=', $aliasUsers . '.agribusiness_id')
+                ->where('agribusinesses.delegation_id', '=', $user->delegation_id);
+
+            return;
+        }
+
+        $agribusinessId = $user->agribusiness_id;
+
+        if (is_null($agribusinessId)) {
+            // Aucun périmètre calculable : on ferme. Jamais « tout » par défaut —
+            // c'est ainsi qu'un chiffre national se retrouve sur l'écran d'une
+            // coopérative.
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $query->where($aliasUsers . '.agribusiness_id', '=', $agribusinessId);
+    }
+
+    /**
+     * Les profils dont le périmètre est le pays entier.
+     *
+     * ⚠️ **CONSEIL EST UN PROFIL NATIONAL, PAS RÉGIONAL.** C'est le Conseil du
+     * Café-Cacao. Le profil borné à une seule délégation, c'est DELEGATION. Les
+     * deux se ressemblent dans le code et ont déjà été confondus — c'est la
+     * source des cartes financières à zéro.
+     */
+    private function voitToutLePays(User $user): bool
+    {
+        return in_array($user->type, ['CONSEIL', 'AUTRES'], true)
+            || $user->isAdmin()
+            || $user->isDeveloper()
+            || $user->isPanelysAgent();
+    }
+
+    /**
+     * Les campagnes de référence d'un indicateur du tableau de bord.
+     *
+     * « tout » = toutes les campagnes en cours ; sinon la campagne en cours de la
+     * spéculation choisie. Même règle que les indicateurs existants.
+     *
+     * @return string[] vide si aucune campagne ne correspond
+     */
+    private function campagnesDuTableauDeBord($speculationId): array
+    {
+        if ($speculationId === 'tout' || is_null($speculationId)) {
+            return Year::enCours()->pluck('id')->all();
+        }
+
+        return Year::enCours()->where('speculation_id', $speculationId)->pluck('id')->all();
+    }
+
+    /**
+     * ============================================================================
+     *  LE POIDS CHARGÉ SUR UNE PÉRIODE — « TOTAL CHARGÉ DU JOUR / DU MOIS »
+     * ============================================================================
+     *
+     * ⚠️ **ON SOMME `chargement_items.weight`, PAS `chargements.load_quantity`.**
+     * Cette colonne dénormalisée n'est tenue à jour que par le chemin mobile : le
+     * back-office l'initialise à zéro et ne la met jamais à jour quand on ajoute
+     * des sacs. S'en servir ferait apparaître à zéro tout ce qui a été chargé
+     * depuis le site — sans la moindre erreur visible.
+     *
+     * ⚠️ Un SUM en base, et non une réduction PHP. Les indicateurs « du jour » et
+     * « du mois » des achats, eux, hydratent TOUS les achats de la période puis
+     * additionnent en mémoire. C'est tenable pour une coopérative, pas pour le
+     * périmètre national du Conseil — c'est précisément ce que la demande
+     * interdit (« ne pas charger des centaines de milliers de lignes en
+     * mémoire »). On ne recopie donc pas ce patron.
+     *
+     * @param string $debut Date incluse (Y-m-d).
+     * @param string $fin   Date incluse (Y-m-d).
+     * @return float Le poids en TONNES, arrondi à 3 décimales.
+     */
+    public function loadedWeightBetweenTons(User $user, $sessionAgribusinessId, $speculationId, string $debut, string $fin): float
+    {
+        $campagnes = $this->campagnesDuTableauDeBord($speculationId);
+
+        if (empty($campagnes)) {
+            return 0.0;
+        }
+
+        $query = DB::table('chargement_items')
+            ->join('chargements', 'chargements.id', '=', 'chargement_items.chargement_id')
+            ->join('users', 'users.id', '=', 'chargements.user_id')
+            ->whereIn('chargements.year_id', $campagnes)
+            // ⚠️ Les bornes portent sur « created_at », jamais sur
+            // « chargements.date » : même convention que ChargementListService et
+            // AgribusinessMetrics. « date » est la date d'enlèvement ANNONCÉE.
+            ->where('chargements.created_at', '>=', $debut . ' 00:00:00')
+            ->where('chargements.created_at', '<=', $fin . ' 23:59:59');
+
+        $this->limiterAuPerimetre($query, $user, $sessionAgribusinessId);
+
+        $poids = (float) $query->sum('chargement_items.weight');
+
+        return round($poids / 1000, 3);
+    }
+
+    /** Le poids chargé aujourd'hui, en tonnes. */
+    public function loadedWeightDayTons(User $user, $sessionAgribusinessId, $speculationId): float
+    {
+        $aujourdhui = date('Y-m-d');
+
+        return $this->loadedWeightBetweenTons($user, $sessionAgribusinessId, $speculationId, $aujourdhui, $aujourdhui);
+    }
+
+    /** Le poids chargé depuis le premier du mois, en tonnes. */
+    public function loadedWeightMonthTons(User $user, $sessionAgribusinessId, $speculationId): float
+    {
+        return $this->loadedWeightBetweenTons(
+            $user,
+            $sessionAgribusinessId,
+            $speculationId,
+            date('Y-m-01'),
+            date('Y-m-t')
+        );
+    }
+
+    /**
+     * ============================================================================
+     *  LE MONTANT TOTAL ACHETÉ, EN FCFA
+     * ============================================================================
+     *
+     * ⚠️ **C'EST `purchase_items.amount` QUI FAIT FOI, ET NON
+     * `cash_amount + amount_push`.** Les deux devraient coïncider, et ne
+     * coïncident pas toujours : le règlement se réécrit après coup (paiement
+     * d'un dépôt-vente, reprise d'un paiement échoué), alors que le montant des
+     * sacs, lui, est posé à l'achat et n'est plus touché.
+     *
+     * C'est donc la valeur de référence : « ce qui a été acheté », dont les
+     * cartes « espèces » et « push » montrent la répartition du RÈGLEMENT. Les
+     * deux ne s'additionnent pas nécessairement au centime près, et c'est normal
+     * — il reste ce qui n'est pas encore réglé.
+     *
+     * @return int|float
+     */
+    public function purchasedAmount(User $user, $sessionAgribusinessId, $speculationId, $selectedYearId)
+    {
+        $campagnes = $selectedYearId ? [$selectedYearId] : $this->campagnesDuTableauDeBord($speculationId);
+
+        if (empty($campagnes)) {
+            return 0;
+        }
+
+        $query = DB::table('purchase_items')
+            ->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')
+            ->join('users', 'users.id', '=', 'purchases.user_id')
+            ->whereIn('purchases.year_id', $campagnes);
+
+        $this->limiterAuPerimetre($query, $user, $sessionAgribusinessId);
+
+        return $query->sum('purchase_items.amount');
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Services\Agribusiness;
 use App\Exports\StreamingXlsxWriter;
 use App\Models\Agribusiness;
 use App\Models\User;
+use App\Support\CampagnePeriode;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -104,25 +105,44 @@ class AgribusinessExportService
     /** Les valeurs calculées, partagées avec l'écran (voir AgribusinessMetrics). */
     private $metrics;
 
-    /** Bornes de période sur la date de création, saisies dans la fenêtre d'export. */
-    private $startDate;
+    /**
+     * La campagne et la période d'ACTIVITÉ, et les critères de l'écran.
+     *
+     * ⚠️ Ils viennent de l'ÉCRAN, pas d'une saisie propre à la fenêtre d'export.
+     * C'est la seule façon de tenir l'exigence « l'extraction correspond
+     * exactement aux filtres appliqués ». Laisser la fenêtre saisir ses propres
+     * dates, comme avant, garantissait l'inverse.
+     *
+     * @var CampagnePeriode|null
+     */
+    private $periode;
 
-    private $endDate;
+    /** @var array Les critères de l'écran : search, delegation_filter, statuts. */
+    private $criteres;
 
     /**
-     * @param User        $user          L'utilisateur pour qui le fichier est produit.
-     * @param string|null $speculationId La spéculation choisie à l'écran, ou « tout ».
-     * @param mixed       $yearId        La campagne choisie à l'écran, 0 ou null si aucune.
-     * @param string|null $startDate     Borne basse (Y-m-d) sur la date de création.
-     * @param string|null $endDate       Borne haute (Y-m-d) sur la date de création.
+     * @param User                 $user          L'utilisateur pour qui le fichier est produit.
+     * @param string|null          $speculationId La spéculation choisie à l'écran, ou « tout ».
+     * @param mixed                $yearId        La campagne choisie à l'écran, 0 ou null si aucune.
+     * @param CampagnePeriode|null $periode       La campagne et la période d'activité.
+     * @param array                $criteres      Les critères de l'écran.
      */
-    public function __construct(User $user, $speculationId = null, $yearId = null, $startDate = null, $endDate = null)
+    public function __construct(User $user, $speculationId = null, $yearId = null, ?CampagnePeriode $periode = null, array $criteres = [])
     {
         $this->user = $user;
-        $this->metrics = new AgribusinessMetrics($speculationId, $yearId);
-        $this->startDate = $startDate;
-        $this->endDate = $endDate;
+        $this->periode = $periode;
+        $this->criteres = $criteres;
+        $this->metrics = new AgribusinessMetrics($speculationId, $yearId, $periode);
+
+        // ⚠️ La liste et le fichier partagent la MÊME requête. C'est ce qui rend
+        // impossible qu'ils divergent — le défaut que cette classe existe pour
+        // empêcher. Le périmètre par rôle, lui, reste PROPRE à l'export : voir
+        // appliquerCloisonnement() et le tableau en tête de classe.
+        $this->liste = new AgribusinessListService($user, null, $speculationId, $yearId, $periode);
     }
+
+    /** @var AgribusinessListService */
+    private $liste;
 
     // ------------------------------------------------------------------------
     // LA REQUÊTE
@@ -137,50 +157,35 @@ class AgribusinessExportService
      */
     public function query(): Builder
     {
-        $query = Agribusiness::query()
-            ->select([
-                'agribusinesses.id',
-                'agribusinesses.reference',
-                'agribusinesses.sigle',
-                'agribusinesses.name',
-                'agribusinesses.phone',
-            ])
-            ->addSelect([
-                'delegation_name' => $this->metrics->delegationName(),
-                'purchased_weight' => $this->metrics->purchasedWeight(),
-                'bought_weight' => $this->metrics->boughtWeight(),
-                'loaded_weight' => $this->metrics->loadedWeight(),
-            ])
-            // ⚠️ Le préfixe « SC » sépare les coopératives des ACHETEURS, qui
-            // vivent dans la même table. Le retirer les ferait apparaître dans le
-            // fichier sans la moindre erreur visible.
-            ->where('agribusinesses.reference', 'like', AgribusinessListService::PREFIXE_REFERENCE . '%')
-            /**
-             * ⚠️ LE DÉPARTAGE PAR « id » N'EST PAS COSMÉTIQUE : SANS LUI, DES
-             * LIGNES PEUVENT MANQUER DANS LE FICHIER.
-             *
-             * L'export ne lit pas tout d'un coup : il avance par paquets, et
-             * chaque paquet est une requête « LIMIT n OFFSET m ». Or « created_at »
-             * n'est PAS unique — des coopératives créées par un même import en
-             * masse partagent la seconde près la même date.
-             *
-             * Une base est libre de renvoyer des ex æquo dans l'ordre qui l'arrange,
-             * et cet ordre peut CHANGER d'une requête à l'autre. Deux paquets
-             * successifs peuvent donc se recouvrir : une coopérative apparaît deux
-             * fois pendant qu'une autre n'apparaît JAMAIS dans le fichier.
-             *
-             * Le symptôme est particulièrement vicieux — un fichier qui a l'air
-             * normal, avec le bon nombre de lignes, mais dont une coopérative est
-             * absente. En ajoutant l'identifiant, unique, l'ordre devient total :
-             * il n'y a plus d'ex æquo à départager, donc plus de recouvrement.
-             */
-            ->orderByDesc('agribusinesses.created_at')
-            ->orderBy('agribusinesses.id');
+        /**
+         * ============================================================================
+         *  ⚠️ LE SOCLE EST PARTAGÉ AVEC L'ÉCRAN, LE PÉRIMÈTRE NE L'EST PAS
+         * ============================================================================
+         *
+         * `requeteCommune()` apporte ce qui DOIT être identique des deux côtés :
+         * le préfixe « SC », les tables dérivées des achats et des chargements,
+         * le tri par quantité achetée. Deux copies de ces agrégats finiraient par
+         * diverger, et c'est l'écart écran / fichier qu'on rend impossible.
+         *
+         * ⚠️ **ELLE N'EST PAS CLOISONNÉE.** C'est écrit dans son nom et dans sa
+         * documentation : le périmètre par rôle de l'export n'est PAS celui de
+         * l'écran (voir le tableau en tête de cette classe — un profil
+         * coopérative voit toute sa délégation à l'écran mais n'exporte que la
+         * sienne). Il est posé JUSTE EN DESSOUS, et il ne doit jamais être
+         * oublié.
+         */
+        $query = $this->liste->requeteCommune();
 
         $this->appliquerCloisonnement($query);
-        $this->appliquerPeriode($query);
 
-        return $query;
+        // Les critères de l'écran — délégation, activité, agrément, recherche —
+        // s'ajoutent en ET : ils ne peuvent que restreindre le périmètre.
+        $this->liste->appliquerCriteres($query, $this->criteres);
+
+        return $query->addSelect([
+            'bought_weight' => $this->metrics->boughtWeight(),
+            'loaded_weight_total' => $this->metrics->loadedWeight(),
+        ]);
     }
 
     /**
@@ -217,17 +222,15 @@ class AgribusinessExportService
         // l'ensemble des coopératives, comme à l'écran.
     }
 
-    /** La période saisie dans la fenêtre d'export, sur la date de création. */
-    private function appliquerPeriode(Builder $query): void
-    {
-        if ($this->startDate) {
-            $query->where('agribusinesses.created_at', '>=', $this->startDate . ' 00:00:00');
-        }
-
-        if ($this->endDate) {
-            $query->where('agribusinesses.created_at', '<=', $this->endDate . ' 23:59:59');
-        }
-    }
+    /**
+     * ⚠️ LA PÉRIODE N'EST PLUS APPLIQUÉE ICI — ET CE N'EST PAS UN OUBLI.
+     *
+     * Elle portait sur `agribusinesses.created_at`, c'est-à-dire sur la date
+     * d'ENREGISTREMENT de la coopérative. Elle porte désormais sur son ACTIVITÉ,
+     * et c'est la requête de l'écran qui la pose, via les tables dérivées des
+     * achats et des chargements. Les remettre ici les appliquerait DEUX FOIS,
+     * avec deux sens différents, et viderait le fichier.
+     */
 
     // ------------------------------------------------------------------------
     // LES LIGNES DU FICHIER
@@ -249,6 +252,13 @@ class AgribusinessExportService
         'Contact',
         'Qté en stock (Kg)',
         'Qté achetée (Kg)',
+        // ⚠️ LES TROIS NOUVELLES COLONNES SONT AJOUTÉES EN FIN DE LIGNE, et pas
+        // rangées « logiquement » à côté de la quantité achetée. Les insérer au
+        // milieu décalerait toutes les suivantes chez les destinataires qui
+        // lisent ce fichier par numéro de colonne.
+        'Qté chargée (Kg)',
+        'Producteurs actifs',
+        'Agrément',
     ];
 
     /**
@@ -273,14 +283,32 @@ class AgribusinessExportService
             'Nom Coopérative' => $row->name,
             'Delegation régionale' => $row->delegation_name,
             'Contact' => $this->formaterTelephone($row->phone),
-            // Le stock est une SOUSTRACTION : acheté par les délégués moins
-            // chargé par les ADG. Voir AgribusinessMetrics::boughtWeight().
-            'Qté en stock (Kg)' => format_amount($row->bought_weight - $row->loaded_weight),
+            /**
+             * Le stock est une SOUSTRACTION : acheté par les délégués moins
+             * chargé par les ADG, SUR TOUTES LES CAMPAGNES.
+             *
+             * ⚠️ **`loaded_weight_total`, PAS `loaded_weight`.** Les deux noms se
+             * ressemblent et ne disent pas la même chose :
+             *
+             *   loaded_weight_total -> `chargements.load_quantity`, sans borne de
+             *                          campagne : les deux moitiés du stock, qui
+             *                          est un cumul depuis toujours.
+             *   loaded_weight       -> `chargement_items.weight`, borné à la
+             *                          campagne et à la période : la colonne
+             *                          « Qté chargée » demandée par le Conseil.
+             *
+             * Les intervertir donnerait un stock calculé sur une seule campagne —
+             * un chiffre plausible, et faux.
+             */
+            'Qté en stock (Kg)' => format_amount($row->bought_weight - $row->loaded_weight_total),
             // ⚠️ L'espace final vient du code d'origine. Il est conservé : ces
             // cellules sont du texte de toute façon (format_amount sépare les
             // milliers par une espace), et modifier le contenu d'un fichier que
             // des gens retraitent n'est pas une décision de refactorisation.
             'Qté achetée (Kg)' => format_amount($row->purchased_weight) . ' ',
+            'Qté chargée (Kg)' => format_amount($row->loaded_weight),
+            'Producteurs actifs' => format_amount($row->active_farmers),
+            'Agrément' => $this->libelleAgrement($row),
         ];
     }
 
@@ -348,6 +376,24 @@ class AgribusinessExportService
         }
 
         return $data;
+    }
+
+    /**
+     * Le libellé d'agrément de la campagne.
+     *
+     * ⚠️ **« Non renseigné » N'EST PAS « Non agréée ».** Quand le miroir des
+     * agréments est vide — l'import n'a pas tourné pour cette campagne — on ne
+     * sait rien, et l'écrire « Non agréée » dans un fichier que des gens
+     * retraitent serait une affirmation fausse sur chacune des coopératives du
+     * pays. Voir AgribusinessListService::agrementConnu().
+     */
+    private function libelleAgrement($row): string
+    {
+        if (! $this->liste->agrementConnu()) {
+            return 'Non renseigné';
+        }
+
+        return ((int) ($row->agreed ?? 0)) > 0 ? 'Agréée' : 'Non agréée';
     }
 
     /**
