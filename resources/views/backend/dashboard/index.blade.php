@@ -217,6 +217,45 @@
                 <h4><b>TRANSACTIONS</b></h4>
 
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
+                    {{--
+                        ============================================================
+                         LE MONTANT TOTAL ACHETÉ — LA CARTE DE RÉFÉRENCE
+                        ============================================================
+
+                        ⚠️ Les trois cartes financières qui suivent en sont la
+                        DÉCOMPOSITION : espèces et Push pour le règlement,
+                        dépôt-vente pour ce qui reste dû. Elles ne
+                        s'additionnent pas nécessairement au franc près — il
+                        reste toujours ce qui n'est pas encore réglé — et c'est
+                        pour cela que le total est affiché à part, en tête.
+                    --}}
+                    <div class="dash-card bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                        <div class="fa-icon ">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#768801">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <div class="space-y-2">
+                            <p class="text-xs text-gray-400 uppercase g-sd">Montant total acheté</p>
+                            {{--
+                                « w-32 » sur le message d'attente, et sur lui seul.
+
+                                stats.js y écrit « Chargement en cours... » en une seule
+                                chaîne : on ne peut pas y glisser un retour à la ligne
+                                depuis le gabarit, puisque le JavaScript écrase ce que
+                                contient l'élément. On borne donc sa largeur, et le texte
+                                se coupe de lui-même après « Chargement ».
+
+                                ⚠️ La largeur ne touche PAS la ligne du montant, juste en
+                                dessous : les deux sont des éléments distincts, et le
+                                montant doit rester libre de s'étendre.
+                            --}}
+                            <h1 class="w-32 text-xl font-semibold g-title-sd loading-message-purchase-amount">Chargement en cours...</h1>
+                            <h1 class="text-xl font-semibold g-title-sd result-container-purchase-amount"></h1>
+                        </div>
+                    </div>
+
+
                     <div class="dash-card dash-card--link bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
                         <svg class="dash-card__arrow" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
 
@@ -255,45 +294,6 @@
                             </div>
 
                         </a>
-                    </div>
-
-
-                    {{--
-                        ============================================================
-                         LE MONTANT TOTAL ACHETÉ — LA CARTE DE RÉFÉRENCE
-                        ============================================================
-
-                        ⚠️ Les trois cartes financières qui suivent en sont la
-                        DÉCOMPOSITION : espèces et Push pour le règlement,
-                        dépôt-vente pour ce qui reste dû. Elles ne
-                        s'additionnent pas nécessairement au franc près — il
-                        reste toujours ce qui n'est pas encore réglé — et c'est
-                        pour cela que le total est affiché à part, en tête.
-                    --}}
-                    <div class="dash-card bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
-                        <div class="fa-icon ">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#768801">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
-                        </div>
-                        <div class="space-y-2">
-                            <p class="text-xs text-gray-400 uppercase g-sd">Montant total acheté</p>
-                            {{--
-                                « w-32 » sur le message d'attente, et sur lui seul.
-
-                                stats.js y écrit « Chargement en cours... » en une seule
-                                chaîne : on ne peut pas y glisser un retour à la ligne
-                                depuis le gabarit, puisque le JavaScript écrase ce que
-                                contient l'élément. On borne donc sa largeur, et le texte
-                                se coupe de lui-même après « Chargement ».
-
-                                ⚠️ La largeur ne touche PAS la ligne du montant, juste en
-                                dessous : les deux sont des éléments distincts, et le
-                                montant doit rester libre de s'étendre.
-                            --}}
-                            <h1 class="w-32 text-xl font-semibold g-title-sd loading-message-purchase-amount">Chargement en cours...</h1>
-                            <h1 class="text-xl font-semibold g-title-sd result-container-purchase-amount"></h1>
-                        </div>
                     </div>
                 </div>
 
