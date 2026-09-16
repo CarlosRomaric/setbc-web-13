@@ -135,6 +135,26 @@ return [
                     ],
                 ],
 
+                'inscription-ouverte' => [
+                    'name' => 'Inscription coopérative — le formulaire est ouvert',
+                    'file' => 'tests/Feature/Auth/InscriptionOuverteTest.php',
+                    'filter' => 'InscriptionOuverteTest',
+                    'type' => 'feature',
+                    'count' => 5,
+                    'what' => "Les quatre points d'entrée du formulaire public répondent : les deux "
+                        . "pages s'affichent, et les deux soumissions sont VALIDÉES (422) au lieu "
+                        . "d'être refusées (403). La page d'indisponibilité reste servie.",
+                    'why' => "Le formulaire a été fermé puis rouvert. Les tests de la fermeture, eux, "
+                        . "étaient restés : ils échouaient en permanence en annonçant une fermeture "
+                        . "qui n'existait plus. Un test rouge en continu n'apprend qu'une chose à "
+                        . "l'équipe : ignorer le rouge.",
+                    'guards' => [
+                        "Ce formulaire crée des comptes SANS authentification préalable : ouvert ou fermé n'est pas un détail, et la décision a déjà changé deux fois. Ces tests disent dans quel état il est aujourd'hui.",
+                        "Les QUATRE points d'entrée sont couverts, pas seulement les deux pages : fermer les GET en laissant les POST ouverts ne ferme rien — il suffit de rejouer la requête AJAX.",
+                        "⚠️ Le jour où le formulaire sera refermé, c'est ce fichier qu'il faudra remplacer par son miroir, et non le laisser échouer.",
+                    ],
+                ],
+
                 'signup' => [
                     'name' => 'Inscription coopérative — accès à l\'étape 2',
                     'file' => 'tests/Feature/Auth/SignupStepTwoAccessTest.php',
