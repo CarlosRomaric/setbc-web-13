@@ -332,6 +332,41 @@ class CooperativeSignupController extends Controller
         //
         // Le verso est facultatif (une carte d'identité peut n'avoir qu'un recto
         // exploitable). Sans ce test, on planterait sur un fichier absent.
+        // ------------------------------------------------------------------
+        //  PIÈCES D'IDENTITÉ : LE CAS « PCA ET GÉRANT À LA FOIS »
+        // ------------------------------------------------------------------
+        //
+        // On range les fichiers du PCA AVANT de composer la demande, parce qu'on
+        // peut avoir à s'en resservir deux lignes plus bas.
+        //
+        // Quand la case est cochée, le gérant et le PCA sont la même personne :
+        // sa pièce d'identité a déjà été téléversée dans la partie PCA, et le
+        // formulaire masque les champs correspondants du gérant. Le navigateur
+        // ne sait pas recopier un fichier d'un champ à l'autre — c'est interdit
+        // pour des raisons de sécurité — donc c'est ici que la reprise se fait.
+        //
+        // On réutilise le CHEMIN déjà obtenu plutôt que de stocker le fichier une
+        // seconde fois : même personne, même pièce, aucune raison d'en garder
+        // deux copies sur le disque.
+        $estAussiLePca = $request->estAussiLePca();
+
+        $rectoPca = $request->picture_front_identity_document_pca->store('piece-recto-identite-pca', 'public');
+        $versoPca = (!empty($request->picture_back_identity_document_pca))
+            ? $request->picture_back_identity_document_pca->store('piece-verso-identite-pca', 'public')
+            : '';
+
+        if ($estAussiLePca) {
+            $typePieceGerant = $request->type_piece_pca;
+            $rectoGerant = $rectoPca;
+            $versoGerant = $versoPca;
+        } else {
+            $typePieceGerant = $request->type_piece_gerant;
+            $rectoGerant = $request->picture_front_identity_document_manager->store('piece-recto-identite-manager', 'public');
+            $versoGerant = (!empty($request->picture_back_identity_document_manager))
+                ? $request->picture_back_identity_document_manager->store('piece-verso-identite-manager', 'public')
+                : '';
+        }
+
         $demande = new DemandeCooperative([
             'matricule' => $myRequest['matricule'],
             'name' => $myRequest['name'],
@@ -340,6 +375,15 @@ class CooperativeSignupController extends Controller
             'departement' => $myRequest['departement'],
             'address' => $myRequest['address'],
             'area' => $myRequest['area'],
+            // Saisie à l'étape 1, ce champ n'arrivait jusqu'ici nulle part : la
+            // table attendait un `sub_prefecture_id` (un entier vers
+            // `sub_prefectures`) là où le formulaire demande du texte libre. La
+            // colonne accueille désormais le libellé tel qu'il a été saisi.
+            //
+            // Le « ?? '' » couvre les brouillons commencés AVANT ce changement :
+            // ils peuvent encore être en cours de validité (24 h) et ne contiennent
+            // pas la clé. Sans lui, ces inscriptions-là planteraient.
+            'sub_prefecture' => $myRequest['sous_prefecture'] ?? '',
             'photo_commercial_register' => $myRequest['photo_commercial_register'],
             'photo_dfe' => $myRequest['photo_dfe'],
             'certification_id' => $myRequest['certification_id'],
@@ -356,8 +400,8 @@ class CooperativeSignupController extends Controller
             'firstname_pca' => $request->firstname_pca,
             'phone_pca' => str_replace(' ', '', $request->phone_pca),
             'email_pca' => $request->email_pca,
-            'picture_front_identity_document_pca' => $request->picture_front_identity_document_pca->store('piece-recto-identite-pca', 'public'),
-            'picture_back_identity_document_pca' => (!empty($request->picture_back_identity_document_pca)) ? $request->picture_back_identity_document_pca->store('piece-verso-identite-pca', 'public') : '',
+            'picture_front_identity_document_pca' => $rectoPca,
+            'picture_back_identity_document_pca' => $versoPca,
 
             /** Gérant : saisi à l'étape 2. */
             'managerfistname' => $request->managerfistname,
@@ -366,9 +410,9 @@ class CooperativeSignupController extends Controller
             'city' => $request->city,
             'email' => $request->email,
             'portrait_photo_manager' => $request->portrait_photo_manager->store('photo-portrait-manager', 'public'),
-            'type_piece_gerant' => $request->type_piece_gerant,
-            'picture_front_identity_document_manager' => $request->picture_front_identity_document_manager->store('piece-recto-identite-manager', 'public'),
-            'picture_back_identity_document_manager' => (!empty($request->picture_back_identity_document_manager)) ? $request->picture_back_identity_document_manager->store('piece-verso-identite-manager', 'public') : '',
+            'type_piece_gerant' => $typePieceGerant,
+            'picture_front_identity_document_manager' => $rectoGerant,
+            'picture_back_identity_document_manager' => $versoGerant,
 
             'origine' => DemandeCooperative::ORIGINE_FORMULAIRE,
         ]);

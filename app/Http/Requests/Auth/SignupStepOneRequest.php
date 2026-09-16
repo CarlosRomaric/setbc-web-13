@@ -50,6 +50,11 @@ class SignupStepOneRequest extends FormRequest
             'sigle' => 'required|string|regex:/^[A-Za-z]+$/|max:10',
             'delegation_id' => 'required|exists:delegations,identifier',
             'departement' => 'required|string',
+            // Le libellé de ce champ porte un astérisque depuis toujours, mais la
+            // règle correspondante manquait : le formulaire annonçait un champ
+            // obligatoire que rien ne vérifiait. Un astérisque sans règle n'est
+            // qu'une décoration.
+            'sous_prefecture' => 'required|string|max:100',
             'address' => 'required|string|max:100',
             'area' => 'required|string|max:50',
             'photo_commercial_register' => 'required|mimes:pdf,png,jpeg,jpg|max:2048',
@@ -77,6 +82,8 @@ class SignupStepOneRequest extends FormRequest
             'sigle.regex' => 'Ce champ ne doit contenir que des caractères alphabétiques',
             'delegation_id.required' => 'Ce champ est obligatoire',
             'departement.required' => 'Ce Champ est obligatoire',
+            'sous_prefecture.required' => 'Ce champ est obligatoire',
+            'sous_prefecture.max' => 'Ce champ ne doit contenir que 100 caractères',
             'address.required' => 'Ce champ est  obligatoire',
             'address.max' => 'Ce champ ne doit contenir que 100 caractères',
             'area.required' => 'Ce champ est  obligatoire',
