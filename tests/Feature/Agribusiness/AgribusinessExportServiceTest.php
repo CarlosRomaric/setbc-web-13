@@ -96,13 +96,13 @@ class AgribusinessExportServiceTest extends TestCase
      * APRÈS le rollback de DatabaseTransactions, d'où une erreur fatale masquée
      * (EXIT 255 alors que la suite s'annonce verte). Piège connu du dépôt.
      */
-    private function achat(User $acheteur, array $poidsDesSacs, ?Year $campagne = null): void
+    private function achat(User $acheteur, array $poidsDesSacs, ?Year $campagne = null, ?string $date = null): void
     {
         $purchase = Purchase::factory()
             ->forFarmer(Farmer::factory()->create())
             ->byUser($acheteur)
             ->forYear($campagne ?? $this->campagne)
-            ->create();
+            ->create($date ? ['created_at' => $date] : []);
 
         foreach ($poidsDesSacs as $poids) {
             DB::table('purchase_items')->insert([
@@ -134,10 +134,16 @@ class AgribusinessExportServiceTest extends TestCase
         ]);
     }
 
-    /** Le service, pour l'exportateur global, sans période. */
-    private function service($speculationId = null, $yearId = null, $debut = null, $fin = null): AgribusinessExportService
+    /**
+     * Le service, pour l'exportateur global.
+     *
+     * ⚠️ La période porte désormais sur l'ACTIVITÉ, et non plus sur la date de
+     * création : elle voyage donc dans un CampagnePeriode, qui connaît la
+     * campagne et ses bornes, au lieu de deux chaînes anonymes.
+     */
+    private function service($speculationId = null, $yearId = null, ?\App\Support\CampagnePeriode $periode = null, array $criteres = []): AgribusinessExportService
     {
-        return new AgribusinessExportService($this->exportateur, $speculationId, $yearId, $debut, $fin);
+        return new AgribusinessExportService($this->exportateur, $speculationId, $yearId, $periode, $criteres);
     }
 
     /** La ligne du fichier correspondant à une référence. */
@@ -444,14 +450,43 @@ class AgribusinessExportServiceTest extends TestCase
     }
 
     /** Les bornes de période filtrent sur la date de création. */
-    public function test_les_bornes_de_periode_filtrent_sur_la_date_de_creation(): void
+    /**
+     * ============================================================================
+     *  🐞 LES BORNES DE PÉRIODE PORTAIENT SUR LA DATE DE CRÉATION
+     * ============================================================================
+     *
+     * ⚠️ C'EST UN CHANGEMENT DE SENS ASSUMÉ, PAS UNE RÉGRESSION. La fenêtre
+     * d'export demandait deux dates qui filtraient sur
+     * `agribusinesses.created_at` — la date d'ENREGISTREMENT de la coopérative
+     * dans SETBC — alors que l'écran, lui, parle d'ACTIVITÉ.
+     *
+     * Les deux questions n'ont rien à voir : une coopérative créée en 2019 et qui
+     * achète tous les jours était ABSENTE d'un export « du 1er au 15 septembre »,
+     * tandis qu'une coopérative créée le 2 septembre et qui n'a jamais rien
+     * acheté y figurait. Le fichier ne disait donc pas ce que son destinataire
+     * croyait lire.
+     *
+     * La période porte désormais sur les achats, comme à l'écran.
+     */
+    public function test_les_bornes_de_periode_portent_sur_l_activite(): void
     {
-        $this->cooperative('SCVIEILLE')->forceFill(['created_at' => '2024-01-15 10:00:00'])->save();
-        $this->cooperative('SCRECENTE')->forceFill(['created_at' => '2026-05-20 10:00:00'])->save();
+        $ancienne = $this->cooperative('SCVIEILLE');
+        $recente = $this->cooperative('SCRECENTE');
 
-        $lignes = $this->service(null, null, '2025-01-01', '2027-01-01')->rows();
+        // Les deux existent depuis longtemps : la date de CRÉATION ne doit plus
+        // jouer aucun rôle.
+        $ancienne->forceFill(['created_at' => '2024-01-15 10:00:00'])->save();
+        $recente->forceFill(['created_at' => '2024-01-15 10:00:00'])->save();
+
+        // Seule la seconde a acheté pendant la période demandée.
+        $this->achat($this->membre($ancienne, 'delegue'), [100], null, '2025-10-05 08:00:00');
+        $this->achat($this->membre($recente, 'delegue'), [100], null, '2025-11-15 08:00:00');
+
+        $periode = \App\Support\CampagnePeriode::pour($this->campagne->id, '2025-11-01', '2025-11-30');
+
+        $lignes = $this->service(null, null, $periode)->rows();
 
         $this->assertNotNull($this->ligne($lignes, 'SCRECENTE'));
-        $this->assertNull($this->ligne($lignes, 'SCVIEILLE'));
+        $this->assertSame('0', trim($this->ligne($lignes, 'SCVIEILLE')['Qté achetée (Kg)']));
     }
 }

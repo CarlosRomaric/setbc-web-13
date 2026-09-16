@@ -29,6 +29,9 @@ use Throwable;
  *   - scellé absent, code valide → créé à la volée, USED, daté auto_created_at ;
  *   - scellé absent, code invalide (DR ou campagne inconnue) → rien n'est créé,
  *     litige « SCELLE INCONNU » pour revue.
+ *
+ * Au chargement, findOrCreateForPurchasedCode applique la même règle de
+ * structure : un scellé absent n'est recréé que si son code est conforme.
  */
 class SealedUsage
 {
@@ -53,17 +56,21 @@ class SealedUsage
     }
 
     /**
-     * Scellé d'un sac déjà acheté, au moment du chargement.
+     * Scellé d'un sac déjà acheté, au moment du chargement (scan ou
+     * constitution depuis les achats).
      *
-     * Un code présent dans purchase_items a été scanné à l'achat : le scellé
-     * existe physiquement, même si son lot n'a jamais été créé (sacs achetés
-     * avant la création à l'usage). On le crée donc SANS la règle de structure
-     * de isValidCode : l'achat en est la preuve.
+     * Un scellé absent de la base (lot créé en retard ou jamais créé) est
+     * recréé à la MÊME condition qu'à l'achat (voir mark()) : le code doit
+     * suivre la structure officielle de isValidCode — 14 chiffres, DR
+     * existante, campagne connue. Un code non conforme n'est pas recréé, même
+     * si un achat le porte : c'est probablement une erreur de lecture, que
+     * l'achat a déjà signalée en litige « SCELLE INCONNU ».
      *
      * Un même code peut figurer dans plusieurs achats — c'est le cas des
      * demi-sacs. Le scellé n'est créé qu'une fois.
      *
-     * Renvoie null si le code ne figure dans aucun achat, ou en cas d'erreur.
+     * Renvoie null si le code ne figure dans aucun achat, s'il n'est pas
+     * conforme, ou en cas d'erreur.
      */
     public function findOrCreateForPurchasedCode(string $code): ?Sealed
     {
@@ -71,6 +78,12 @@ class SealedUsage
 
         if ($sealed) {
             return $sealed;
+        }
+
+        if (! $this->isValidCode($code)) {
+            Log::warning("Scellé {$code} absent de la base et non conforme : non recréé au chargement");
+
+            return null;
         }
 
         try {
@@ -112,6 +125,35 @@ class SealedUsage
 
         return in_array($parts[2], config('sealeds.campaign_codes'), true)
             && in_array($parts[1], $this->delegationCodes(), true);
+    }
+
+    /**
+     * Parmi ces codes, ceux que findOrCreateForPurchasedCode ne recréerait
+     * pas : absents de « sealeds » ET non conformes. Leurs sacs ne peuvent pas
+     * être chargés tant que le scellé n'est pas créé par l'administration.
+     *
+     * La structure est testée d'abord, en PHP : seuls les codes non conformes
+     * — rares — coûtent une requête.
+     *
+     * @return string[]
+     */
+    public function absentsNonConformes(array $codes): array
+    {
+        $nonConformes = array_values(array_filter(array_unique(array_map('strval', $codes)), function ($code) {
+            return ! $this->isValidCode($code);
+        }));
+
+        $presents = [];
+        // Par paquets : SQL Server refuse plus de 2100 paramètres par requête.
+        foreach (array_chunk($nonConformes, 1000) as $paquet) {
+            foreach (Sealed::whereIn('code', $paquet)->pluck('code') as $code) {
+                $presents[(string) $code] = true;
+            }
+        }
+
+        return array_values(array_filter($nonConformes, function ($code) use ($presents) {
+            return ! isset($presents[$code]);
+        }));
     }
 
     private function mark($user, string $code, $purchaseItemId): void

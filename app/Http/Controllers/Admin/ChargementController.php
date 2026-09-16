@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Chargement;
+use App\Support\ChargementDepuisAchatsAccess;
 use Illuminate\Http\Request;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
@@ -25,7 +26,25 @@ class ChargementController extends Controller
         $this->authorize('CHARGEMENT LISTE');
         return view('backend.chargement.index');
     }
-   
+
+    /**
+     * « Constituer depuis les achats » : un nouveau chargement, ou le
+     * complément d'un chargement « En attente » encore vide.
+     *
+     * La permission est revérifiée par le composant à chaque action, et par
+     * ConstitutionDepuisAchats à la validation : cette page n'est que la porte.
+     *
+     * @throws AuthorizationException
+     */
+    public function depuisAchats(?Chargement $chargement = null)
+    {
+        $this->authorize(ChargementDepuisAchatsAccess::PERMISSION);
+
+        return view('backend.chargement.depuis-achats', [
+            'chargementId' => optional($chargement)->id,
+        ]);
+    }
+
     public function destroy(Request $request, $id) {
         $chargement = Chargement::findOrFail($id);
         $chargement->delete();

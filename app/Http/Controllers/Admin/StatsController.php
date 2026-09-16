@@ -422,6 +422,60 @@ class StatsController extends Controller
     }
 
 
+    // ------------------------------------------------------------------------
+    // LES INDICATEURS DU TABLEAU DE BORD DU CONSEIL
+    // ------------------------------------------------------------------------
+
+    /**
+     * ⚠️ CES TROIS POINTS D'ENTRÉE RENDENT LE NOMBRE BRUT, NON FORMATÉ.
+     *
+     * Le séparateur de milliers est posé par le navigateur (public/js/stats.js),
+     * en un seul endroit pour tout le tableau de bord. Le poser ici AUSSI
+     * donnerait des chaînes déjà espacées que le formatage côté client ne saurait
+     * plus relire — c'est ce qui produisait les « 114500 » non séparés à côté de
+     * valeurs correctement présentées.
+     */
+    public function calculateTotalChargementDay()
+    {
+        return response()->json([
+            'result' => (new StatsService())->loadedWeightDayTons(
+                auth()->user(),
+                session()->get('agribusiness_id'),
+                session()->get('speculation_id', 'tout')
+            ),
+        ]);
+    }
+
+    public function calculateTotalChargementMonth()
+    {
+        return response()->json([
+            'result' => (new StatsService())->loadedWeightMonthTons(
+                auth()->user(),
+                session()->get('agribusiness_id'),
+                session()->get('speculation_id', 'tout')
+            ),
+        ]);
+    }
+
+    /**
+     * Le montant total acheté, en FCFA, sur la campagne sélectionnée.
+     *
+     * C'est la valeur de référence des trois autres cartes financières : les
+     * montants réglés en espèces et via Push en montrent la répartition, et le
+     * dépôt-vente ce qui reste dû.
+     */
+    public function calculateTotalPurchaseAmount()
+    {
+        return response()->json([
+            'result' => (new StatsService())->purchasedAmount(
+                auth()->user(),
+                session()->get('agribusiness_id'),
+                session()->get('speculation_id', 'tout'),
+                $this->year_id
+            ),
+        ]);
+    }
+
     public function countImpactedFarmers()
     {
         return response()->json(

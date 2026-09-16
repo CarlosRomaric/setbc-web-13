@@ -1179,8 +1179,9 @@ class PurchaseController extends Controller
         }
 
         // Un sac acheté avant la création de son lot n'a pas de scellé en base :
-        // l'achat trouvé ci-dessus prouve qu'il existe, on le crée.
-        $sealed = app(SealedUsage::class)->findOrCreateForPurchasedCode((string) $code);
+        // on le recrée si son code est conforme, comme à l'achat.
+        $sealedUsage = app(SealedUsage::class);
+        $sealed = $sealedUsage->findOrCreateForPurchasedCode((string) $code);
 
         if (!$sealed) {
             \Log::warning('Sealed not found in database', [
@@ -1190,7 +1191,9 @@ class PurchaseController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Scellé introuvable.',
+                'message' => $sealedUsage->isValidCode((string) $code)
+                    ? 'Scellé introuvable.'
+                    : 'Scellé introuvable : code non conforme (DR ou campagne inconnue).',
                 'data' => null
             ], 400);
         }

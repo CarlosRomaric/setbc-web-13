@@ -9,6 +9,7 @@ use LivewireUI\Modal\ModalComponent;
 class EditAdg extends ModalComponent
 {
     use LivewireAlert;
+    use \Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 
     public $user;
     public $password;
@@ -25,13 +26,31 @@ class EditAdg extends ModalComponent
         'password_confirmation' => 'nullable|required_with:password|min:4|same:password',
     ];
 
+    /**
+     * ⚠️ **LA PORTE EST ICI, PAS DANS LE TABLEAU.** AdgTable masque le bouton
+     * « Modifier » quand le droit manque — mais un composant Livewire est
+     * joignable par sa propre route interne, avec son nom pour seule clé. Sans ce
+     * contrôle, tout utilisateur connecté pourrait ouvrir ce formulaire et
+     * réécrire le compte d'un gestionnaire de chargements, MOT DE PASSE COMPRIS.
+     *
+     * C'est exactement ce que la demande vise : « appliquer également la
+     * restriction backend/API si ces opérations peuvent être exécutées
+     * directement ».
+     */
     public function mount(User $user)
     {
+        $this->authorize('ADG EDITION');
+
         $this->user = $user;
     }
 
     public function update()
     {
+        // ⚠️ Revérifié à l'ENREGISTREMENT, et pas seulement à l'ouverture. Entre
+        // les deux, le composant a fait un aller-retour par le navigateur : c'est
+        // une nouvelle requête, qui doit prouver le même droit.
+        $this->authorize('ADG EDITION');
+
         $this->validate();
         $this->loading = true;
         if (isset($this->password) && !empty($this->password)) {

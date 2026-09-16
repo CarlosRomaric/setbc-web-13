@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\User;
 use App\Services\Agribusiness\AgribusinessExportService;
+use App\Support\CampagnePeriode;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;
@@ -60,17 +61,23 @@ class ExportAgribusinessDataJob implements ShouldQueue
 
     public $userId;
 
-    public $startDate;
-
-    public $endDate;
-
-    public function __construct($queryAgribusiness, $email, $filename, $startDate = null, $endDate = null)
+    /**
+     * ⚠️ LA SIGNATURE A PERDU SES DEUX DATES, ET C'EST VOULU.
+     *
+     * Elles venaient de la fenêtre d'export et portaient sur la date de CRÉATION
+     * des coopératives, quand l'écran filtre désormais sur leur ACTIVITÉ. Deux
+     * sens différents pour un même mot, c'est un fichier qui ne correspond pas à
+     * ce que l'utilisateur regardait.
+     *
+     * La campagne, la période et les critères voyagent maintenant DANS
+     * « $queryAgribusiness », sous des clés nommées : un paramètre mal placé n'y
+     * passe plus inaperçu.
+     */
+    public function __construct($queryAgribusiness, $email, $filename)
     {
         $this->queryAgribusiness = $queryAgribusiness;
         $this->email = $email;
         $this->filename = $filename;
-        $this->startDate = $startDate;
-        $this->endDate = $endDate;
         $this->userId = $queryAgribusiness['userId'] ?? null;
     }
 
@@ -162,12 +169,24 @@ class ExportAgribusinessDataJob implements ShouldQueue
             return null;
         }
 
+        $campagne = $this->queryAgribusiness['campagne_activite'] ?? null;
+
+        // ⚠️ Pas de campagne = pas de bornage d'activité, et surtout PAS un repli
+        // silencieux sur la campagne en cours : le fichier doit refléter l'écran.
+        $periode = $campagne
+            ? CampagnePeriode::pour(
+                $campagne,
+                $this->queryAgribusiness['debut_activite'] ?? null,
+                $this->queryAgribusiness['fin_activite'] ?? null
+            )
+            : null;
+
         return new AgribusinessExportService(
             $user,
             $this->queryAgribusiness['speculation_id'] ?? null,
             $this->queryAgribusiness['year_id'] ?? null,
-            $this->startDate,
-            $this->endDate
+            $periode,
+            (array) ($this->queryAgribusiness['criteres'] ?? [])
         );
     }
 }
