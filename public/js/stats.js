@@ -1,3 +1,74 @@
+/* ============================================================================
+ *  LE FORMATAGE DES NOMBRES DU TABLEAU DE BORD
+ * ============================================================================
+ *
+ * ⚠️ UN SEUL ENDROIT, POUR TOUT L'ÉCRAN. Les valeurs arrivaient jusqu'ici
+ * telles quelles du serveur, et celui-ci ne les met pas toutes en forme de la
+ * même façon : certaines passent par format_amount() (espaces, point décimal),
+ * d'autres par number_format(…, 3), d'autres sont des nombres bruts. Résultat à
+ * l'écran, sur la même page : « 114500 » à côté de « 1 234.567 ».
+ *
+ * formatNombre() accepte les trois formes, les ramène à un nombre, puis les
+ * présente à la française. C'est ce qui permet d'uniformiser sans avoir à
+ * corriger d'abord les vingt points d'entrée côté serveur — et sans risquer
+ * d'en oublier un.
+ *
+ * ⚠️ NE PAS « SIMPLIFIER » EN Number(data.result). Une valeur déjà mise en forme
+ * (« 1 234.567 ») y devient NaN, et la carte affiche « NaN » au lieu d'un
+ * chiffre. C'est pour cela que nombreDepuis() retire d'abord les séparateurs —
+ * y compris l'espace insécable et l'espace fine insécable, que toLocaleString
+ * produit et qu'un simple \s ne couvre pas partout.
+ */
+function nombreDepuis(valeur) {
+    if (typeof valeur === 'number') {
+        return valeur;
+    }
+
+    if (valeur === null || valeur === undefined) {
+        return NaN;
+    }
+
+    var texte = String(valeur).replace(/[\s\u00A0\u202F]/g, '');
+
+    // Une virgule décimale (présentation française) devient un point, seul
+    // séparateur que parseFloat comprend.
+    if (texte.indexOf(',') !== -1 && texte.indexOf('.') === -1) {
+        texte = texte.replace(',', '.');
+    }
+
+    var nombre = parseFloat(texte);
+
+    return isNaN(nombre) ? NaN : nombre;
+}
+
+/**
+ * Le nombre, séparateurs de milliers compris.
+ *
+ * @param valeur     un nombre, ou une chaîne déjà mise en forme
+ * @param decimales  le nombre de décimales à afficher (0 par défaut)
+ */
+function formatNombre(valeur, decimales) {
+    var nombre = nombreDepuis(valeur);
+
+    if (isNaN(nombre)) {
+        // ⚠️ On rend la valeur d'origine plutôt que « NaN » ou un tiret : si le
+        // serveur a renvoyé autre chose qu'un nombre, mieux vaut que ça se voie.
+        return valeur;
+    }
+
+    decimales = decimales || 0;
+
+    return nombre.toLocaleString('fr-FR', {
+        minimumFractionDigits: decimales,
+        maximumFractionDigits: decimales
+    });
+}
+
+/** Un poids en tonnes : trois décimales, comme le reste de l'application. */
+function formatTonnes(valeur) {
+    return formatNombre(valeur, 3);
+}
+
 // Function to get agribusiness_id from URL query parameter
 function getAgribusinessIdFromUrl() {
     const urlParams = new URLSearchParams(window.location.search);
@@ -25,7 +96,7 @@ function loadStatsData() {
         dataType: 'json',
         success: function(data) {
             // Mettre à jour le conteneur du résultat avec les données reçues
-            $('#result-container-total-weight').html(data.result + ' T');
+            $('#result-container-total-weight').html(formatTonnes(data.result) + ' T');
 
             // Masquer le message de chargement
             $('#loading-message-total-weight').hide();
@@ -45,7 +116,7 @@ function loadStatsData() {
         dataType: 'json',
         success: function(data) {
             // Mettre à jour le conteneur du résultat avec les données reçues
-            $('.result-bags-container').html(Number(data.result).toLocaleString('fr-FR'));
+            $('.result-bags-container').html(formatNombre(data.result));
 
             // Masquer le message de chargement
             $('.loading-message-bags').hide();
@@ -65,7 +136,7 @@ function loadStatsData() {
          dataType: 'json',
          success: function(data) {
              // Mettre à jour le conteneur du résultat avec les données reçues
-             $('.result-bags-container-purchase-year-active').html(data.result);
+             $('.result-bags-container-purchase-year-active').html(formatNombre(data.result));
 
              // Masquer le message de chargement
              $('.loading-message-bags-purchase-year-active').hide();
@@ -87,7 +158,7 @@ function loadStatsData() {
         dataType: 'json',
         success: function(data) {
             // Mettre à jour le conteneur du résultat avec les données reçues
-            $('.result-container-total-purchases').html(Number(data.result).toLocaleString('fr-FR'));
+            $('.result-container-total-purchases').html(formatNombre(data.result));
 
             // Masquer le message de chargement
             $('.loading-messages-total-purchases').hide();
@@ -105,7 +176,7 @@ function loadStatsData() {
         dataType: 'json',
         success: function(data) {
             // Mettre à jour le conteneur du résultat avec les données reçues
-            $('#result-container-total-purchases-day-weight').html(data.result + ' T');
+            $('#result-container-total-purchases-day-weight').html(formatTonnes(data.result) + ' T');
 
             // Masquer le message de chargement
             $('#loading-messages-total-purchases-day-weight').hide();
@@ -123,7 +194,7 @@ function loadStatsData() {
         dataType: 'json',
         success: function(data) {
             // Mettre à jour le conteneur du résultat avec les données reçues
-            $('#result-container-total-purchases-month-weight').html(data.result + ' T');
+            $('#result-container-total-purchases-month-weight').html(formatTonnes(data.result) + ' T');
 
             // Masquer le message de chargement
             $('#loading-messages-total-purchases-month-weight').hide();
@@ -142,11 +213,11 @@ function loadStatsData() {
         dataType: 'json',
         success: function(data) {
             // Coopératives créées
-            $('#result-container-cooperatives-created').html(Number(data.created).toLocaleString('fr-FR'));
+            $('#result-container-cooperatives-created').html(formatNombre(data.created));
             $('#loading-messages-cooperatives-created').hide();
 
             // Coopératives actives
-            $('#result-container-cooperatives-active').html(Number(data.active).toLocaleString('fr-FR'));
+            $('#result-container-cooperatives-active').html(formatNombre(data.active));
             $('#loading-messages-cooperatives-active').hide();
         },
         error: function(error) {
@@ -160,7 +231,7 @@ function loadStatsData() {
         method: 'GET',
         dataType:'json',
         success: function(data){
-            $('.result-container-total-stock').html(data.result + '<small>&nbsp; T</small>');
+            $('.result-container-total-stock').html(formatTonnes(data.result) + '<small>&nbsp; T</small>');
             $('.loading-messages-total-stock').hide();
         }
     });
@@ -171,7 +242,7 @@ function loadStatsData() {
             method: 'GET',
             dataType:'json',
             success: function(data){
-                $('.result-container-actual-stock').html(data.result + '<small>&nbsp; T</small>');
+                $('.result-container-actual-stock').html(formatTonnes(data.result) + '<small>&nbsp; T</small>');
                 $('.loading-messages-actual-stock').hide();
             }
     });
@@ -182,7 +253,7 @@ function loadStatsData() {
             method: 'GET',
             dataType:'json',
             success: function(data){
-                $('.result-container-stock-paiement-failed').html(data.result + '<small>&nbsp; T</small>');
+                $('.result-container-stock-paiement-failed').html(formatTonnes(data.result) + '<small>&nbsp; T</small>');
                 $('.loading-messages-stock-paiement-failed').hide();
             }
     });
@@ -193,7 +264,7 @@ function loadStatsData() {
             method: 'GET',
             dataType:'json',
             success: function(data){
-                $('.result-container-amount-paiement-failed').html(data.result + '<small class="text-xs"> FCFA</small>');
+                $('.result-container-amount-paiement-failed').html(formatNombre(data.result) + '<small class="text-xs"> FCFA</small>');
                 $('.loading-messages-amount-paiement-failed').hide();
             }
     });
@@ -204,7 +275,7 @@ function loadStatsData() {
             method: 'GET',
             dataType:'json',
             success: function(data){
-                $('.result-container-stock-depot-vente').html(data.result + '<small>&nbsp; T</small>');
+                $('.result-container-stock-depot-vente').html(formatTonnes(data.result) + '<small>&nbsp; T</small>');
                 $('.loading-messages-stock-depot-vente').hide();
             }
     });
@@ -215,7 +286,7 @@ function loadStatsData() {
             method: 'GET',
             dataType:'json',
             success: function(data){
-                $('.result-container-amount-depot-vente').html(data.result + '<small class="text-xs"> FCFA</small>');
+                $('.result-container-amount-depot-vente').html(formatNombre(data.result) + '<small class="text-xs"> FCFA</small>');
                 $('.loading-messages-amount-depot-vente').hide();
             }
     });
@@ -226,7 +297,7 @@ function loadStatsData() {
             method: 'GET',
             dataType:'json',
             success: function(data){
-                $('.result-container-amount-paid-card').html(data.result + '<small class="text-xs"> FCFA</small>');
+                $('.result-container-amount-paid-card').html(formatNombre(data.result) + '<small class="text-xs"> FCFA</small>');
                 $('.loading-messages-amount-paid-card').hide();
             }
     });
@@ -237,7 +308,7 @@ function loadStatsData() {
             method: 'GET',
             dataType:'json',
             success: function(data){
-                $('.result-container-amount-paid-cash').html(data.result + '<small class="text-xs"> FCFA</small>');
+                $('.result-container-amount-paid-cash').html(formatNombre(data.result) + '<small class="text-xs"> FCFA</small>');
                 $('.loading-messages-amount-paid-cash').hide();
             }
     });
@@ -249,7 +320,7 @@ function loadStatsData() {
             method: 'GET',
             dataType:'json',
             success: function(data){
-                $('.loading-message-offline').html(data.result + '<small>  T</small>');
+                $('.loading-message-offline').html(formatTonnes(data.result) + '<small>  T</small>');
             }
     });
 
@@ -260,7 +331,7 @@ function loadStatsData() {
             method: 'GET',
             dataType:'json',
             success: function(data){
-                $('.result-container-total-loaded-stock').html(data.result + '<small>&nbsp; T</small>');
+                $('.result-container-total-loaded-stock').html(formatTonnes(data.result) + '<small>&nbsp; T</small>');
                 $('.loading-message-total-loaded-stock').hide();
             }
     });
@@ -272,7 +343,7 @@ function loadStatsData() {
             method: 'GET',
             dataType:'json',
             success: function(data){
-                $('.result-container-number-of-chargements').html(data.result);
+                $('.result-container-number-of-chargements').html(formatNombre(data.result));
                 $('.loading-message-number-of-chargements').hide();
             }
     });
@@ -287,7 +358,7 @@ function loadStatsData() {
             success: function(data){
                 console.log('Succès! Données reçues:', data);
                 console.log('Element result-container:', $('.result-container-total-chargement-weight').length);
-                $('.result-container-total-chargement-weight').html(data.result + '<small>&nbsp; T</small>');
+                $('.result-container-total-chargement-weight').html(formatTonnes(data.result) + '<small>&nbsp; T</small>');
                 $('.loading-message-total-chargement-weight').hide();
             },
             error: function(xhr, status, error) {
@@ -304,7 +375,7 @@ function loadStatsData() {
             method: 'GET',
             dataType:'json',
             success: function(data){
-                $('.result-container-pending-payment-amount').html(data.result + '<small class="text-xs"> FCFA</small>');
+                $('.result-container-pending-payment-amount').html(formatNombre(data.result) + '<small class="text-xs"> FCFA</small>');
                 $('.loading-message-pending-payment-amount').hide();
             },
             error: function(xhr, status, error) {
@@ -319,7 +390,7 @@ function loadStatsData() {
             method: 'GET',
             dataType:'json',
             success: function(data){
-                $('.result-container-unpaid-depot-vente-amount').html(data.result + '<small class="text-xs"> FCFA</small>');
+                $('.result-container-unpaid-depot-vente-amount').html(formatNombre(data.result) + '<small class="text-xs"> FCFA</small>');
                 $('.loading-message-unpaid-depot-vente-amount').hide();
             },
             error: function(xhr, status, error) {
@@ -333,14 +404,70 @@ function loadStatsData() {
             method: 'GET',
             dataType:'json',
             success: function(data){
-                $('.result-container-impacted-farmers').html(data.unique_transacted);
-                $('.result-container-impacted-with-card').html(data.with_card);
-                $('.result-container-impacted-pre-registered').html(data.pre_registered);
+                $('.result-container-impacted-farmers').html(formatNombre(data.unique_transacted));
+                $('.result-container-impacted-with-card').html(formatNombre(data.with_card));
+                $('.result-container-impacted-pre-registered').html(formatNombre(data.pre_registered));
                  // Cache ou vide le message de chargement
                 $('.loading-messages-impacted-farmers').hide();
             },
 
 
+    });
+
+    /* ========================================================================
+     *  LES INDICATEURS AJOUTÉS POUR LE CONSEIL
+     * ======================================================================== */
+
+    // Total chargé du jour — la troisième ligne du bloc PRODUITS.
+    $('.loading-message-chargement-day').html('Chargement en cours...');
+    $.ajax({
+        url: '/calculate-total-chargement-day',
+        method: 'GET',
+        dataType: 'json',
+        success: function (data) {
+            $('.result-container-chargement-day').html(formatTonnes(data.result) + '<small>&nbsp; T</small>');
+            $('.loading-message-chargement-day').hide();
+        },
+        error: function (error) {
+            console.error('Erreur :', error);
+        }
+    });
+
+    // Total chargé du mois.
+    $('.loading-message-chargement-month').html('Chargement en cours...');
+    $.ajax({
+        url: '/calculate-total-chargement-month',
+        method: 'GET',
+        dataType: 'json',
+        success: function (data) {
+            $('.result-container-chargement-month').html(formatTonnes(data.result) + '<small>&nbsp; T</small>');
+            $('.loading-message-chargement-month').hide();
+        },
+        error: function (error) {
+            console.error('Erreur :', error);
+        }
+    });
+
+    /*
+     * Le montant total acheté, en FCFA.
+     *
+     * ⚠️ C'est la valeur de RÉFÉRENCE des trois autres cartes financières :
+     * « espèces » et « Push » en montrent la répartition du règlement, « dépôt »
+     * ce qui reste dû. Les trois ne s'additionnent pas nécessairement au franc
+     * près — il reste ce qui n'est pas encore réglé.
+     */
+    $('.loading-message-purchase-amount').html('Chargement en cours...');
+    $.ajax({
+        url: '/calculate-total-purchase-amount',
+        method: 'GET',
+        dataType: 'json',
+        success: function (data) {
+            $('.result-container-purchase-amount').html(formatNombre(data.result) + '<small class="text-xs"> FCFA</small>');
+            $('.loading-message-purchase-amount').hide();
+        },
+        error: function (error) {
+            console.error('Erreur :', error);
+        }
     });
 }
 

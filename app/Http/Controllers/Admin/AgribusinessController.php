@@ -38,26 +38,67 @@ class AgribusinessController extends Controller
         $this->pushClient = $pushClient;
     }
 
-    public function index(Delegation $delegation = null)
+    /**
+     * ============================================================================
+     *  LA LISTE DES COOPÉRATIVES — UNE SEULE, POUR TOUT LE MONDE
+     * ============================================================================
+     *
+     * ⚠️ **LA DÉLÉGATION N'EST PLUS POSÉE EN SESSION.** Elle arrive en paramètre
+     * (« ?delegation=… »), et le composant en fait un FILTRE de l'écran, que
+     * l'utilisateur peut retirer d'un clic.
+     *
+     * 🐞 Deux défauts disparaissent avec elle :
+     *
+     *  1. **La délégation restait collée.** Posée en session par un passage
+     *     depuis le module des délégations régionales, elle n'était effacée que
+     *     pour l'administrateur, le développeur et l'agent Panelys. Un profil
+     *     CONSEIL qui avait consulté UNE délégation ne revoyait plus jamais les
+     *     autres, sur aucun écran, sans comprendre pourquoi — et sans que rien
+     *     ne l'indique.
+     *
+     *  2. **Le Conseil tombait sur une erreur fatale.** La branche de repli
+     *     lisait « $user->delegation->id » pour tout profil non administrateur.
+     *     Or le Conseil est un profil NATIONAL : il n'a PAS de délégation
+     *     rattachée. C'était donc un « Attempt to read property on null », donc
+     *     une page en erreur, sur le menu Coopératives.
+     *
+     * ⚠️ La session « delegation_id » est désormais EFFACÉE à chaque passage. Ne
+     * pas le faire laisserait traîner la valeur posée par les versions
+     * précédentes dans les sessions déjà ouvertes : elle continuerait de
+     * restreindre la liste après la mise en production, et le filtre de l'écran
+     * ne permettrait pas de s'en défaire.
+     */
+    public function index(?Delegation $delegation = null)
     {
         $this->authorize('COOPERATIVE LISTE');
 
-        // Only set delegation_id if a specific delegation is provided
-        if ($delegation) {
-            session()->put('delegation_id', $delegation->id);
-        } else {
-            // For admins accessing the main route, clear the delegation filter to show all
-            $user = auth()->user();
-            if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
-                session()->forget('delegation_id');
-            } else {
-                // For non-admin users, default to their own delegation
-                session()->put('delegation_id', $user->delegation->id);
-                $delegation = $user->delegation;
-            }
-        }
+        session()->forget('delegation_id');
 
-        return view('backend.agribusiness.index', compact('delegation'));
+        // La délégation peut venir de l'ancienne route « /{delegation}/delegation »
+        // — conservée pour ne pas casser les liens déjà partagés — ou du
+        // paramètre de requête que pose le module des délégations régionales.
+        /**
+         * ⚠️ « $delegation->exists » N'EST PAS UNE PRÉCAUTION SUPERFLUE.
+         *
+         * Cette méthode sert DEUX routes : « /cooperatives » (sans paramètre) et
+         * « /cooperatives/{delegation}/delegation », conservée pour ne pas casser
+         * les liens déjà partagés. Sur la première, Laravel ne passe PAS null au
+         * paramètre typé : il résout « Delegation » par le conteneur et fabrique
+         * une INSTANCE VIDE du modèle.
+         *
+         * Cet objet est donc truthy, et un simple « $delegation ? … » prenait la
+         * mauvaise branche pour lire un identifiant NUL — le paramètre de requête
+         * n'était jamais consulté, et la présélection depuis les délégations
+         * régionales ne fonctionnait pas. Aucune erreur, juste un filtre absent.
+         */
+        $delegationId = ($delegation && $delegation->exists)
+            ? $delegation->id
+            : request()->query('delegation');
+
+        return view('backend.agribusiness.index', [
+            'delegation' => ($delegation && $delegation->exists) ? $delegation : null,
+            'delegationPreselectionnee' => $delegationId ? (string) $delegationId : null,
+        ]);
     }
 
     public function agribusinesses_sign()

@@ -128,4 +128,22 @@ class SealedUsageTest extends TestCase
 
         $this->assertTrue(Sealed::where('code', '13272899990011')->exists());
     }
+
+    public function test_absents_non_conformes_ne_retient_que_les_codes_qu_on_ne_recreerait_pas(): void
+    {
+        Sealed::factory()->unused()->create(['code' => '99272899990012']);
+
+        $this->assertSame(['99272899990013', '1327289999001'], $this->usage()->absentsNonConformes([
+            '13272899990012', // conforme, absent : recréable
+            '99272899990012', // non conforme, mais déjà en base
+            '99272899990013', // DR inexistante, absent
+            '1327289999001',  // 13 chiffres, absent
+        ]));
+    }
+
+    public function test_au_chargement_un_code_non_conforme_n_est_pas_recree(): void
+    {
+        $this->assertNull($this->usage()->findOrCreateForPurchasedCode('99272899990014'));
+        $this->assertFalse(Sealed::where('code', '99272899990014')->exists());
+    }
 }

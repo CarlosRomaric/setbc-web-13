@@ -11,6 +11,7 @@ use Jantinnerezo\LivewireAlert\LivewireAlert;
 class CreateSimbox extends ModalComponent
 {
     use LivewireAlert;
+    use \Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 
     public $loading = false;
     public $simbox;
@@ -21,8 +22,16 @@ class CreateSimbox extends ModalComponent
        
     ];
 
+    /**
+     * ⚠️ **LA PORTE EST ICI AUSSI.** Ce composant CRÉE un numéro de simbox. Il
+     * est joignable par la route interne de Livewire, avec son nom pour seule
+     * clé : sans ce contrôle, garder SimboxController ne fermerait que la
+     * consultation, en laissant l'écriture ouverte à tout utilisateur connecté.
+     */
     public function mount(Delegation $delegation)
     {
+        $this->authorize(\Database\Seeders\BoCccPermissionSeeder::SIMBOX_LISTE);
+
         $this->delegation_id = $delegation->id;
         $this->simbox = new Simbox();
     }

@@ -18,7 +18,8 @@ use Tests\TestCase;
 /**
  * Chargement d'un sac acheté alors que son scellé n'existait pas en base
  * (constaté en prod le 11/09/2026 : 07242500151507, DIVO, « Scellé
- * introuvable »). L'achat prouve que le scellé existe : il est créé au scan.
+ * introuvable »). Il est recréé au scan, à la même condition qu'à l'achat :
+ * un code conforme (DR existante, campagne connue, 14 chiffres).
  */
 class ChargementScelleAbsentTest extends TestCase
 {
@@ -37,6 +38,12 @@ class ChargementScelleAbsentTest extends TestCase
         // fresh() : sortis de la fabrique, les agribusiness_id sont des objets
         // Uuid, et findByCode les compare en strict (!==) comme en prod, où
         // ils arrivent de la base sous forme de chaînes.
+        // Codes conformes : DR 07 existante, campagne 2425 connue.
+        config(['sealeds.campaign_codes' => ['2324', '2425', '2526', '2627', '2728']]);
+        if (! Delegation::where('identifier', '07')->exists()) {
+            Delegation::factory()->create(['identifier' => '07']);
+        }
+
         $coop = Agribusiness::factory()->forDelegation(Delegation::factory()->create())->create();
         $this->acheteur = User::factory()->coop($coop)->create()->fresh();
         $this->magasinier = User::factory()->coop($coop)->create()->fresh();
@@ -82,14 +89,19 @@ class ChargementScelleAbsentTest extends TestCase
         $this->assertSame(1, Sealed::where('code', '07242599990502')->count());
     }
 
-    public function test_la_structure_du_code_n_est_pas_exigee_quand_l_achat_existe(): void
+    public function test_un_code_non_conforme_n_est_pas_recree_meme_s_il_a_ete_achete(): void
     {
-        // DR 99 inexistante : refusé à l'achat, mais l'achat existe, donc le
-        // scellé physique porte bien ce code.
-        $this->acheter('99242599990503', 62);
+        // Même règle qu'à l'achat : DR 99 inexistante, puis campagne 1920
+        // inconnue. L'achat existe, mais le code n'est pas conforme.
+        foreach (['99242599990503', '07192099990503'] as $code) {
+            $this->acheter($code, 62);
 
-        $this->assertSame(200, $this->scanner('99242599990503')->getStatusCode());
-        $this->assertTrue(Sealed::where('code', '99242599990503')->exists());
+            $response = $this->scanner($code);
+
+            $this->assertSame(400, $response->getStatusCode());
+            $this->assertStringContainsString('non conforme', $response->getData(true)['message']);
+            $this->assertFalse(Sealed::where('code', $code)->exists());
+        }
     }
 
     public function test_un_code_d_aucun_achat_reste_refuse_et_rien_n_est_cree(): void

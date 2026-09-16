@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -49,9 +50,22 @@ use Illuminate\Support\Facades\Schema;
  */
 class ChangeRechargementAmountsToDecimal extends Migration
 {
+    /**
+     * Les colonnes à convertir, avec leur définition SQL Server cible.
+     *
+     * ⚠️ La NULLABILITÉ doit être répétée : sur SQL Server, un « ALTER COLUMN »
+     * qui ne dit rien rend la colonne NOT NULL. L'omettre sur « supply_amount »
+     * ferait échouer la migration sur la première ligne à NULL — ou, pire,
+     * passerait sur une table vide et casserait les insertions plus tard.
+     */
+    private const COLONNES = [
+        'amount' => 'NUMERIC(15, 2) NOT NULL',
+        'supply_amount' => 'NUMERIC(15, 2) NULL',
+    ];
+
     public function up()
     {
-        Schema::table('rechargements', function (Blueprint $table) {
+        $this->convertir(self::COLONNES, function (Blueprint $table) {
             $table->decimal('amount', 15, 2)->change();
             $table->decimal('supply_amount', 15, 2)->nullable()->change();
         });
@@ -64,9 +78,119 @@ class ChangeRechargementAmountsToDecimal extends Migration
      */
     public function down()
     {
-        Schema::table('rechargements', function (Blueprint $table) {
+        $this->convertir([
+            'amount' => 'FLOAT NOT NULL',
+            'supply_amount' => 'FLOAT NULL',
+        ], function (Blueprint $table) {
             $table->float('amount')->change();
             $table->float('supply_amount')->nullable()->change();
         });
+    }
+
+    /**
+     * ============================================================================
+     *  ⚠️ POURQUOI SQL SERVER A BESOIN D'UN CHEMIN À PART
+     * ============================================================================
+     *
+     * 🐞 CETTE MIGRATION ÉCHOUAIT EN RECETTE :
+     *
+     *     La objet 'DF__rechargem__suppl__056F97C1' dépend de colonne 'supply_amount'
+     *
+     * SQL Server REFUSE d'altérer une colonne dont dépend une contrainte DEFAULT.
+     * Il faut la supprimer, altérer, puis la reposer. Ni « change() » ni
+     * doctrine/dbal ne le font — ils émettent l'ALTER seul.
+     *
+     * ⚠️ Et la contrainte en question n'est PAS déclarée dans les migrations :
+     * la création de la table (2023_04_04_000033) ne pose aucun défaut sur ces
+     * colonnes. Son nom auto-généré — « DF__table__colonne__empreinte » — indique
+     * qu'elle a été ajoutée DIRECTEMENT SUR LA BASE, à la main. Elle n'existe donc
+     * ni en local ni dans le dump de schéma : impossible de reproduire la panne
+     * ailleurs qu'en recette ou en production.
+     *
+     * C'est pourquoi on ne code en dur NI son nom NI sa valeur : on les LIT dans
+     * sys.default_constraints. Une autre base pourra en porter une différente, ou
+     * aucune, sans que cette migration ait à changer.
+     *
+     * ----------------------------------------------------------------------------
+     *  LA CONTRAINTE EST REPOSÉE AVEC UN NOM EXPLICITE
+     * ----------------------------------------------------------------------------
+     *
+     * Un nom auto-généré est précisément ce qui a rendu cet incident impossible à
+     * anticiper : il diffère sur chaque base, et aucun code ne peut le prévoir.
+     * On la recrée donc sous « df_rechargements_<colonne> ». La prochaine
+     * migration qui touchera ces colonnes pourra la nommer.
+     *
+     * ----------------------------------------------------------------------------
+     *  ⚠️ CETTE MIGRATION EST REJOUABLE
+     * ----------------------------------------------------------------------------
+     *
+     * L'échec initial s'est produit APRÈS la conversion réussie de « amount ».
+     * La grammaire SQL Server de Laravel enveloppe les migrations dans une
+     * transaction (SqlServerGrammar::$transactions = true), donc tout a été
+     * annulé — mais on ne s'en remet pas à cette garantie : altérer une colonne
+     * vers le type qu'elle a déjà est sans effet, et la contrainte n'est reposée
+     * que si elle existait.
+     *
+     * @param array<string, string> $colonnes    colonne => définition SQL Server
+     * @param callable              $pourLesAutres le chemin « change() » des autres bases
+     */
+    private function convertir(array $colonnes, callable $pourLesAutres): void
+    {
+        if (! $this->estSqlServer()) {
+            // MySQL et SQLite n'ont pas ce problème : une contrainte DEFAULT y
+            // est un attribut de colonne, pas un objet séparé.
+            Schema::table('rechargements', $pourLesAutres);
+
+            return;
+        }
+
+        foreach ($colonnes as $colonne => $definition) {
+            $defaut = $this->contrainteDeDefaut($colonne);
+
+            if ($defaut !== null) {
+                DB::statement('ALTER TABLE rechargements DROP CONSTRAINT [' . $defaut->nom . ']');
+            }
+
+            DB::statement('ALTER TABLE rechargements ALTER COLUMN [' . $colonne . '] ' . $definition);
+
+            if ($defaut !== null) {
+                // « definition » revient de SQL Server déjà parenthésée — par
+                // exemple « ((0)) » : on la réinjecte telle quelle.
+                DB::statement(
+                    'ALTER TABLE rechargements ADD CONSTRAINT [df_rechargements_' . $colonne . ']'
+                    . ' DEFAULT ' . $defaut->definition . ' FOR [' . $colonne . ']'
+                );
+            }
+        }
+    }
+
+    /**
+     * La contrainte DEFAULT posée sur cette colonne, ou null s'il n'y en a pas.
+     *
+     * ⚠️ On interroge le catalogue plutôt que de deviner : le nom est
+     * auto-généré et diffère d'une base à l'autre.
+     *
+     * @return object{nom: string, definition: string}|null
+     */
+    private function contrainteDeDefaut(string $colonne)
+    {
+        $ligne = DB::selectOne(
+            "SELECT dc.name AS nom, dc.definition AS definition
+               FROM sys.default_constraints dc
+               JOIN sys.columns c
+                 ON c.object_id = dc.parent_object_id
+                AND c.column_id = dc.parent_column_id
+              WHERE dc.parent_object_id = OBJECT_ID('rechargements')
+                AND c.name = ?",
+            [$colonne]
+        );
+
+        return $ligne ?: null;
+    }
+
+    /** « dblib » autant que « sqlsrv » : le même SQL Server, par le pilote FreeTDS. */
+    private function estSqlServer(): bool
+    {
+        return in_array(DB::connection()->getDriverName(), ['sqlsrv', 'dblib'], true);
     }
 }

@@ -2,14 +2,13 @@
 
 namespace App\Http\Livewire\Chargement;
 
-use App\Models\Year;
 use App\Models\Storage;
 use App\Models\Chargement;
-use App\Models\Departement;
 use App\Models\Speculation;
 use App\Models\Certification;
 use App\Models\User;
 use App\Jobs\SendSmsJob;
+use App\Services\Chargement\NouveauChargement;
 
 use Livewire\WithFileUploads;
 use LivewireUI\Modal\ModalComponent;
@@ -78,13 +77,12 @@ class CreateChargement extends ModalComponent
 
         $this->storage_id = [$this->storage_id];
 
+        // Campagne et référence : calculs partagés avec la constitution depuis
+        // les achats, pour que les deux modes fabriquent les mêmes chargements.
+        $nouveauChargement = app(NouveauChargement::class);
+
         $this->chargement->user_id = $this->user->id;
-        $this->chargement->year_id = Year::where(
-            [
-                ['speculation_id', $this->speculation],
-                ['state', 1]
-            ]
-        )->first()->id;
+        $this->chargement->year_id = $nouveauChargement->campagneEnCours($this->speculation)->id;
 
 
         $this->chargement->speculation_id = $this->speculation;
@@ -94,17 +92,7 @@ class CreateChargement extends ModalComponent
         // $this->chargement->type_produit = $this->type_produit;
 
         #reference create
-        $departement_code = sprintf('%02d', Departement::where('name', $this->user->agribusiness->departement)->first()->code_ccc);
-        $current_day = date('d');
-        $current_year = date('y');
-        $ss = substr(($current_year + $departement_code) * 5, -2);
-
-        $count = Chargement::count();
-        do {
-            $count_data = sprintf('%08d', $count);
-            $reference = "CHRG-$departement_code-$count_data-$current_day-$ss";
-            $count++;
-        } while (Chargement::where('reference', $reference)->exists());
+        $reference = $nouveauChargement->reference($this->user);
 
         $this->chargement->reference = $reference;
         $this->chargement->status = 'En attente';

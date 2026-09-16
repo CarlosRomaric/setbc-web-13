@@ -261,5 +261,8 @@ class StorageTable extends DataTableComponent
                     $query->whereDate('created_at', '<=', $endDate);
                 });
         }
+
+        // Profil non reconnu (type vide ou non géré) : n'afficher aucun magasin
+        return Storage::query()->whereRaw('1 = 0');
     }
 }

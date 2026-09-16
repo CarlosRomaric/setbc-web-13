@@ -16,6 +16,7 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
 class SimboxTable extends DataTableComponent
 {
    use LivewireAlert;
+   use \Illuminate\Foundation\Auth\Access\AuthorizesRequests;
    protected $delegation;
 
    protected $listeners = ['refreshList' => 'query'];
@@ -33,7 +34,18 @@ class SimboxTable extends DataTableComponent
        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
    }
 
+   /**
+    * ⚠️ **LA PORTE EST ICI AUSSI, PAS SEULEMENT DANS LE CONTRÔLEUR.**
+    *
+    * Un composant Livewire est joignable par sa propre route interne, avec son
+    * nom pour seule clé : gardé uniquement dans SimboxController, ce tableau
+    * resterait atteignable par tout utilisateur connecté. Un masquage de lien
+    * n'est pas un contrôle d'accès, et une page gardée dont les composants ne le
+    * sont pas non plus.
+    */
    public function mount(Delegation $delegation){
+    $this->authorize(\Database\Seeders\BoCccPermissionSeeder::SIMBOX_LISTE);
+
     $this->delegation = $delegation;
     session()->put('delegation_id',$this->delegation->id);
    }

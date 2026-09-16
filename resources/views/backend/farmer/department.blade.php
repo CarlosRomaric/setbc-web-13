@@ -5,7 +5,7 @@
 
     Le département et la délégation DU PRODUCTEUR, lus directement sur la ligne
     (farmers.departement / farmers.delegation). Ces colonnes sont chargées
-    explicitement par FarmerTable::baseQuery() : sans elles dans le SELECT, on
+    explicitement par FarmerListService::requeteDeBase() : sans elles dans le SELECT, on
     lirait null ici sans qu'aucune erreur ne le signale.
 
     ⚠️ farmers.delegation contient le NOM de la délégation, pas une clé étrangère

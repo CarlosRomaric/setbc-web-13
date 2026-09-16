@@ -190,6 +190,11 @@
             Route::get('/calculate-total-pending-payment-amount', [StatsController::class, 'calculateTotalPendingPaymentAmount']);
             Route::get('/calculate-total-unpaid-depot-vente-amount', [StatsController::class, 'calculateTotalUnpaidDepotVenteAmount']);
 
+            // Les indicateurs ajoutes au tableau de bord du Conseil.
+            Route::get('/calculate-total-chargement-day', [StatsController::class, 'calculateTotalChargementDay']);
+            Route::get('/calculate-total-chargement-month', [StatsController::class, 'calculateTotalChargementMonth']);
+            Route::get('/calculate-total-purchase-amount', [StatsController::class, 'calculateTotalPurchaseAmount']);
+
             Route::get('/purchase-stats/{year}', [StatsController::class, 'getPurchaseStats']);
 
             Route::get('/calculate-total-purchase-weight-year/{year}', [YearController::class, 'calculateTotalPurchaseWeight']);
@@ -302,6 +307,7 @@
             Route::prefix('chargements')->group(function () {
                 Route::get('/', [ChargementController::class, 'index'])->name('chargements.index');
                 Route::post('/destroy/{id}', [ChargementController::class, 'destroy'])->name('chargements.destroy');
+                Route::get('/depuis-achats/{chargement?}', [ChargementController::class, 'depuisAchats'])->name('chargements.depuis-achats');
             });
 
             Route::prefix('historique-chargements')->group(function () {

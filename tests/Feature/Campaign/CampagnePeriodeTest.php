@@ -1,0 +1,201 @@
+<?php
+
+namespace Tests\Feature\Campaign;
+
+use App\Models\Speculation;
+use App\Models\Year;
+use App\Support\CampagnePeriode;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\TestCase;
+
+/**
+ * ============================================================================
+ *  LA RÈGLE CAMPAGNE / PÉRIODE
+ * ============================================================================
+ *
+ * ⚠️ **LE TEST CENTRAL DE CE FICHIER EST celui_des_achats_antidates().** Tout le
+ * reste vérifie des cas de bord de saisie ; celui-là garde la seule règle dont
+ * l'oubli fausserait des chiffres SANS RIEN CASSER À L'ÉCRAN.
+ *
+ * Rappel de la règle (l'en-tête de CampagnePeriode la démontre) : la date
+ * d'activité retenue est `created_at` RAMENÉE dans la fenêtre de la campagne,
+ * et cette opération se réécrit exactement en un intervalle sur `created_at`,
+ * donc en une comparaison indexable. Concrètement, demander « toute la
+ * campagne » ne doit poser AUCUNE condition de date — faute de quoi les achats
+ * que les TPE ont antidatés (68 en production au 2026-09-15) disparaîtraient du
+ * total filtré.
+ */
+class CampagnePeriodeTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    private Year $campagne;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // ⚠️ La fabrique met « 2025 » dans year_start_at — une ANNÉE, pas une
+        // date. C'est volontaire de sa part et sans conséquence ailleurs, mais
+        // ici ce sont précisément les bornes qu'on éprouve : on les pose donc
+        // explicitement, au format que porte la production.
+        $this->campagne = Year::factory()
+            ->forSpeculation(Speculation::factory()->create(['speculation_name' => 'Cacao']))
+            ->create([
+                'name' => 'Campagne principale 2025-2026',
+                'year_start_at' => '2025-10-01',
+                'year_end_at' => '2026-03-31',
+                'ccc_id' => 25,
+            ]);
+    }
+
+    /** @test */
+    public function elle_expose_les_bornes_de_la_campagne_choisie(): void
+    {
+        $periode = CampagnePeriode::pour($this->campagne->id);
+
+        $this->assertSame((string) $this->campagne->id, $periode->campagneId());
+        $this->assertSame('2025-10-01', $periode->debutCampagne());
+        $this->assertSame('2026-03-31', $periode->finCampagne());
+    }
+
+    /**
+     * ⚠️ LE TEST À NE PAS CASSER.
+     *
+     * Aucune période saisie, ou une période qui couvre toute la campagne : la
+     * requête ne doit porter AUCUNE condition de date. C'est ce qui fait entrer
+     * dans le résultat les achats dont l'horloge du terminal a placé la date en
+     * 2023 ou 2024 alors qu'ils appartiennent bien à cette campagne.
+     *
+     * @test
+     */
+    public function celui_des_achats_antidates(): void
+    {
+        // Aucune période : la campagne entière.
+        $entiere = CampagnePeriode::pour($this->campagne->id);
+
+        $this->assertNull($entiere->borneBasse());
+        $this->assertNull($entiere->borneHaute());
+        $this->assertFalse($entiere->estRestreinte());
+
+        // Une période explicitement égale à la campagne : même conclusion.
+        $explicite = CampagnePeriode::pour($this->campagne->id, '2025-10-01', '2026-03-31');
+
+        $this->assertNull($explicite->borneBasse());
+        $this->assertNull($explicite->borneHaute());
+    }
+
+    /** @test */
+    public function une_periode_interieure_borne_des_deux_cotes(): void
+    {
+        $periode = CampagnePeriode::pour($this->campagne->id, '2025-11-01', '2025-11-30');
+
+        $this->assertSame('2025-11-01 00:00:00', $periode->borneBasse());
+        $this->assertSame('2025-11-30 23:59:59', $periode->borneHaute());
+        $this->assertTrue($periode->estRestreinte());
+    }
+
+    /**
+     * Une seule borne : l'autre côté reste ouvert, donc ramassé par le
+     * recadrage. Demander « à partir du 1er novembre » ne doit pas faire
+     * disparaître la fin de campagne.
+     *
+     * @test
+     */
+    public function une_seule_borne_laisse_l_autre_cote_ouvert(): void
+    {
+        $depuis = CampagnePeriode::pour($this->campagne->id, '2025-11-01', null);
+
+        $this->assertSame('2025-11-01 00:00:00', $depuis->borneBasse());
+        $this->assertNull($depuis->borneHaute());
+
+        $jusqua = CampagnePeriode::pour($this->campagne->id, null, '2025-11-30');
+
+        $this->assertNull($jusqua->borneBasse());
+        $this->assertSame('2025-11-30 23:59:59', $jusqua->borneHaute());
+    }
+
+    /**
+     * Une date hors campagne est RAMENÉE à la borne la plus proche, pas refusée.
+     * Sinon, changer de campagne viderait l'écran jusqu'à ce que l'utilisateur
+     * ressaisisse ses deux dates.
+     *
+     * @test
+     */
+    public function les_dates_hors_campagne_sont_ramenees_dans_la_campagne(): void
+    {
+        $periode = CampagnePeriode::pour($this->campagne->id, '2024-01-01', '2027-12-31');
+
+        $this->assertSame('2025-10-01', $periode->debut());
+        $this->assertSame('2026-03-31', $periode->fin());
+
+        // Et comme elles couvrent toute la campagne, plus aucune condition.
+        $this->assertNull($periode->borneBasse());
+        $this->assertNull($periode->borneHaute());
+    }
+
+    /** @test */
+    public function deux_dates_a_l_envers_sont_remises_dans_l_ordre(): void
+    {
+        $periode = CampagnePeriode::pour($this->campagne->id, '2025-12-25', '2025-11-01');
+
+        $this->assertSame('2025-11-01', $periode->debut());
+        $this->assertSame('2025-12-25', $periode->fin());
+    }
+
+    /**
+     * La correspondance avec le référentiel d'agrément du Conseil.
+     *
+     * ⚠️ `years.ccc_id` = 25 pour la campagne 2025-2026, mais le Conseil écrit
+     * 2025 dans `ccc_agrement_states.cam_code`. Se tromper de sens ferait
+     * chercher la campagne 25 — inexistante — et déclarerait toutes les
+     * coopératives « non agréées » sans la moindre erreur.
+     *
+     * @test
+     */
+    public function la_campagne_du_conseil_est_l_annee_complete(): void
+    {
+        $this->assertSame(2025, CampagnePeriode::pour($this->campagne->id)->campagneCcc());
+    }
+
+    /**
+     * Une campagne demandée mais introuvable ne doit PAS retomber en silence sur
+     * la campagne en cours : l'écran afficherait des chiffres qui ne
+     * correspondent pas au libellé choisi.
+     *
+     * @test
+     */
+    public function une_campagne_introuvable_ne_retombe_pas_sur_la_campagne_en_cours(): void
+    {
+        $periode = CampagnePeriode::pour('00000000-0000-0000-0000-000000000000');
+
+        $this->assertNull($periode->campagne());
+        $this->assertNull($periode->campagneId());
+    }
+
+    /**
+     * Sans campagne du tout, les dates saisies s'appliquent telles quelles : il
+     * n'y a aucune fenêtre dans laquelle les ramener.
+     *
+     * @test
+     */
+    public function sans_campagne_les_dates_saisies_valent_telles_quelles(): void
+    {
+        $periode = CampagnePeriode::pour('00000000-0000-0000-0000-000000000000', '2025-11-01', '2025-11-30');
+
+        $this->assertSame('2025-11-01 00:00:00', $periode->borneBasse());
+        $this->assertSame('2025-11-30 23:59:59', $periode->borneHaute());
+    }
+
+    /** @test */
+    public function la_liste_des_campagnes_porte_la_speculation(): void
+    {
+        $options = CampagnePeriode::options();
+
+        $this->assertArrayHasKey((string) $this->campagne->id, $options);
+        $this->assertSame(
+            'Campagne principale 2025-2026 — Cacao',
+            $options[(string) $this->campagne->id]
+        );
+    }
+}

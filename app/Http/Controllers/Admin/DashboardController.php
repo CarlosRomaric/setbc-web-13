@@ -363,6 +363,9 @@ class DashboardController extends Controller
             return '';
         }
 
+        // La campagne vient de GetSelectedYear, qui interroge Year::enCours() :
+        // la portée nommée introduite par develop2 s'applique donc ici aussi, sans
+        // que cette méthode ait à requêter Year elle-même.
         return optional((new GetSelectedYear())->run())->name ?? '';
     }
 
