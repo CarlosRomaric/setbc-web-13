@@ -166,7 +166,7 @@ return [
                     'guards' => [
                         "Un astérisque dans une vue n’est PAS une validation : seule la règle serveur l’est. Le test passe par HTTP, comme le ferait quelqu’un qui contourne le formulaire.",
                         "Le test du cas nominal est là pour prouver que la nouvelle règle ne bloque pas une saisie légitime.",
-                        "⚠️ La sous-préfecture saisie n’est à ce jour écrite NULLE PART en base : elle transite par le brouillon puis disparaît. La rendre obligatoire ne corrige pas cela.",
+                        "La sous-préfecture saisie est désormais écrite en base (colonne agribusiness_signs.sub_prefecture). Elle transitait auparavant par le brouillon puis disparaissait, faute de colonne de la bonne nature.",
                     ],
                 ],
 
@@ -175,7 +175,7 @@ return [
                     'file' => 'tests/Feature/Auth/SignupSameAsPcaTest.php',
                     'filter' => 'SignupSameAsPcaTest',
                     'type' => 'feature',
-                    'count' => 6,
+                    'count' => 7,
                     'what' => "Quand le président est aussi le gérant, sa pièce d'identité déjà "
                         . "téléversée est réutilisée au lieu d'être redemandée, et ses "
                         . "informations sont reportées jusqu'à l'enregistrement.",
@@ -186,6 +186,7 @@ return [
                         "Trois tests sur six sont des garde-fous : sans la case, la pièce du gérant reste obligatoire. L'assouplissement ne doit jamais déborder sur le cas général.",
                         "Le selfie du gérant reste exigé même case cochée : le PCA n'en fournit aucun, il n'y a rien à reprendre.",
                         "⚠️ L'e-mail n'est volontairement PAS reporté : celui du gérant est l'e-mail de la COOPÉRATIVE, et la validation exige qu'il diffère de celui du PCA.",
+                        "Un 7e test couvre un sujet voisin : la sous-préfecture du siège, saisie à l'étape 1, arrive désormais jusqu'à la demande. Il vit ici parce que c'est le seul harnais qui joue un envoi complet de l'étape 2.",
                     ],
                 ],
 

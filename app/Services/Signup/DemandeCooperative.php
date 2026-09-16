@@ -103,7 +103,7 @@ class DemandeCooperative
         'producers_number' => '',
         'delegue_number' => '',
         'producers_file' => '',
-        'sub_prefecture_id' => null,
+        'sub_prefecture' => '',
 
         // --- PCA, président du conseil d'administration (étape 2) ---
         'name_pca' => '',

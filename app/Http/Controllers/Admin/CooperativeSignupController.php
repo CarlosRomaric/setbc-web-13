@@ -375,6 +375,15 @@ class CooperativeSignupController extends Controller
             'departement' => $myRequest['departement'],
             'address' => $myRequest['address'],
             'area' => $myRequest['area'],
+            // Saisie à l'étape 1, ce champ n'arrivait jusqu'ici nulle part : la
+            // table attendait un `sub_prefecture_id` (un entier vers
+            // `sub_prefectures`) là où le formulaire demande du texte libre. La
+            // colonne accueille désormais le libellé tel qu'il a été saisi.
+            //
+            // Le « ?? '' » couvre les brouillons commencés AVANT ce changement :
+            // ils peuvent encore être en cours de validité (24 h) et ne contiennent
+            // pas la clé. Sans lui, ces inscriptions-là planteraient.
+            'sub_prefecture' => $myRequest['sous_prefecture'] ?? '',
             'photo_commercial_register' => $myRequest['photo_commercial_register'],
             'photo_dfe' => $myRequest['photo_dfe'],
             'certification_id' => $myRequest['certification_id'],

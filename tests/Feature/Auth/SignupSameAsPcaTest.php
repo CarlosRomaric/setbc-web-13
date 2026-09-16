@@ -261,6 +261,27 @@ class SignupSameAsPcaTest extends TestCase
     }
 
     /**
+     * La sous-préfecture saisie à l'étape 1 arrive jusqu'à la demande.
+     *
+     * Ce test n'a rien à voir avec la case « PCA et Gérant » : il est ici parce
+     * que c'est le seul harnais qui joue un envoi complet de l'étape 2, et que
+     * c'est au moment de cet envoi que le contenu du brouillon est recopié dans
+     * la demande.
+     *
+     * Le champ était rempli par l'utilisateur, transitait par le brouillon, puis
+     * disparaissait : la table attendait un `sub_prefecture_id` (un entier vers
+     * `sub_prefectures`) là où le formulaire demande du texte libre, donc
+     * personne ne branchait l'un sur l'autre.
+     */
+    public function test_la_sous_prefecture_de_l_etape_1_arrive_dans_la_demande(): void
+    {
+        $this->posterEtapeDeux($this->saisieEtapeDeux(['sameAsPca' => 'on']))
+            ->assertOk();
+
+        $this->assertSame('NIABLE', self::$demandeCapturee['sub_prefecture']);
+    }
+
+    /**
      * La photo d'identité du gérant (le selfie) reste exigée même quand la case
      * est cochée : le PCA n'en fournit aucune, il n'y a rien à reprendre.
      */
