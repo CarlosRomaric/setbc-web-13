@@ -75,8 +75,15 @@ class FarmerExcel extends ModalComponent
     {
         $campagneId = $this->contexte['year_id'] ?? null;
 
+        $debut = $this->contexte['start_date'] ?? null;
+        $fin = $this->contexte['end_date'] ?? null;
+
         if (! $campagneId) {
-            return 'Toutes les campagnes';
+            // ⚠️ Annoncer « Toutes les campagnes » tout court alors que deux
+            // dates bornent l'export ferait croire à un fichier complet.
+            return ($debut || $fin)
+                ? 'Toutes les campagnes — du ' . ($debut ?: '…') . ' au ' . ($fin ?: '…')
+                : 'Toutes les campagnes';
         }
 
         $periode = CampagnePeriode::pour(

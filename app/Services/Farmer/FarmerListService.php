@@ -85,10 +85,21 @@ class FarmerListService
         return $this->periode;
     }
 
-    /** Le filtre d'activité est-il réellement posé ? */
+    /**
+     * Le filtre d'activité est-il réellement posé ?
+     *
+     * ⚠️ UNE PÉRIODE SANS CAMPAGNE EN EST UN AUSSI. « Toutes les campagnes »
+     * avec deux dates ne pose pas de « year_id », mais borne bel et bien
+     * l'activité — et c'est ce cas que cette méthode oubliait, ce qui faisait
+     * rendre l'historique complet.
+     */
     public function filtreParActivite(): bool
     {
-        return $this->periode !== null && $this->periode->campagneId() !== null;
+        if ($this->periode === null) {
+            return false;
+        }
+
+        return $this->periode->campagneId() !== null || $this->periode->estRestreinte();
     }
 
     // ------------------------------------------------------------------------
@@ -196,8 +207,14 @@ class FarmerListService
             ->select('purchases.farmer_id')
             ->selectRaw('MAX(purchases.created_at) AS last_activity')
             ->whereNotNull('purchases.farmer_id')
-            ->where('purchases.year_id', '=', $this->periode->campagneId())
             ->groupBy('purchases.farmer_id');
+
+        // Sans campagne retenue, aucun « year_id » : la période porte alors sur
+        // toutes les campagnes à la fois. Poser « = null » ne filtrerait pas,
+        // il ne ramènerait RIEN.
+        if ($campagne = $this->periode->campagneId()) {
+            $activite->where('purchases.year_id', '=', $campagne);
+        }
 
         $this->periode->appliquerA($activite, 'purchases.created_at');
         $this->contraindreLesUtilisateurs($activite);
@@ -425,7 +442,11 @@ class FarmerListService
             return;
         }
 
-        $query->where('purchases.year_id', '=', $this->periode->campagneId());
+        // Même prudence qu'activiteParProducteur() : « = null » ne filtre pas,
+        // il vide.
+        if ($campagne = $this->periode->campagneId()) {
+            $query->where('purchases.year_id', '=', $campagne);
+        }
 
         $this->periode->appliquerA($query, 'purchases.created_at');
     }

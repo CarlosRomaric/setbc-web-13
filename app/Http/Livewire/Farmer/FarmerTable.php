@@ -213,7 +213,21 @@ class FarmerTable extends DataTableComponent
         $this->periodeResolue = true;
 
         if ($campagne === self::TOUTES_CAMPAGNES) {
-            return $this->periode = null;
+            $du = $this->advancedFilters['activity_start'] ?? null;
+            $au = $this->advancedFilters['activity_end'] ?? null;
+
+            /**
+             * ⚠️ « TOUTES LES CAMPAGNES » N'EFFACE PLUS LES DATES.
+             *
+             * 🐞 Elles étaient jetées en silence : l'écran rendait tout
+             * l'historique alors qu'une période était affichée juste au-dessus.
+             *
+             * Sans date, on garde le comportement historique — aucun filtre
+             * d'activité du tout — parce que c'est ce que veut dire l'option.
+             */
+            return $this->periode = ($du || $au)
+                ? CampagnePeriode::sansCampagne($du, $au)
+                : null;
         }
 
         $this->periode = CampagnePeriode::pour(

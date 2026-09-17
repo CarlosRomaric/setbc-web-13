@@ -184,6 +184,30 @@ final class CampagnePeriode
     }
 
     /**
+     * ============================================================================
+     *  UNE PÉRIODE SANS CAMPAGNE — « TOUTES LES CAMPAGNES », MAIS AVEC DES DATES
+     * ============================================================================
+     *
+     * 🐞 Jusqu'ici, choisir « Toutes les campagnes » ET une période jetait les
+     * deux dates en silence : l'écran rendait tout l'historique. C'est pourtant
+     * le réflexe naturel de qui cherche sur une année sans savoir à quelle
+     * campagne elle appartient.
+     *
+     * ⚠️ ON NE PEUT PAS PASSER PAR pour(null, …) : resoudreCampagne() traite
+     * null comme « aucun choix » et retombe sur la campagne en cours du Cacao.
+     * C'est le bon repli pour un écran qui s'ouvre, et exactement le mauvais ici,
+     * où l'absence de campagne est un CHOIX de l'utilisateur.
+     *
+     * Sans campagne, il n'y a ni recadrage ni rattrapage des achats antidatés :
+     * les deux supposent une fenêtre de référence. Les dates s'appliquent donc
+     * telles quelles sur created_at, ce qui est précisément ce qui est demandé.
+     */
+    public static function sansCampagne(?string $debut = null, ?string $fin = null): self
+    {
+        return new self(null, $debut, $fin);
+    }
+
+    /**
      * La campagne demandée, ou — à défaut — la campagne principale du Cacao en
      * cours.
      *

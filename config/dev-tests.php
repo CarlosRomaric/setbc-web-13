@@ -844,6 +844,37 @@ return [
                             . "enfin (voir farmer-department-column).",
                     ],
                 ],
+                'farmer-activite' => [
+                    'name' => "Producteurs — filtre d'activité, campagne et période",
+                    'file' => 'tests/Feature/Farmer/FarmerActivityFilterTest.php',
+                    'filter' => 'FarmerActivityFilterTest',
+                    'type' => 'feature',
+                    'count' => 11,
+                    'what' => "Le filtre d'activité de la liste des producteurs : la campagne, les deux "
+                        . "dates, le rattrapage des achats antidatés, le tri par activité récente — et la "
+                        . "PARITÉ avec l'export, qui rebâtit sa période de son côté.",
+                    'why' => "Le critère porte sur la date de TRANSACTION, pas sur la date de création de "
+                        . "la fiche : deux populations sans rapport. Et l'écran comme le fichier doivent "
+                        . "montrer exactement la même chose.",
+                    'guards' => [
+                        "🐞 « TOUTES LES CAMPAGNES » JETAIT LES DATES EN SILENCE. L'écran rendait tout "
+                            . "l'historique alors qu'une période restait affichée juste au-dessus. C'est "
+                            . "pourtant le réflexe de qui cherche sur une année sans savoir à quelle "
+                            . "campagne elle appartient. Sans campagne, les dates portent désormais "
+                            . "directement sur created_at — ni recadrage ni rattrapage des antidatés, les "
+                            . "deux supposant une fenêtre de référence.",
+                        "⚠️ LA PREUVE EST DANS LA COMPARAISON, jamais dans une liste non vide : celle-ci "
+                            . "ne distinguerait pas un filtre posé d'un filtre ignoré. Les tests opposent "
+                            . "donc une fenêtre qui retient et une fenêtre qui ne retient rien.",
+                        "⚠️ L'ÉCRAN ET L'EXPORT REBÂTISSENT LEUR PÉRIODE SÉPARÉMENT — le second dans un "
+                            . "job de queue, sans session ni utilisateur connecté. Ils peuvent diverger "
+                            . "sans que rien ne le signale, et c'est déjà arrivé : l'export rendait tous "
+                            . "les producteurs du périmètre quelles que soient les dates. Deux tests "
+                            . "gardent la parité, dont un sur « toutes les campagnes ».",
+                        "Fige que le rattrapage des achats antidatés (horloges des TPE reparties en 2023) "
+                            . "ne fait disparaître aucun achat d'une campagne filtrée.",
+                    ],
+                ],
                 'farmer-filter-panel' => [
                     'name' => 'Producteurs — campagne et période dans le panneau de recherche',
                     'file' => 'tests/Feature/Farmer/FarmerFilterPanelTest.php',
