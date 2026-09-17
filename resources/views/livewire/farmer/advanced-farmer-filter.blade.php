@@ -30,15 +30,35 @@
                 </div>
             @else
                 @foreach(array_diff_key($availableFilters, array_flip($activeFilters)) as $key => $label)
-                    <div
-                        @click="
-                            $wire.call('addFilter', '{{ $key }}');
-                            showFilterMenu = false;
-                        "
-                        class="w-64 px-4 py-2 border-b border-gray-100 cursor-pointer hover:bg-gray-100 last:border-b-0"
-                    >
-                        {{ $label }}
-                    </div>
+                    {{--
+                        LA PÉRIODE NE S'OUVRE QU'AVEC LA CAMPAGNE.
+
+                        ⚠️ L'entrée reste VISIBLE, mais inerte et accompagnée de sa
+                        raison. La retirer du menu poserait la question « où est
+                        passée la recherche par période ? », à laquelle rien à
+                        l'écran ne répondrait.
+
+                        Le composant refuse de toute façon l'ajout côté serveur :
+                        ceci n'est que la moitié visible de la règle.
+                    --}}
+                    @if($key === 'periode' && ! $this->periodeEstOuverte())
+                        <div class="w-64 px-4 py-2 border-b border-gray-100 cursor-not-allowed last:border-b-0 bg-gray-50">
+                            <span class="text-gray-400">{{ $label }}</span>
+                            <p class="mt-1 text-xs text-gray-400">
+                                Ajoutez d'abord le critère « Campagne »
+                            </p>
+                        </div>
+                    @else
+                        <div
+                            @click="
+                                $wire.call('addFilter', '{{ $key }}');
+                                showFilterMenu = false;
+                            "
+                            class="w-64 px-4 py-2 border-b border-gray-100 cursor-pointer hover:bg-gray-100 last:border-b-0"
+                        >
+                            {{ $label }}
+                        </div>
+                    @endif
                 @endforeach
             @endif
         </div>

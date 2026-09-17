@@ -76,9 +76,37 @@ class AdvancedFarmerFilter extends Component
         'resetAdvancedFilters' => 'resetFilters',
     ];
 
+    /**
+     * ============================================================================
+     *  LA PÉRIODE EST SUBORDONNÉE À LA CAMPAGNE
+     * ============================================================================
+     *
+     * Règle arrêtée avec le tech lead : on ne choisit une période QUE si l'on a
+     * d'abord choisi la campagne comme critère.
+     *
+     * Ce n'est pas une contrainte d'écran, c'est le sens même de la période.
+     * « Du 01/01/2024 au 01/06/2024 » ne veut rien dire tant qu'on n'a pas dit
+     * DANS QUOI on cherche : la même fenêtre ne désigne pas les mêmes achats
+     * selon la campagne, et une campagne peut parfaitement ne pas la recouvrir.
+     *
+     * ⚠️ LE CONTRÔLE EST AUSSI CÔTÉ SERVEUR — voir applyFilters(). Masquer
+     * l'entrée dans le menu est un confort ; une requête Livewire se forge à la
+     * main, et ce qui garde une règle, c'est toujours le serveur.
+     */
+    public function periodeEstOuverte(): bool
+    {
+        return in_array('campagne', $this->activeFilters, true);
+    }
+
     /** Quatre critères au maximum : au-delà, l'écran devient illisible. */
     public function addFilter($filterKey)
     {
+        // La période sans campagne n'a pas de sens : on refuse plutôt que de
+        // l'accepter et de l'ignorer plus tard, ce qui ne se verrait pas.
+        if ($filterKey === 'periode' && ! $this->periodeEstOuverte()) {
+            return;
+        }
+
         if (! in_array($filterKey, $this->activeFilters) && count($this->activeFilters) < 4) {
             $this->activeFilters[] = $filterKey;
 
@@ -95,6 +123,19 @@ class AdvancedFarmerFilter extends Component
     {
         $this->activeFilters = array_diff($this->activeFilters, [$filterKey]);
         unset($this->filterValues[$filterKey]);
+
+        // ⚠️ RETIRER LA CAMPAGNE EMPORTE LA PÉRIODE. La laisser seule rendrait
+        // une carte de dates qui ne serait plus appliquée — le pire des états,
+        // puisque l'écran continuerait d'afficher un critère sans effet.
+        if ($filterKey === 'campagne') {
+            $this->activeFilters = array_diff($this->activeFilters, ['periode']);
+            unset($this->filterValues['periode']);
+        }
+
+        // array_diff conserve les clés : sans cette remise à plat, activeFilters
+        // devient un tableau troué que Livewire sérialise en objet, et la vue
+        // n'itère plus dessus comme sur une liste.
+        $this->activeFilters = array_values($this->activeFilters);
     }
 
     /**
@@ -152,8 +193,14 @@ class AdvancedFarmerFilter extends Component
         }
 
         if (array_key_exists('periode', $cleaned)) {
-            $cleaned['activity_start'] = $cleaned['periode']['du'] ?? null;
-            $cleaned['activity_end'] = $cleaned['periode']['au'] ?? null;
+            // ⚠️ DERNIER REMPART. Le menu n'ouvre la période qu'avec une campagne,
+            // mais une requête Livewire se forge à la main. Émettre des dates
+            // sans campagne produirait un filtre que personne n'a choisi.
+            if ($this->periodeEstOuverte()) {
+                $cleaned['activity_start'] = $cleaned['periode']['du'] ?? null;
+                $cleaned['activity_end'] = $cleaned['periode']['au'] ?? null;
+            }
+
             unset($cleaned['periode']);
         }
 

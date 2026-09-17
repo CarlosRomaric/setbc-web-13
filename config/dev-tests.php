@@ -880,7 +880,7 @@ return [
                     'file' => 'tests/Feature/Farmer/FarmerFilterPanelTest.php',
                     'filter' => 'FarmerFilterPanelTest',
                     'type' => 'feature',
-                    'count' => 7,
+                    'count' => 10,
                     'what' => "Le déplacement de la campagne et des deux dates d'activité depuis le menu "
                         . "déroulant « Filtres » du tableau vers le panneau de recherche multicritère "
                         . "(Farmer\AdvancedFarmerFilter), et la disparition de ce menu. Les deux y sont "
@@ -906,6 +906,15 @@ return [
                             . "plus d'un million de fiches.",
                         "L'option vide de la liste porte le NOM de la campagne appliquée par défaut : sans "
                             . "ce libellé, rien ne dit sur quelle campagne la liste est lue.",
+                        "⚠️ LA PÉRIODE EST SUBORDONNÉE À LA CAMPAGNE (règle arrêtée avec le tech lead) : "
+                            . "elle ne s'ajoute qu'une fois la campagne choisie, et retirer la campagne "
+                            . "l'emporte. Ce n'est pas une contrainte d'écran mais le sens même de la "
+                            . "période — « du 01/01 au 01/06 » ne désigne pas les mêmes achats selon la "
+                            . "campagne, et une campagne peut ne pas recouvrir cette fenêtre, ce qui est "
+                            . "exactement ce qui a produit la capture de QA.",
+                        "Le menu n'est que la moitié visible de la règle : un test forge des dates sans "
+                            . "campagne et vérifie qu'elles ne sont PAS émises. Une requête Livewire "
+                            . "s'écrit à la main, et ce qui garde une règle, c'est le serveur.",
                     ],
                 ],
                 'farmer-aggregates' => [

@@ -80,13 +80,13 @@ class FarmerFilterPanelTest extends TestCase
     {
         $panneau = Livewire::actingAs($this->admin())
             ->test(AdvancedFarmerFilter::class)
-            ->call('addFilter', 'periode')
             ->call('addFilter', 'campagne')
+            ->call('addFilter', 'periode')
             ->call('addFilter', 'matricule')
             ->call('addFilter', 'nom');
 
         $this->assertSame(
-            ['periode', 'campagne', 'matricule', 'nom'],
+            ['campagne', 'periode', 'matricule', 'nom'],
             $panneau->get('activeFilters')
         );
 
@@ -127,6 +127,75 @@ class FarmerFilterPanelTest extends TestCase
             ->assertSet('activeFilters', [])
             ->assertSet('filterValues', [])
             ->assertEmitted('resetFarmerTable');
+    }
+
+    /**
+     * ============================================================================
+     *  LA PERIODE EST SUBORDONNEE A LA CAMPAGNE
+     * ============================================================================
+     *
+     * Regle arretee avec le tech lead : on ne choisit une periode QUE si l'on a
+     * d'abord choisi la campagne comme critere.
+     *
+     * ⚠️ CE N'EST PAS UNE CONTRAINTE D'ECRAN, c'est le sens meme de la periode.
+     * « Du 01/01/2024 au 01/06/2024 » ne designe pas les memes achats selon la
+     * campagne, et une campagne peut parfaitement ne pas recouvrir cette fenetre
+     * — c'est precisement ce qui a produit la capture de QA.
+     *
+     * @test
+     */
+    public function la_periode_est_refusee_tant_que_la_campagne_n_est_pas_choisie(): void
+    {
+        $panneau = Livewire::actingAs($this->admin())
+            ->test(AdvancedFarmerFilter::class)
+            ->call('addFilter', 'periode');
+
+        $this->assertSame([], $panneau->get('activeFilters'));
+
+        // Avec la campagne, elle s'ouvre.
+        $panneau->call('addFilter', 'campagne')->call('addFilter', 'periode');
+
+        $this->assertSame(['campagne', 'periode'], $panneau->get('activeFilters'));
+    }
+
+    /**
+     * ⚠️ RETIRER LA CAMPAGNE EMPORTE LA PERIODE. La laisser seule afficherait une
+     * carte de dates qui ne serait plus appliquee : un critere visible et sans
+     * effet, soit exactement le genre de panne muette que ce lot corrige.
+     *
+     * @test
+     */
+    public function retirer_la_campagne_retire_aussi_la_periode(): void
+    {
+        $panneau = Livewire::actingAs($this->admin())
+            ->test(AdvancedFarmerFilter::class)
+            ->call('addFilter', 'campagne')
+            ->call('addFilter', 'periode')
+            ->call('addFilter', 'nom')
+            ->call('removeFilter', 'campagne');
+
+        $this->assertSame(['nom'], $panneau->get('activeFilters'));
+        $this->assertArrayNotHasKey('periode', $panneau->get('filterValues'));
+    }
+
+    /**
+     * ⚠️ LE MENU N'EST QUE LA MOITIE VISIBLE DE LA REGLE. Une requete Livewire se
+     * forge a la main : sans ce rempart, des dates pourraient etre emises sans
+     * campagne et produire un filtre que personne n'a choisi.
+     *
+     * @test
+     */
+    public function des_dates_forgees_sans_campagne_ne_sont_pas_emises(): void
+    {
+        Livewire::actingAs($this->admin())
+            ->test(AdvancedFarmerFilter::class)
+            ->set('activeFilters', ['nom'])
+            ->set('filterValues', [
+                'nom' => 'YAO',
+                'periode' => ['du' => '2024-01-01', 'au' => '2024-06-01'],
+            ])
+            ->call('applyFilters')
+            ->assertEmitted('applyAdvancedFilters', ['nom' => 'YAO']);
     }
 
     /**
