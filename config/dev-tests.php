@@ -479,6 +479,35 @@ return [
                         . "en cours ». Si cette brique se trompe, TOUS les chiffres se trompent.",
                     'guards' => [],
                 ],
+                'campagne-periode' => [
+                    'name' => 'Campagne et période — bornes envoyées à la base',
+                    'file' => 'tests/Feature/Campaign/CampagnePeriodeTest.php',
+                    'filter' => 'CampagnePeriodeTest',
+                    'type' => 'feature',
+                    'count' => 17,
+                    'what' => "CampagnePeriode : la résolution de la campagne, le recadrage des deux dates "
+                        . "saisies dans ses bornes, et le FORMAT des bornes réellement envoyées à la base.",
+                    'why' => "C'est la brique que consultent la liste des producteurs, son export et les "
+                        . "écrans de campagne. Une borne mal formée n'y donne pas un résultat faux : elle "
+                        . "fait tomber l'écran entier.",
+                    'guards' => [
+                        "🐞 PANNE QA CORRIGÉE — SQLSTATE[22007], « valeur hors limites ». Les bornes "
+                            . "partaient en « AAAA-MM-JJ hh:mm:ss », avec une espace. SQL Server convertit "
+                            . "une borne nvarchar selon la LANGUE de la session : le serveur de QA étant en "
+                            . "français, donc en jj/mm/aaaa, « 2025-01-02 00:00:00 » désignait le JOUR 2025. "
+                            . "Elles partent désormais en ISO 8601 avec un « T », seule forme (avec "
+                            . "AAAAMMJJ) que SQL Server lit indépendamment du DATEFORMAT.",
+                        "⚠️ CE TEST NE PEUT PAS REPRODUIRE LA PANNE : le local tourne sur MySQL, qui "
+                            . "accepte les deux formes. Il fige le FORMAT ÉMIS, pas le comportement du "
+                            . "serveur — ce qui suffit à empêcher qu'on « simplifie » le T en espace en "
+                            . "constatant que tout reste vert.",
+                        "⚠️ D'autres endroits concatènent encore « ' 00:00:00' » (CooperativeFarmersController, "
+                            . "plusieurs commandes d'export). Ils portent le même défaut latent et n'ont pas "
+                            . "été repris avec ce correctif.",
+                        "Fige qu'une borne égale au bord de la campagne est ABANDONNÉE plutôt que posée : "
+                            . "c'est ce qui fait entrer les achats antidatés dans le premier jour.",
+                    ],
+                ],
                 'dashboard-title' => [
                     'name' => 'Titre du tableau de bord',
                     'file' => 'tests/Feature/Campaign/DashboardTitleTest.php',

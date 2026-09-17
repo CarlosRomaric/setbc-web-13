@@ -90,8 +90,8 @@ class CampagnePeriodeTest extends TestCase
     {
         $periode = CampagnePeriode::pour($this->campagne->id, '2025-11-01', '2025-11-30');
 
-        $this->assertSame('2025-11-01 00:00:00', $periode->borneBasse());
-        $this->assertSame('2025-11-30 23:59:59', $periode->borneHaute());
+        $this->assertSame('2025-11-01T00:00:00', $periode->borneBasse());
+        $this->assertSame('2025-11-30T23:59:59', $periode->borneHaute());
         $this->assertTrue($periode->estRestreinte());
     }
 
@@ -106,13 +106,13 @@ class CampagnePeriodeTest extends TestCase
     {
         $depuis = CampagnePeriode::pour($this->campagne->id, '2025-11-01', null);
 
-        $this->assertSame('2025-11-01 00:00:00', $depuis->borneBasse());
+        $this->assertSame('2025-11-01T00:00:00', $depuis->borneBasse());
         $this->assertNull($depuis->borneHaute());
 
         $jusqua = CampagnePeriode::pour($this->campagne->id, null, '2025-11-30');
 
         $this->assertNull($jusqua->borneBasse());
-        $this->assertSame('2025-11-30 23:59:59', $jusqua->borneHaute());
+        $this->assertSame('2025-11-30T23:59:59', $jusqua->borneHaute());
     }
 
     /**
@@ -183,8 +183,47 @@ class CampagnePeriodeTest extends TestCase
     {
         $periode = CampagnePeriode::pour('00000000-0000-0000-0000-000000000000', '2025-11-01', '2025-11-30');
 
-        $this->assertSame('2025-11-01 00:00:00', $periode->borneBasse());
-        $this->assertSame('2025-11-30 23:59:59', $periode->borneHaute());
+        $this->assertSame('2025-11-01T00:00:00', $periode->borneBasse());
+        $this->assertSame('2025-11-30T23:59:59', $periode->borneHaute());
+    }
+
+    /**
+     * ============================================================================
+     *  LES BORNES PARTENT EN ISO 8601, AVEC UN « T »
+     * ============================================================================
+     *
+     * 🐞 Panne constatee en QA, invisible en local :
+     *
+     *     SQLSTATE[22007] … La conversion d'un type de donnees nvarchar en type
+     *     de donnees datetime a cree une valeur hors limites.
+     *
+     * SQL Server convertit une borne nvarchar selon la LANGUE de la session.
+     * Pour une colonne datetime, « AAAA-MM-JJ hh:mm:ss » — avec une espace — est
+     * lu selon le DATEFORMAT courant ; le serveur de QA etant en francais, donc
+     * en jj/mm/aaaa, « 2025-01-02 00:00:00 » designe le JOUR 2025. Il n'existe
+     * pas : « valeur hors limites ».
+     *
+     * ⚠️ CE TEST NE PEUT PAS REPRODUIRE LA PANNE. Le local tourne sur MySQL, qui
+     * accepte les deux formes et ignore la notion de DATEFORMAT. Il fige donc le
+     * FORMAT EMIS, pas le comportement du serveur — c'est tout ce qu'on peut
+     * garder d'ici, et c'est deja ce qui empechera quelqu'un de « simplifier »
+     * le T en espace en constatant que les tests restent verts.
+     *
+     * @test
+     */
+    public function les_bornes_partent_au_format_iso_8601(): void
+    {
+        $periode = CampagnePeriode::pour(
+            (string) $this->campagne->id,
+            '2025-11-01',
+            '2025-11-30'
+        );
+
+        $this->assertStringContainsString('T', (string) $periode->borneBasse());
+        $this->assertStringContainsString('T', (string) $periode->borneHaute());
+
+        $this->assertStringNotContainsString(' ', (string) $periode->borneBasse());
+        $this->assertStringNotContainsString(' ', (string) $periode->borneHaute());
     }
 
     /** @test */
