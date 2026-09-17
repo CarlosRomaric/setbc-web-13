@@ -408,25 +408,31 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
                             </svg>
                         </div>
-                        <div class="space-y-1">
+                        {{-- Même correction que la carte « Producteurs actifs » voisine :
+                             « min-w-0 flex-1 » ici, « justify-between » sur chaque ligne, le
+                             LIBELLÉ qui se tronque et le NOMBRE insécable. Sans le min-w-0 à
+                             CE niveau, le truncate des libellés ne se déclenche jamais : un
+                             enfant de flex refuse de descendre sous la largeur de son
+                             contenu, et c'est le bloc entier qui sort de la carte. --}}
+                        <div class="min-w-0 flex-1 space-y-1">
                             <p class="text-xs text-white uppercase g-sd">Coopératives</p>
 
-                            <div class="flex items-baseline space-x-2">
-                                <span class="text-xs text-white uppercase">Actives</span>
+                            <div class="flex items-baseline justify-between gap-2">
+                                <span class="min-w-0 truncate text-xs text-white uppercase" title="Actives">Actives</span>
                                 @if($canSeeActiveCoops)
-                                    <a href="{{ route('backend.cooperatives-active.index') }}" class="min-w-0 truncate text-xl font-semibold text-white g-title-sd hover:underline">
+                                    <a href="{{ route('backend.cooperatives-active.index') }}" class="flex-none text-xl font-semibold text-white g-title-sd hover:underline">
                                         <span id="loading-messages-cooperatives-active">…</span><span id="result-container-cooperatives-active"></span>
                                     </a>
                                 @else
-                                    <span class="min-w-0 truncate text-xl font-semibold text-white g-title-sd">
+                                    <span class="flex-none text-xl font-semibold text-white g-title-sd">
                                         <span id="loading-messages-cooperatives-active">…</span><span id="result-container-cooperatives-active"></span>
                                     </span>
                                 @endif
                             </div>
 
-                            <div class="flex items-baseline space-x-2">
-                                <span class="text-xs text-white uppercase">Créées</span>
-                                <span class="min-w-0 truncate text-xl font-semibold text-white g-title-sd">
+                            <div class="flex items-baseline justify-between gap-2">
+                                <span class="min-w-0 truncate text-xs text-white uppercase" title="Créées">Créées</span>
+                                <span class="flex-none text-xl font-semibold text-white g-title-sd">
                                     <span id="loading-messages-cooperatives-created">…</span><span id="result-container-cooperatives-created"></span>
                                 </span>
                             </div>
