@@ -235,7 +235,24 @@ class CooperativeSignupController extends Controller
             return response()->json(['message' => 'vos  informations connerçant la coopérative a bien été enregistré avec succès vous pouvez passer à l\'étape suivante.']);
         }
 
-        return response()->json(['message' => 'oops ! une erreur s\'est produite']);
+        // ⚠️ MÊME PIÈGE QU'À L'ÉTAPE 2 : ce chemin renvoyait un JSON sans code
+        // d'erreur, donc un HTTP 200. Or le gestionnaire « success » de l'étape 1
+        // ne lit même pas le message : il navigue vers l'étape 2 quoi qu'il arrive.
+        // L'utilisateur arrivait donc sur une étape 2 qui, ne trouvant aucun
+        // brouillon, le renvoyait aussitôt à l'étape 1 — page vide, saisie perdue,
+        // aucune explication. Un aller-retour incompréhensible.
+        //
+        // On arrive ici quand le brouillon n'a pas pu être rangé : Redis
+        // indisponible, le plus souvent. C'est une panne d'infrastructure, elle
+        // doit être journalisée et annoncée comme telle.
+        Log::error("Brouillon d'inscription non enregistré pour {$request->matricule}");
+
+        return response()->json([
+            'status' => 'error',
+            'message' => "Vos informations n'ont pas pu être enregistrées. "
+                . "Veuillez réessayer dans quelques instants. "
+                . "Si le problème persiste, contactez le Conseil du Café-Cacao.",
+        ], 500);
     }
 
     // ========================================================================
