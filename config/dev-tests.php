@@ -212,6 +212,26 @@ return [
                     ],
                 ],
 
+                'dashboard-indicateur-chargement' => [
+                    'name' => "Tableau de bord — l'indicateur d'attente des cartes",
+                    'file' => 'tests/Feature/Dashboard/IndicateurChargementTest.php',
+                    'filter' => 'IndicateurChargementTest',
+                    'type' => 'feature',
+                    'count' => 4,
+                    'what' => "Les cartes affichent un disque qui tourne au lieu de « Chargement en "
+                        . "cours... », le style accompagne la page, et stats.js pose l'indicateur "
+                        . "au lieu de réécrire du texte.",
+                    'why' => "Le texte était bien plus large qu'un nombre : il débordait des cartes "
+                        . "étroites et faisait sauter la mise en page à l'instant où la valeur le "
+                        . "remplaçait.",
+                    'guards' => [
+                        "⚠️ Tailwind est PURGÉ : un indicateur sans style n'est pas dégradé, c'est un ESPACE VIDE. Le style est donc écrit à la main, et un test vérifie qu'il accompagne bien la page.",
+                        "Le style est servi depuis la MISE EN PAGE : stats.js est aussi chargé par agribusiness/show et purchase/index, qui auraient eu des trous.",
+                        "stats.js réécrivait l'attente avant CHAQUE appel, à 26 endroits : changer le gabarit seul n'aurait rien donné à l'écran tout en paraissant complet dans le code.",
+                        "Le texte reste pour les lecteurs d'écran (sr-only) : un disque qui tourne ne dit rien à qui ne voit pas l'écran.",
+                    ],
+                ],
+
                 'dashboard-bornes-chargement' => [
                     'name' => 'Tableau de bord — bornes de date de « Total chargé du jour / du mois »',
                     'file' => 'tests/Feature/Dashboard/BornesChargementSqlServerTest.php',

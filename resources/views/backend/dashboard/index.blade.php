@@ -32,11 +32,23 @@
         /* Cartes cliquables denses : réserve la place du chevron pour que le
            libellé long ne passe pas dessous */
         .dash-card--link.py-2\.5 .space-y-2 { padding-right: 1.75rem; }
+        /* Carte « Montants (FCFA) » : l'unité est annoncee une seule fois, dans
+           l'intitule de la carte. stats.js colle pourtant un « <small> FCFA »
+           derriere CHAQUE montant, et on ne peut pas le lui retirer : les memes
+           selecteurs (.result-container-amount-paid-cash, -paid-card,
+           .result-container-unpaid-depot-vente-amount) servent aussi la fiche
+           cooperative et la vue deleguee du tableau de bord, dont les libelles
+           ne portent AUCUNE unite. La supprimer dans stats.js laisserait ces
+           ecrans-la avec des montants nus.
+           On la masque donc ici seulement, et par la classe de la carte. */
+        .dash-card--montants small { display: none; }
+
         @media (prefers-reduced-motion: reduce) {
             .dash-card--link, .dash-card__arrow { transition: none; }
             .dash-card--link:hover { transform: none; }
             .dash-card--link:hover .dash-card__arrow { transform: none; }
         }
+
     </style>
 @endpush
 @section('content')
@@ -77,7 +89,7 @@
                             <p class="text-xs uppercase g-sd">Total acheté </p>
                             <div class="flex items-center justify-between space-x-2">
                                 <div class="w-full col-md-6">
-                                    <h1 class="text-base font-semibold g-title-s" id="loading-message-total-weight">Chargement en cours...</h1>
+                                    <h1 class="text-base font-semibold g-title-s" id="loading-message-total-weight"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
                                     <h1 class="text-base font-semibold g-title-s" id="result-container-total-weight"></h1>
 
                                 </div>
@@ -94,7 +106,7 @@
                             <p class="text-xs uppercase g-sd">Nombre de sacs </p>
                             <div class="flex items-center justify-between space-x-2">
                                 <div class="w-full col-md-6">
-                                    <h1 class="text-base font-semibold g-title-s loading-message-bags">Chargement en cours...</h1>
+                                    <h1 class="text-base font-semibold g-title-s loading-message-bags"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
                                     <h1 class="text-base font-semibold g-title-s result-bags-container"></h1>
                                     <!-- <h1 class="text-base font-semibold g-title-s">{{ ($data['number_bags']) }}</h1> -->
                                 </div>
@@ -130,8 +142,8 @@
                                  sur le SECOND enfant survivait au .hide() du premier — le total
                                  s'affichait décalé de quelques pixels vers la droite. --}}
                             <!-- <h1 class="text-xl font-semibold g-title-s">{{ $data['total_purchase_day_weight'] }} <small>T</small></h1> -->
-                            <h1 class="text-xl font-semibold g-title-s" id="loading-messages-total-purchases-day-weight">Chargement en cours ...</h1>
-                            <h1 class="text-xl font-semibold g-title-s" id="result-container-total-purchases-day-weight" ><small>T</small></h1>
+                            <h1 class="text-xl font-semibold g-title-s" id="loading-messages-total-purchases-day-weight"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
+                            <h1 class="text-xl font-semibold g-title-s" id="result-container-total-purchases-day-weight" ></h1>
                         </div>
                     </div>
                     <div class="dash-card bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
@@ -162,7 +174,7 @@
                                  sur le SECOND enfant survivait au .hide() du premier — le total
                                  s'affichait décalé de quelques pixels vers la droite. --}}
 
-                            <h1 class="text-xl font-semibold g-title-s" id="loading-messages-total-purchases-month-weight" >Chargement en cours ... <small>T</small></h1>
+                            <h1 class="text-xl font-semibold g-title-s" id="loading-messages-total-purchases-month-weight" ><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
                             <h1 class="text-xl font-semibold g-title-s" id="result-container-total-purchases-month-weight" ></h1>
                         </div>
                     </div>
@@ -192,7 +204,7 @@
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Total chargé du jour</p>
-                            <h1 class="text-xl font-semibold g-title-s loading-message-chargement-day">Chargement en cours...</h1>
+                            <h1 class="text-xl font-semibold g-title-s loading-message-chargement-day"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
                             <h1 class="text-xl font-semibold g-title-s result-container-chargement-day"></h1>
                         </div>
                     </div>
@@ -205,7 +217,7 @@
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Total chargé du mois</p>
-                            <h1 class="text-xl font-semibold g-title-s loading-message-chargement-month">Chargement en cours...</h1>
+                            <h1 class="text-xl font-semibold g-title-s loading-message-chargement-month"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
                             <h1 class="text-xl font-semibold g-title-s result-container-chargement-month"></h1>
                         </div>
                     </div>
@@ -250,7 +262,7 @@
                                 dessous : les deux sont des éléments distincts, et le
                                 montant doit rester libre de s'étendre.
                             --}}
-                            <h1 class="w-32 text-xl font-semibold g-title-sd loading-message-purchase-amount">Chargement en cours...</h1>
+                            <h1 class="w-32 text-xl font-semibold g-title-sd loading-message-purchase-amount"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
                             <h1 class="text-xl font-semibold g-title-sd result-container-purchase-amount"></h1>
                         </div>
                     </div>
@@ -289,7 +301,7 @@
                                      titres ne coexistent jamais, et la marge que cette classe pose
                                      sur le SECOND enfant survivait au .hide() du premier — le total
                                      s'affichait décalé de quelques pixels vers la droite. --}}
-                                <h1 class="text-xl font-semibold g-title-s loading-messages-total-purchases">Chargement en cours...</h1>
+                                <h1 class="text-xl font-semibold g-title-s loading-messages-total-purchases"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
                                 <h1 class="text-xl font-semibold g-title-s result-container-total-purchases" ></h1>
                             </div>
 
@@ -327,14 +339,14 @@
                     « Chargement... », sans la moindre erreur visible.
                 --}}
                 <div class="grid grid-cols-1 gap-4 row">
-                    <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                    <div class="dash-card dash-card--montants bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
                         <div class="fa-icon ">
                             <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#063844">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
                             </svg>
                         </div>
                         <div class="space-y-1">
-                            <p class="text-xs text-white uppercase g-s">Montants</p>
+                            <p class="text-xs text-white uppercase g-s">Montants (FCFA)</p>
 
                             {{--
                                 Le message de chargement et le montant sont enfermés
@@ -361,21 +373,21 @@
                             <div class="flex items-baseline space-x-2">
                                 <span class="flex-none w-44 whitespace-nowrap text-xs text-white uppercase">Espèces</span>
                                 <span class="min-w-0 truncate">
-                                    <span class="text-base font-semibold text-white g-title-s loading-messages-amount-paid-cash">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-amount-paid-cash"></span>
+                                    <span class="text-base font-semibold text-white g-title-s loading-messages-amount-paid-cash"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></span><span class="text-base font-semibold text-white g-title-s result-container-amount-paid-cash"></span>
                                 </span>
                             </div>
 
                             <div class="flex items-baseline space-x-2">
                                 <span class="flex-none w-44 whitespace-nowrap text-xs text-white uppercase">Push</span>
                                 <span class="min-w-0 truncate">
-                                    <span class="text-base font-semibold text-white g-title-s loading-messages-amount-paid-card">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-amount-paid-card"></span>
+                                    <span class="text-base font-semibold text-white g-title-s loading-messages-amount-paid-card"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></span><span class="text-base font-semibold text-white g-title-s result-container-amount-paid-card"></span>
                                 </span>
                             </div>
 
                             <div class="flex items-baseline space-x-2">
                                 <span class="flex-none w-44 whitespace-nowrap text-xs text-white uppercase">Dépôt-vente (Non réglé)</span>
                                 <span class="min-w-0 truncate">
-                                    <span class="text-base font-semibold text-white g-title-s loading-message-unpaid-depot-vente-amount">Chargement...</span><span class="text-base font-semibold text-white g-title-s result-container-unpaid-depot-vente-amount"></span>
+                                    <span class="text-base font-semibold text-white g-title-s loading-message-unpaid-depot-vente-amount"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></span><span class="text-base font-semibold text-white g-title-s result-container-unpaid-depot-vente-amount"></span>
                                 </span>
                             </div>
                         </div>
@@ -408,26 +420,32 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
                             </svg>
                         </div>
-                        <div class="space-y-1">
+                        {{-- Même correction que la carte « Producteurs actifs » voisine :
+                             « min-w-0 flex-1 » ici, « justify-between » sur chaque ligne, le
+                             LIBELLÉ qui se tronque et le NOMBRE insécable. Sans le min-w-0 à
+                             CE niveau, le truncate des libellés ne se déclenche jamais : un
+                             enfant de flex refuse de descendre sous la largeur de son
+                             contenu, et c'est le bloc entier qui sort de la carte. --}}
+                        <div class="min-w-0 flex-1 space-y-1">
                             <p class="text-xs text-white uppercase g-sd">Coopératives</p>
 
-                            <div class="flex items-baseline space-x-2">
-                                <span class="text-xs text-white uppercase">Actives</span>
+                            <div class="flex items-baseline justify-between gap-2">
+                                <span class="min-w-0 truncate text-xs text-white uppercase" title="Actives">Actives</span>
                                 @if($canSeeActiveCoops)
-                                    <a href="{{ route('backend.cooperatives-active.index') }}" class="min-w-0 truncate text-xl font-semibold text-white g-title-sd hover:underline">
-                                        <span id="loading-messages-cooperatives-active">…</span><span id="result-container-cooperatives-active"></span>
+                                    <a href="{{ route('backend.cooperatives-active.index') }}" class="flex-none text-xl font-semibold text-white g-title-sd hover:underline">
+                                        <span id="loading-messages-cooperatives-active"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></span><span id="result-container-cooperatives-active"></span>
                                     </a>
                                 @else
-                                    <span class="min-w-0 truncate text-xl font-semibold text-white g-title-sd">
-                                        <span id="loading-messages-cooperatives-active">…</span><span id="result-container-cooperatives-active"></span>
+                                    <span class="flex-none text-xl font-semibold text-white g-title-sd">
+                                        <span id="loading-messages-cooperatives-active"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></span><span id="result-container-cooperatives-active"></span>
                                     </span>
                                 @endif
                             </div>
 
-                            <div class="flex items-baseline space-x-2">
-                                <span class="text-xs text-white uppercase">Créées</span>
-                                <span class="min-w-0 truncate text-xl font-semibold text-white g-title-sd">
-                                    <span id="loading-messages-cooperatives-created">…</span><span id="result-container-cooperatives-created"></span>
+                            <div class="flex items-baseline justify-between gap-2">
+                                <span class="min-w-0 truncate text-xs text-white uppercase" title="Créées">Créées</span>
+                                <span class="flex-none text-xl font-semibold text-white g-title-sd">
+                                    <span id="loading-messages-cooperatives-created"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></span><span id="result-container-cooperatives-created"></span>
                                 </span>
                             </div>
                         </div>
@@ -456,30 +474,48 @@
                                 trois ENSEMBLE : le total ne veut rien dire sans la part
                                 qui détient une carte.
 
-                                « flex-none w-32 » : la largeur est calibrée sur le plus
-                                long des trois libellés, « Pré-enregistrés ». Sans elle,
-                                chaque nombre démarrerait à une abscisse différente.
-                                whitespace-nowrap lui interdit de passer à la ligne — un
-                                libellé plus long déborderait donc sur le nombre.
+                                « justify-between » : le libellé à gauche, le nombre collé
+                                au bord droit. Les deux nombres s'alignent donc entre eux,
+                                sans qu'on ait à figer la largeur du libellé.
 
-                                ⚠️ Le message d'attente et le total sont enfermés dans un
-                                MÊME enfant du conteneur flex. Ils ne coexistent jamais, le
-                                premier étant masqué dès que le second arrive ; s'ils
-                                étaient deux enfants directs, la marge de space-x-2 posée
-                                sur le SECOND survivrait au .hide() du premier et le total
-                                s'afficherait décalé.
+                                ⚠️ C'EST LE NOMBRE QUI EST INSÉCABLE, PAS LE LIBELLÉ. La
+                                version précédente faisait l'inverse : « flex-none w-32 »
+                                réservait 128 px au libellé, sur les ~221 px utiles d'une
+                                carte à 1366 px de large. Il ne restait pas la place du
+                                nombre, qui sortait de la carte et se faisait couper par le
+                                bord de l'écran — dès QUATRE chiffres, mesuré au navigateur.
+
+                                On inverse donc la priorité. Un libellé raccourci par
+                                « truncate » reste devinable ; un nombre coupé ne vaut rien.
+                                « min-w-0 » est indispensable pour que truncate opère : sans
+                                lui, un enfant de flex refuse de rétrécir sous la largeur de
+                                son contenu, et c'est le débordement qui revient.
+
+                                ⚠️ Cette carte n'a PAS de message d'attente : ses deux nombres
+                                sont écrits directement par stats.js. La carte « Montants »,
+                                elle, en a un, et y enferme le message et la valeur dans un
+                                MÊME enfant du conteneur flex — sinon l'espacement posé sur
+                                le second survivrait au .hide() du premier et la valeur
+                                s'afficherait décalée. Ne pas confondre les deux cas.
                             --}}
-                            <div class="space-y-1">
+                            {{-- « min-w-0 flex-1 » : sans lui, tout ce qui précède ne sert à
+                                 rien. Ce bloc est lui-même un enfant du flex de la carte, et
+                                 un enfant de flex refuse par défaut de descendre sous la
+                                 largeur de son contenu. Il gardait donc sa largeur naturelle
+                                 et débordait EN BLOC — le truncate intérieur n'était jamais
+                                 sollicité, puisque de son point de vue la place ne manquait
+                                 pas. La contrainte doit être levée à CHAQUE niveau. --}}
+                            <div class="min-w-0 flex-1 space-y-1">
                                 <p class="text-xs text-white uppercase g-sd">Producteurs actifs</p>
 
-                                <div class="flex items-baseline space-x-2">
-                                    <span class="flex-none w-32 whitespace-nowrap text-xs text-white uppercase">Avec carte</span>
-                                    <span class="text-base font-semibold text-white g-title-s result-container-impacted-with-card">-</span>
+                                <div class="flex items-baseline justify-between gap-2">
+                                    <span class="min-w-0 truncate text-xs text-white uppercase" title="Avec carte">Avec carte</span>
+                                    <span class="flex-none text-base font-semibold text-white g-title-s result-container-impacted-with-card"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></span>
                                 </div>
 
-                                <div class="flex items-baseline space-x-2">
-                                    <span class="flex-none w-32 whitespace-nowrap text-xs text-white uppercase">Pré-enregistrés</span>
-                                    <span class="text-base font-semibold text-white g-title-s result-container-impacted-pre-registered">-</span>
+                                <div class="flex items-baseline justify-between gap-2">
+                                    <span class="min-w-0 truncate text-xs text-white uppercase" title="Pré-enregistrés">Pré-enregistrés</span>
+                                    <span class="flex-none text-base font-semibold text-white g-title-s result-container-impacted-pre-registered"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></span>
                                 </div>
                             </div>
 
@@ -541,8 +577,8 @@
                             <div class="flex items-center justify-between space-x-2">
                                 <div class="w-full col-md-6">
                                     <!-- <h1 class="text-base font-semibold g-title-s" id="loading-messages-total-stock">{{ ($data['total_purchase_weight']) }} <small>T</small></h1> -->
-                                    <h1 class="text-base font-semibold g-title-s loading-messages-total-stock">Chargement en cours ... <small>T</small></h1>
-                                    <h1 class="text-base font-semibold g-title-s result-container-total-stock"><small>T</small></h1>
+                                    <h1 class="text-base font-semibold g-title-s loading-messages-total-stock"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
+                                    <h1 class="text-base font-semibold g-title-s result-container-total-stock"></h1>
                                 </div>
                             </div>
                         </div>
@@ -557,8 +593,8 @@
                             <div class="flex items-center justify-between space-x-2">
                                 <div class="w-full col-md-6">
                                     <!-- <h1 class="text-base font-semibold g-title-s">{{ ($data['actual_stock']) }} T</h1> -->
-                                    <h1 class="text-base font-semibold g-title-s loading-messages-actual-stock">Chargement en cours ... <small>T</small></h1>
-                                    <h1 class="text-base font-semibold g-title-s result-container-actual-stock"><small>T</small></h1>
+                                    <h1 class="text-base font-semibold g-title-s loading-messages-actual-stock"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
+                                    <h1 class="text-base font-semibold g-title-s result-container-actual-stock"></h1>
                                 </div>
                             </div>
                         </div>
@@ -591,8 +627,8 @@
                                  sur le SECOND enfant survivait au .hide() du premier — le total
                                  s'affichait décalé de quelques pixels vers la droite. --}}
                             <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_purchase_weight_sale_deposit'] }} <small>T</small></h1> -->
-                            <h1 class="text-base font-semibold g-title-s loading-messages-stock-depot-vente">Chargement en cours ...<small>T</small></h1>
-                            <h1 class="text-base font-semibold g-title-s result-container-stock-depot-vente"><small>T</small></h1>
+                            <h1 class="text-base font-semibold g-title-s loading-messages-stock-depot-vente"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
+                            <h1 class="text-base font-semibold g-title-s result-container-stock-depot-vente"></h1>
                         </div>
                     </div>
 
@@ -621,7 +657,7 @@
                                  sur le SECOND enfant survivait au .hide() du premier — le total
                                  s'affichait décalé de quelques pixels vers la droite. --}}
                             <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_paiement_failed_weight'] }} <small>T</small></h1> -->
-                            <h1 class="text-base font-semibold g-title-s loading-messages-stock-paiement-failed">Chargement en cours ...</h1>
+                            <h1 class="text-base font-semibold g-title-s loading-messages-stock-paiement-failed"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
                             <h1 class="text-base font-semibold g-title-s result-container-stock-paiement-failed"></h1>
                         </div>
                     </div>
@@ -662,7 +698,7 @@
                                  sur le SECOND enfant survivait au .hide() du premier — le total
                                  s'affichait décalé de quelques pixels vers la droite. --}}
                             <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_purchase'] }} <small>&nbsp;</small></h1> -->
-                            <h1 class="text-base font-semibold g-title-s loading-messages-total-purchases">Chargement en cours...</h1>
+                            <h1 class="text-base font-semibold g-title-s loading-messages-total-purchases"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
                             <h1 class="text-base font-semibold g-title-s result-container-total-purchases" ></h1>
                         </div>
                     </div>
@@ -676,7 +712,7 @@
                             <div class="flex items-center justify-between space-x-2">
                                 <div class="w-full col-md-6">
                                     <!-- <h1 class="text-base font-semibold g-title-s">{{ ($data['number_bags']) }}</h1> -->
-                                    <h1 class="text-base font-semibold g-title-s loading-message-bags">Chargement en cours...</h1>
+                                    <h1 class="text-base font-semibold g-title-s loading-message-bags"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
                                     <h1 class="text-base font-semibold g-title-s result-bags-container"></h1>
                                 </div>
                             </div>
@@ -717,8 +753,8 @@
 
                                  Les deux titres sont maintenant des enfants directs, comme
                                  dans toutes les autres cartes du tableau de bord. --}}
-                            <h1 class="text-base font-semibold g-title-s loading-message-total-loaded-stock">Chargement en cours...<small>&nbsp; T</small></h1>
-                            <h1 class="text-base font-semibold g-title-s result-container-total-loaded-stock"><small>&nbsp; T</small></h1>
+                            <h1 class="text-base font-semibold g-title-s loading-message-total-loaded-stock"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
+                            <h1 class="text-base font-semibold g-title-s result-container-total-loaded-stock"></h1>
                         </div>
                     </div>
                      <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
@@ -752,7 +788,7 @@
 
                                  Les deux titres sont maintenant des enfants directs, comme
                                  dans toutes les autres cartes du tableau de bord. --}}
-                            <h1 class="text-base font-semibold g-title-s loading-message-number-of-chargements">Chargement en cours...</h1>
+                            <h1 class="text-base font-semibold g-title-s loading-message-number-of-chargements"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
                             <h1 class="text-base font-semibold g-title-s result-container-number-of-chargements"></h1>
                         </div>
                     </div>
@@ -843,7 +879,7 @@
                                              sur le SECOND enfant survivait au .hide() du premier — le total
                                              s'affichait décalé de quelques pixels vers la droite. --}}
                                         <!-- <h1 class="text-base font-semibold g-title-s">{{ format_amount($data['paiement_failed_total_amount']) }} <small class="text-xs">FCFA</small></h1> -->
-                                        <h1 class="text-base font-semibold g-title-s loading-messages-amount-paiement-failed">Chargement en cours ...</h1>
+                                        <h1 class="text-base font-semibold g-title-s loading-messages-amount-paiement-failed"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
                                         <h1 class="text-base font-semibold g-title-s result-container-amount-paiement-failed"></h1>
                                     </div>
                                 </a>
@@ -871,7 +907,7 @@
                                              sur le SECOND enfant survivait au .hide() du premier — le total
                                              s'affichait décalé de quelques pixels vers la droite. --}}
                                         <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_deposit_sale_amount'] }} <small class="text-xs">FCFA</small></h1> -->
-                                        <h1 class="text-base font-semibold g-title-s loading-messages-amount-depot-vente">Chargement en cours ... <small class="text-xs">FCFA</small></h1>
+                                        <h1 class="text-base font-semibold g-title-s loading-messages-amount-depot-vente"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
                                         <h1 class="text-base font-semibold g-title-s result-container-amount-depot-vente"></h1>
                                     </div>
                                 </a>
@@ -913,7 +949,7 @@
                                      s'affichait décalé de quelques pixels vers la droite. --}}
                                 <!-- <h1 class="text-base font-semibold g-title-s">{{ format_amount($data['total_purchase_delegue']) }} <small class="text-xs">FCFA</small></h1> -->
                                 <!-- <h1 class="text-base font-semibold g-title-s">{{ format_amount($data['total_purchase_delegue_carte']) }} <small class="text-xs">FCFA</small></h1> -->
-                                <h1 class="text-base font-semibold g-title-s loading-messages-amount-paid-card">Chargment en cours ...</small></h1>
+                                <h1 class="text-base font-semibold g-title-s loading-messages-amount-paid-card"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
                                 <h1 class="text-base font-semibold g-title-s result-container-amount-paid-card"></h1>
                             </div>
                         </div>
@@ -950,7 +986,7 @@
                                      sur le SECOND enfant survivait au .hide() du premier — le total
                                      s'affichait décalé de quelques pixels vers la droite. --}}
                                 <!-- <h1 class="text-base font-semibold g-title-s">{{ format_amount($data['total_purchase_delegue_espece']) }} <small class="text-xs">FCFA</small></h1> -->
-                                <h1 class="text-base font-semibold g-title-s loading-messages-amount-paid-cash">Chargement en cours ...</h1>
+                                <h1 class="text-base font-semibold g-title-s loading-messages-amount-paid-cash"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
                                 <h1 class="text-base font-semibold g-title-s result-container-amount-paid-cash"></h1>
                             </div>
 
@@ -1036,8 +1072,8 @@
                             <div class="flex items-center justify-between space-x-2">
                                 <div class="w-full col-md-6">
                                     <!-- <h1 class="text-base font-semibold g-title-s">{{ ($data['total_purchase_weight']) }} <small>T</small></h1> -->
-                                    <h1 class="text-base font-semibold g-title-s loading-messages-total-stock">Chargement en cours ... <small>T</small></h1>
-                                    <h1 class="text-base font-semibold g-title-s result-container-total-stock"><small>T</small></h1>
+                                    <h1 class="text-base font-semibold g-title-s loading-messages-total-stock"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
+                                    <h1 class="text-base font-semibold g-title-s result-container-total-stock"></h1>
                                 </div>
                             </div>
                         </div>
@@ -1052,8 +1088,8 @@
                             <div class="flex items-center justify-between space-x-2">
                                 <div class="w-full col-md-6">
                                     <!-- <h1 class="text-base font-semibold g-title-s">{{ ($data['actual_stock']) }} T</h1> -->
-                                    <h1 class="text-base font-semibold g-title-s loading-messages-actual-stock">Chargement en cours ... <small>T</small></h1>
-                                    <h1 class="text-base font-semibold g-title-s result-container-actual-stock"><small>T</small></h1>
+                                    <h1 class="text-base font-semibold g-title-s loading-messages-actual-stock"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
+                                    <h1 class="text-base font-semibold g-title-s result-container-actual-stock"></h1>
                                 </div>
                             </div>
                         </div>
@@ -1086,7 +1122,7 @@
                                  sur le SECOND enfant survivait au .hide() du premier — le total
                                  s'affichait décalé de quelques pixels vers la droite. --}}
 
-                            <h1 class="text-base font-semibold g-title-s loading-messages-amount-depot-vente">Chargement en cours ...</h1>
+                            <h1 class="text-base font-semibold g-title-s loading-messages-amount-depot-vente"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
                             <h1 class="text-base font-semibold g-title-s result-container-amount-depot-vente"></h1>
                         </div>
                     </div>
@@ -1116,7 +1152,7 @@
                                  sur le SECOND enfant survivait au .hide() du premier — le total
                                  s'affichait décalé de quelques pixels vers la droite. --}}
                             <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_paiement_failed_weight'] }} <small>T</small></h1> -->
-                            <h1 class="text-base font-semibold g-title-s loading-messages-stock-paiement-failed">Chargement en cours ...</h1>
+                            <h1 class="text-base font-semibold g-title-s loading-messages-stock-paiement-failed"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
                             <h1 class="text-base font-semibold g-title-s result-container-stock-paiement-failed"></h1>
                         </div>
                     </div>
@@ -1213,8 +1249,8 @@
                              l'autre branche de la page. Le « flex space-x-4 » y produisait
                              le même décalage de 16 px ; voir l'explication complète au-
                              dessus de la première occurrence. --}}
-                        <h1 class="text-base font-semibold g-title-s loading-message-total-loaded-stock">Chargement en cours...<small>&nbsp; T</small></h1>
-                        <h1 class="text-base font-semibold g-title-s result-container-total-loaded-stock"><small>&nbsp; T</small></h1>
+                        <h1 class="text-base font-semibold g-title-s loading-message-total-loaded-stock"><span class="spinner-chargement" aria-hidden="true"></span><span class="sr-only">Chargement en cours…</span></h1>
+                        <h1 class="text-base font-semibold g-title-s result-container-total-loaded-stock"></h1>
                     </div>
                 </div>
 
