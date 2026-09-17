@@ -57,7 +57,7 @@
 
                             <div class="my-3 form-group row">
                                 <label for="name_pca" class="py-2 text-right text-blue col-md-6 text-end">Nom <i
-                                        class="mr-3 text-danger">*</i> :</label>
+                                        class="mr-3 text-danger champ-obligatoire">*</i> :</label>
                                 <div class="input-with-image col-md-6 name_pca">
                                     <input type="text" name="name_pca" id="name_pca" value="{{ old('name_pca') }}"
                                         class="input-custom form-control">
@@ -68,7 +68,7 @@
 
                             <div class="my-3 form-group row">
                                 <label for="firstname_pca" class="py-2 text-right text-blue col-md-6 text-end">Prénoms
-                                    <i class="mr-3 text-danger">*</i> :</label>
+                                    <i class="mr-3 text-danger champ-obligatoire">*</i> :</label>
                                 <div class="input-with-image col-md-6 firstname_pca">
                                     <input type="text" name="firstname_pca" id="firstname_pca"
                                         value="{{ old('firstname_pca') }}" class="input-custom form-control">
@@ -80,7 +80,7 @@
 
                             <div class="my-3 form-group row">
                                 <label for="email_pca" class="pt-2 text-right text-blue col-md-6 text-end ">Email Personnelle <i
-                                        class="mr-3 text-danger">*</i> :</label>
+                                        class="mr-3 text-danger champ-obligatoire">*</i> :</label>
                                 <div class="input-with-image col-md-6 email_pca">
                                     <input type="text" name="email_pca" id="email_pca" value="{{ old('email_pca') }}"
                                         class="input-custom form-control">
@@ -92,7 +92,7 @@
 
                             <div class="my-3 form-group row">
                                 <label for="phone_pca" class="py-2 text-right text-blue col-md-6 text-end">Contact <i
-                                        class="mr-3 text-danger">*</i> : </label>
+                                        class="mr-3 text-danger champ-obligatoire">*</i> : </label>
                                 <div class="input-with-image col-md-6 phone_pca">
                                     <input type="text" name="phone_pca" id="phone_pca"
                                         class=" ci-phone input-custom form-control">
@@ -108,7 +108,7 @@
                         <div class="col col-md-6">
                             <div class="my-3 form-group row">
                                 <label for="type_piece_pca" class="py-2 text-right text-blue col-md-6 text-end">Type de
-                                    pièce <i class="mr-3 text-danger">*</i> : </label>
+                                    pièce <i class="mr-3 text-danger champ-obligatoire">*</i> : </label>
                                 <div class="input-with-image col-md-6 type_piece_pca">
                                     <select id="type_piece_pca" name="type_piece_pca"
                                         class="select2 input-custom form-control">
@@ -131,7 +131,7 @@
                                 id="input-front-identity-pca">
                                 <label for="picture_front_identity_document_pca"
                                     class="py-2 text-right text-blue col-md-6 text-end">Pièce (recto) <i
-                                        class="mr-3 text-danger">*</i> : </label>
+                                        class="mr-3 text-danger champ-obligatoire">*</i> : </label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control"
@@ -149,7 +149,7 @@
                             <div class="my-3 form-group picture_back_identity_document_pca row"
                                 id="input-back-identity-pca">
                                 <label for="picture_back_identity_document_pca"
-                                    class="py-2 text-right text-blue col-md-6 text-end">Pièce (verso) <i class="mr-3 text-danger" id="pca-verso-required-star">*</i> : </label>
+                                    class="py-2 text-right text-blue col-md-6 text-end">Pièce (verso) <i class="mr-3 text-danger champ-obligatoire" id="pca-verso-required-star">*</i> : </label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control"
@@ -192,7 +192,7 @@
 
                             <div class="my-3 form-group row">
                                 <label for="managername" class="py-2 text-right text-blue col-md-6 text-end">Nom <i
-                                        class="mr-3 text-danger">*</i> :</label>
+                                        class="mr-3 text-danger champ-obligatoire">*</i> :</label>
                                 <div class="input-with-image col-md-6 managerlastname">
                                     <input type="text" name="managerlastname" value="{{ old('managerlastname') }}"
                                         id="managerlastname" class="input-custom form-control" maxlength="70">
@@ -203,7 +203,7 @@
 
                             <div class="my-3 form-group row">
                                 <label for="" class="py-2 text-right text-blue col-md-6 text-end">Prénoms <i
-                                        class="mr-3 text-danger">*</i> :</label>
+                                        class="mr-3 text-danger champ-obligatoire">*</i> :</label>
                                 <div class="input-with-image col-md-6 managerfistname">
                                     <input type="text" name="managerfistname" id="managerfistname"
                                         value="{{ old('managerfistname') }}" class="input-custom form-control"
@@ -215,7 +215,7 @@
 
                             <div class="my-3 form-group row">
                                 <label for="coopemail" class="py-2 text-right text-blue col-md-6 text-end">Email Cooéprative<i
-                                        class="mr-3 text-danger">*</i> :</label>
+                                        class="mr-3 text-danger champ-obligatoire">*</i> :</label>
                                 <div class="input-with-image col-md-6 email">
                                     <input type="text" name="email" id="coopemail" class="input-custom form-control">
                                     <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon"
@@ -227,7 +227,7 @@
 
                             <div class="my-3 form-group row">
                                 <label for="phonecoop" class="py-2 text-right text-blue col-md-6 text-end">Contact <i
-                                        class="mr-3 text-danger">*</i> :</label>
+                                        class="mr-3 text-danger champ-obligatoire">*</i> :</label>
                                 <div class="input-with-image col-md-6 phone">
                                     <input type="text" name="phone" id="phonecoop"
                                         class="ci-phone input-custom form-control">
@@ -246,7 +246,7 @@
                              <div class="my-3 form-group portrait_photo_manager row">
                                 <label for="portrait_photo_manager"
                                     class="py-2 text-right text-blue col-md-6 text-end">Photo d'identité <i
-                                        class="mr-3 text-danger">*</i> :</label>
+                                        class="mr-3 text-danger champ-obligatoire">*</i> :</label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control"
@@ -265,7 +265,7 @@
 
                             <div class="my-3 form-group row" id="input-type-piece-gerant">
                                 <label for="type_piece_gerant" class="py-2 text-right text-blue col-md-6 text-end">Type
-                                    de pièce <i class="mr-3 text-danger">*</i> : </label>
+                                    de pièce <i class="mr-3 text-danger champ-obligatoire">*</i> : </label>
                                 <div class="input-with-image col-md-6 type_piece_gerant">
                                     <select id="type_piece_gerant" name="type_piece_gerant"
                                         class="select2 input-custom form-control">
@@ -289,7 +289,7 @@
                                 id="input-front-identity-manager">
                                 <label for="picture_front_identity_document_manager"
                                     class="py-2 text-right text-blue col-md-6 text-end">Pièce (recto) <i
-                                        class="mr-3 text-danger">*</i> :</label>
+                                        class="mr-3 text-danger champ-obligatoire">*</i> :</label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control"
@@ -307,7 +307,7 @@
                             <div class="my-3 form-group picture_back_identity_document_manager row"
                                 id="input-back-identity-manager">
                                 <label for="picture_back_identity_document_manager"
-                                    class="py-2 text-right text-blue col-md-6 text-end">Pièce (verso) <i class="mr-3 text-danger" id="manager-verso-required-star">*</i> :</label>
+                                    class="py-2 text-right text-blue col-md-6 text-end">Pièce (verso) <i class="mr-3 text-danger champ-obligatoire" id="manager-verso-required-star">*</i> :</label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control"
@@ -388,10 +388,18 @@
             $(errorId).remove();
             
             // Supprimer message d'erreur générique
-            $(errorClass).next('.text-danger').remove();
-            
+            //
+            // ⚠️ .not('.champ-obligatoire') N'EST PAS DECORATIF. Plusieurs
+            // « form-group » portent le nom du champ comme CLASSE (par exemple
+            // « picture_back_identity_document_manager »), et cette ligne cherche
+            // dedans. Sans l'exclusion, le find() attrapait aussi l'asterisque
+            // rouge du libelle et le RETIRAIT DU DOM — definitivement, puisque
+            // rien ne le recree. Le champ paraissait alors facultatif alors que
+            // le serveur continuait de l'exiger.
+            $(errorClass).next('.text-danger').not('.champ-obligatoire').remove();
+
             // Supprimer message d'erreur générique
-            $(errorClass).find('.text-danger').remove();
+            $(errorClass).find('.text-danger').not('.champ-obligatoire').remove();
             
             // Réactiver le bouton de soumission s'il était désactivé
             $("#valider").prop("disabled", false);
@@ -399,7 +407,8 @@
 
         // Spécifique pour les champs de téléphone
         $("#phonecoop, #phone_pca").on('input', function() {
-            let errorContainer = $(this).closest('.form-group').find('.text-danger');
+            // Meme piege : le form-group contient l'asterisque du libelle.
+            let errorContainer = $(this).closest('.form-group').find('.text-danger').not('.champ-obligatoire');
             if (errorContainer.length > 0) {
                 errorContainer.remove();
             }
@@ -407,7 +416,8 @@
 
         // Spécifique pour les champs email
         $("#coopemail, #email_pca").on('input', function() {
-            let errorContainer = $(this).closest('.form-group').find('.text-danger');
+            // Meme piege : le form-group contient l'asterisque du libelle.
+            let errorContainer = $(this).closest('.form-group').find('.text-danger').not('.champ-obligatoire');
             if (errorContainer.length > 0) {
                 errorContainer.remove();
             }
@@ -644,7 +654,10 @@
             $("#btn-text").text("Chargement en cours...");
             $("#btn-text").show();
             $("#loader").show(); // Afficher le loader
-            $('.text-danger').text("");
+            // Vider les messages d'erreur, pas les asterisques : $().text("")
+            // remplacait le « * » par du vide, et tous les repères d'obligation
+            // disparaissaient des le premier clic sur « Valider ».
+            $('.text-danger').not('.champ-obligatoire').text("");
 
             var formCoop = $('#formCoop');
 
@@ -722,8 +735,8 @@
                         }
 
                         // Vider les anciens messages d'erreur
-                        $('.text-danger').not('.help-block').text('');
-                        $('.text-danger').not('.help-block').each(function() {
+                        $('.text-danger').not('.help-block').not('.champ-obligatoire').text('');
+                        $('.text-danger').not('.help-block').not('.champ-obligatoire').each(function() {
                             if($(this).attr('id') && $(this).attr('id').startsWith('error')) {
                                 $(this).remove();
                             }
