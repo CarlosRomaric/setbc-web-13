@@ -154,6 +154,26 @@ return [
                     ],
                 ],
 
+                'signup-echec-signale' => [
+                    'name' => 'Inscription — un enregistrement qui échoue doit le dire',
+                    'file' => 'tests/Feature/Auth/EchecEnregistrementSignaleTest.php',
+                    'filter' => 'EchecEnregistrementSignaleTest',
+                    'type' => 'feature',
+                    'count' => 4,
+                    'what' => "Un échec d'écriture renvoie un HTTP 500 avec un message exploitable, "
+                        . "et le brouillon de l'étape 1 survit pour que l'utilisateur puisse réessayer.",
+                    'why' => "Le contrôleur répondait 200 avec « oops ! une erreur s'est produite ». "
+                        . "jQuery traite tout 2xx comme une réussite : la page annonçait « La demande "
+                        . "a bien été enregistrée » et redirigeait vers le site du Conseil alors que "
+                        . "RIEN n'avait été écrit.",
+                    'guards' => [
+                        "⚠️ QueryException hérite de PDOException, qui hérite de RuntimeException : N'IMPORTE QUELLE erreur de base de données tombait dans ce piège. Un test fixe cette chaîne d'héritage.",
+                        "D'autant plus sérieux que QA et PROD sont sous SQL Server : les erreurs qui ne se produisent QUE là-bas étaient justement celles que ce chemin faisait disparaître en silence.",
+                        "L'exception est désormais journalisée : elle était avalée sans laisser la moindre trace à analyser.",
+                        "Le test du brouillon est la contrepartie du message « vous pouvez réessayer » : l'inviter à recommencer après avoir effacé sa saisie serait une seconde tromperie.",
+                    ],
+                ],
+
                 'signup-champs-etape-2' => [
                     'name' => 'Inscription — la 2e partie affiche tous ses champs',
                     'file' => 'tests/Feature/Auth/ChampsFormulaireEtapeDeuxTest.php',
