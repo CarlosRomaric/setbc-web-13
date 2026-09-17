@@ -10,30 +10,16 @@
     <!-- Fonts -->
     <link href="https://fonts.googleapis.com/css?family=Nunito:200,600" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Dropify/0.2.2/css/dropify.css"
-        integrity="sha512-In/+MILhf6UMDJU4ZhDL0R0fEpsp4D3Le23m6+ujDWXwl3whwpucJG1PEmI3B07nyJx+875ccs+yX2CqQJUxUw=="
-        crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.3.0/css/all.min.css"
         integrity="sha512-SzlrxWUlpfuzQ+pcUCosxcglQRNAq/DZjVsC0lE40xsADsfeQoEypE+enwcOiGjk/bSuGGKHEyjSoQ1zVisanQ=="
         crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css"
         integrity="sha384-1BmE4kWBq78iYhFldvKuhfTAU6auU8tT94WrHftjDbrCEXSU1oBoqyl2QvZ6jIW3" crossorigin="anonymous">
 
-    <link rel="stylesheet"
-        href="https://cdnjs.cloudflare.com/ajax/libs/selectize.js/0.15.2/css/selectize.default.min.css"
-        integrity="sha512-pTaEn+6gF1IeWv3W1+7X7eM60TFu/agjgoHmYhAfLEU8Phuf6JKiiE8YmsNC0aCgQv4192s4Vai8YZ6VNM6vyQ=="
-        crossorigin="anonymous" referrerpolicy="no-referrer" />
-
 
 
     <script src="https://code.jquery.com/jquery-3.6.3.js"
         integrity="sha256-nQLuAZGRRcILA+6dMBOvcRh5Pe310sBpanc6+QBmyVM=" crossorigin="anonymous"></script>
-    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
-    <!-- <link href="{{ asset('assets/select-multiple/css/mobiscroll.jquery.min.css') }}" rel="stylesheet" />
-    <script src="{{ asset('assets/select-multiple/js/mobiscroll.jquery.min.js') }}"></script> -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/selectize.js/0.15.2/js/selectize.min.js"
-        integrity="sha512-IOebNkvA/HZjMM7MxL0NYeLYEalloZ8ckak+NDtOViP7oiYzG5vn6WVXyrJDiJPhl4yRdmNAG49iuLmhkUdVsQ=="
-        crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
     <script src="
     https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.all.min.js
@@ -339,163 +325,6 @@
                             </div>
 
                         </div>
-                        {{--
-                        <div class="my-5 row">
-                            <div class="col col-md-2">
-                                <label class="inline-block ">Point focal</label>
-                            </div>
-                            <div class="col-md-10">
-                                <hr class="text-green">
-                            </div>
-                        </div>
-
-                        <div class="py-3 col-md-12">
-                            <input type="checkbox" id="manager_focal_point" name="managerAndFocalPoint">
-                            <label for="manager_focal_point" class="text-gray">En tant que gérant, êtes-vous également
-                                le point focal de la coopérative?</label>
-                        </div>
-
-                        <div id="focal_point" class="row">
-
-                            <div class="col col-md-6">
-
-                                <div class="my-3 form-group row deleguelastname">
-                                    <label for="deleguelastname" class="py-2 text-right text-blue col-md-6 text-end">Nom
-                                        <i class="mr-3 text-danger">*</i> :</label>
-                                    <div class="input-with-image col-md-6">
-                                        <input type="text" name="deleguelastname" id="deleguelastname"
-                                            value="{{ old('deleguelastname') }}" class="input-custom form-control"
-                                            maxlength="50">
-                                        <img src="{{ asset('assets/images/pencil.png') }}" alt="banner"
-                                            class="image-icon" alt="Icône">
-                                    </div>
-                                </div>
-
-                                <div class="my-3 form-group row deleguefirstname">
-                                    <label for="deleguefirstname"
-                                        class="py-2 text-right text-blue col-md-6 text-end">Prénoms <i
-                                            class="mr-3 text-danger">*</i> :</label>
-                                    <div class="input-with-image col-md-6">
-                                        <input type="text" name="deleguefirstname" value="{{ old('deleguefirstname') }}"
-                                            class="input-custom form-control">
-                                        <img src="{{ asset('assets/images/pencil.png') }}" alt="banner"
-                                            class="image-icon" alt="Icône">
-                                    </div>
-                                </div>
-
-                                <div class="my-3 form-group row delegueemail">
-                                    <label for="delegueemail" class="py-2 text-right text-blue col-md-6 text-end">Email
-                                        <i class="mr-3 text-danger">*</i> :</label>
-                                    <div class="input-with-image col-md-6">
-                                        <input type="text" name="delegueemail" id="delegueemail"
-                                            value="{{ old('delegueemail') }}" class="input-custom form-control">
-                                        <img src="{{ asset('assets/images/pencil.png') }}" alt="banner"
-                                            class="image-icon" alt="Icône">
-                                    </div>
-                                    <p class="text-danger pl-54" id="errorDelegueContainer"></p>
-                                </div>
-
-                                <div class="my-3 form-group row deleguecontact">
-                                    <label for="deleguecontact"
-                                        class="py-2 text-right text-blue col-md-6 text-end">Contact <i
-                                            class="mr-3 text-danger">*</i> :</label>
-                                    <div class="input-with-image col-md-6">
-                                        <input type="text" name="deleguecontact" value="{{ old('deleguecontact') }}"
-                                            class="ci-phone input-custom form-control">
-                                        <img src="{{ asset('assets/images/pencil.png') }}" alt="banner"
-                                            class="image-icon-phone" alt="Icône">
-                                        <small class="text-gray">Si vous détenez une carte de producteur, veuillez
-                                            renseigner un contact différent de celui fourni au retrait de la
-                                            carte</small>
-                                    </div>
-                                </div>
-
-                            </div>
-
-                            <div class="col col-md-6">
-
-                                <div class="my-3 form-group row">
-                                    <label for="type_piece_delegue"
-                                        class="py-2 text-right text-blue col-md-6 text-end">Type de pièce <i
-                                            class="mr-3 text-danger">*</i> : </label>
-                                    <div class="input-with-image col-md-6 type_piece_gerant">
-                                        <select id="type_piece_delegue" name="type_piece_delegue"
-                                            class="select2 input-custom form-control">
-                                            <option value=""></option>
-                                            <option value="CNI">(CNI) Carte National d'Identité </option>
-                                            <option value="passeport">Passeport</option>
-                                            <option value="PCI">(PCI) Permis de conduire B</option>
-                                            <option value="CCC">(CCC) Carte consulaire </option>
-                                            <option value="CR">(CR) Carte de résident </option>
-                                            <option value="ADI">Attestation d'Identité </option>
-                                            <option value="PID-CEDEAO">Pièce d’identité d’un pays de la CEDEAO </option>
-                                        </select>
-                                        <img src="{{ asset('assets/images/icon-select.png') }}" alt="banner"
-                                            class="image-icon" alt="Icône">
-                                    </div>
-                                </div>
-
-                                <div class="my-3 form-group picture_front_identity_document_focal_point row"
-                                    id="input-front-identity-delegue">
-                                    <label for="" class="py-2 text-right text-blue col-md-6 text-end">Pièce d'identité
-                                        (recto) <i class="mr-3 text-danger">*</i> : </label>
-                                    <div class="col-md-6 ">
-                                        <div class="input-group">
-                                            <input type="text" class="input-custom form-control"
-                                                placeholder="Choisir un fichier" readonly>
-                                            <input type="file" name="picture_front_identity_document_focal_point"
-                                                id="picture_front_identity_document_focal_point"
-                                                class="hidden-file-input" onchange="updateFilename(this)"
-                                                data-max-file-size="2M">
-                                            <label for="picture_front_identity_document_focal_point"
-                                                class="text-white border-0 input-group-text bg-gray file-input-button"
-                                                id="basic-addon2">Parcourir</label>
-                                        </div>
-                                        <small class="text-gray">Fichiers autorisés png,jpeg (Taille maximale
-                                            2Mo)</small>
-                                    </div>
-                                </div>
-
-                                <div class="my-3 form-group picture_back_identity_document_focal_point row"
-                                    id="input-back-identity-delegue">
-                                    <label for="" class="py-2 text-right text-blue col-md-6 text-end">Pièce d'identité
-                                        (verso) : </label>
-                                    <div class="col-md-6 ">
-                                        <div class="input-group">
-                                            <input type="text" class="input-custom form-control"
-                                                placeholder="Choisir un fichier" readonly>
-                                            <input type="file" name="picture_back_identity_document_focal_point"
-                                                id="picture_back_identity_document_focal_point"
-                                                class="hidden-file-input" onchange="updateFilename(this)"
-                                                data-max-file-size="2M">
-                                            <label for="picture_back_identity_document_focal_point"
-                                                class="text-white border-0 input-group-text bg-gray file-input-button"
-                                                id="basic-addon2">Parcourir</label>
-                                        </div>
-                                        <small class="text-gray">Fichiers autorisés png,jpeg (Taille maximale
-                                            2Mo)</small>
-                                    </div>
-                                </div>
-
-                            </div>
-
-                        </div>
-
-
-
-                        <div class="my-3 col-md-6 row">
-                            <div class="col-md-6"></div>
-                            <div class="col-md-6">
-                                <small class="my-3 text-gray fs">Veuillez cocher la case ci-dessous pour
-                                    continuer.</small>
-                                <div class="mb-2 g-recaptcha" data-sitekey="6LciKSolAAAAAFQSXxkD2aYgqIPtSyxDWAv6yW5W">
-                                </div>
-                                @if(Session::has('g-recaptcha-response'))
-                                <p class="text-sm text-red-500 help-block">Vous n'avez pas cochez le captcha</p>
-                                @endif
-                            </div>
-                        </div>
-                        --}}
 
                         <div class="py-5 text-center col-md-5 offset-md-4">
 
@@ -514,20 +343,10 @@
 </body>
 <script src="{{ asset('js/app.js') }}"></script>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Dropify/0.2.2/js/dropify.js"
-    integrity="sha512-hJsxoiLoVRkwHNvA5alz/GVA+eWtVxdQ48iy4sFRQLpDrBPn6BFZeUcW4R4kU+Rj2ljM9wHwekwVtsb0RY/46Q=="
-    crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.inputmask/5.0.7/jquery.inputmask.min.js"
     integrity="sha512-jTgBq4+dMYh73dquskmUFEgMY5mptcbqSw2rmhOZZSJjZbD2wMt0H5nhqWtleVkyBEjmzid5nyERPSNBafG4GQ=="
     crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="https://www.google.com/recaptcha/api.js"></script>
-
-<script>
-    function onSubmit(token) {
-        document.getElementById("demo-form").submit();
-    }
-</script>
 <script>
 
     $(document).ready(() => {
@@ -536,12 +355,8 @@
         $('.select2').select2({
             sorter: data => data.sort((a, b) => a.text.localeCompare(b.text)),
         });
-        $('.bank-multiple').select2({
-            maximumSelectionLength: 3
-        });
 
         $(".ci-phone").inputmask("99 99 99 99 99", { placeholder: "" });
-        Inputmask().mask(".birth");
 
         $("#phonecoop").on('input', function () {
             let formatted = $(this).val(); // ex: "01 23 45 67 89"
@@ -591,7 +406,7 @@
         });
 
         // Spécifique pour les champs email
-        $("#coopemail, #email_pca, #delegueemail").on('input', function() {
+        $("#coopemail, #email_pca").on('input', function() {
             let errorContainer = $(this).closest('.form-group').find('.text-danger');
             if (errorContainer.length > 0) {
                 errorContainer.remove();
@@ -641,29 +456,7 @@
             }
         });
 
-        $(".ci-number").inputmask("99", { placeholder: "" });
-        Inputmask().mask(".birth");
 
-        $('.dropify').dropify({
-            messages: {
-                default: 'Glissez-déposez un fichier ici ou cliquez',
-                replace: 'Glissez-déposez un fichier ou cliquez pour remplacer',
-                remove: 'Supprimer',
-                error: 'Désolé, le fichier trop volumineux'
-            }
-        });
-
-        var fileFrontManager = '';
-        var fileBackManager = '';
-
-        // $('#input-front-identity-manager').on('change', function(){
-        //     fileFrontManager = $(this).dropify('getFile');
-
-        // });
-
-        // $('#input-back-identity-manager').on('change', function(){
-        //     fileBackManager = $(this).dropify('getFile');
-        // });
         $('#picture_front_identity_document_pca').change(function (event) {
 
             const file = event.target.files[0];
@@ -825,81 +618,6 @@
         });
 
 
-        //$("#manager_focal_point").click(function(){
-
-
-        if ($("#manager_focal_point").prop('checked')) {
-            $('#focal_point').hide();
-            // var managername = $("#managerlastname").val();
-            // var managerlastname =  $("#managername").val();
-            // var phonecoop = $("#phonecoop").val();
-            // var coopemail = $("#coopemail").val();
-            // var coopcity = $("#coopcity").val();
-
-            // $('#deleguefirstname').val(managername).prop('disabled', true);
-            // $('#deleguelastname').val(managerlastname).prop('disabled', true);
-            // $('#deleguecontact').val(phonecoop).prop('disabled', true);
-            // $('#delegueemail').val(coopemail).prop('disabled', true);
-
-            // $('#input-front-identity-delegue').parent().hide();
-            // $('#input-back-identity-delegue').parent().hide();
-        }
-
-        $(this, '#coopcity').on('change', function () {
-
-
-            if ($('#manager_focal_point').prop('checked') && $('#coopcity').val() != null) {
-                var valeur = $('#coopcity').val();
-                if ($('select option[value="' + valeur + '"]').length > 0) {
-                    $('select').val(valeur).trigger('change');
-                }
-            }
-
-        });
-
-        if (!$("#manager_focal_point").prop('checked')) {
-            // $('#deleguefirstname').val('').prop('disabled', false);
-            // $('#deleguelastname').val('').prop('disabled', false);
-            // $('#deleguecontact').val('').prop('disabled', false);
-            // $('#delegueemail').val('').prop('disabled', false);
-            // $('#deleguecity').val('').prop('disabled', false);
-
-            // $('#input-front-identity-delegue').parent().show();
-            // $('#input-back-identity-delegue').parent().show();
-            $('#focal_point').show();
-        }
-        //});
-
-        $('#delegation_id').on('change', function (e) {
-
-            $.ajaxSetup({
-                headers: {
-                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-                }
-            });
-
-            var delegation_id = $(this).val();
-            var _url = "{{ route('backend.auth.ajax_departement') }}";
-
-            $.ajax({
-                url: _url,
-                type: "POST",
-                data: {
-                    "_token": "{{ csrf_token() }}",
-                    "delegation_id": delegation_id
-                },
-                success: function (data) {
-                    $('#departement_id').empty();
-                    $('#departement_id').append('<option value="">Choisissez un departement</option>');
-                    $.each(data, function (index, departement) {
-                        $('#departement_id').append('<option value="' + departement.id + '">' + departement.name + '</option>');
-                    })
-                }
-            })
-        });
-        // function resetRecaptcha() {
-        //         grecaptcha.reset();
-        // }
 
         $("#valider").click(function () {
 
@@ -952,8 +670,6 @@
                     }).then((result) => {
                         // actualiser la page lorsque l'utilisateur clique sur le bouton "OK"
                         if (result.isConfirmed) {
-                            //window.location.reload();
-                            //window.location = "{{ route('backend.auth.showLoginForm') }}"
                             window.location = "http://www.conseilcafecacao.ci/";
                         }
                     });
@@ -969,24 +685,6 @@
 
                         // Si les données ont expirées
 
-                        /*
-                        if (xhr.status === 400 && err.status === "error") {
-                            Swal.fire({
-                                icon: 'warning',
-                                title: 'Les données ont expirés',
-                                text: err.message,
-                                allowOutsideClick: false,
-                                allowEscapeKey: false,
-                                confirmButtonText: 'Reprendre la procédure',
-
-                            }).then((result) => {
-                                if (result.isConfirmed) {
-                                    window.location.href = err.redirect_url;
-                                }
-                            });
-                            return; // Arrêter ici
-                        }
-                        */
 
                         // Si matricule existe déjà
                         if (xhr.status === 409 && err.status === "exists") {
@@ -1084,78 +782,6 @@
                 $('#manager-verso-required-star').show();
             }
         });
-
-        $('#type_piece_delegue').change(function () {
-            if ($(this).val() === 'passeport') {
-                $('#input-back-identity-delegue-label').hide();
-                $('#input-back-identity-delegue').hide();
-            } else {
-                $('#input-back-identity-delegue-label').show();
-                $('#input-back-identity-delegue').show();
-            }
-        });
-    });
-
-    var inputSectionNumber = $('#sections_number');
-
-    // Ajoutez un gestionnaire d'événements pour l'événement "keypress"
-    inputSectionNumber.on('keypress', function (event) {
-        var charCode = (event.which) ? event.which : event.keyCode;
-        // Vérifiez si le caractère saisi est un chiffre (0-9)
-        if (charCode < 48 || charCode > 57) {
-            event.preventDefault(); // Empêche la saisie du caractère
-        }
-    });
-
-
-
-    // Fonction pour ajouter des séparateurs de milliers
-    function numberWithCommas(value) {
-        return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-    }
-
-    var inputProducersNumber = $('#producers_number');
-
-    // // Ajoutez un gestionnaire d'événements pour l'événement "keypress"
-    // inputProducersNumber.on('keypress', function(event) {
-    //     var charCode = (event.which) ? event.which : event.keyCode;
-    //     // Vérifiez si le caractère saisi est un chiffre (0-9)
-    //     if (charCode < 48 || charCode > 57) {
-    //     event.preventDefault(); // Empêche la saisie du caractère
-    //     }
-    // });
-
-    inputProducersNumber.on('input', function () {
-        // Supprimez tous les caractères non numériques
-        var numericValue = $(this).val().replace(/\D/g, '');
-
-        // Formatez avec le séparateur de milliers
-        var formattedValue = numberWithCommas(numericValue);
-
-        // Mettez à jour la valeur du champ
-        $(this).val(formattedValue);
-    });
-
-    var inputDelegueNumber = $('#delegue_number');
-
-    // // Ajoutez un gestionnaire d'événements pour l'événement "keypress"
-    // inputDelegueNumber.on('keypress', function(event) {
-    //     var charCode = (event.which) ? event.which : event.keyCode;
-    //     // Vérifiez si le caractère saisi est un chiffre (0-9)
-    //     if (charCode < 48 || charCode > 57) {
-    //     event.preventDefault(); // Empêche la saisie du caractère
-    //     }
-    // });
-
-    inputDelegueNumber.on('input', function () {
-        // Supprimez tous les caractères non numériques
-        var numericValue = $(this).val().replace(/\D/g, '');
-
-        // Formatez avec le séparateur de milliers
-        var formattedValue = numberWithCommas(numericValue);
-
-        // Mettez à jour la valeur du champ
-        $(this).val(formattedValue);
     });
 
     $('#coopemail').on('input', function () {
@@ -1194,44 +820,6 @@
     });
 
 
-    $('#delegueemail').on('input', function () {
-        var email = $(this).val();
-        var emailRegex = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
-        var errorContainerDelegue = $('#errorDelegueContainer');
-
-        if (email === '') {
-            errorContainerDelegue.text('');
-        }
-        else if (emailRegex.test(email)) {
-            $(this).removeClass('invalid').addClass('valid');
-            errorContainerDelegue.text('');
-        } else {
-            $(this).removeClass('valid').addClass('invalid');
-            errorContainerDelegue.text('Adresse e-mail invalide');
-        }
-    });
-
-    var eventHandler = function (name) {
-        return function () {
-            $('#log').append('<div><span class="name">' + name + '</span></div>');
-        };
-    };
-    var $select = $('#select-state').selectize({
-        create: true,
-        onChange: eventHandler('onChange'),
-        onItemAdd: eventHandler('onItemAdd'),
-        onItemRemove: eventHandler('onItemRemove'),
-        onOptionAdd: eventHandler('onOptionAdd'),
-        onOptionRemove: eventHandler('onOptionRemove'),
-        onDropdownOpen: eventHandler('onDropdownOpen'),
-        onDropdownClose: eventHandler('onDropdownClose'),
-        onFocus: eventHandler('onFocus'),
-        onBlur: eventHandler('onBlur'),
-        onInitialize: eventHandler('onInitialize'),
-    });
-
-    $('#select-bank').selectize({ maxItems: 3 });
-    $('#select-certification').selectize();
 
     function updateFilename(input) {
         var filename = input.value.split("\\").pop(); // Récupère uniquement le nom du fichier

@@ -154,6 +154,25 @@ return [
                     ],
                 ],
 
+                'signup-champs-etape-2' => [
+                    'name' => 'Inscription — la 2e partie affiche tous ses champs',
+                    'file' => 'tests/Feature/Auth/ChampsFormulaireEtapeDeuxTest.php',
+                    'filter' => 'ChampsFormulaireEtapeDeuxTest',
+                    'type' => 'feature',
+                    'count' => 2,
+                    'what' => "Tout champ exigé par SignupStepTwoRequest existe bien dans la page, et la "
+                        . "section « Point focal » ne revient pas a l'écran sans ses règles.",
+                    'why' => "Écrit lors du retrait de 410 lignes de code mort de la vue. Emporter au "
+                        . "passage un champ vivant ne produirait AUCUNE erreur : la page s'afficherait, "
+                        . "le formulaire partirait, et le serveur refuserait une donnée que l'écran ne "
+                        . "demande plus.",
+                    'guards' => [
+                        "La liste des champs n'est pas recopiée : elle est LUE dans les règles de validation. Une nouvelle regle obligatoire sans champ correspondant rend le test rouge tout seul.",
+                        "Les deux listes comparées viennent de deux endroits différents (les règles / le rendu reel) : c'est ce qui donne sa valeur à la comparaison.",
+                        "Ne dit rien de l'apparence : un champ peut être présent et illisible.",
+                    ],
+                ],
+
                 'dashboard-bornes-chargement' => [
                     'name' => 'Tableau de bord — bornes de date de « Total chargé du jour / du mois »',
                     'file' => 'tests/Feature/Dashboard/BornesChargementSqlServerTest.php',
@@ -173,7 +192,7 @@ return [
                     ],
                 ],
 
-                'dashboard-montants-regles' => [
+                'dashboard-montants-règles' => [
                     'name' => 'Tableau de bord — la carte « Montants »',
                     'file' => 'tests/Feature/Dashboard/MontantsReglesCarteTest.php',
                     'filter' => 'MontantsReglesCarteTest',
@@ -423,7 +442,7 @@ return [
                     'filter' => 'DelegueSaveAgrementColumnTest|DelegueSaveCccColumnsVisibilityTest',
                     'type' => 'feature',
                     'count' => 11,
-                    'what' => "Les colonnes « Matricule cooperative » et « Agrement » de l'ecran des "
+                    'what' => "Les colonnes « Matricule cooperative » et « Agrement » de l'écran des "
                         . "demandes de creation de delegues. Verifie que le verdict d'agrement suit la "
                         . "regle du modele CCC, et que les trois situations restent distinctes.",
                     'why' => "Une cooperative non agreee par le Conseil ne devrait pas voir ses delegues "
@@ -1055,7 +1074,7 @@ return [
                         . "entre un achat et son operation Push.",
                     'why' => "Un achat Mobile Money passe PAYE des que le DEPOT aboutit, avant que le "
                         . "producteur ait recu quoi que ce soit. Le statut de l'achat ne prouve donc rien : "
-                        . "sans cette colonne, rien a l'ecran ne distingue un paiement recu d'un versement "
+                        . "sans cette colonne, rien a l'écran ne distingue un paiement recu d'un versement "
                         . "echoue.",
                     'guards' => [
                         "Le rapprochement est borne au producteur de l'achat : sans cela on afficherait le versement d'un producteur sur l'achat d'un autre. Un test le verifie explicitement.",
