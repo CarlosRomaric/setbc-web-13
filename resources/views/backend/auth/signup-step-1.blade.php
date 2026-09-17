@@ -662,6 +662,21 @@
 
                                 var err = eval("(" + xhr.responseText + ")");
 
+                                // Erreur serveur : les informations n'ont PAS été rangées.
+                                //
+                                // Sans ce cas, la page partait vers l'etape 2, qui ne
+                                // trouvait aucun brouillon et renvoyait aussitôt ici :
+                                // un aller-retour muet, la saisie perdue en chemin.
+                                if (xhr.status >= 500) {
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: "Enregistrement impossible",
+                                        text: (err && err.message) || "Vos informations n'ont pas pu être enregistrées. Veuillez réessayer dans quelques instants.",
+                                        confirmButtonText: 'Fermer',
+                                    });
+                                    return; // Rester sur la saisie : surtout ne pas passer à l'étape 2.
+                                }
+
                                 // Vérifier si la session a expiré (statut 419)
                                 if (xhr.status == 419) {
                                     // Afficher un popup SweetAlert pour informer l'utilisateur

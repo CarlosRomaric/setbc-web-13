@@ -154,6 +154,25 @@ return [
                     ],
                 ],
 
+                'signup-echec-brouillon-etape-1' => [
+                    'name' => "Inscription — pas de passage à l'étape 2 sans brouillon",
+                    'file' => 'tests/Feature/Auth/EchecBrouillonEtapeUnTest.php',
+                    'filter' => 'EchecBrouillonEtapeUnTest',
+                    'type' => 'feature',
+                    'count' => 3,
+                    'what' => "Un brouillon qui n'a pas pu être rangé produit un HTTP 500 avec un message "
+                        . "exploitable, et le chemin normal reste accepté.",
+                    'why' => "Le contrôleur répondait 200 avec « oops ». Le gestionnaire « success » ne lit "
+                        . "pas le message : il partait vers l'étape 2, qui ne trouvait aucun brouillon et "
+                        . "renvoyait aussitôt à l'étape 1. Aller-retour muet, saisie perdue, aucune "
+                        . "explication.",
+                    'guards' => [
+                        "Arrive quand Redis est indisponible : rare, mais c'est le moment où un message clair compte le plus.",
+                        "Le double de dépôt n'échoue pas bruyamment : il accepte save() et répond false à exists(), exactement comme une façade tolérante devant un Redis injoignable.",
+                        "Le troisième test empêche de faire passer les deux autres en répondant 500 à tout le monde.",
+                    ],
+                ],
+
                 'signup-echec-signale' => [
                     'name' => 'Inscription — un enregistrement qui échoue doit le dire',
                     'file' => 'tests/Feature/Auth/EchecEnregistrementSignaleTest.php',
