@@ -32,6 +32,17 @@
         /* Cartes cliquables denses : réserve la place du chevron pour que le
            libellé long ne passe pas dessous */
         .dash-card--link.py-2\.5 .space-y-2 { padding-right: 1.75rem; }
+        /* Carte « Montants (FCFA) » : l'unité est annoncee une seule fois, dans
+           l'intitule de la carte. stats.js colle pourtant un « <small> FCFA »
+           derriere CHAQUE montant, et on ne peut pas le lui retirer : les memes
+           selecteurs (.result-container-amount-paid-cash, -paid-card,
+           .result-container-unpaid-depot-vente-amount) servent aussi la fiche
+           cooperative et la vue deleguee du tableau de bord, dont les libelles
+           ne portent AUCUNE unite. La supprimer dans stats.js laisserait ces
+           ecrans-la avec des montants nus.
+           On la masque donc ici seulement, et par la classe de la carte. */
+        .dash-card--montants small { display: none; }
+
         @media (prefers-reduced-motion: reduce) {
             .dash-card--link, .dash-card__arrow { transition: none; }
             .dash-card--link:hover { transform: none; }
@@ -328,14 +339,14 @@
                     « Chargement... », sans la moindre erreur visible.
                 --}}
                 <div class="grid grid-cols-1 gap-4 row">
-                    <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                    <div class="dash-card dash-card--montants bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
                         <div class="fa-icon ">
                             <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#063844">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
                             </svg>
                         </div>
                         <div class="space-y-1">
-                            <p class="text-xs text-white uppercase g-s">Montants</p>
+                            <p class="text-xs text-white uppercase g-s">Montants (FCFA)</p>
 
                             {{--
                                 Le message de chargement et le montant sont enfermés
