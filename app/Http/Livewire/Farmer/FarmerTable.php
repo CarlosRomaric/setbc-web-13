@@ -2,7 +2,6 @@
 
 namespace App\Http\Livewire\Farmer;
 
-use App\Http\Livewire\Tables\FiltresDeDate;
 use App\Services\Farmer\FarmerListService;
 use App\Support\CampagnePeriode;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,7 +10,6 @@ use Illuminate\Support\Facades\Gate;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
-use Rappasoft\LaravelLivewireTables\Views\Filter;
 
 /**
  * ============================================================================
@@ -57,14 +55,6 @@ use Rappasoft\LaravelLivewireTables\Views\Filter;
 class FarmerTable extends DataTableComponent
 {
     use LivewireAlert;
-
-    /**
-     * ⚠️ Sans ce correctif, une date valide fait planter la page à partir de
-     * PHP 8.2 — voir le détail dans le trait. Il ne doit pas être retiré sous
-     * prétexte que « ça marche en production » : la production tourne encore sur
-     * une version antérieure.
-     */
-    use FiltresDeDate;
 
     /** Masque la case de recherche du socle : Farmer\AdvancedFarmerFilter la remplace. */
     public bool $showSearch = false;
@@ -218,7 +208,7 @@ class FarmerTable extends DataTableComponent
             return $this->periode;
         }
 
-        $campagne = $this->filters['year_id'] ?? null;
+        $campagne = $this->advancedFilters['year_id'] ?? null;
 
         $this->periodeResolue = true;
 
@@ -228,8 +218,8 @@ class FarmerTable extends DataTableComponent
 
         $this->periode = CampagnePeriode::pour(
             $campagne ?: session()->get('year_id'),
-            $this->filters['activity_start'] ?? null,
-            $this->filters['activity_end'] ?? null
+            $this->advancedFilters['activity_start'] ?? null,
+            $this->advancedFilters['activity_end'] ?? null
         );
 
         // Une campagne qui n'a pas pu être déterminée ne doit pas produire un
@@ -239,62 +229,34 @@ class FarmerTable extends DataTableComponent
     }
 
     // ------------------------------------------------------------------------
-    // LES FILTRES PROPOSÉS À L'ÉCRAN
+    // LES FILTRES — TOUS DANS LE PANNEAU, AUCUN DANS LE TABLEAU
     // ------------------------------------------------------------------------
 
     /**
-     * ⚠️ **LES DEUX DATES PORTENT SUR L'ACTIVITÉ, PLUS SUR LA DATE DE CRÉATION
-     * DU PRODUCTEUR.** C'est un changement de sens, pas un renommage : « les
-     * producteurs créés en novembre » et « les producteurs qui ont vendu en
-     * novembre » sont deux populations sans rapport, et c'est la seconde que cet
-     * écran doit montrer.
+     * ============================================================================
+     *  ⚠️ CE COMPOSANT NE DÉCLARE PLUS AUCUN FILTRE DE SOCLE — C'EST VOULU
+     * ============================================================================
      *
-     * Les bornes « min » et « max » suivent la campagne choisie : le sélecteur de
-     * date refuse d'emblée une date hors campagne. Ce n'est qu'un confort de
-     * saisie — CampagnePeriode recadre de toute façon côté serveur, seul endroit
-     * où une règle tienne.
+     * La campagne et les deux dates d'activité vivaient dans le menu déroulant
+     * « Filtres » du tableau, à l'écart des critères nommés du panneau de
+     * recherche. L'utilisateur avait donc DEUX endroits à penser pour une seule
+     * question, et rien à l'écran ne disait que les deux se combinaient.
+     *
+     * Ils sont maintenant portés par Farmer\AdvancedFarmerFilter, avec les
+     * autres critères, et arrivent ici par « applyAdvancedFilters » sous les
+     * mêmes clés qu'avant : year_id, activity_start, activity_end.
+     *
+     * ⚠️ NE PAS REDÉCLARER filters() POUR « RÉCUPÉRER » UN CRITÈRE. Le socle
+     * n'affiche son menu déroulant que si filters() rend au moins une entrée
+     * (voir la condition de livewire-tables::tailwind.includes.filters) : une
+     * seule ligne ici et le menu revient, avec la double saisie qu'on vient de
+     * supprimer.
+     *
+     * Le trait FiltresDeDate a disparu avec elles : il ne corrigeait que la
+     * validation des filtres de date DU SOCLE. Les dates du panneau ne passent
+     * plus par cleanFilters(), donc plus par le défaut PHP 8.2 qu'il contournait.
+     * Il reste en place pour les autres tableaux qui, eux, en ont encore besoin.
      */
-    public function filters(): array
-    {
-        $periode = $this->periode();
-
-        return [
-            'year_id' => Filter::make('Campagne')->select($this->optionsCampagnes()),
-
-            'activity_start' => Filter::make("Activité — du")->date(array_filter([
-                'min' => $periode ? $periode->debutCampagne() : null,
-                'max' => $periode ? $periode->finCampagne() : null,
-            ])),
-
-            'activity_end' => Filter::make("Activité — au")->date(array_filter([
-                'min' => $periode ? $periode->debutCampagne() : null,
-                'max' => $periode ? $periode->finCampagne() : null,
-            ])),
-        ];
-    }
-
-    /**
-     * La liste déroulante des campagnes.
-     *
-     * ⚠️ L'option VIDE porte le nom de la campagne réellement appliquée par
-     * défaut, et non un « — choisir — » muet. Le socle rend les options telles
-     * quelles, sans placeholder : sans ce libellé, l'utilisateur ne saurait pas
-     * sur quelle campagne il regarde ses chiffres.
-     *
-     * @return array<string, string>
-     */
-    private function optionsCampagnes(): array
-    {
-        $defaut = CampagnePeriode::pour(session()->get('year_id'));
-        $campagne = $defaut->campagne();
-
-        $options = [
-            '' => $campagne ? $campagne->name . ' (par défaut)' : 'Campagne en cours',
-            self::TOUTES_CAMPAGNES => 'Toutes les campagnes',
-        ];
-
-        return $options + CampagnePeriode::options();
-    }
 
     // ------------------------------------------------------------------------
     // L'EXPORT
