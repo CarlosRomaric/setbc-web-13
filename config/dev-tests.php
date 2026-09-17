@@ -154,6 +154,25 @@ return [
                     ],
                 ],
 
+                'dashboard-bornes-chargement' => [
+                    'name' => 'Tableau de bord — bornes de date de « Total chargé du jour / du mois »',
+                    'file' => 'tests/Feature/Dashboard/BornesChargementSqlServerTest.php',
+                    'filter' => 'BornesChargementSqlServerTest',
+                    'type' => 'feature',
+                    'count' => 3,
+                    'what' => "Les bornes de date envoyées au moteur partent au format ISO 8601 "
+                        . "(« 2026-09-17T00:00:00 »), et désignent bien le même instant qu'avant.",
+                    'why' => "Écrites avec une espace, elles faisaient échouer la requête en recette : "
+                        . "SQLSTATE[22007], « valeur hors limites ». SQL Server convertit le texte en "
+                        . "datetime selon la LANGUE DE LA SESSION ; nos serveurs sont en français, donc "
+                        . "en jour-mois-année, et lisaient « 2026 » comme un numéro de jour.",
+                    'guards' => [
+                        "⚠️ Le défaut est INVISIBLE en local : MySQL accepte les deux écritures. C'est pour cela qu'il était parti en recette sans être arrêté.",
+                        "On teste donc la CAUSE (la forme de la borne, observée via DB::listen) et non le symptôme : un test sur la valeur retournée serait vert dans les deux cas.",
+                        "Un second test compte les mêmes lignes avec les deux écritures : la correction doit rendre la requête calculable, pas changer les chiffres.",
+                    ],
+                ],
+
                 'dashboard-montants-regles' => [
                     'name' => 'Tableau de bord — la carte « Montants »',
                     'file' => 'tests/Feature/Dashboard/MontantsReglesCarteTest.php',

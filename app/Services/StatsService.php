@@ -2002,14 +2002,47 @@ class StatsService
             // ⚠️ Les bornes portent sur « created_at », jamais sur
             // « chargements.date » : même convention que ChargementListService et
             // AgribusinessMetrics. « date » est la date d'enlèvement ANNONCÉE.
-            ->where('chargements.created_at', '>=', $debut . ' 00:00:00')
-            ->where('chargements.created_at', '<=', $fin . ' 23:59:59');
+            ->where('chargements.created_at', '>=', $this->borne($debut, '00:00:00'))
+            ->where('chargements.created_at', '<=', $this->borne($fin, '23:59:59'));
 
         $this->limiterAuPerimetre($query, $user, $sessionAgribusinessId);
 
         $poids = (float) $query->sum('chargement_items.weight');
 
         return round($poids / 1000, 3);
+    }
+
+    /**
+     * Une borne de date-heure que SQL Server lit toujours de la même façon.
+     *
+     * ATTENTION : NE PAS REMPLACER PAR « $jour . ' 00:00:00' ». C'est exactement
+     * ce qui plantait ici en recette, avec ce message :
+     *
+     *     SQLSTATE[22007] ... La conversion d'un type de données nvarchar en
+     *     type de données datetime a créé une valeur hors limites.
+     *
+     * Explication. Une borne part vers SQL Server sous forme de texte, qu'il
+     * convertit ensuite en datetime EN SUIVANT LA LANGUE DE LA SESSION. Nos
+     * serveurs de recette et de production sont en français, donc en ordre
+     * jour-mois-année : « 2026-09-17 00:00:00 » y est lu comme le jour 2026 du
+     * mois 09, un jour qui n'existe pas. D'où la « valeur hors limites ».
+     *
+     * Le format ISO 8601, avec un « T » à la place de l'espace, est le seul que
+     * la documentation Microsoft garantisse indépendant de la langue. MySQL, en
+     * local, l'accepte aussi : la même borne convient aux deux moteurs.
+     *
+     * Pourquoi pas whereDate(), comme ailleurs dans le projet ? Parce qu'il
+     * compare « CAST(created_at AS date) », ce qui interdit à SQL Server de se
+     * servir de l'index sur created_at. Acceptable sur le périmètre d'une
+     * coopérative, pas sur le périmètre national du Conseil. Une borne ISO
+     * donne le même résultat sans renoncer à l'index.
+     *
+     * @param string $jour  Une date au format Y-m-d.
+     * @param string $heure Une heure au format H:i:s.
+     */
+    private function borne(string $jour, string $heure): string
+    {
+        return $jour . 'T' . $heure;
     }
 
     /** Le poids chargé aujourd'hui, en tonnes. */
