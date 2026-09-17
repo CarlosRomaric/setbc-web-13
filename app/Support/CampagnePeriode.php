@@ -106,11 +106,65 @@ final class CampagnePeriode
 
     private ?string $fin;
 
+    /**
+     * ============================================================================
+     *  ⚠️ UNE DEMANDE DE FILTRE NE DOIT JAMAIS SE TRADUIRE PAR « AUCUN FILTRE »
+     * ============================================================================
+     *
+     * 🐞 Constaté en QA sur la liste des producteurs : une période du 01/01/2024
+     * au 01/06/2024 rendait les 116 lignes de la campagne, dont des activités de
+     * juillet 2024. Le filtre n'était pas mal appliqué — il avait DISPARU.
+     *
+     * Deux situations y menaient, et toutes deux en silence :
+     *
+     *  1. **La période ne croise pas la campagne.** Le recadrage tirait les deux
+     *     dates jusqu'au bord de la campagne, où la règle des bornes les
+     *     éliminait l'une après l'autre.
+     *
+     *  2. **La campagne a ses dates à l'envers** — c'est le cas de « Campagne
+     *     intermédiaire 2023 - 2024 », qui porte un début au 2024-04-01 pour une
+     *     fin au 2023-09-30, en QA comme en local. Les quatre règles de recadrage
+     *     se contredisent alors et collent les deux dates sur une même valeur,
+     *     que les bornes éliminent toutes les deux.
+     *
+     * Montrer PLUS que ce qui est demandé est le pire des comportements
+     * possibles : rien à l'écran ne dit que la demande a été ignorée, et les
+     * chiffres lus sont ceux d'un autre périmètre.
+     *
+     * D'où les deux drapeaux ci-dessous, et leur traitement distinct — voir le
+     * constructeur et normaliser() pour le détail de chacun.
+     */
+    private bool $campagneIncoherente = false;
+
+    private bool $sansIntersection = false;
+
     private function __construct(?Year $campagne, ?string $debut, ?string $fin)
     {
         $this->campagne = $campagne;
         $this->debutCampagne = $campagne ? self::jour($campagne->year_start_at) : null;
         $this->finCampagne = $campagne ? self::jour($campagne->year_end_at) : null;
+
+        /**
+         * ⚠️ UNE CAMPAGNE DONT LA FIN PRÉCÈDE LE DÉBUT N'A PAS DE FENÊTRE.
+         *
+         * On ne s'en sert alors NI pour recadrer la saisie, NI pour rattraper les
+         * achats antidatés : les deux calculs supposent un intervalle, et il n'y
+         * en a pas.
+         *
+         * Les dates de l'utilisateur s'appliquent donc telles quelles. C'est
+         * volontairement plus permissif que de rendre une liste vide : la
+         * campagne reste posée par « year_id », le périmètre reste donc juste, et
+         * l'utilisateur obtient exactement la fenêtre qu'il a demandée. Refuser
+         * de répondre parce qu'une AUTRE donnée est incohérente ne l'aiderait en
+         * rien.
+         */
+        if ($this->debutCampagne !== null
+            && $this->finCampagne !== null
+            && $this->debutCampagne > $this->finCampagne) {
+            $this->campagneIncoherente = true;
+            $this->debutCampagne = null;
+            $this->finCampagne = null;
+        }
 
         [$this->debut, $this->fin] = $this->normaliser($debut, $fin);
     }
@@ -234,7 +288,32 @@ final class CampagnePeriode
     /** L'utilisateur a-t-il restreint la période à moins que la campagne ? */
     public function estRestreinte(): bool
     {
-        return $this->borneBasse() !== null || $this->borneHaute() !== null;
+        // ⚠️ Le cas « aucune intersection » restreint AU MAXIMUM — à rien du
+        // tout. L'oublier ici ferait dire à l'écran qu'aucun filtre n'est posé
+        // alors qu'il n'affiche aucune ligne.
+        return $this->sansIntersection
+            || $this->borneBasse() !== null
+            || $this->borneHaute() !== null;
+    }
+
+    /**
+     * La période demandée ne rencontre pas la campagne : aucune ligne ne peut
+     * exister. L'écran s'en sert pour EXPLIQUER une liste vide, qui sans cela
+     * passerait pour une panne.
+     */
+    public function estSansIntersection(): bool
+    {
+        return $this->sansIntersection;
+    }
+
+    /**
+     * La campagne porte des dates incohérentes (fin avant début). Ses bornes ont
+     * été écartées : les dates de l'utilisateur s'appliquent telles quelles, et
+     * les achats antidatés ne sont pas rattrapés, faute de fenêtre où les ramener.
+     */
+    public function campagneEstIncoherente(): bool
+    {
+        return $this->campagneIncoherente;
     }
 
     // ------------------------------------------------------------------------
@@ -317,6 +396,18 @@ final class CampagnePeriode
      */
     public function appliquerA($query, string $colonne)
     {
+        /**
+         * ⚠️ « 1 = 0 » PLUTÔT QU'UNE DATE IMPOSSIBLE.
+         *
+         * C'est la seule écriture qui rende zéro ligne de façon identique sur
+         * MySQL et sur SQL Server sans dépendre d'un format de date — et c'est
+         * précisément un format de date qui a déjà fait tomber cet écran en QA
+         * (voir le commentaire du « T » plus bas).
+         */
+        if ($this->sansIntersection) {
+            return $query->whereRaw('1 = 0');
+        }
+
         if ($basse = $this->borneBasse()) {
             $query->where($colonne, '>=', $basse);
         }
@@ -356,6 +447,26 @@ final class CampagnePeriode
         // la liste sans explication.
         if ($debut !== null && $fin !== null && $debut > $fin) {
             [$debut, $fin] = [$fin, $debut];
+        }
+
+        /**
+         * ⚠️ AUCUNE INTERSECTION AVEC LA CAMPAGNE : LA RÉPONSE EST « RIEN ».
+         *
+         * Ce contrôle passe AVANT le recadrage, et c'est tout son objet : une
+         * fois les dates ramenées sur le bord de la campagne, plus rien ne
+         * distingue « l'utilisateur a demandé cette borne » de « on l'y a tirée ».
+         *
+         * La démonstration en tête de classe le pose déjà : la date effective
+         * d'un achat vit toujours dans [S, E]. Une fenêtre demandée qui ne
+         * rencontre pas [S, E] ne peut donc contenir aucun achat, et la seule
+         * réponse honnête est une liste vide.
+         */
+        if ($this->debutCampagne !== null && $fin !== null && $fin < $this->debutCampagne) {
+            $this->sansIntersection = true;
+        }
+
+        if ($this->finCampagne !== null && $debut !== null && $debut > $this->finCampagne) {
+            $this->sansIntersection = true;
         }
 
         if ($this->debutCampagne !== null) {

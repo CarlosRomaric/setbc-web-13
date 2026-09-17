@@ -5,6 +5,7 @@ namespace Tests\Feature\Farmer;
 use App\Http\Livewire\Farmer\AdvancedFarmerFilter;
 use App\Http\Livewire\Farmer\FarmerTable;
 use App\Models\User;
+use App\Models\Year;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -126,6 +127,44 @@ class FarmerFilterPanelTest extends TestCase
             ->assertSet('activeFilters', [])
             ->assertSet('filterValues', [])
             ->assertEmitted('resetFarmerTable');
+    }
+
+    /**
+     * ============================================================================
+     *  UNE LISTE VIDE DOIT DIRE POURQUOI
+     * ============================================================================
+     *
+     * Une periode qui ne rencontre pas la campagne rend desormais zero ligne, au
+     * lieu de les rendre toutes comme le faisait l'ecran en QA.
+     *
+     * ⚠️ CE TEST GARDE LE MESSAGE, PAS LE FILTRE. Sans lui, on aurait remplace
+     * une reponse fausse par une reponse muette : « Aucun element trouve » sur un
+     * ecran qui en affichait 116 juste avant se lit comme une panne, et envoie
+     * chercher l'erreur au mauvais endroit.
+     *
+     * @test
+     */
+    public function une_periode_hors_campagne_explique_la_liste_vide(): void
+    {
+        $campagne = Year::factory()->create([
+            'year_start_at' => '2026-03-01',
+            'year_end_at' => '2026-08-31',
+        ]);
+
+        $ecran = Livewire::actingAs($this->admin())
+            ->test(FarmerTable::class)
+            ->set('advancedFilters', [
+                'year_id' => (string) $campagne->id,
+                'activity_start' => '2024-01-01',
+                'activity_end' => '2024-06-01',
+            ]);
+
+        $ecran->instance()->query();
+
+        $this->assertStringContainsString(
+            'en dehors de la campagne',
+            $ecran->instance()->emptyMessage
+        );
     }
 
     /**

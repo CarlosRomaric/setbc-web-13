@@ -484,7 +484,7 @@ return [
                     'file' => 'tests/Feature/Campaign/CampagnePeriodeTest.php',
                     'filter' => 'CampagnePeriodeTest',
                     'type' => 'feature',
-                    'count' => 17,
+                    'count' => 20,
                     'what' => "CampagnePeriode : la résolution de la campagne, le recadrage des deux dates "
                         . "saisies dans ses bornes, et le FORMAT des bornes réellement envoyées à la base.",
                     'why' => "C'est la brique que consultent la liste des producteurs, son export et les "
@@ -506,6 +506,21 @@ return [
                             . "été repris avec ce correctif.",
                         "Fige qu'une borne égale au bord de la campagne est ABANDONNÉE plutôt que posée : "
                             . "c'est ce qui fait entrer les achats antidatés dans le premier jour.",
+                        "🐞 PANNE QA CORRIGÉE — LE FILTRE DE PÉRIODE DISPARAISSAIT. Une période du "
+                            . "01/01/2024 au 01/06/2024 rendait les 116 lignes de la campagne, dont des "
+                            . "activités de juillet 2024. Le recadrage tirait les deux dates jusqu'au bord "
+                            . "de la campagne, où la règle des bornes les éliminait l'une après l'autre : "
+                            . "il ne restait AUCUNE condition de date. Une période qui ne rencontre pas la "
+                            . "campagne rend désormais zéro ligne, via un « 1 = 0 » porté par appliquerA().",
+                        "⚠️ UNE CAMPAGNE AUX DATES INVERSÉES NE DOIT PAS EFFACER LE FILTRE. « Campagne "
+                            . "intermédiaire 2023 - 2024 » porte un début au 2024-04-01 pour une fin au "
+                            . "2023-09-30, en QA comme en local — c'est elle qui a produit la capture. Sans "
+                            . "fenêtre exploitable, les bornes de campagne sont écartées et les dates "
+                            . "saisies s'appliquent telles quelles ; « year_id » garde le périmètre juste.",
+                        "⚠️ MONTRER PLUS QUE DEMANDÉ EST LE PIRE DES COMPORTEMENTS : rien à l'écran ne dit "
+                            . "que la demande a été ignorée. Un test garde aussi le MESSAGE affiché sur la "
+                            . "liste vide (voir farmer-filter-panel), faute de quoi on aurait remplacé une "
+                            . "réponse fausse par une réponse muette.",
                     ],
                 ],
                 'dashboard-title' => [
@@ -834,7 +849,7 @@ return [
                     'file' => 'tests/Feature/Farmer/FarmerFilterPanelTest.php',
                     'filter' => 'FarmerFilterPanelTest',
                     'type' => 'feature',
-                    'count' => 6,
+                    'count' => 7,
                     'what' => "Le déplacement de la campagne et des deux dates d'activité depuis le menu "
                         . "déroulant « Filtres » du tableau vers le panneau de recherche multicritère "
                         . "(Farmer\AdvancedFarmerFilter), et la disparition de ce menu. Les deux y sont "
