@@ -235,7 +235,24 @@ class CooperativeSignupController extends Controller
             return response()->json(['message' => 'vos  informations connerçant la coopérative a bien été enregistré avec succès vous pouvez passer à l\'étape suivante.']);
         }
 
-        return response()->json(['message' => 'oops ! une erreur s\'est produite']);
+        // ⚠️ MÊME PIÈGE QU'À L'ÉTAPE 2 : ce chemin renvoyait un JSON sans code
+        // d'erreur, donc un HTTP 200. Or le gestionnaire « success » de l'étape 1
+        // ne lit même pas le message : il navigue vers l'étape 2 quoi qu'il arrive.
+        // L'utilisateur arrivait donc sur une étape 2 qui, ne trouvant aucun
+        // brouillon, le renvoyait aussitôt à l'étape 1 — page vide, saisie perdue,
+        // aucune explication. Un aller-retour incompréhensible.
+        //
+        // On arrive ici quand le brouillon n'a pas pu être rangé : Redis
+        // indisponible, le plus souvent. C'est une panne d'infrastructure, elle
+        // doit être journalisée et annoncée comme telle.
+        Log::error("Brouillon d'inscription non enregistré pour {$request->matricule}");
+
+        return response()->json([
+            'status' => 'error',
+            'message' => "Vos informations n'ont pas pu être enregistrées. "
+                . "Veuillez réessayer dans quelques instants. "
+                . "Si le problème persiste, contactez le Conseil du Café-Cacao.",
+        ], 500);
     }
 
     // ========================================================================
@@ -426,7 +443,10 @@ class CooperativeSignupController extends Controller
             'managerfistname' => $request->managerfistname,
             'managerlastname' => $request->managerlastname,
             'phone' => str_replace(' ', '', $request->phone),
-            'city' => $request->city,
+            // 'city' n'est PAS retiré par erreur : aucun champ de ce nom n'existe
+            // dans l'une ou l'autre page du formulaire. $request->city valait donc
+            // toujours null. DemandeCooperative laisse la colonne à sa valeur par
+            // défaut, ce qui est plus honnête qu'un null venu d'un champ fantôme.
             'email' => $request->email,
             'portrait_photo_manager' => $request->portrait_photo_manager->store('photo-portrait-manager', 'public'),
             'type_piece_gerant' => $typePieceGerant,
@@ -448,7 +468,34 @@ class CooperativeSignupController extends Controller
                 'redirect_url' => route('backend.auth.login')
             ], 409);
         } catch (RuntimeException $e) {
-            return response()->json(['message' => 'oops ! une erreur s\'est produite']);
+            // ⚠️ CE BLOC A DÉJÀ MENTI A L'UTILISATEUR. Il renvoyait un JSON sans
+            // code d'erreur, donc un HTTP 200 — que le JavaScript de la page
+            // traite comme une réussite. Résultat : la cooperative voyait
+            // « La demande a bien été enregistrée », était redirigée vers le site
+            // du Conseil, et RIEN n'avait été écrit. Ni elle ni le Conseil ne
+            // pouvaient s'en apercevoir.
+            //
+            // La portée est plus large qu'un simple echec de save() :
+            // QueryException hérite de PDOException, qui hérite de
+            // RuntimeException. N'IMPORTE QUELLE erreur de base de données passe
+            // donc par ici — y compris celles qui ne se produisent qu'en
+            // production, où le moteur est SQL Server et non MySQL.
+            //
+            // On journalise, parce que l'exception était jusqu'ici avalée sans
+            // laisser la moindre trace : aucune alerte, aucun journal, rien à
+            // analyser après coup.
+            Log::error("Échec d'enregistrement de la demande {$checkMatricule}", [
+                'exception' => $e,
+            ]);
+
+            // 500 : le gestionnaire « error » du formulaire prend le relais et
+            // annonce clairement que la demande n'est PAS passée.
+            return response()->json([
+                'status' => 'error',
+                'message' => "Votre demande n'a pas pu être enregistrée. "
+                    . "Aucune donnée n'a été perdue : vous pouvez réessayer dans quelques instants. "
+                    . "Si le problème persiste, contactez le Conseil du Café-Cacao.",
+            ], 500);
         }
 
         // La demande est enregistrée : le brouillon n'a plus de raison d'être.

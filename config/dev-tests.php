@@ -154,7 +154,84 @@ return [
                     ],
                 ],
 
-                'dashboard-montants-regles' => [
+                'signup-echec-brouillon-etape-1' => [
+                    'name' => "Inscription — pas de passage à l'étape 2 sans brouillon",
+                    'file' => 'tests/Feature/Auth/EchecBrouillonEtapeUnTest.php',
+                    'filter' => 'EchecBrouillonEtapeUnTest',
+                    'type' => 'feature',
+                    'count' => 3,
+                    'what' => "Un brouillon qui n'a pas pu être rangé produit un HTTP 500 avec un message "
+                        . "exploitable, et le chemin normal reste accepté.",
+                    'why' => "Le contrôleur répondait 200 avec « oops ». Le gestionnaire « success » ne lit "
+                        . "pas le message : il partait vers l'étape 2, qui ne trouvait aucun brouillon et "
+                        . "renvoyait aussitôt à l'étape 1. Aller-retour muet, saisie perdue, aucune "
+                        . "explication.",
+                    'guards' => [
+                        "Arrive quand Redis est indisponible : rare, mais c'est le moment où un message clair compte le plus.",
+                        "Le double de dépôt n'échoue pas bruyamment : il accepte save() et répond false à exists(), exactement comme une façade tolérante devant un Redis injoignable.",
+                        "Le troisième test empêche de faire passer les deux autres en répondant 500 à tout le monde.",
+                    ],
+                ],
+
+                'signup-echec-signale' => [
+                    'name' => 'Inscription — un enregistrement qui échoue doit le dire',
+                    'file' => 'tests/Feature/Auth/EchecEnregistrementSignaleTest.php',
+                    'filter' => 'EchecEnregistrementSignaleTest',
+                    'type' => 'feature',
+                    'count' => 4,
+                    'what' => "Un échec d'écriture renvoie un HTTP 500 avec un message exploitable, "
+                        . "et le brouillon de l'étape 1 survit pour que l'utilisateur puisse réessayer.",
+                    'why' => "Le contrôleur répondait 200 avec « oops ! une erreur s'est produite ». "
+                        . "jQuery traite tout 2xx comme une réussite : la page annonçait « La demande "
+                        . "a bien été enregistrée » et redirigeait vers le site du Conseil alors que "
+                        . "RIEN n'avait été écrit.",
+                    'guards' => [
+                        "⚠️ QueryException hérite de PDOException, qui hérite de RuntimeException : N'IMPORTE QUELLE erreur de base de données tombait dans ce piège. Un test fixe cette chaîne d'héritage.",
+                        "D'autant plus sérieux que QA et PROD sont sous SQL Server : les erreurs qui ne se produisent QUE là-bas étaient justement celles que ce chemin faisait disparaître en silence.",
+                        "L'exception est désormais journalisée : elle était avalée sans laisser la moindre trace à analyser.",
+                        "Le test du brouillon est la contrepartie du message « vous pouvez réessayer » : l'inviter à recommencer après avoir effacé sa saisie serait une seconde tromperie.",
+                    ],
+                ],
+
+                'signup-champs-etape-2' => [
+                    'name' => 'Inscription — la 2e partie affiche tous ses champs',
+                    'file' => 'tests/Feature/Auth/ChampsFormulaireEtapeDeuxTest.php',
+                    'filter' => 'ChampsFormulaireEtapeDeuxTest',
+                    'type' => 'feature',
+                    'count' => 2,
+                    'what' => "Tout champ exigé par SignupStepTwoRequest existe bien dans la page, et la "
+                        . "section « Point focal » ne revient pas a l'écran sans ses règles.",
+                    'why' => "Écrit lors du retrait de 410 lignes de code mort de la vue. Emporter au "
+                        . "passage un champ vivant ne produirait AUCUNE erreur : la page s'afficherait, "
+                        . "le formulaire partirait, et le serveur refuserait une donnée que l'écran ne "
+                        . "demande plus.",
+                    'guards' => [
+                        "La liste des champs n'est pas recopiée : elle est LUE dans les règles de validation. Une nouvelle regle obligatoire sans champ correspondant rend le test rouge tout seul.",
+                        "Les deux listes comparées viennent de deux endroits différents (les règles / le rendu reel) : c'est ce qui donne sa valeur à la comparaison.",
+                        "Ne dit rien de l'apparence : un champ peut être présent et illisible.",
+                    ],
+                ],
+
+                'dashboard-bornes-chargement' => [
+                    'name' => 'Tableau de bord — bornes de date de « Total chargé du jour / du mois »',
+                    'file' => 'tests/Feature/Dashboard/BornesChargementSqlServerTest.php',
+                    'filter' => 'BornesChargementSqlServerTest',
+                    'type' => 'feature',
+                    'count' => 3,
+                    'what' => "Les bornes de date envoyées au moteur partent au format ISO 8601 "
+                        . "(« 2026-09-17T00:00:00 »), et désignent bien le même instant qu'avant.",
+                    'why' => "Écrites avec une espace, elles faisaient échouer la requête en recette : "
+                        . "SQLSTATE[22007], « valeur hors limites ». SQL Server convertit le texte en "
+                        . "datetime selon la LANGUE DE LA SESSION ; nos serveurs sont en français, donc "
+                        . "en jour-mois-année, et lisaient « 2026 » comme un numéro de jour.",
+                    'guards' => [
+                        "⚠️ Le défaut est INVISIBLE en local : MySQL accepte les deux écritures. C'est pour cela qu'il était parti en recette sans être arrêté.",
+                        "On teste donc la CAUSE (la forme de la borne, observée via DB::listen) et non le symptôme : un test sur la valeur retournée serait vert dans les deux cas.",
+                        "Un second test compte les mêmes lignes avec les deux écritures : la correction doit rendre la requête calculable, pas changer les chiffres.",
+                    ],
+                ],
+
+                'dashboard-montants-règles' => [
                     'name' => 'Tableau de bord — la carte « Montants »',
                     'file' => 'tests/Feature/Dashboard/MontantsReglesCarteTest.php',
                     'filter' => 'MontantsReglesCarteTest',
@@ -404,7 +481,7 @@ return [
                     'filter' => 'DelegueSaveAgrementColumnTest|DelegueSaveCccColumnsVisibilityTest',
                     'type' => 'feature',
                     'count' => 11,
-                    'what' => "Les colonnes « Matricule cooperative » et « Agrement » de l'ecran des "
+                    'what' => "Les colonnes « Matricule cooperative » et « Agrement » de l'écran des "
                         . "demandes de creation de delegues. Verifie que le verdict d'agrement suit la "
                         . "regle du modele CCC, et que les trois situations restent distinctes.",
                     'why' => "Une cooperative non agreee par le Conseil ne devrait pas voir ses delegues "
@@ -1036,7 +1113,7 @@ return [
                         . "entre un achat et son operation Push.",
                     'why' => "Un achat Mobile Money passe PAYE des que le DEPOT aboutit, avant que le "
                         . "producteur ait recu quoi que ce soit. Le statut de l'achat ne prouve donc rien : "
-                        . "sans cette colonne, rien a l'ecran ne distingue un paiement recu d'un versement "
+                        . "sans cette colonne, rien a l'écran ne distingue un paiement recu d'un versement "
                         . "echoue.",
                     'guards' => [
                         "Le rapprochement est borne au producteur de l'achat : sans cela on afficherait le versement d'un producteur sur l'achat d'un autre. Un test le verifie explicitement.",
