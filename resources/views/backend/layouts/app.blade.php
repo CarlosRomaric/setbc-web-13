@@ -115,6 +115,7 @@
 
 
     </style>
+    @include('backend.layouts.partials.spinner-chargement')
     @stack('styles')
 </head>
 <body class="antialiased bg-gray-50">

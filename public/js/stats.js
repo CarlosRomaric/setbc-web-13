@@ -70,6 +70,36 @@ function formatTonnes(valeur) {
 }
 
 /**
+ * Le marqueur d'attente d'une carte, le temps que la valeur arrive.
+ *
+ * C'était auparavant le texte « Chargement en cours... », écrit à vingt-six
+ * endroits d'ici et trente et un du gabarit, avec sept orthographes différentes
+ * (« Chargement en Cours », « Chargment »...). Deux défauts, au-delà du
+ * désordre :
+ *
+ *   - dans les cartes étroites, le texte passait sur deux ou trois lignes et
+ *     débordait ;
+ *   - il faisait sauter la mise en page au moment où la valeur le remplaçait,
+ *     puisqu'il est beaucoup plus large qu'un nombre.
+ *
+ * Un disque d'un cadratin ne bouge pas, quelle que soit la largeur de la carte.
+ *
+ * ⚠️ Le style vit dans le gabarit du tableau de bord (.spinner-chargement), et
+ * NON dans une classe Tailwind : Tailwind est purgé ici, une classe inédite
+ * resterait sans effet tant que « npm run prod » n'a pas été relancé.
+ *
+ * Le texte reste présent pour les lecteurs d'écran, dans un élément sr-only :
+ * un disque qui tourne ne dit rien à qui ne voit pas l'écran.
+ *
+ * @param unites  le « <small>T</small> » éventuel à conserver à côté
+ */
+function marqueurChargement(unites) {
+    return '<span class="spinner-chargement" aria-hidden="true"></span>'
+        + '<span class="sr-only">Chargement en cours…</span>'
+        + (unites || '');
+}
+
+/**
  * L'indicateur n'a pas pu être récupéré : on le DIT.
  *
  * Sans cela, une requête en échec laisse la carte sur « Chargement en cours... »
@@ -101,7 +131,7 @@ function buildUrlWithAgribusiness(baseUrl) {
 // Function to load all stats data
 function loadStatsData() {
     // Afficher le message de chargement
-    $('#loading-message-total-weight').html('Chargement en cours...');
+    $('#loading-message-total-weight').html(marqueurChargement());
 
     // Faire la requête AJAX
     $.ajax({
@@ -121,7 +151,7 @@ function loadStatsData() {
     });
 
     // Afficher le message de chargement
-    $('#loading-message-bags').html('<button class="class="custom-loader""></button>Chargement en cours...');
+    $('#loading-message-bags').html(marqueurChargement());
 
     // Faire la requête AJAX
     $.ajax({
@@ -141,7 +171,7 @@ function loadStatsData() {
     });
 
      //
-     $('.loading-message-bags-purchase-year-active').html('<button class="class="custom-loader""></button>Chargement en cours...');
+     $('.loading-message-bags-purchase-year-active').html(marqueurChargement());
 
      // Faire la requête AJAX
      $.ajax({
@@ -162,7 +192,7 @@ function loadStatsData() {
 
 
 
-    $('.loading-messages-total-purchases').html('Chargement en cours...');
+    $('.loading-messages-total-purchases').html(marqueurChargement());
 
     // Faire la requête AJAX
 
@@ -182,7 +212,7 @@ function loadStatsData() {
         }
     });
 
-    $('#loading-total-purchases-day-weight').html('Chargement en cours ....');
+    $('#loading-total-purchases-day-weight').html(marqueurChargement());
 
     $.ajax({
         url: '/calculate-total-purchases-day',
@@ -200,7 +230,7 @@ function loadStatsData() {
         }
     });
 
-    $('#loading-total-purchases-month-weight').html('Chargement en cours ....');
+    $('#loading-total-purchases-month-weight').html(marqueurChargement());
 
     $.ajax({
         url: '/calculate-total-purchases-month',
@@ -218,8 +248,8 @@ function loadStatsData() {
         }
     });
 
-    $('#loading-messages-cooperatives-created').html('Chargement en cours ...');
-    $('#loading-messages-cooperatives-active').html('Chargement en cours ...');
+    $('#loading-messages-cooperatives-created').html(marqueurChargement());
+    $('#loading-messages-cooperatives-active').html(marqueurChargement());
 
     $.ajax({
         url: '/calculate-cooperatives',
@@ -239,7 +269,7 @@ function loadStatsData() {
         }
     });
 
-    $('.loading-messages-total-stock').html('Chargement en Cours ...')
+    $('.loading-messages-total-stock').html(marqueurChargement())
     $.ajax({
         url:'/calculate-total-purchase-weight',
         method: 'GET',
@@ -250,7 +280,7 @@ function loadStatsData() {
         }
     });
 
-    $('.loading-messages-actual-stock').html('Chargement en Cours ...')
+    $('.loading-messages-actual-stock').html(marqueurChargement())
     $.ajax({
             url:'/calculate-actual-stock',
             method: 'GET',
@@ -261,7 +291,7 @@ function loadStatsData() {
             }
     });
 
-    $('.loading-messages-stock-paiement-failed').html('Chargement en Cours ...')
+    $('.loading-messages-stock-paiement-failed').html(marqueurChargement())
     $.ajax({
             url:'/calculate-stock-paiement-failed',
             method: 'GET',
@@ -272,7 +302,7 @@ function loadStatsData() {
             }
     });
 
-    $('.loading-messages-amount-paiement-failed').html('Chargement en Cours ...')
+    $('.loading-messages-amount-paiement-failed').html(marqueurChargement())
     $.ajax({
             url:'/calculate-amount-paiement-failed',
             method: 'GET',
@@ -283,7 +313,7 @@ function loadStatsData() {
             }
     });
 
-    $('.loading-messages-stock-depot-vente').html('Chargement en Cours ...')
+    $('.loading-messages-stock-depot-vente').html(marqueurChargement())
     $.ajax({
             url:'/calculate-stock-depot-vente',
             method: 'GET',
@@ -294,7 +324,7 @@ function loadStatsData() {
             }
     });
 
-    $('.loading-messages-amount-depot-vente').html('Chargement en Cours ...')
+    $('.loading-messages-amount-depot-vente').html(marqueurChargement())
     $.ajax({
             url:'/calculate-amount-depot-vente',
             method: 'GET',
@@ -305,7 +335,7 @@ function loadStatsData() {
             }
     });
 
-    $('.loading-messages-amount-paid-card').html('Chargement en Cours ...')
+    $('.loading-messages-amount-paid-card').html(marqueurChargement())
     $.ajax({
             url:'/calculate-amount-paid-card',
             method: 'GET',
@@ -316,7 +346,7 @@ function loadStatsData() {
             }
     });
 
-    $('.loading-messages-amount-paid-cash').html('Chargement en Cours ...')
+    $('.loading-messages-amount-paid-cash').html(marqueurChargement())
     $.ajax({
             url:'/calculate-amount-paid-cash',
             method: 'GET',
@@ -328,7 +358,7 @@ function loadStatsData() {
     });
 
 
-    $('.loading-messages-amount-paid-cash').html('Chargement en Cours ...')
+    $('.loading-messages-amount-paid-cash').html(marqueurChargement())
     $.ajax({
             url:'/calculate-weight-offline',
             method: 'GET',
@@ -339,7 +369,7 @@ function loadStatsData() {
     });
 
     // Appel AJAX pour le stock total chargé
-    $('.loading-message-total-loaded-stock').html('Chargement en cours... <small>&nbsp; T</small>');
+    $('.loading-message-total-loaded-stock').html(marqueurChargement('<small>&nbsp; T</small>'));
     $.ajax({
             url:'/calculate-total-stock-loaded',
             method: 'GET',
@@ -351,7 +381,7 @@ function loadStatsData() {
     });
 
     // Appel AJAX pour le nombre de chargements
-    $('.loading-message-number-of-chargements').html('Chargement en cours...');
+    $('.loading-message-number-of-chargements').html(marqueurChargement());
     $.ajax({
             url:'/calculate-number-of-chargements',
             method: 'GET',
@@ -364,7 +394,7 @@ function loadStatsData() {
 
     // Appel AJAX pour le volume total des chargements
     console.log('Début appel AJAX volume chargement...');
-    $('.loading-message-total-chargement-weight').html('Chargement en cours...');
+    $('.loading-message-total-chargement-weight').html(marqueurChargement());
     $.ajax({
             url:'/calculate-total-chargement-weight',
             method: 'GET',
@@ -383,7 +413,7 @@ function loadStatsData() {
 
 
     // Appel AJAX pour le montant total des paiements en attente
-    $('.loading-message-pending-payment-amount').html('Chargement en cours...');
+    $('.loading-message-pending-payment-amount').html(marqueurChargement());
     $.ajax({
             url:'/calculate-total-pending-payment-amount',
             method: 'GET',
@@ -398,7 +428,7 @@ function loadStatsData() {
     });
 
     // Appel AJAX pour le montant total des dépôts vente non réglés
-    $('.loading-message-unpaid-depot-vente-amount').html('Chargement en cours...');
+    $('.loading-message-unpaid-depot-vente-amount').html(marqueurChargement());
     $.ajax({
             url:'/calculate-total-unpaid-depot-vente-amount',
             method: 'GET',
@@ -412,7 +442,7 @@ function loadStatsData() {
             }
     });
 
-    $('.loading-messages-impacted-farmers').html('Chargement en Cours ...')
+    $('.loading-messages-impacted-farmers').html(marqueurChargement())
     $.ajax({
             url:'/calculate-impacted-farmers',
             method: 'GET',
@@ -429,7 +459,9 @@ function loadStatsData() {
             // sans la moindre trace.
             error: function (error) {
                 console.error('Erreur producteurs actifs :', error);
-                signalerIndisponible('.loading-messages-impacted-farmers');
+                // Les deux valeurs portent désormais un indicateur qui tourne : sans
+                // cette ligne, il tournerait pour toujours sur un échec.
+                signalerIndisponible('.result-container-impacted-with-card, .result-container-impacted-pre-registered, .loading-messages-impacted-farmers');
             }
     });
 
@@ -438,7 +470,7 @@ function loadStatsData() {
      * ======================================================================== */
 
     // Total chargé du jour — la troisième ligne du bloc PRODUITS.
-    $('.loading-message-chargement-day').html('Chargement en cours...');
+    $('.loading-message-chargement-day').html(marqueurChargement());
     $.ajax({
         url: '/calculate-total-chargement-day',
         method: 'GET',
@@ -454,7 +486,7 @@ function loadStatsData() {
     });
 
     // Total chargé du mois.
-    $('.loading-message-chargement-month').html('Chargement en cours...');
+    $('.loading-message-chargement-month').html(marqueurChargement());
     $.ajax({
         url: '/calculate-total-chargement-month',
         method: 'GET',
@@ -477,7 +509,7 @@ function loadStatsData() {
      * ce qui reste dû. Les trois ne s'additionnent pas nécessairement au franc
      * près — il reste ce qui n'est pas encore réglé.
      */
-    $('.loading-message-purchase-amount').html('Chargement en cours...');
+    $('.loading-message-purchase-amount').html(marqueurChargement());
     $.ajax({
         url: '/calculate-total-purchase-amount',
         method: 'GET',
