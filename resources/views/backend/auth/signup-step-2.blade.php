@@ -686,6 +686,23 @@
                         // Si les données ont expirées
 
 
+                        // Erreur serveur : la demande n'a PAS été enregistrée.
+                        //
+                        // Ce cas était auparavant impossible à distinguer d'une
+                        // réussite : le serveur répondait 200 même quand l'écriture
+                        // avait échoué, et c'est le message de succès qui s'affichait.
+                        // On le traite donc explicitement, et on ne redirige PAS :
+                        // l'utilisateur doit rester sur sa saisie pour réessayer.
+                        if (xhr.status >= 500) {
+                            Swal.fire({
+                                icon: 'error',
+                                title: "Enregistrement impossible",
+                                text: err.message || "Votre demande n'a pas pu être enregistrée. Veuillez réessayer dans quelques instants.",
+                                confirmButtonText: 'Fermer',
+                            });
+                            return; // Arrêter ici : surtout ne pas annoncer une réussite.
+                        }
+
                         // Si matricule existe déjà
                         if (xhr.status === 409 && err.status === "exists") {
                             Swal.fire({
@@ -746,7 +763,6 @@
 
             });
 
-            resetRecaptcha();
         });
 
         /*

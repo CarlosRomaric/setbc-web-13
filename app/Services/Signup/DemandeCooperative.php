@@ -78,10 +78,11 @@ class DemandeCooperative
      * chemin automatique ne peut pas remplir en douce un champ que le formulaire
      * laisse vide.
      *
-     * Les colonnes `delegue*` et « point focal » n'y figurent pas : le formulaire
-     * web les affiche mais ne les enregistre pas (seul l'ancien
-     * API\RegisterController le faisait). On ne réintroduit pas ici un
-     * comportement que le parcours réel a abandonné.
+     * Les colonnes `delegue*` et « point focal » n'y figurent pas : seul l'ancien
+     * API\RegisterController les enregistrait. Le formulaire web ne les affiche
+     * plus du tout depuis le retrait du code mort de signup-step-2 : leur
+     * balisage était commenté et aucune règle de validation ne les couvrait.
+     * On ne réintroduit pas ici un comportement que le parcours réel a abandonné.
      *
      * @var array<string, string|null>
      */
