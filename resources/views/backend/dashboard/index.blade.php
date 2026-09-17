@@ -456,30 +456,48 @@
                                 trois ENSEMBLE : le total ne veut rien dire sans la part
                                 qui détient une carte.
 
-                                « flex-none w-32 » : la largeur est calibrée sur le plus
-                                long des trois libellés, « Pré-enregistrés ». Sans elle,
-                                chaque nombre démarrerait à une abscisse différente.
-                                whitespace-nowrap lui interdit de passer à la ligne — un
-                                libellé plus long déborderait donc sur le nombre.
+                                « justify-between » : le libellé à gauche, le nombre collé
+                                au bord droit. Les deux nombres s'alignent donc entre eux,
+                                sans qu'on ait à figer la largeur du libellé.
 
-                                ⚠️ Le message d'attente et le total sont enfermés dans un
-                                MÊME enfant du conteneur flex. Ils ne coexistent jamais, le
-                                premier étant masqué dès que le second arrive ; s'ils
-                                étaient deux enfants directs, la marge de space-x-2 posée
-                                sur le SECOND survivrait au .hide() du premier et le total
-                                s'afficherait décalé.
+                                ⚠️ C'EST LE NOMBRE QUI EST INSÉCABLE, PAS LE LIBELLÉ. La
+                                version précédente faisait l'inverse : « flex-none w-32 »
+                                réservait 128 px au libellé, sur les ~221 px utiles d'une
+                                carte à 1366 px de large. Il ne restait pas la place du
+                                nombre, qui sortait de la carte et se faisait couper par le
+                                bord de l'écran — dès QUATRE chiffres, mesuré au navigateur.
+
+                                On inverse donc la priorité. Un libellé raccourci par
+                                « truncate » reste devinable ; un nombre coupé ne vaut rien.
+                                « min-w-0 » est indispensable pour que truncate opère : sans
+                                lui, un enfant de flex refuse de rétrécir sous la largeur de
+                                son contenu, et c'est le débordement qui revient.
+
+                                ⚠️ Cette carte n'a PAS de message d'attente : ses deux nombres
+                                sont écrits directement par stats.js. La carte « Montants »,
+                                elle, en a un, et y enferme le message et la valeur dans un
+                                MÊME enfant du conteneur flex — sinon l'espacement posé sur
+                                le second survivrait au .hide() du premier et la valeur
+                                s'afficherait décalée. Ne pas confondre les deux cas.
                             --}}
-                            <div class="space-y-1">
+                            {{-- « min-w-0 flex-1 » : sans lui, tout ce qui précède ne sert à
+                                 rien. Ce bloc est lui-même un enfant du flex de la carte, et
+                                 un enfant de flex refuse par défaut de descendre sous la
+                                 largeur de son contenu. Il gardait donc sa largeur naturelle
+                                 et débordait EN BLOC — le truncate intérieur n'était jamais
+                                 sollicité, puisque de son point de vue la place ne manquait
+                                 pas. La contrainte doit être levée à CHAQUE niveau. --}}
+                            <div class="min-w-0 flex-1 space-y-1">
                                 <p class="text-xs text-white uppercase g-sd">Producteurs actifs</p>
 
-                                <div class="flex items-baseline space-x-2">
-                                    <span class="flex-none w-32 whitespace-nowrap text-xs text-white uppercase">Avec carte</span>
-                                    <span class="text-base font-semibold text-white g-title-s result-container-impacted-with-card">-</span>
+                                <div class="flex items-baseline justify-between gap-2">
+                                    <span class="min-w-0 truncate text-xs text-white uppercase" title="Avec carte">Avec carte</span>
+                                    <span class="flex-none text-base font-semibold text-white g-title-s result-container-impacted-with-card">-</span>
                                 </div>
 
-                                <div class="flex items-baseline space-x-2">
-                                    <span class="flex-none w-32 whitespace-nowrap text-xs text-white uppercase">Pré-enregistrés</span>
-                                    <span class="text-base font-semibold text-white g-title-s result-container-impacted-pre-registered">-</span>
+                                <div class="flex items-baseline justify-between gap-2">
+                                    <span class="min-w-0 truncate text-xs text-white uppercase" title="Pré-enregistrés">Pré-enregistrés</span>
+                                    <span class="flex-none text-base font-semibold text-white g-title-s result-container-impacted-pre-registered">-</span>
                                 </div>
                             </div>
 
