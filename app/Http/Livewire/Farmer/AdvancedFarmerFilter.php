@@ -2,6 +2,7 @@
 
 namespace App\Http\Livewire\Farmer;
 
+use App\Support\CampagnePeriode;
 use Livewire\Component;
 
 /**
@@ -48,7 +49,28 @@ class AdvancedFarmerFilter extends Component
         'prenom'      => 'Prénom du producteur',
         'telephone'   => 'Téléphone producteur',
         'departement' => 'Département',
+        'campagne'    => 'Campagne',
+        'periode'     => "Période d'activité",
     ];
+
+    /**
+     * ============================================================================
+     *  DEUX CRITÈRES NE SE SAISISSENT PAS AU CLAVIER
+     * ============================================================================
+     *
+     * « Campagne » est une liste déroulante, « Période d'activité » une paire de
+     * dates dans une même carte ; tous les autres sont du texte libre. La vue
+     * branche sur ces deux clés, et rend du texte pour tout le reste.
+     *
+     * ⚠️ LA PÉRIODE COMPTE POUR UN SEUL CRITÈRE, pas deux. Ses deux dates
+     * partagent la même carte : les séparer atteindrait le plafond de quatre
+     * avec une campagne et un nom, alors que c'est précisément le matricule et
+     * le nom qu'on vient chercher ici.
+     *
+     * ⚠️ ELLE EST AUSSI LA SEULE VALEUR INITIALISÉE EN TABLEAU — voir
+     * addFilter(). Une chaîne vide ne donnerait nulle part où écrire à
+     * « filterValues.periode.du ».
+     */
 
     protected $listeners = [
         'resetAdvancedFilters' => 'resetFilters',
@@ -59,7 +81,12 @@ class AdvancedFarmerFilter extends Component
     {
         if (! in_array($filterKey, $this->activeFilters) && count($this->activeFilters) < 4) {
             $this->activeFilters[] = $filterKey;
-            $this->filterValues[$filterKey] = '';
+
+            // La période porte DEUX valeurs ; l'initialiser à '' ferait échouer
+            // « filterValues.periode.du » côté vue.
+            $this->filterValues[$filterKey] = $filterKey === 'periode'
+                ? ['du' => '', 'au' => '']
+                : '';
             $this->showFilterMenu = false;
         }
     }
@@ -68,6 +95,29 @@ class AdvancedFarmerFilter extends Component
     {
         $this->activeFilters = array_diff($this->activeFilters, [$filterKey]);
         unset($this->filterValues[$filterKey]);
+    }
+
+    /**
+     * Les campagnes proposées.
+     *
+     * ⚠️ L'option VIDE porte le nom de la campagne réellement appliquée par
+     * défaut, et non un « — choisir — » muet : sans ce libellé, l'utilisateur ne
+     * saurait pas sur quelle campagne il lit sa liste. Ce commentaire vient de
+     * FarmerTable, d'où la méthode a été déplacée — la remarque valait pour la
+     * liste déroulante du tableau, elle vaut toujours ici.
+     *
+     * @return array<string, string>
+     */
+    public function optionsCampagnes(): array
+    {
+        $campagne = CampagnePeriode::pour(session()->get('year_id'))->campagne();
+
+        $options = [
+            '' => $campagne ? $campagne->name . ' (par défaut)' : 'Campagne en cours',
+            FarmerTable::TOUTES_CAMPAGNES => 'Toutes les campagnes',
+        ];
+
+        return $options + CampagnePeriode::options();
     }
 
     public function applyFilters()
@@ -81,6 +131,32 @@ class AdvancedFarmerFilter extends Component
             $cleaned['telephone'] = preg_replace('/[^0-9]/', '', $cleaned['telephone']);
         }
 
+        /**
+         * ⚠️ TRADUCTION VERS LES CLÉS QUE FarmerTable::periode() LIT.
+         *
+         * L'écran parle de « campagne » et de « période » ; le tableau, lui,
+         * attend year_id, activity_start et activity_end — les noms qu'avaient
+         * ces filtres du temps où ils vivaient dans le menu déroulant du socle.
+         *
+         * Les renommer d'un seul côté ne lève RIEN : le critère est simplement
+         * ignoré, et l'écran montre un périmètre plus large que celui demandé,
+         * sans le dire.
+         *
+         * Un critère NON AJOUTÉ n'émet aucune clé, et c'est ce qui fait retomber
+         * le tableau sur la campagne de la session — le comportement par défaut
+         * attendu par le Conseil.
+         */
+        if (array_key_exists('campagne', $cleaned)) {
+            $cleaned['year_id'] = $cleaned['campagne'];
+            unset($cleaned['campagne']);
+        }
+
+        if (array_key_exists('periode', $cleaned)) {
+            $cleaned['activity_start'] = $cleaned['periode']['du'] ?? null;
+            $cleaned['activity_end'] = $cleaned['periode']['au'] ?? null;
+            unset($cleaned['periode']);
+        }
+
         $this->emit('applyAdvancedFilters', $cleaned);
     }
 
@@ -88,6 +164,9 @@ class AdvancedFarmerFilter extends Component
     {
         $this->activeFilters  = [];
         $this->filterValues   = [];
+        // Vider activeFilters suffit : un critère retiré n'émet plus rien, et le
+        // tableau retombe sur la campagne de la session — l'écran tel qu'on l'a
+        // trouvé en arrivant.
         $this->showFilterMenu = false;
 
         $this->emit('resetFarmerTable');

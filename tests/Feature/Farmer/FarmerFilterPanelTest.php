@@ -1,0 +1,147 @@
+<?php
+
+namespace Tests\Feature\Farmer;
+
+use App\Http\Livewire\Farmer\AdvancedFarmerFilter;
+use App\Http\Livewire\Farmer\FarmerTable;
+use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * ============================================================================
+ *  LA CAMPAGNE ET LA PÉRIODE ONT QUITTÉ LE MENU DU TABLEAU
+ * ============================================================================
+ *
+ * Elles vivaient dans le menu déroulant « Filtres » du socle, à l'écart des
+ * critères nommés du panneau de recherche. L'utilisateur avait deux endroits à
+ * penser pour une seule question.
+ *
+ * ----------------------------------------------------------------------------
+ *  CE QUE CES TESTS GARDENT — ET POURQUOI AUCUNE ERREUR NE LES REMPLACERAIT
+ * ----------------------------------------------------------------------------
+ *
+ *  1. LE PANNEAU ÉMET LES BONNES CLÉS. FarmerTable lit year_id, activity_start
+ *     et activity_end. Une clé renommée d'un seul côté ne lève RIEN : le filtre
+ *     est simplement ignoré, et l'écran affiche un périmètre plus large que
+ *     celui demandé — sans le dire.
+ *
+ *  2. LE TABLEAU NE REDÉCLARE AUCUN FILTRE. Le socle réaffiche son menu dès que
+ *     filters() rend une seule entrée. La double saisie reviendrait alors sans
+ *     que rien ne casse.
+ */
+class FarmerFilterPanelTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    private function admin(): User
+    {
+        return User::factory()->create(['type' => 'AUTRES']);
+    }
+
+    /** @test */
+    public function le_tableau_ne_propose_plus_aucun_filtre_de_socle(): void
+    {
+        $this->assertSame(
+            [],
+            (new FarmerTable())->filters(),
+            'Une seule entree ici et le menu deroulant « Filtres » revient dans le tableau.'
+        );
+    }
+
+    /** @test */
+    public function le_panneau_traduit_la_campagne_et_la_periode_vers_les_cles_du_tableau(): void
+    {
+        Livewire::actingAs($this->admin())
+            ->test(AdvancedFarmerFilter::class)
+            ->call('addFilter', 'campagne')
+            ->call('addFilter', 'periode')
+            ->set('filterValues.campagne', FarmerTable::TOUTES_CAMPAGNES)
+            ->set('filterValues.periode.du', '2025-11-01')
+            ->set('filterValues.periode.au', '2025-11-30')
+            ->call('applyFilters')
+            ->assertEmitted('applyAdvancedFilters', [
+                'year_id' => FarmerTable::TOUTES_CAMPAGNES,
+                'activity_start' => '2025-11-01',
+                'activity_end' => '2025-11-30',
+            ]);
+    }
+
+    /**
+     * La periode compte pour UN SEUL critere. Ses deux dates partagent une
+     * carte : les compter separement atteindrait le plafond de quatre avec une
+     * campagne et un nom, alors que c'est le matricule et le nom qu'on vient
+     * chercher sur cet ecran.
+     */
+    /** @test */
+    public function la_periode_n_occupe_qu_un_seul_des_quatre_criteres(): void
+    {
+        $panneau = Livewire::actingAs($this->admin())
+            ->test(AdvancedFarmerFilter::class)
+            ->call('addFilter', 'periode')
+            ->call('addFilter', 'campagne')
+            ->call('addFilter', 'matricule')
+            ->call('addFilter', 'nom');
+
+        $this->assertSame(
+            ['periode', 'campagne', 'matricule', 'nom'],
+            $panneau->get('activeFilters')
+        );
+
+        // La periode est initialisee en TABLEAU, pas en chaine vide : sinon
+        // « filterValues.periode.du » n'aurait nulle part ou ecrire.
+        $this->assertSame(['du' => '', 'au' => ''], $panneau->get('filterValues')['periode']);
+    }
+
+    /**
+     * Un critere jamais ajoute n'emet aucune cle — et c'est CE SILENCE qui fait
+     * retomber le tableau sur la campagne de la session.
+     */
+    /** @test */
+    public function un_critere_non_ajoute_n_emet_aucune_cle(): void
+    {
+        Livewire::actingAs($this->admin())
+            ->test(AdvancedFarmerFilter::class)
+            ->call('addFilter', 'nom')
+            ->set('filterValues.nom', 'YAO')
+            ->call('applyFilters')
+            ->assertEmitted('applyAdvancedFilters', ['nom' => 'YAO']);
+    }
+
+    /**
+     * ⚠️ « Réinitialiser » rend l'écran tel qu'on l'a trouvé en arrivant : la
+     * campagne de la session, pas l'historique complet. Repartir sur « toutes
+     * les campagnes » ferait porter chaque remise à zéro sur plus d'un million
+     * de fiches.
+     */
+    /** @test */
+    public function reinitialiser_ramene_la_campagne_par_defaut(): void
+    {
+        Livewire::actingAs($this->admin())
+            ->test(AdvancedFarmerFilter::class)
+            ->call('addFilter', 'campagne')
+            ->set('filterValues.campagne', FarmerTable::TOUTES_CAMPAGNES)
+            ->call('resetFilters')
+            ->assertSet('activeFilters', [])
+            ->assertSet('filterValues', [])
+            ->assertEmitted('resetFarmerTable');
+    }
+
+    /**
+     * L'option vide porte le nom de la campagne appliquée par défaut. Sans ce
+     * libellé, l'utilisateur ne sait pas sur quelle campagne il lit sa liste.
+     */
+    /** @test */
+    public function la_liste_des_campagnes_annonce_le_defaut_et_l_historique(): void
+    {
+        $options = Livewire::actingAs($this->admin())
+            ->test(AdvancedFarmerFilter::class)
+            ->instance()
+            ->optionsCampagnes();
+
+        $this->assertArrayHasKey('', $options);
+        $this->assertArrayHasKey(FarmerTable::TOUTES_CAMPAGNES, $options);
+        $this->assertSame('Toutes les campagnes', $options[FarmerTable::TOUTES_CAMPAGNES]);
+    }
+}

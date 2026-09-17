@@ -7,6 +7,7 @@
     l'utilisateur, qui passe de l'un à l'autre.
 --}}
 <div class="my-5 max-w-7xl" x-data="{ showFilterMenu: false }">
+
     <div class="relative mb-4">
         <div
             @click="showFilterMenu = !showFilterMenu"
@@ -57,24 +58,74 @@
                 </div>
 
                 {{--
-                    Tous les critères restants sont du texte simple. Le bloc de
-                    saisie de dates qui vivait ici a été retiré avec le critère
-                    « Période » ; s'il devait revenir, il faudrait aussi le
-                    retraiter dans FarmerListService::appliquerCriteresNommes().
+                    TROIS FORMES DE SAISIE, SELON LE CRITÈRE.
+
+                    « Campagne » est une liste, « Période d'activité » une paire de
+                    dates, tout le reste du texte libre. Les clés branchées ici
+                    sont celles qu'AdvancedFarmerFilter documente ; en ajouter une
+                    au composant sans la traiter ici la rendrait comme du texte.
                 --}}
-                <input
-                    type="text"
-                    wire:model="filterValues.{{ $filter }}"
-                    placeholder="Entrez {{ strtolower($availableFilters[$filter]) }}"
-                    class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control"
-                    @if($filter === 'telephone') onkeypress="return allowOnlyNumbersFarmer(event)" @endif
-                >
-                {{--
-                    Rappel affiché à l'utilisateur : la recherche porte sur le DÉBUT
-                    de la valeur. Sans cette phrase, chercher « BOUA » pour trouver
-                    « YEBOUA » ne renvoie rien et passe pour une panne.
-                --}}
-                <p class="mt-1 text-xs text-gray-400">Recherche sur le début de la valeur</p>
+                @if($filter === 'campagne')
+                    <select
+                        wire:model="filterValues.campagne"
+                        class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control"
+                    >
+                        @foreach($this->optionsCampagnes() as $valeur => $libelle)
+                            <option value="{{ $valeur }}">{{ $libelle }}</option>
+                        @endforeach
+                    </select>
+
+                @elseif($filter === 'periode')
+                    {{--
+                        Les dates ne portent ni min ni max : c'est CampagnePeriode
+                        qui recadre, côté serveur, seul endroit où une règle tienne.
+                        Une borne hors campagne est ramenée dans la campagne, elle
+                        ne vide pas la liste.
+                    --}}
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block mb-1 text-xs text-gray-500">Du</label>
+                            <input
+                                type="date"
+                                wire:model="filterValues.periode.du"
+                                class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control"
+                            >
+                        </div>
+                        <div>
+                            <label class="block mb-1 text-xs text-gray-500">Au</label>
+                            <input
+                                type="date"
+                                wire:model="filterValues.periode.au"
+                                class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control"
+                            >
+                        </div>
+                    </div>
+
+                    {{--
+                        ⚠️ « Activité », pas « création ». Les producteurs créés en
+                        novembre et ceux qui ont VENDU en novembre sont deux
+                        populations sans rapport, et c'est la seconde que cet écran
+                        montre.
+                    --}}
+                    <p class="mt-1 text-xs text-gray-400">
+                        Date de transaction du producteur, non date de création de sa fiche
+                    </p>
+
+                @else
+                    <input
+                        type="text"
+                        wire:model="filterValues.{{ $filter }}"
+                        placeholder="Entrez {{ strtolower($availableFilters[$filter]) }}"
+                        class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control"
+                        @if($filter === 'telephone') onkeypress="return allowOnlyNumbersFarmer(event)" @endif
+                    >
+                    {{--
+                        Rappel affiché à l'utilisateur : la recherche porte sur le DÉBUT
+                        de la valeur. Sans cette phrase, chercher « BOUA » pour trouver
+                        « YEBOUA » ne renvoie rien et passe pour une panne.
+                    --}}
+                    <p class="mt-1 text-xs text-gray-400">Recherche sur le début de la valeur</p>
+                @endif
             </div>
         @endforeach
 
