@@ -242,6 +242,37 @@ final class CampagnePeriode
     // ------------------------------------------------------------------------
 
     /**
+     * ============================================================================
+     *  ⚠️ LE « T » ENTRE LA DATE ET L'HEURE N'EST PAS UNE COQUETTERIE
+     * ============================================================================
+     *
+     * 🐞 Panne constatée en QA, invisible en local :
+     *
+     *     SQLSTATE[22007] … La conversion d'un type de données nvarchar en type
+     *     de données datetime a créé une valeur hors limites.
+     *
+     * Les bornes partent en paramètre nvarchar, et SQL Server les convertit avec
+     * la LANGUE de la session. Pour une colonne « datetime », la forme
+     * « AAAA-MM-JJ hh:mm:ss » — avec une espace — est interprétée selon le
+     * DATEFORMAT courant. Le serveur de QA étant en français, donc en jj/mm/aaaa,
+     * « 2025-01-02 00:00:00 » est lu comme le JOUR 2025 du mois 01 : un jour qui
+     * n'existe pas, d'où « valeur hors limites ».
+     *
+     * La forme ISO 8601 avec « T » est la seule, avec « AAAAMMJJ », que SQL
+     * Server lit INDÉPENDAMMENT de la langue et du DATEFORMAT.
+     *
+     * ⚠️ Le défaut ne se voit pas en local : MySQL accepte les deux formes et
+     * n'a pas de notion de DATEFORMAT. Un test vert ici ne prouve donc RIEN sur
+     * le comportement en QA et en production — il prouve seulement que le « T »
+     * ne casse pas MySQL, ce qui reste utile à figer.
+     *
+     * ⚠️ D'autres endroits du code concatènent encore « ' 00:00:00' » de la même
+     * façon (CooperativeFarmersController, plusieurs commandes d'export). Ils
+     * portent le même défaut latent ; ils n'ont pas été touchés ici pour ne pas
+     * mélanger un correctif de panne avec une reprise de fond.
+     */
+
+    /**
      * La borne basse à poser sur la colonne de date, ou null pour n'en poser
      * aucune. Voir l'en-tête de classe : « aucune » n'est pas un oubli, c'est ce
      * qui fait entrer les achats antidatés dans le premier jour de la campagne.
@@ -256,7 +287,7 @@ final class CampagnePeriode
             return null;
         }
 
-        return $this->debut . ' 00:00:00';
+        return $this->debut . 'T00:00:00';
     }
 
     /** Symétrique de borneBasse() : voir l'en-tête de classe. */
@@ -270,7 +301,7 @@ final class CampagnePeriode
             return null;
         }
 
-        return $this->fin . ' 23:59:59';
+        return $this->fin . 'T23:59:59';
     }
 
     /**
