@@ -800,6 +800,39 @@ return [
                             . "enfin (voir farmer-department-column).",
                     ],
                 ],
+                'farmer-filter-panel' => [
+                    'name' => 'Producteurs — campagne et période dans le panneau de recherche',
+                    'file' => 'tests/Feature/Farmer/FarmerFilterPanelTest.php',
+                    'filter' => 'FarmerFilterPanelTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "Le déplacement de la campagne et des deux dates d'activité depuis le menu "
+                        . "déroulant « Filtres » du tableau vers le panneau de recherche multicritère "
+                        . "(Farmer\AdvancedFarmerFilter), et la disparition de ce menu. Les deux y sont "
+                        . "des critères comme les autres, à ajouter depuis « Rechercher un producteur ».",
+                    'why' => "L'utilisateur avait DEUX endroits à penser pour une seule question — le "
+                        . "panneau pour le nom ou le matricule, le menu du tableau pour la campagne — et "
+                        . "rien à l'écran ne disait que les deux se combinaient.",
+                    'guards' => [
+                        "⚠️ LES CLÉS ÉMISES SONT CELLES QUE LE TABLEAU LIT : year_id, activity_start, "
+                            . "activity_end. En renommer une d'un seul côté ne lève RIEN — le filtre est "
+                            . "ignoré en silence, et l'écran montre un périmètre plus large que celui "
+                            . "demandé.",
+                        "Fige filters() à vide sur FarmerTable : le socle réaffiche son menu déroulant dès "
+                            . "qu'une seule entrée y revient (condition de "
+                            . "livewire-tables::tailwind.includes.filters), et la double saisie avec elle.",
+                        "⚠️ LA PÉRIODE NE COMPTE QUE POUR UN CRITÈRE sur les quatre autorisés : ses deux "
+                            . "dates partagent une carte. En compter deux saturerait le panneau avec une "
+                            . "campagne et un nom, alors que c'est le matricule et le nom qu'on vient "
+                            . "chercher ici. Elle est aussi la seule valeur initialisée en TABLEAU et non "
+                            . "en chaîne vide, faute de quoi la saisie n'aurait nulle part où écrire.",
+                        "« Réinitialiser » ramène la campagne de la session, pas « toutes les campagnes ». "
+                            . "Repartir sur l'historique complet ferait porter chaque remise à zéro sur "
+                            . "plus d'un million de fiches.",
+                        "L'option vide de la liste porte le NOM de la campagne appliquée par défaut : sans "
+                            . "ce libellé, rien ne dit sur quelle campagne la liste est lue.",
+                    ],
+                ],
                 'farmer-aggregates' => [
                     'name' => 'Liste des producteurs — totaux et coût des requêtes',
                     'file' => 'tests/Feature/Farmer/FarmerTableAggregatesTest.php',

@@ -118,8 +118,14 @@ class FarmerActivityFilterTest extends TestCase
     {
         $composant = Livewire::actingAs($this->conseil)->test(FarmerTable::class);
 
-        foreach ($filtres as $cle => $valeur) {
-            $composant->set('filters.' . $cle, $valeur);
+        // ⚠️ Les critères passent par « advancedFilters », plus par « filters ».
+        // La campagne et les deux dates ont quitté le menu déroulant du tableau
+        // pour rejoindre le panneau de recherche (Farmer\AdvancedFarmerFilter) ;
+        // les CLÉS, elles, n'ont pas changé. Écrire dans « filters » ici ne
+        // lèverait aucune erreur : les filtres seraient simplement ignorés, et
+        // les tests passeraient au vert en ne mesurant plus rien.
+        if ($filtres !== []) {
+            $composant->set('advancedFilters', $filtres);
         }
 
         return $composant->instance()->query()->pluck('identifier')->all();

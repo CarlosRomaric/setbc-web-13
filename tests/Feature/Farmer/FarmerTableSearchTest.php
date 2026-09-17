@@ -317,7 +317,7 @@ class FarmerTableSearchTest extends TestCase
 
         // Toutes campagnes : le développeur voit aussi la fiche sans achat.
         $toutes = $this->visibleIdentifiers($developpeur, [
-            'filters.year_id' => FarmerTable::TOUTES_CAMPAGNES,
+            'advancedFilters' => ['year_id' => FarmerTable::TOUTES_CAMPAGNES],
         ]);
 
         $this->assertContains($avecAchat->identifier, $toutes);
@@ -337,7 +337,7 @@ class FarmerTableSearchTest extends TestCase
         $sansAchat = Farmer::factory()->create(['lastname' => 'YAO']);
 
         $toutes = $this->visibleIdentifiers($admin, [
-            'filters.year_id' => FarmerTable::TOUTES_CAMPAGNES,
+            'advancedFilters' => ['year_id' => FarmerTable::TOUTES_CAMPAGNES],
         ]);
 
         $this->assertContains($avecAchat->identifier, $toutes);

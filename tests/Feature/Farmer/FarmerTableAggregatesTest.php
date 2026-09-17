@@ -188,7 +188,7 @@ class FarmerTableAggregatesTest extends TestCase
 
         $row = Livewire::actingAs($this->admin)
             ->test(FarmerTable::class)
-            ->set('filters.year_id', FarmerTable::TOUTES_CAMPAGNES)
+            ->set('advancedFilters', ['year_id' => FarmerTable::TOUTES_CAMPAGNES])
             ->instance()
             ->query()
             ->get()
