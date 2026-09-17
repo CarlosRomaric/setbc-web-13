@@ -849,7 +849,7 @@ return [
                     'file' => 'tests/Feature/Farmer/FarmerActivityFilterTest.php',
                     'filter' => 'FarmerActivityFilterTest',
                     'type' => 'feature',
-                    'count' => 11,
+                    'count' => 13,
                     'what' => "Le filtre d'activité de la liste des producteurs : la campagne, les deux "
                         . "dates, le rattrapage des achats antidatés, le tri par activité récente — et la "
                         . "PARITÉ avec l'export, qui rebâtit sa période de son côté.",
@@ -873,6 +873,13 @@ return [
                             . "gardent la parité, dont un sur « toutes les campagnes ».",
                         "Fige que le rattrapage des achats antidatés (horloges des TPE reparties en 2023) "
                             . "ne fait disparaître aucun achat d'une campagne filtrée.",
+                        "⚠️ LA COLONNE « DERNIÈRE ACTIVITÉ » REND LA DERNIÈRE VENTE **DANS LA PÉRIODE**, "
+                            . "pas la dernière vente tout court. Le MAX porte sur les achats DÉJÀ filtrés "
+                            . "par la période : l'ordre des deux opérations est toute la règle. L'inverser "
+                            . "ne casserait rien — la ligne resterait, avec une date hors de la fenêtre "
+                            . "demandée, ce qui est exactement ce qui avait été signalé sur la capture QA. "
+                            . "Deux tests figent la VALEUR, écran et export, et pas seulement la présence "
+                            . "de la ligne.",
                     ],
                 ],
                 'farmer-filter-panel' => [

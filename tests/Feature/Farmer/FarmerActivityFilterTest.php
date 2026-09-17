@@ -113,6 +113,18 @@ class FarmerActivityFilterTest extends TestCase
         ]);
     }
 
+    /** La ligne complète d'un producteur, telle que l'écran la construit. */
+    private function ligne(array $filtres, $producteur)
+    {
+        $composant = Livewire::actingAs($this->conseil)->test(FarmerTable::class);
+
+        if ($filtres !== []) {
+            $composant->set('advancedFilters', $filtres);
+        }
+
+        return $composant->instance()->query()->get()->firstWhere('id', $producteur->id);
+    }
+
     /** Les matricules affichés, pour la campagne et la période données. */
     private function visibles(array $filtres = []): array
     {
@@ -406,6 +418,72 @@ class FarmerActivityFilterTest extends TestCase
         DB::disableQueryLog();
 
         return $n;
+    }
+
+    /**
+     * ============================================================================
+     *  LA COLONNE REND LA DERNIERE ACTIVITE **DANS LA PERIODE**
+     * ============================================================================
+     *
+     * Demande explicite : « le resultat doit ramener la derniere activite du
+     * producteur dans la periode choisie ».
+     *
+     * ⚠️ CE N'EST PAS SA DERNIERE ACTIVITE TOUT COURT. Un producteur qui a vendu
+     * en mars ET en septembre, cherche sur janvier-juin, doit afficher MARS. Le
+     * MAX porte sur les achats DEJA filtres par la periode, pas sur tous ses
+     * achats — l'ordre des deux operations est toute la regle.
+     *
+     * L'inverser ne casserait rien : la ligne resterait la, avec une date hors
+     * de la fenetre demandee. C'est exactement ce qui avait ete signale sur la
+     * capture de QA, et c'est pourquoi ce test fige la VALEUR et pas seulement
+     * la presence de la ligne.
+     *
+     * @test
+     */
+    public function la_colonne_rend_la_derniere_activite_contenue_dans_la_periode(): void
+    {
+        $producteur = Farmer::factory()->create();
+
+        // Deux ventes de la MEME campagne, une seule dans la fenetre demandee.
+        $this->achat($producteur, $this->campagne, '2025-11-15 08:00:00');
+        $this->achat($producteur, $this->campagne, '2026-01-20 08:00:00');
+
+        $ligne = $this->ligne([
+            'year_id' => (string) $this->campagne->id,
+            'activity_start' => '2025-11-01',
+            'activity_end' => '2025-11-30',
+        ], $producteur);
+
+        $this->assertNotNull($ligne, 'Le producteur doit apparaitre : il a vendu en novembre.');
+        $this->assertSame(
+            '2025-11-15',
+            substr((string) $ligne->last_activity, 0, 10),
+            'La colonne doit rendre la derniere vente DANS la periode, pas celle de janvier.'
+        );
+    }
+
+    /**
+     * L'export lit la meme colonne, par la meme requete. Le figer ici evite
+     * qu'une optimisation de l'un des deux chemins ne les separe.
+     *
+     * @test
+     */
+    public function l_export_rend_la_meme_derniere_activite_que_l_ecran(): void
+    {
+        $producteur = Farmer::factory()->create();
+
+        $this->achat($producteur, $this->campagne, '2025-11-15 08:00:00');
+        $this->achat($producteur, $this->campagne, '2026-01-20 08:00:00');
+
+        $lignes = (new FarmerExportService(
+            $this->conseil,
+            CampagnePeriode::pour($this->campagne->id, '2025-11-01', '2025-11-30')
+        ))->rows();
+
+        $ligne = collect($lignes)->firstWhere('Matricule', $producteur->identifier);
+
+        $this->assertNotNull($ligne);
+        $this->assertSame('15-11-2025', $ligne['Derniere activite'] ?? $ligne["Dernière activité"]);
     }
 
     // ------------------------------------------------------------------------
