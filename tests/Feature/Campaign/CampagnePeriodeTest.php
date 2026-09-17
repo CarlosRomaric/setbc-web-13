@@ -4,6 +4,7 @@ namespace Tests\Feature\Campaign;
 
 use App\Models\Speculation;
 use App\Models\Year;
+use App\Models\Purchase;
 use App\Support\CampagnePeriode;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -224,6 +225,88 @@ class CampagnePeriodeTest extends TestCase
 
         $this->assertStringNotContainsString(' ', (string) $periode->borneBasse());
         $this->assertStringNotContainsString(' ', (string) $periode->borneHaute());
+    }
+
+    /**
+     * ============================================================================
+     *  UNE PERIODE QUI NE CROISE PAS LA CAMPAGNE NE REND RIEN
+     * ============================================================================
+     *
+     * 🐞 Constate en QA : une periode du 01/01/2024 au 01/06/2024 rendait les 116
+     * lignes de la campagne, dont des activites de juillet 2024. Le recadrage
+     * tirait les deux dates jusqu'au bord de la campagne, ou la regle des bornes
+     * les eliminait l'une apres l'autre — il ne restait AUCUNE condition.
+     *
+     * Montrer plus que ce qui est demande est le pire des comportements : rien a
+     * l'ecran ne dit que la demande a ete ignoree.
+     *
+     * @test
+     */
+    public function une_periode_hors_campagne_ne_rend_aucune_ligne(): void
+    {
+        $periode = CampagnePeriode::pour(
+            (string) $this->campagne->id,
+            '2000-01-01',
+            '2000-06-01'
+        );
+
+        $this->assertTrue($periode->estSansIntersection());
+
+        // ⚠️ estRestreinte() doit le dire AUSSI : « aucune intersection »
+        // restreint au maximum, a rien du tout. Repondre false ferait annoncer
+        // a l'ecran qu'aucun filtre n'est pose alors qu'il n'affiche rien.
+        $this->assertTrue($periode->estRestreinte());
+    }
+
+    /**
+     * La condition impossible doit REELLEMENT atteindre la requete, et pas
+     * seulement le drapeau : c'est appliquerA() que les services appellent.
+     *
+     * @test
+     */
+    public function la_periode_hors_campagne_pose_une_condition_impossible(): void
+    {
+        $requete = Purchase::query();
+
+        CampagnePeriode::pour((string) $this->campagne->id, '2000-01-01', '2000-06-01')
+            ->appliquerA($requete, 'purchases.created_at');
+
+        $this->assertStringContainsString('1 = 0', $requete->toSql());
+        $this->assertSame(0, $requete->count());
+    }
+
+    /**
+     * ============================================================================
+     *  UNE CAMPAGNE AUX DATES INVERSEES N'EFFACE PAS LE FILTRE
+     * ============================================================================
+     *
+     * 🐞 C'est le cas reel qui a produit la capture de QA : « Campagne
+     * intermediaire 2023 - 2024 » porte un debut au 2024-04-01 pour une fin au
+     * 2023-09-30, en QA comme en local. Les quatre regles de recadrage se
+     * contredisent alors et collent les deux dates sur une meme valeur, que les
+     * bornes eliminent toutes les deux.
+     *
+     * Sans fenetre exploitable, on ecarte les bornes de la campagne et on
+     * applique les dates de l'utilisateur TELLES QUELLES. La campagne reste posee
+     * par « year_id », donc le perimetre reste juste.
+     *
+     * @test
+     */
+    public function une_campagne_aux_dates_inversees_laisse_passer_les_dates_saisies(): void
+    {
+        $cassee = Year::factory()->create([
+            'year_start_at' => '2024-04-01',
+            'year_end_at' => '2023-09-30',
+            'speculation_id' => $this->campagne->speculation_id,
+        ]);
+
+        $periode = CampagnePeriode::pour((string) $cassee->id, '2024-01-01', '2024-06-01');
+
+        $this->assertTrue($periode->campagneEstIncoherente());
+        $this->assertFalse($periode->estSansIntersection());
+
+        $this->assertSame('2024-01-01T00:00:00', $periode->borneBasse());
+        $this->assertSame('2024-06-01T23:59:59', $periode->borneHaute());
     }
 
     /** @test */

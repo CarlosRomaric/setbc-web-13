@@ -484,7 +484,7 @@ return [
                     'file' => 'tests/Feature/Campaign/CampagnePeriodeTest.php',
                     'filter' => 'CampagnePeriodeTest',
                     'type' => 'feature',
-                    'count' => 17,
+                    'count' => 20,
                     'what' => "CampagnePeriode : la résolution de la campagne, le recadrage des deux dates "
                         . "saisies dans ses bornes, et le FORMAT des bornes réellement envoyées à la base.",
                     'why' => "C'est la brique que consultent la liste des producteurs, son export et les "
@@ -506,6 +506,21 @@ return [
                             . "été repris avec ce correctif.",
                         "Fige qu'une borne égale au bord de la campagne est ABANDONNÉE plutôt que posée : "
                             . "c'est ce qui fait entrer les achats antidatés dans le premier jour.",
+                        "🐞 PANNE QA CORRIGÉE — LE FILTRE DE PÉRIODE DISPARAISSAIT. Une période du "
+                            . "01/01/2024 au 01/06/2024 rendait les 116 lignes de la campagne, dont des "
+                            . "activités de juillet 2024. Le recadrage tirait les deux dates jusqu'au bord "
+                            . "de la campagne, où la règle des bornes les éliminait l'une après l'autre : "
+                            . "il ne restait AUCUNE condition de date. Une période qui ne rencontre pas la "
+                            . "campagne rend désormais zéro ligne, via un « 1 = 0 » porté par appliquerA().",
+                        "⚠️ UNE CAMPAGNE AUX DATES INVERSÉES NE DOIT PAS EFFACER LE FILTRE. « Campagne "
+                            . "intermédiaire 2023 - 2024 » porte un début au 2024-04-01 pour une fin au "
+                            . "2023-09-30, en QA comme en local — c'est elle qui a produit la capture. Sans "
+                            . "fenêtre exploitable, les bornes de campagne sont écartées et les dates "
+                            . "saisies s'appliquent telles quelles ; « year_id » garde le périmètre juste.",
+                        "⚠️ MONTRER PLUS QUE DEMANDÉ EST LE PIRE DES COMPORTEMENTS : rien à l'écran ne dit "
+                            . "que la demande a été ignorée. Un test garde aussi le MESSAGE affiché sur la "
+                            . "liste vide (voir farmer-filter-panel), faute de quoi on aurait remplacé une "
+                            . "réponse fausse par une réponse muette.",
                     ],
                 ],
                 'dashboard-title' => [
@@ -829,12 +844,50 @@ return [
                             . "enfin (voir farmer-department-column).",
                     ],
                 ],
+                'farmer-activite' => [
+                    'name' => "Producteurs — filtre d'activité, campagne et période",
+                    'file' => 'tests/Feature/Farmer/FarmerActivityFilterTest.php',
+                    'filter' => 'FarmerActivityFilterTest',
+                    'type' => 'feature',
+                    'count' => 13,
+                    'what' => "Le filtre d'activité de la liste des producteurs : la campagne, les deux "
+                        . "dates, le rattrapage des achats antidatés, le tri par activité récente — et la "
+                        . "PARITÉ avec l'export, qui rebâtit sa période de son côté.",
+                    'why' => "Le critère porte sur la date de TRANSACTION, pas sur la date de création de "
+                        . "la fiche : deux populations sans rapport. Et l'écran comme le fichier doivent "
+                        . "montrer exactement la même chose.",
+                    'guards' => [
+                        "🐞 « TOUTES LES CAMPAGNES » JETAIT LES DATES EN SILENCE. L'écran rendait tout "
+                            . "l'historique alors qu'une période restait affichée juste au-dessus. C'est "
+                            . "pourtant le réflexe de qui cherche sur une année sans savoir à quelle "
+                            . "campagne elle appartient. Sans campagne, les dates portent désormais "
+                            . "directement sur created_at — ni recadrage ni rattrapage des antidatés, les "
+                            . "deux supposant une fenêtre de référence.",
+                        "⚠️ LA PREUVE EST DANS LA COMPARAISON, jamais dans une liste non vide : celle-ci "
+                            . "ne distinguerait pas un filtre posé d'un filtre ignoré. Les tests opposent "
+                            . "donc une fenêtre qui retient et une fenêtre qui ne retient rien.",
+                        "⚠️ L'ÉCRAN ET L'EXPORT REBÂTISSENT LEUR PÉRIODE SÉPARÉMENT — le second dans un "
+                            . "job de queue, sans session ni utilisateur connecté. Ils peuvent diverger "
+                            . "sans que rien ne le signale, et c'est déjà arrivé : l'export rendait tous "
+                            . "les producteurs du périmètre quelles que soient les dates. Deux tests "
+                            . "gardent la parité, dont un sur « toutes les campagnes ».",
+                        "Fige que le rattrapage des achats antidatés (horloges des TPE reparties en 2023) "
+                            . "ne fait disparaître aucun achat d'une campagne filtrée.",
+                        "⚠️ LA COLONNE « DERNIÈRE ACTIVITÉ » REND LA DERNIÈRE VENTE **DANS LA PÉRIODE**, "
+                            . "pas la dernière vente tout court. Le MAX porte sur les achats DÉJÀ filtrés "
+                            . "par la période : l'ordre des deux opérations est toute la règle. L'inverser "
+                            . "ne casserait rien — la ligne resterait, avec une date hors de la fenêtre "
+                            . "demandée, ce qui est exactement ce qui avait été signalé sur la capture QA. "
+                            . "Deux tests figent la VALEUR, écran et export, et pas seulement la présence "
+                            . "de la ligne.",
+                    ],
+                ],
                 'farmer-filter-panel' => [
                     'name' => 'Producteurs — campagne et période dans le panneau de recherche',
                     'file' => 'tests/Feature/Farmer/FarmerFilterPanelTest.php',
                     'filter' => 'FarmerFilterPanelTest',
                     'type' => 'feature',
-                    'count' => 6,
+                    'count' => 10,
                     'what' => "Le déplacement de la campagne et des deux dates d'activité depuis le menu "
                         . "déroulant « Filtres » du tableau vers le panneau de recherche multicritère "
                         . "(Farmer\AdvancedFarmerFilter), et la disparition de ce menu. Les deux y sont "
@@ -860,6 +913,15 @@ return [
                             . "plus d'un million de fiches.",
                         "L'option vide de la liste porte le NOM de la campagne appliquée par défaut : sans "
                             . "ce libellé, rien ne dit sur quelle campagne la liste est lue.",
+                        "⚠️ LA PÉRIODE EST SUBORDONNÉE À LA CAMPAGNE (règle arrêtée avec le tech lead) : "
+                            . "elle ne s'ajoute qu'une fois la campagne choisie, et retirer la campagne "
+                            . "l'emporte. Ce n'est pas une contrainte d'écran mais le sens même de la "
+                            . "période — « du 01/01 au 01/06 » ne désigne pas les mêmes achats selon la "
+                            . "campagne, et une campagne peut ne pas recouvrir cette fenêtre, ce qui est "
+                            . "exactement ce qui a produit la capture de QA.",
+                        "Le menu n'est que la moitié visible de la règle : un test forge des dates sans "
+                            . "campagne et vérifie qu'elles ne sont PAS émises. Une requête Livewire "
+                            . "s'écrit à la main, et ce qui garde une règle, c'est le serveur.",
                     ],
                 ],
                 'farmer-aggregates' => [

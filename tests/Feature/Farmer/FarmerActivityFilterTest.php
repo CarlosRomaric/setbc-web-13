@@ -113,6 +113,18 @@ class FarmerActivityFilterTest extends TestCase
         ]);
     }
 
+    /** La ligne complète d'un producteur, telle que l'écran la construit. */
+    private function ligne(array $filtres, $producteur)
+    {
+        $composant = Livewire::actingAs($this->conseil)->test(FarmerTable::class);
+
+        if ($filtres !== []) {
+            $composant->set('advancedFilters', $filtres);
+        }
+
+        return $composant->instance()->query()->get()->firstWhere('id', $producteur->id);
+    }
+
     /** Les matricules affichés, pour la campagne et la période données. */
     private function visibles(array $filtres = []): array
     {
@@ -406,5 +418,182 @@ class FarmerActivityFilterTest extends TestCase
         DB::disableQueryLog();
 
         return $n;
+    }
+
+    /**
+     * ============================================================================
+     *  LA COLONNE REND LA DERNIERE ACTIVITE **DANS LA PERIODE**
+     * ============================================================================
+     *
+     * Demande explicite : « le resultat doit ramener la derniere activite du
+     * producteur dans la periode choisie ».
+     *
+     * ⚠️ CE N'EST PAS SA DERNIERE ACTIVITE TOUT COURT. Un producteur qui a vendu
+     * en mars ET en septembre, cherche sur janvier-juin, doit afficher MARS. Le
+     * MAX porte sur les achats DEJA filtres par la periode, pas sur tous ses
+     * achats — l'ordre des deux operations est toute la regle.
+     *
+     * L'inverser ne casserait rien : la ligne resterait la, avec une date hors
+     * de la fenetre demandee. C'est exactement ce qui avait ete signale sur la
+     * capture de QA, et c'est pourquoi ce test fige la VALEUR et pas seulement
+     * la presence de la ligne.
+     *
+     * @test
+     */
+    public function la_colonne_rend_la_derniere_activite_contenue_dans_la_periode(): void
+    {
+        $producteur = Farmer::factory()->create();
+
+        // Deux ventes de la MEME campagne, une seule dans la fenetre demandee.
+        $this->achat($producteur, $this->campagne, '2025-11-15 08:00:00');
+        $this->achat($producteur, $this->campagne, '2026-01-20 08:00:00');
+
+        $ligne = $this->ligne([
+            'year_id' => (string) $this->campagne->id,
+            'activity_start' => '2025-11-01',
+            'activity_end' => '2025-11-30',
+        ], $producteur);
+
+        $this->assertNotNull($ligne, 'Le producteur doit apparaitre : il a vendu en novembre.');
+        $this->assertSame(
+            '2025-11-15',
+            substr((string) $ligne->last_activity, 0, 10),
+            'La colonne doit rendre la derniere vente DANS la periode, pas celle de janvier.'
+        );
+    }
+
+    /**
+     * L'export lit la meme colonne, par la meme requete. Le figer ici evite
+     * qu'une optimisation de l'un des deux chemins ne les separe.
+     *
+     * @test
+     */
+    public function l_export_rend_la_meme_derniere_activite_que_l_ecran(): void
+    {
+        $producteur = Farmer::factory()->create();
+
+        $this->achat($producteur, $this->campagne, '2025-11-15 08:00:00');
+        $this->achat($producteur, $this->campagne, '2026-01-20 08:00:00');
+
+        $lignes = (new FarmerExportService(
+            $this->conseil,
+            CampagnePeriode::pour($this->campagne->id, '2025-11-01', '2025-11-30')
+        ))->rows();
+
+        $ligne = collect($lignes)->firstWhere('Matricule', $producteur->identifier);
+
+        $this->assertNotNull($ligne);
+        $this->assertSame('15-11-2025', $ligne['Derniere activite'] ?? $ligne["Dernière activité"]);
+    }
+
+    // ------------------------------------------------------------------------
+    // « TOUTES LES CAMPAGNES » AVEC UNE PERIODE
+    // ------------------------------------------------------------------------
+
+    /**
+     * ============================================================================
+     *  LES DATES NE DOIVENT PAS ETRE JETEES AVEC LA CAMPAGNE
+     * ============================================================================
+     *
+     * 🐞 Choisir « Toutes les campagnes » ET une periode rendait tout
+     * l'historique : les deux dates etaient abandonnees en silence, alors
+     * qu'elles restaient affichees a l'ecran juste au-dessus.
+     *
+     * C'est pourtant le reflexe naturel de qui cherche sur une annee sans savoir
+     * a quelle campagne elle appartient.
+     *
+     * ⚠️ Sans campagne, il n'y a NI recadrage NI rattrapage des achats antidates
+     * — les deux supposent une fenetre de reference. Les dates portent donc
+     * directement sur created_at, ce qui est exactement ce qui est demande.
+     *
+     * @test
+     */
+    public function toutes_les_campagnes_avec_une_periode_borne_quand_meme(): void
+    {
+        // Deux producteurs, deux CAMPAGNES differentes, deux dates eloignees.
+        $enNovembre = Farmer::factory()->create();
+        $ailleurs = Farmer::factory()->create();
+
+        $this->achat($enNovembre, $this->campagne, '2025-11-15 08:00:00');
+        $this->achat($ailleurs, $this->autreCampagne, '2024-11-15 08:00:00');
+
+        $enNovembre2025 = $this->visibles([
+            'year_id' => FarmerTable::TOUTES_CAMPAGNES,
+            'activity_start' => '2025-11-01',
+            'activity_end' => '2025-11-30',
+        ]);
+
+        // ⚠️ LA PREUVE EST DANS LA COMPARAISON, pas dans une liste non vide :
+        // celle-ci ne distinguerait pas un filtre pose d'un filtre ignore.
+        $this->assertContains($enNovembre->identifier, $enNovembre2025);
+        $this->assertNotContains(
+            $ailleurs->identifier,
+            $enNovembre2025,
+            "Un achat de novembre 2024 ne doit pas entrer dans une periode de novembre 2025, "
+                . "meme sur « toutes les campagnes »."
+        );
+
+        // Et la fenetre qui ne contient rien ne doit rien rendre.
+        $this->assertSame([], $this->visibles([
+            'year_id' => FarmerTable::TOUTES_CAMPAGNES,
+            'activity_start' => '2000-01-01',
+            'activity_end' => '2000-01-31',
+        ]));
+    }
+
+    /**
+     * ⚠️ L'EXPORT DOIT SUIVRE, SUR CE CAS AUSSI.
+     *
+     * L'ecran et le fichier rebatissent leur periode SEPAREMENT — l'un depuis le
+     * composant, l'autre dans un job de queue qui n'a ni session ni utilisateur
+     * connecte. Les deux peuvent donc diverger sans que rien ne le signale, et
+     * c'est exactement ce qui s'etait deja produit : l'export rendait tous les
+     * producteurs du perimetre quelles que soient les dates saisies.
+     *
+     * @test
+     */
+    public function l_export_suit_aussi_sur_toutes_les_campagnes(): void
+    {
+        $enNovembre = Farmer::factory()->create();
+        $ailleurs = Farmer::factory()->create();
+
+        $this->achat($enNovembre, $this->campagne, '2025-11-15 08:00:00');
+        $this->achat($ailleurs, $this->autreCampagne, '2024-11-15 08:00:00');
+
+        $ecran = $this->visibles([
+            'year_id' => FarmerTable::TOUTES_CAMPAGNES,
+            'activity_start' => '2025-11-01',
+            'activity_end' => '2025-11-30',
+        ]);
+
+        $export = collect(
+            (new FarmerExportService(
+                $this->conseil,
+                CampagnePeriode::sansCampagne('2025-11-01', '2025-11-30')
+            ))->rows()
+        )->pluck('Matricule')->all();
+
+        $this->assertSame([$enNovembre->identifier], $ecran);
+        $this->assertSame($ecran, $export, "L'export ne contient pas les memes producteurs que l'ecran.");
+    }
+
+    /**
+     * Sans aucune date, « Toutes les campagnes » garde son sens historique :
+     * aucun filtre d'activite, donc les DEUX campagnes a la fois.
+     *
+     * @test
+     */
+    public function toutes_les_campagnes_sans_date_ne_borne_rien(): void
+    {
+        $enNovembre = Farmer::factory()->create();
+        $ailleurs = Farmer::factory()->create();
+
+        $this->achat($enNovembre, $this->campagne, '2025-11-15 08:00:00');
+        $this->achat($ailleurs, $this->autreCampagne, '2024-11-15 08:00:00');
+
+        $toutes = $this->visibles(['year_id' => FarmerTable::TOUTES_CAMPAGNES]);
+
+        $this->assertContains($enNovembre->identifier, $toutes);
+        $this->assertContains($ailleurs->identifier, $toutes);
     }
 }

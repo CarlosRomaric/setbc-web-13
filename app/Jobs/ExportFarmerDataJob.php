@@ -168,13 +168,19 @@ class ExportFarmerDataJob implements ShouldQueue
         // ⚠️ Pas de campagne = pas de filtre d'activité, et surtout PAS un repli
         // silencieux sur la campagne en cours : l'utilisateur a choisi « toutes
         // les campagnes », le fichier doit les contenir toutes.
-        $periode = $campagne
-            ? CampagnePeriode::pour(
-                $campagne,
-                $this->contexte['start_date'] ?? null,
-                $this->contexte['end_date'] ?? null
-            )
-            : null;
+        $debut = $this->contexte['start_date'] ?? null;
+        $fin = $this->contexte['end_date'] ?? null;
+
+        if ($campagne) {
+            $periode = CampagnePeriode::pour($campagne, $debut, $fin);
+        } elseif ($debut || $fin) {
+            // ⚠️ « Toutes les campagnes » AVEC des dates : le fichier doit être
+            // borné comme l'écran l'était. L'oublier ici rendrait un export plus
+            // large que la liste dont il est parti — et rien ne le signalerait.
+            $periode = CampagnePeriode::sansCampagne($debut, $fin);
+        } else {
+            $periode = null;
+        }
 
         $criteres = (array) ($this->contexte['advanced'] ?? []);
         $criteres['search'] = $this->contexte['search'] ?? null;

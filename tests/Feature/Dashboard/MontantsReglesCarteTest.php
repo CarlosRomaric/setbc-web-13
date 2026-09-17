@@ -110,7 +110,13 @@ class MontantsReglesCarteTest extends TestCase
         // On vise le balisage exact de l'intitulé, et non le mot seul :
         // « Montants » apparaît aussi dans le titre du graphique
         // « Montants dépensés », plus bas dans la même page.
-        $this->assertStringContainsString('>Montants</p>', $rendu);
+        //
+        // ⚠️ L'UNITÉ FAIT PARTIE DE L'INTITULÉ. Elle y a été remontée pour ne
+        // plus se répéter sur chacune des trois lignes ; la règle CSS
+        // « .dash-card--montants small { display: none } » masque celle que
+        // stats.js colle derrière chaque montant. Les deux vont ensemble : si
+        // l'unité repart des lignes, elle doit disparaître d'ici.
+        $this->assertStringContainsString('>Montants (FCFA)</p>', $rendu);
 
         // Le troisième montant porte désormais sa nature dans son libellé :
         // le dépôt-vente n'est pas réglé, contrairement aux deux autres.
