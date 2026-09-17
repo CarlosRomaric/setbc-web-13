@@ -213,7 +213,21 @@ class FarmerTable extends DataTableComponent
         $this->periodeResolue = true;
 
         if ($campagne === self::TOUTES_CAMPAGNES) {
-            return $this->periode = null;
+            $du = $this->advancedFilters['activity_start'] ?? null;
+            $au = $this->advancedFilters['activity_end'] ?? null;
+
+            /**
+             * ⚠️ « TOUTES LES CAMPAGNES » N'EFFACE PLUS LES DATES.
+             *
+             * 🐞 Elles étaient jetées en silence : l'écran rendait tout
+             * l'historique alors qu'une période était affichée juste au-dessus.
+             *
+             * Sans date, on garde le comportement historique — aucun filtre
+             * d'activité du tout — parce que c'est ce que veut dire l'option.
+             */
+            return $this->periode = ($du || $au)
+                ? CampagnePeriode::sansCampagne($du, $au)
+                : null;
         }
 
         $this->periode = CampagnePeriode::pour(
@@ -225,7 +239,41 @@ class FarmerTable extends DataTableComponent
         // Une campagne qui n'a pas pu être déterminée ne doit pas produire un
         // filtre d'activité fantôme : on retombe sur l'historique complet plutôt
         // que sur une liste vide sans explication.
-        return $this->periode = $this->periode->campagneId() ? $this->periode : null;
+        $this->periode = $this->periode->campagneId() ? $this->periode : null;
+
+        $this->expliquerListeVide();
+
+        return $this->periode;
+    }
+
+    /**
+     * ============================================================================
+     *  UNE LISTE VIDE DOIT DIRE POURQUOI
+     * ============================================================================
+     *
+     * Depuis qu'une période ne rencontrant pas la campagne rend zéro ligne — au
+     * lieu de les rendre toutes, ce qui était le défaut constaté en QA —, il
+     * existe un cas où l'écran est légitimement vide alors que la coopérative a
+     * bel et bien des producteurs.
+     *
+     * ⚠️ SANS CE MESSAGE, ON AURAIT REMPLACÉ UNE RÉPONSE FAUSSE PAR UNE RÉPONSE
+     * MUETTE. « Aucun élément trouvé » sur un écran qui en affichait 116 juste
+     * avant se lit comme une panne, et c'est l'utilisateur qui irait chercher
+     * l'erreur au mauvais endroit.
+     */
+    private function expliquerListeVide(): void
+    {
+        if ($this->periode === null || ! $this->periode->estSansIntersection()) {
+            return;
+        }
+
+        $campagne = $this->periode->campagne();
+
+        $this->emptyMessage = sprintf(
+            'La période demandée est en dehors de la campagne « %s ». '
+            . 'Choisissez une période comprise dans cette campagne, ou changez de campagne.',
+            $campagne ? $campagne->name : 'sélectionnée'
+        );
     }
 
     // ------------------------------------------------------------------------
