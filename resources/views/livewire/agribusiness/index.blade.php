@@ -15,10 +15,19 @@
         @endcanany
     </div>
     {{--
-        ⚠️ La délégation présélectionnée est passée AU TABLEAU, qui en fait la
-        valeur initiale de son filtre « Délégation régionale ». L'utilisateur peut
-        donc la retirer — ce que l'ancienne délégation « de session » ne permettait
-        pas.
+        ⚠️ LA DÉLÉGATION PRÉSÉLECTIONNÉE VA AU PANNEAU, PLUS AU TABLEAU.
+
+        Le panneau en fait un critère VISIBLE, affiché dans une carte que
+        l'utilisateur peut retirer, et l'émet au montage pour que la liste parte
+        déjà bornée. La poser dans le tableau la rendrait au contraire
+        inamovible : il la réappliquerait à chaque requête, sans que rien à
+        l'écran n'explique pourquoi la liste reste restreinte.
+
+        C'est le chemin par lequel « Consulter les coopératives », depuis une
+        délégation régionale, arrive préréglé — sans rien poser en session, donc
+        sans rester collé à cette délégation sur les écrans suivants.
     --}}
-    @livewire('agribusiness.agribusiness-table', ['delegationPreselectionnee' => $delegationPreselectionnee])
+    @livewire('agribusiness.advanced-agribusiness-filter', ['delegationPreselectionnee' => $delegationPreselectionnee])
+
+    @livewire('agribusiness.agribusiness-table')
 </div>

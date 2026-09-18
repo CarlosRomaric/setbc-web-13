@@ -2,8 +2,6 @@
 
 namespace App\Http\Livewire\Agribusiness;
 
-use App\Http\Livewire\Tables\FiltresDeDate;
-use App\Models\Delegation;
 use App\Services\Agribusiness\AgribusinessListService;
 use App\Support\CampagnePeriode;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,7 +9,6 @@ use Illuminate\Support\Facades\Gate;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
-use Rappasoft\LaravelLivewireTables\Views\Filter;
 
 /**
  * ============================================================================
@@ -56,13 +53,6 @@ class AgribusinessTable extends DataTableComponent
     use LivewireAlert;
 
     /**
-     * ⚠️ Sans ce correctif, une date valide fait planter la page à partir de
-     * PHP 8.2 — voir le détail dans le trait. C'est ce qui faisait échouer
-     * AgribusinessTableTest::test_les_filtres_de_date… en local.
-     */
-    use FiltresDeDate;
-
-    /**
      * ⚠️ CES DEUX PROPRIÉTÉS NE SERVENT PAS À LA MÊME CHOSE, MALGRÉ LEUR VALEUR
      * IDENTIQUE. Les confondre est l'erreur que ce fichier contenait.
      *
@@ -78,13 +68,30 @@ class AgribusinessTable extends DataTableComponent
      * Effet du correctif : la préférence « lignes par page » repart une fois à sa
      * valeur par défaut, puis devient propre à cet écran.
      */
+    /**
+     * ⚠️ La case de recherche du socle est masquée : Agribusiness\AdvancedAgribusinessFilter
+     * la remplace, comme sur l'écran des producteurs.
+     *
+     * Elle balayait huit colonnes d'un coup (référence, nom, sigle, ville,
+     * département, adresse, téléphone, nom de délégation). Les quatre critères
+     * nommés qui la remplacent ne visent qu'une colonne chacun : plus rapide à
+     * exécuter, et surtout plus prévisible pour celui qui cherche.
+     */
+    public bool $showSearch = false;
+
     protected string $pageName = 'agribusinesses';
 
     protected string $tableName = 'agribusinesses';
 
+    /** Les critères nommés reçus du panneau de recherche. */
+    public array $advancedFilters = [];
+
     protected $listeners = [
         'refreshList' => 'query',
         'triggerExport' => 'exportSelected',
+        'applyAdvancedFilters' => 'applyAdvancedFilters',
+        'resetAdvancedFilters' => 'resetAdvancedFilters',
+        'resetAgribusinessTable' => 'resetTable',
     ];
 
     public array $sortNames = [
@@ -129,19 +136,44 @@ class AgribusinessTable extends DataTableComponent
     public $delegationPreselectionnee = null;
 
     /**
-     * ⚠️ « mount » et non le constructeur : Livewire n'appelle celui-ci qu'au
-     * PREMIER affichage. Aux requêtes suivantes, le composant est reconstitué
-     * depuis son état — et le filtre, désormais dans « $filters », suit tout
-     * seul. Reposer la valeur à chaque requête empêcherait au contraire
-     * l'utilisateur de retirer le filtre : il se remettrait aussitôt.
+     * ⚠️ LE TABLEAU NE POSE PLUS LA DÉLÉGATION LUI-MÊME.
+     *
+     * C'est le panneau de recherche qui la reçoit, l'ajoute à ses critères et
+     * l'émet au montage — de sorte qu'elle apparaisse comme un critère VISIBLE,
+     * que l'utilisateur peut retirer. La poser ici en plus la rendrait
+     * inamovible : le tableau la réappliquerait à chaque requête, sans que rien
+     * à l'écran n'explique pourquoi la liste reste bornée.
+     *
+     * La propriété est conservée pour la relecture et pour d'éventuels appels
+     * existants ; elle ne filtre rien.
      */
     public function mount($delegationPreselectionnee = null)
     {
         $this->delegationPreselectionnee = $delegationPreselectionnee;
+    }
 
-        if ($delegationPreselectionnee) {
-            $this->filters['delegation_filter'] = (string) $delegationPreselectionnee;
-        }
+    // ------------------------------------------------------------------------
+    // LES CRITÈRES REÇUS DU PANNEAU
+    // ------------------------------------------------------------------------
+
+    /** Émis par Agribusiness\AdvancedAgribusinessFilter au clic sur « Valider ». */
+    public function applyAdvancedFilters($filters): void
+    {
+        $this->advancedFilters = $filters;
+        $this->setPage(1, $this->pageName);
+    }
+
+    public function resetAdvancedFilters(): void
+    {
+        $this->advancedFilters = [];
+        $this->setPage(1, $this->pageName);
+    }
+
+    /** Remise à zéro complète (bouton « Réinitialiser » du panneau). */
+    public function resetTable(): void
+    {
+        $this->advancedFilters = [];
+        $this->setPage(1, $this->pageName);
     }
 
     // ------------------------------------------------------------------------
@@ -164,12 +196,20 @@ class AgribusinessTable extends DataTableComponent
      */
     private function criteres(): array
     {
-        return [
-            'search' => $this->getFilter('search'),
-            'delegation_filter' => $this->getFilter('delegation_filter'),
-            'activity_status' => $this->getFilter('activity_status'),
-            'agrement_status' => $this->getFilter('agrement_status'),
-        ];
+        /**
+         * ⚠️ TOUT VIENT DU PANNEAU, PLUS DU MENU DÉROULANT DU SOCLE.
+         *
+         * Les CLÉS n'ont pas changé — delegation_filter, activity_status,
+         * agrement_status — pour que le service et l'export n'aient rien à
+         * apprendre. Ce sont les quatre critères nommés qui s'y ajoutent :
+         * matricule, nom, sigle, departement.
+         *
+         * On recopie le tableau tel quel plutôt que d'énumérer les clés : une
+         * clé oubliée ici serait ignorée en silence, et l'écran montrerait un
+         * périmètre plus large que celui demandé. Le service ignore de son côté
+         * ce qu'il ne connaît pas.
+         */
+        return $this->advancedFilters;
     }
 
     /**
@@ -236,9 +276,9 @@ class AgribusinessTable extends DataTableComponent
         $this->periodeResolue = true;
 
         $this->periode = CampagnePeriode::pour(
-            $this->filters['year_id'] ?? null ?: session()->get('year_id'),
-            $this->filters['activity_start'] ?? null,
-            $this->filters['activity_end'] ?? null
+            $this->advancedFilters['year_id'] ?? null ?: session()->get('year_id'),
+            $this->advancedFilters['activity_start'] ?? null,
+            $this->advancedFilters['activity_end'] ?? null
         );
 
         return $this->periode = $this->periode->campagneId() ? $this->periode : null;
@@ -292,106 +332,44 @@ class AgribusinessTable extends DataTableComponent
     }
 
     // ------------------------------------------------------------------------
-    // LES FILTRES PROPOSÉS À L'ÉCRAN
+    // LES FILTRES — TOUS DANS LE PANNEAU, AUCUN DANS LE TABLEAU
     // ------------------------------------------------------------------------
 
-    public function filters(): array
-    {
-        $periode = $this->periode();
-        $bornes = array_filter([
-            'min' => $periode ? $periode->debutCampagne() : null,
-            'max' => $periode ? $periode->finCampagne() : null,
-        ]);
-
-        $filters = [
-            'year_id' => Filter::make('Campagne')->select($this->optionsCampagnes()),
-
-            /**
-             * ⚠️ **LES DEUX DATES PORTENT SUR L'ACTIVITÉ, PLUS SUR LA DATE DE
-             * CRÉATION DE LA COOPÉRATIVE.** C'est un changement de sens, pas un
-             * renommage : « les coopératives créées entre le 1er et le 15
-             * septembre » et « les coopératives qui ont acheté entre le 1er et le
-             * 15 septembre » sont deux populations sans rapport. D'où les
-             * libellés explicites — un « Date de début » nu laisserait planer le
-             * doute, et c'est ce doute qui a produit l'écart constaté.
-             */
-            'activity_start' => Filter::make('Activité — du')->date($bornes),
-            'activity_end' => Filter::make('Activité — au')->date($bornes),
-
-            'activity_status' => Filter::make('Activité')->select([
-                '' => 'Toutes',
-                AgribusinessListService::ACTIVE => 'Actives (ont acheté)',
-                AgribusinessListService::INACTIVE => 'Inactives (aucun achat)',
-            ]),
-        ];
-
-        /**
-         * ⚠️ LE FILTRE D'AGRÉMENT N'EST PROPOSÉ QUE SI LE RÉFÉRENTIEL RÉPOND.
-         *
-         * Un miroir d'agréments vide veut dire « l'import n'a pas tourné pour
-         * cette campagne », jamais « personne n'est agréé ». Proposer le filtre
-         * dans ce cas donnerait une liste « Non agréées » contenant TOUTES les
-         * coopératives du pays — une réponse fausse, et que rien ne signalerait.
-         * Mieux vaut un filtre absent, qui se remarque.
-         */
-        if ($this->service()->agrementConnu()) {
-            $filters['agrement_status'] = Filter::make('Agrément')->select([
-                '' => 'Tous',
-                AgribusinessListService::AGREEE => 'Agréées',
-                AgribusinessListService::NON_AGREEE => 'Non agréées',
-            ]);
-        }
-
-        /**
-         * ⚠️ **LE CONSEIL DOIT AVOIR CE FILTRE.** Il en était privé : la
-         * condition ne citait que l'administrateur, le développeur et l'agent
-         * Panelys. Or le Conseil est un profil NATIONAL — il voit toutes les
-         * délégations (AgribusinessListService::voitToutesLesDelegations le dit
-         * déjà) — et c'est par ce filtre que la navigation « Consulter les
-         * coopératives » depuis une délégation régionale arrive préréglée.
-         *
-         * Les profils bornés à UNE délégation ne l'ont pas : il ne leur
-         * proposerait que la leur.
-         */
-        $user = auth()->user();
-
-        if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent() || $user->type === 'CONSEIL') {
-            $filters['delegation_filter'] = Filter::make('Délégation régionale')
-                ->select(
-                    ['' => 'Toutes les délégations']
-                    + Delegation::orderBy('identifier')->pluck('delegation_name', 'id')->toArray()
-                );
-        }
-
-        return $filters;
-    }
-
     /**
-     * La liste déroulante des campagnes.
+     * ============================================================================
+     *  ⚠️ CE COMPOSANT NE DÉCLARE PLUS AUCUN FILTRE DE SOCLE — C'EST VOULU
+     * ============================================================================
      *
-     * ⚠️ L'option VIDE porte le nom de la campagne réellement appliquée par
-     * défaut, et non un « — choisir — » muet. Le socle rend les options telles
-     * quelles, sans placeholder : sans ce libellé, l'utilisateur ne saurait pas
-     * sur quelle campagne il lit ses chiffres.
+     * Les six filtres — campagne, les deux dates d'activité, activité, agrément,
+     * délégation régionale — vivaient dans le menu déroulant « Filtres » du
+     * tableau, et la recherche générale dans sa propre case, à côté. L'utilisateur
+     * avait donc DEUX endroits à penser pour une seule question, et rien à l'écran
+     * ne disait que les deux se combinaient.
      *
-     * ⚠️ Il n'y a PAS d'option « toutes les campagnes » ici, contrairement à
-     * l'écran des producteurs. Les colonnes de cet écran — quantité achetée,
-     * quantité chargée, producteurs actifs — n'ont aucun sens hors d'une
-     * campagne : les cumuler depuis 2022 produirait un classement que personne
-     * ne sait interpréter.
+     * Ils sont maintenant portés par Agribusiness\AdvancedAgribusinessFilter,
+     * avec quatre critères nommés qui remplacent la recherche générale
+     * (matricule, nom, sigle, département), et arrivent ici par
+     * « applyAdvancedFilters » sous les MÊMES clés qu'avant : year_id,
+     * activity_start, activity_end, activity_status, agrement_status,
+     * delegation_filter. Le service et l'export n'ont donc rien à apprendre.
      *
-     * @return array<string, string>
+     * ⚠️ NE PAS REDÉCLARER filters() POUR « RÉCUPÉRER » UN CRITÈRE. Le socle
+     * n'affiche son menu déroulant que si filters() rend au moins une entrée
+     * (voir la condition de livewire-tables::tailwind.includes.filters) : une
+     * seule ligne ici et le menu revient, avec la double saisie qu'on vient de
+     * supprimer.
+     *
+     * ⚠️ LES DEUX CRITÈRES CONDITIONNELS LE RESTENT, et c'est le panneau qui en
+     * décide désormais (voir criteresProposes()) : « Délégation régionale » n'est
+     * proposée qu'aux profils nationaux, et « Agrément » que si le miroir CCC
+     * répond pour la campagne. Un miroir vide veut dire « l'import n'a pas
+     * tourné », jamais « personne n'est agréé ».
+     *
+     * Le trait FiltresDeDate a disparu avec les filtres de date : il ne corrigeait
+     * que la validation des dates DU SOCLE. Celles du panneau ne passent plus par
+     * cleanFilters(), donc plus par le défaut PHP 8.2 qu'il contournait. Il reste
+     * en place pour DelegationTable, qui en a encore besoin.
      */
-    private function optionsCampagnes(): array
-    {
-        $campagne = CampagnePeriode::pour(session()->get('year_id'))->campagne();
-
-        $options = [
-            '' => $campagne ? $campagne->name . ' (par défaut)' : 'Campagne en cours',
-        ];
-
-        return $options + CampagnePeriode::options();
-    }
 
     // ------------------------------------------------------------------------
     // LES COLONNES

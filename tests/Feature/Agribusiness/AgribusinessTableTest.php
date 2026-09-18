@@ -208,10 +208,12 @@ class AgribusinessTableTest extends TestCase
      *
      * ⚠️ DEUX PIÈGES, TOUS DEUX RENCONTRÉS EN ÉCRIVANT CE FICHIER.
      *
-     * 1. Le terme de recherche vit dans « filters.search », PAS dans une
-     *    propriété « search » : c'est le socle DataTableComponent qui le range là
-     *    (WithFilters::getFilter()). Le poser ailleurs donne un test qui passe
-     *    sans rien filtrer — donc un test qui ne prouve rien.
+     * 1. **Les critères vivent dans « advancedFilters », PAS dans « filters ».**
+     *    Les six filtres et la recherche générale ont quitté le menu déroulant du
+     *    tableau pour le panneau de recherche
+     *    (Agribusiness\AdvancedAgribusinessFilter) ; les CLÉS, elles, n'ont pas
+     *    changé. Écrire dans « filters » ne lèverait aucune erreur : les critères
+     *    seraient ignorés, et le test passerait au vert en ne mesurant plus rien.
      *
      * 2. **Les valeurs sont converties en chaîne**, et ce n'est pas cosmétique.
      *    Un « $delegation->id » n'est pas une chaîne : c'est un objet
@@ -219,14 +221,16 @@ class AgribusinessTableTest extends TestCase
      *    objet quelconque dans une propriété publique et **abandonne la valeur en
      *    silence** — le filtre reste vide, la liste n'est pas filtrée, et le test
      *    échoue en accusant le code de production alors qu'il fonctionne.
-     *    Vérifié : la même valeur posée directement sur l'instance filtre bien.
      */
     private function referencesVisibles(User $user, array $filtres = []): array
     {
         $composant = Livewire::actingAs($user)->test(AgribusinessTable::class);
 
-        foreach ($filtres as $cle => $valeur) {
-            $composant->set('filters.' . $cle, (string) $valeur);
+        if ($filtres !== []) {
+            $composant->set('advancedFilters', array_map(
+                fn ($valeur) => (string) $valeur,
+                $filtres
+            ));
         }
 
         return $composant->instance()->query()->pluck('reference')->all();
@@ -503,8 +507,13 @@ class AgribusinessTableTest extends TestCase
     {
         $composant = Livewire::actingAs($user)->test(AgribusinessTable::class);
 
-        foreach ($filtres as $cle => $valeur) {
-            $composant->set('filters.' . $cle, $valeur);
+        // ⚠️ Les criteres passent par « advancedFilters », plus par « filters » :
+        // ils ont quitte le menu deroulant du tableau pour le panneau de
+        // recherche. Les CLES n'ont pas change, et ecrire dans « filters » ne
+        // leverait AUCUNE erreur — les criteres seraient simplement ignores, et
+        // le test passerait au vert en ne mesurant plus rien.
+        if ($filtres !== []) {
+            $composant->set('advancedFilters', $filtres);
         }
 
         return $composant->instance()->query()->get()
