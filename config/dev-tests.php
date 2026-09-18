@@ -1017,6 +1017,50 @@ return [
                             . "est un garde-fou tourné vers l'avenir. C'est écrit dans le fichier.",
                     ],
                 ],
+                'agribusiness-filter-panel' => [
+                    'name' => 'Coopératives — panneau de recherche multicritère',
+                    'file' => 'tests/Feature/Agribusiness/AgribusinessFilterPanelTest.php',
+                    'filter' => 'AgribusinessFilterPanelTest',
+                    'type' => 'feature',
+                    'count' => 12,
+                    'what' => "Le remplacement du menu déroulant « Filtres » du tableau et de sa case de "
+                        . "recherche par un panneau de critères nommés (Agribusiness\\AdvancedAgribusinessFilter), "
+                        . "calqué sur celui des producteurs : quatre critères texte, quatre listes et une "
+                        . "période, quatre au maximum à la fois.",
+                    'why' => "L'utilisateur avait DEUX endroits à penser pour une seule question — la case "
+                        . "pour chercher un nom, le menu du tableau pour la campagne — et rien à l'écran "
+                        . "ne disait que les deux se combinaient.",
+                    'guards' => [
+                        "⚠️ LA TRADUCTION DES CLÉS. L'écran parle de « delegation », « activite », "
+                            . "« agrement », « campagne » ; le tableau, le service et l'export attendent "
+                            . "delegation_filter, activity_status, agrement_status, year_id. En renommer "
+                            . "une d'un seul côté ne lève RIEN : le critère est ignoré en silence et la "
+                            . "liste montre un périmètre plus large que celui demandé.",
+                        "⚠️ LES DEUX CRITÈRES CONDITIONNELS LE RESTENT. « Délégation régionale » n'est "
+                            . "proposée qu'aux profils NATIONAUX — le Conseil compris, il en avait déjà été "
+                            . "privé une fois — et « Agrément » que si le miroir CCC répond. Un miroir vide "
+                            . "veut dire « l'import n'a pas tourné », jamais « personne n'est agréé » : "
+                            . "proposer le filtre rendrait une liste « Non agréées » contenant TOUTES les "
+                            . "coopératives du pays.",
+                        "Fige filters() à vide et showSearch à false sur AgribusinessTable : le socle "
+                            . "réaffiche son menu dès qu'une seule entrée y revient (condition de "
+                            . "livewire-tables::tailwind.includes.filters), et la double saisie avec elle.",
+                        "⚠️ PAS D'OPTION « TOUTES LES CAMPAGNES », contrairement aux producteurs. Les "
+                            . "colonnes de cet écran — quantité achetée, chargée, producteurs actifs — n'ont "
+                            . "aucun sens hors campagne : les cumuler depuis 2022 produirait un classement "
+                            . "que personne ne sait interpréter.",
+                        "La période reste subordonnée à la campagne, comme sur les producteurs, et retirer "
+                            . "la campagne emporte la période.",
+                        "« Consulter les coopératives » depuis une délégation régionale arrive préréglé, "
+                            . "mais comme un critère VISIBLE et retirable : posé dans le tableau il serait "
+                            . "réappliqué à chaque requête, donc inamovible, ce qui était le défaut de "
+                            . "l'ancienne délégation « de session ».",
+                        "⚠️ PIÈGE DE FABRIQUE : AgribusinessFactory génère des références du type "
+                            . "« AGBLE244 », alors que la requête de base ne retient que le préfixe « SC ». "
+                            . "Une coopérative fabriquée sans le préciser n'apparaît JAMAIS dans la liste, "
+                            . "et le test échoue en accusant le filtre alors qu'il fonctionne.",
+                    ],
+                ],
                 'agribusiness-table' => [
                     'name' => 'Liste des coopératives — cloisonnement, tri et coût des requêtes',
                     'file' => 'tests/Feature/Agribusiness/AgribusinessTableTest.php',
