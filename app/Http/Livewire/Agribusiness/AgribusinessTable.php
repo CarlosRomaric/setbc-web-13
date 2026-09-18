@@ -136,20 +136,34 @@ class AgribusinessTable extends DataTableComponent
     public $delegationPreselectionnee = null;
 
     /**
-     * ⚠️ LE TABLEAU NE POSE PLUS LA DÉLÉGATION LUI-MÊME.
+     * ============================================================================
+     *  ⚠️ LE TABLEAU SÈME LUI AUSSI LA DÉLÉGATION — SINON LE PREMIER RENDU MENT
+     * ============================================================================
      *
-     * C'est le panneau de recherche qui la reçoit, l'ajoute à ses critères et
-     * l'émet au montage — de sorte qu'elle apparaisse comme un critère VISIBLE,
-     * que l'utilisateur peut retirer. La poser ici en plus la rendrait
-     * inamovible : le tableau la réappliquerait à chaque requête, sans que rien
-     * à l'écran n'explique pourquoi la liste reste bornée.
+     * 🐞 Mesuré : sans cette graine, l'arrivée depuis « Consulter les
+     * coopératives » affichait 714 coopératives, puis 57. Le panneau émet son
+     * critère depuis son propre mount(), et un événement Livewire émis au montage
+     * n'atteint le tableau QU'APRÈS le premier rendu, au premier échange avec le
+     * navigateur. L'utilisateur voyait donc la liste nationale entière avant
+     * qu'elle ne se réduise — et, si le JavaScript tarde ou échoue, il restait
+     * dessus.
      *
-     * La propriété est conservée pour la relecture et pour d'éventuels appels
-     * existants ; elle ne filtre rien.
+     * ⚠️ SEMER ICI NE REND PAS LE FILTRE INAMOVIBLE, contrairement à ce que ce
+     * commentaire a affirmé un temps. mount() ne s'exécute qu'au PREMIER
+     * affichage : aux requêtes suivantes, le composant est reconstitué depuis son
+     * état, et la première émission du panneau REMPLACE le tableau de critères en
+     * entier. Retirer la carte et valider suffit donc à s'en défaire.
+     *
+     * C'est l'ancienne délégation « de session » qui était inamovible, parce
+     * qu'elle était relue à chaque écran, pas posée une fois.
      */
     public function mount($delegationPreselectionnee = null)
     {
         $this->delegationPreselectionnee = $delegationPreselectionnee;
+
+        if ($delegationPreselectionnee) {
+            $this->advancedFilters['delegation_filter'] = (string) $delegationPreselectionnee;
+        }
     }
 
     // ------------------------------------------------------------------------

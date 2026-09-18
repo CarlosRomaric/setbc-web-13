@@ -278,10 +278,19 @@ class AgribusinessFilterPanelTest extends TestCase
 
         $panneau = $this->panneau($this->utilisateur('CONSEIL'), (string) $delegation->id);
 
-        $panneau->assertSet('activeFilters', ['delegation'])
-            ->assertEmitted('applyAdvancedFilters', [
-                'delegation_filter' => (string) $delegation->id,
-            ]);
+        $panneau->assertSet('activeFilters', ['delegation']);
+
+        /**
+         * ⚠️ LE PANNEAU N'ÉMET PAS AU MONTAGE, ET CE N'EST PAS UN OUBLI.
+         *
+         * 🐞 Il le faisait, et la liste partait complète avant de se réduire :
+         * mesuré à 714 coopératives puis 57. Un événement émis au montage
+         * n'atteint le tableau qu'APRÈS le premier rendu.
+         *
+         * Le tableau sème donc le même critère depuis le même paramètre d'URL
+         * (test suivant), et le panneau se contente d'afficher la carte.
+         */
+        $this->assertSame([], $panneau->payload['effects']['emits'] ?? []);
 
         /**
          * ⚠️ ET LA LISTE DOIT L'AFFICHER COMME CHOISIE.
@@ -305,6 +314,54 @@ class AgribusinessFilterPanelTest extends TestCase
 
         // Et elle se retire comme n'importe quel autre critère.
         $panneau->call('removeFilter', 'delegation')->assertSet('activeFilters', []);
+    }
+
+    /**
+     * ============================================================================
+     *  ⚠️ LE PREMIER RENDU DOIT DÉJÀ ÊTRE FILTRÉ
+     * ============================================================================
+     *
+     * 🐞 Mesuré avant correction : 714 coopératives au premier rendu, puis 57.
+     * Le panneau émettait son critère depuis mount(), et un événement Livewire
+     * émis au montage n'atteint le tableau qu'APRÈS le premier rendu. L'utilisateur
+     * voyait la liste nationale entière avant qu'elle ne se réduise — et, si le
+     * JavaScript tarde ou échoue, il restait dessus.
+     *
+     * ⚠️ RIEN N'AURAIT SIGNALÉ CE DÉFAUT : le filtre finissait par s'appliquer,
+     * tous les tests d'émission passaient, et seul un comptage à deux instants
+     * différents le rend visible. C'est ce comptage que ce test fige.
+     *
+     * @test
+     */
+    public function le_premier_rendu_est_deja_borne_a_la_delegation(): void
+    {
+        $delegation = Delegation::factory()->create();
+        $autre = Delegation::factory()->create();
+
+        $dedans = Agribusiness::factory()->create([
+            'reference' => 'SC910001',
+            'delegation_id' => $delegation->id,
+        ]);
+
+        $dehors = Agribusiness::factory()->create([
+            'reference' => 'SC910002',
+            'delegation_id' => $autre->id,
+        ]);
+
+        // Le tableau tel que la page le construit : aucun echange Livewire n'a
+        // encore eu lieu, il ne connait que son parametre d'URL.
+        $references = Livewire::actingAs($this->administrateur())
+            ->test(AgribusinessTable::class, [
+                'delegationPreselectionnee' => (string) $delegation->id,
+            ])
+            ->instance()->query()->pluck('reference')->all();
+
+        $this->assertContains($dedans->reference, $references);
+        $this->assertNotContains(
+            $dehors->reference,
+            $references,
+            'Le premier rendu doit deja etre borne : sinon la liste nationale apparait avant de se reduire.'
+        );
     }
 
     // ------------------------------------------------------------------------

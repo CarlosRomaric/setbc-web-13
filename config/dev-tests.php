@@ -1022,7 +1022,7 @@ return [
                     'file' => 'tests/Feature/Agribusiness/AgribusinessFilterPanelTest.php',
                     'filter' => 'AgribusinessFilterPanelTest',
                     'type' => 'feature',
-                    'count' => 12,
+                    'count' => 13,
                     'what' => "Le remplacement du menu déroulant « Filtres » du tableau et de sa case de "
                         . "recherche par un panneau de critères nommés (Agribusiness\\AdvancedAgribusinessFilter), "
                         . "calqué sur celui des producteurs : quatre critères texte, quatre listes et une "
@@ -1055,6 +1055,21 @@ return [
                             . "mais comme un critère VISIBLE et retirable : posé dans le tableau il serait "
                             . "réappliqué à chaque requête, donc inamovible, ce qui était le défaut de "
                             . "l'ancienne délégation « de session ».",
+                        "🐞 LE PREMIER RENDU MENTAIT — 714 coopératives affichées, puis 57. Le panneau "
+                            . "émettait son critère depuis mount(), et un événement Livewire émis au "
+                            . "montage n'atteint le tableau qu'APRÈS le premier rendu. Le tableau sème "
+                            . "désormais le même critère depuis le même paramètre d'URL. ⚠️ Rien ne "
+                            . "signalait ce défaut : le filtre finissait par s'appliquer et tous les tests "
+                            . "d'émission passaient. Seul un comptage à deux instants le rend visible, et "
+                            . "c'est ce comptage qui est figé.",
+                        "⚠️ SEMER DANS mount() NE REND PAS LE FILTRE INAMOVIBLE : mount() ne s'exécute "
+                            . "qu'au premier affichage, et la première émission du panneau remplace le "
+                            . "tableau de critères en entier. C'est l'ancienne délégation « de session » "
+                            . "qui était inamovible, parce qu'elle était relue à chaque écran.",
+                        "⚠️ « selected » sur l'option choisie : wire:model lie la valeur mais n'écrit PAS "
+                            . "l'attribut dans le HTML rendu par le serveur. Sans lui, la liste affichait "
+                            . "« Toutes les délégations » pendant que le résultat était bel et bien filtré "
+                            . "— un écran qui annonce un périmètre et en montre un autre.",
                         "⚠️ PIÈGE DE FABRIQUE : AgribusinessFactory génère des références du type "
                             . "« AGBLE244 », alors que la requête de base ne retient que le préfixe « SC ». "
                             . "Une coopérative fabriquée sans le préciser n'apparaît JAMAIS dans la liste, "

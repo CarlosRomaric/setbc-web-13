@@ -317,8 +317,14 @@ class DelegationActiviteTest extends TestCase
 
         $panneau->assertSet('activeFilters', ['delegation']);
 
-        $composant = Livewire::actingAs($this->conseil)->test(AgribusinessTable::class)
-            ->call('applyAdvancedFilters', ['delegation_filter' => (string) $nord->id]);
+        // ⚠️ LE TABLEAU SÈME LE MÊME CRITÈRE DEPUIS LE MÊME PARAMÈTRE D'URL, et
+        // c'est ce qui rend le PREMIER rendu déjà borné. Le panneau n'émet rien
+        // au montage : un événement émis là n'atteindrait le tableau qu'après le
+        // premier rendu, et la liste nationale entière apparaîtrait avant de se
+        // réduire.
+        $composant = Livewire::actingAs($this->conseil)->test(AgribusinessTable::class, [
+            'delegationPreselectionnee' => (string) $nord->id,
+        ]);
 
         $references = $composant->instance()->query()->get()->pluck('reference')->all();
 

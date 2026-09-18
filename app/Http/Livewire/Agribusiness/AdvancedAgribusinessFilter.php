@@ -91,9 +91,22 @@ class AdvancedAgribusinessFilter extends Component
         $this->activeFilters[] = 'delegation';
         $this->filterValues['delegation'] = (string) $delegationPreselectionnee;
 
-        // Le tableau doit partir filtré, sans que l'utilisateur ait à valider :
-        // c'est le sens même d'arriver depuis « Consulter les coopératives ».
-        $this->applyFilters();
+        /**
+         * ⚠️ ON N'ÉMET PAS ICI, ET C'EST DÉLIBÉRÉ.
+         *
+         * Un événement émis au montage n'atteint le tableau qu'APRÈS le premier
+         * rendu : la liste partait complète, puis se réduisait sous les yeux de
+         * l'utilisateur. Le tableau sème donc le même critère de son côté, depuis
+         * le même paramètre d'URL (voir AgribusinessTable::mount), et le premier
+         * rendu est juste du premier coup.
+         *
+         * Émettre en plus ne corrigerait rien et coûterait un aller-retour
+         * supplémentaire au chargement de chaque page.
+         *
+         * Ce panneau reste la SOURCE pour la suite : dès que l'utilisateur
+         * valide, son émission remplace le tableau de critères en entier, cette
+         * délégation comprise — c'est ainsi qu'elle se retire.
+         */
     }
 
     // ------------------------------------------------------------------------
