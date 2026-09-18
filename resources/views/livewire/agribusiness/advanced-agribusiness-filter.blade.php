@@ -109,12 +109,36 @@
                         ][$filter];
                     @endphp
 
+                    {{--
+                        ⚠️ « selected » EST INDISPENSABLE, ET SON ABSENCE NE CASSE RIEN.
+
+                        🐞 Constaté sur « Consulter les coopératives » : le critère
+                        était bien posé — filterValues portait la délégation et la
+                        liste était réellement filtrée — mais le menu affichait
+                        « Toutes les délégations ». wire:model lie la valeur ; il
+                        n'écrit PAS l'attribut « selected » dans le HTML rendu par
+                        le serveur, et c'est ce HTML que l'utilisateur voit au
+                        premier affichage comme à chaque re-rendu.
+
+                        L'écran annonçait donc un périmètre et en montrait un autre,
+                        sans la moindre erreur. C'est la pire forme de panne : celle
+                        qu'on ne voit qu'en recomptant les lignes.
+
+                        ⚠️ Comparaison LÂCHE (==) volontairement : les valeurs
+                        reviennent en chaînes depuis Livewire, quand les clés d'options
+                        peuvent être des entiers (delegations.id vaut « 1 » pour les
+                        plus anciennes, un UUID pour les autres). Un === les
+                        départagerait à tort.
+                    --}}
                     <select
                         wire:model="filterValues.{{ $filter }}"
                         class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control"
                     >
                         @foreach($options as $valeur => $libelle)
-                            <option value="{{ $valeur }}">{{ $libelle }}</option>
+                            <option
+                                value="{{ $valeur }}"
+                                {{ ($filterValues[$filter] ?? '') == $valeur ? 'selected' : '' }}
+                            >{{ $libelle }}</option>
                         @endforeach
                     </select>
 

@@ -317,8 +317,14 @@ class DelegationActiviteTest extends TestCase
 
         $panneau->assertSet('activeFilters', ['delegation']);
 
-        $composant = Livewire::actingAs($this->conseil)->test(AgribusinessTable::class)
-            ->call('applyAdvancedFilters', ['delegation_filter' => (string) $nord->id]);
+        // ⚠️ LE TABLEAU SÈME LE MÊME CRITÈRE DEPUIS LE MÊME PARAMÈTRE D'URL, et
+        // c'est ce qui rend le PREMIER rendu déjà borné. Le panneau n'émet rien
+        // au montage : un événement émis là n'atteindrait le tableau qu'après le
+        // premier rendu, et la liste nationale entière apparaîtrait avant de se
+        // réduire.
+        $composant = Livewire::actingAs($this->conseil)->test(AgribusinessTable::class, [
+            'delegationPreselectionnee' => (string) $nord->id,
+        ]);
 
         $references = $composant->instance()->query()->get()->pluck('reference')->all();
 
@@ -380,6 +386,64 @@ class DelegationActiviteTest extends TestCase
         $reponse->assertViewHas('delegationPreselectionnee', (string) $nord->id);
 
         $this->assertNull(session('delegation_id'), 'La délégation ne doit pas rester en session.');
+    }
+
+    /**
+     * ============================================================================
+     *  ⚠️ LA PAGE RENDUE DOIT ÊTRE BORNÉE — PAS SEULEMENT LE COMPOSANT
+     * ============================================================================
+     *
+     * 🐞 Constaté en test manuel, et manqué par tous les tests précédents : la
+     * carte « Délégation régionale » s'affichait préremplie sur DALOA, et la
+     * liste rendait les 714 coopératives du pays.
+     *
+     * La vue ne passait le paramètre QU'AU PANNEAU. Le tableau, lui, ne recevait
+     * rien — et les tests qui l'éprouvaient lui passaient le paramètre À LA MAIN,
+     * si bien qu'ils vérifiaient le composant sans jamais vérifier le câblage.
+     *
+     * ⚠️ C'EST DONC UN TEST DE PAGE, ET IL DOIT LE RESTER. Le refaire au niveau
+     * du composant le rendrait vert en reproduisant exactement l'angle mort qui a
+     * laissé passer le défaut.
+     *
+     * ⚠️ Les deux composants ont besoin du paramètre, pour deux raisons
+     * différentes : le panneau pour AFFICHER la carte, le tableau pour BORNER sa
+     * requête dès le premier rendu. En retirer un ne casse rien de visible — soit
+     * la liste est juste sans que l'écran dise pourquoi, soit l'écran l'annonce
+     * sans que la liste suive.
+     *
+     * @test
+     */
+    public function la_page_consultee_ne_rend_que_les_cooperatives_de_la_delegation(): void
+    {
+        $nord = $this->delegation('NORD', '01');
+        $sud = $this->delegation('SUD', '02');
+
+        $duNord = $this->cooperative($nord);
+        $duSud = $this->cooperative($sud);
+
+        $permission = \App\Models\Permission::firstOrCreate(
+            ['name' => 'COOPERATIVE LISTE'],
+            ['name' => 'COOPERATIVE LISTE']
+        );
+        \Illuminate\Support\Facades\Gate::define($permission->name, fn () => true);
+
+        $html = $this->actingAs($this->conseil)
+            ->get(route('backend.agribusinesses.index', ['delegation' => (string) $nord->id]))
+            ->assertOk()
+            ->getContent();
+
+        // ⚠️ On regarde le CORPS du tableau, pas la page entière : les noms de
+        // toutes les délégations figurent aussi dans les <option> du panneau, et
+        // chercher dans l'ensemble rendrait ce test vert quoi qu'il arrive.
+        $this->assertSame(1, preg_match('#<tbody.*?</tbody>#s', $html, $m));
+        $corps = $m[0];
+
+        $this->assertStringContainsString($duNord->reference, $corps);
+        $this->assertStringNotContainsString(
+            $duSud->reference,
+            $corps,
+            'La page rendue montre des cooperatives d\'une autre delegation que celle demandee.'
+        );
     }
 
     /**
