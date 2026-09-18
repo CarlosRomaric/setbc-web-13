@@ -283,6 +283,26 @@ class AgribusinessFilterPanelTest extends TestCase
                 'delegation_filter' => (string) $delegation->id,
             ]);
 
+        /**
+         * ⚠️ ET LA LISTE DOIT L'AFFICHER COMME CHOISIE.
+         *
+         * 🐞 Elle ne le faisait pas : le critère était bien posé et la liste bien
+         * filtrée, mais le menu montrait « Toutes les délégations ». wire:model
+         * lie la valeur, il n'écrit PAS l'attribut « selected » dans le HTML rendu
+         * par le serveur — et c'est ce HTML que l'utilisateur voit.
+         *
+         * L'écran annonçait donc un périmètre et en montrait un autre, sans la
+         * moindre erreur. Rien d'autre que cette assertion ne l'attraperait : le
+         * filtre, lui, fonctionne.
+         */
+        $html = $panneau->payload['effects']['html'] ?? '';
+
+        $this->assertMatchesRegularExpression(
+            '/<option\s+value="' . preg_quote((string) $delegation->id, '/') . '"\s+selected/',
+            $html,
+            "La delegation preselectionnee doit apparaitre CHOISIE dans la liste deroulante."
+        );
+
         // Et elle se retire comme n'importe quel autre critère.
         $panneau->call('removeFilter', 'delegation')->assertSet('activeFilters', []);
     }
