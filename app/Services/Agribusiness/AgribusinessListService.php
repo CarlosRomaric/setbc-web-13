@@ -165,9 +165,17 @@ class AgribusinessListService
      * D'ABORD, les critères ensuite — et ces derniers toujours enfermés dans un
      * groupe (voir appliquerRecherche()).
      *
-     * @param array $criteres Clés reconnues : « search », « start_date »,
-     *                        « end_date », « delegation_filter ». Une clé absente
-     *                        ou vide ne restreint rien.
+     * @param array $criteres Clés reconnues : « delegation_filter »,
+     *                        « activity_status », « agrement_status », et les
+     *                        quatre critères nommés « matricule », « nom »,
+     *                        « sigle », « departement ». Une clé absente ou vide
+     *                        ne restreint rien.
+     *
+     * ⚠️ « search » reste acceptée, mais plus aucun écran ne l'alimente : la case
+     * de recherche générale a été remplacée par les critères nommés du panneau
+     * (voir Agribusiness\AdvancedAgribusinessFilter). Elle est conservée parce
+     * que l'export peut encore la porter dans un contexte déjà en file d'attente
+     * au moment du déploiement.
      */
     public function query(array $criteres = []): Builder
     {
@@ -215,6 +223,7 @@ class AgribusinessListService
     {
         $this->appliquerDelegationChoisie($query, $criteres['delegation_filter'] ?? null);
         $this->appliquerRecherche($query, $criteres['search'] ?? null);
+        $this->appliquerCriteresNommes($query, $criteres);
         $this->appliquerActivite($query, $criteres['activity_status'] ?? null);
         $this->appliquerAgrement($query, $criteres['agrement_status'] ?? null);
     }
@@ -523,6 +532,78 @@ class AgribusinessListService
      * préfixe casserait la recherche des utilisateurs pour un gain invisible à
      * cette volumétrie. C'est un arbitrage, pas un oubli.
      */
+    /**
+     * ============================================================================
+     *  LES CRITÈRES NOMMÉS DU PANNEAU DE RECHERCHE
+     * ============================================================================
+     *
+     * Le pendant, pour les coopératives, de ce que FarmerListService fait pour
+     * les producteurs. Chaque critère ne vise QU'UNE colonne, celle que
+     * l'utilisateur avait en tête — c'est plus rapide à exécuter qu'une case
+     * unique qui tente le terme partout, et surtout plus prévisible pour celui
+     * qui cherche.
+     *
+     * ⚠️ LA RECHERCHE PORTE SUR LE DÉBUT DE LA VALEUR (« terme% »), comme sur
+     * l'écran des producteurs. Un « %terme% » interdirait l'usage des index. La
+     * vue le dit à l'utilisateur, faute de quoi chercher « BOUA » pour trouver
+     * « YEBOUA » ne rend rien et passe pour une panne.
+     *
+     * ⚠️ CHAQUE CRITÈRE EST POSÉ À PLAT, ET C'EST VOULU. Ce sont des « where »
+     * successifs, donc un ET : ils se cumulent. Les enfermer dans un groupe
+     * « orWhere », comme le fait appliquerRecherche(), transformerait quatre
+     * critères précis en une recherche floue.
+     */
+    private function appliquerCriteresNommes(Builder $query, array $criteres): void
+    {
+        $champs = [
+            'nom' => 'agribusinesses.name',
+            'sigle' => 'agribusinesses.sigle',
+            /**
+             * ⚠️ LE DÉPARTEMENT DE LA COOPÉRATIVE — pas la délégation régionale,
+             * qui est une autre notion présente sur le même écran et dispose de
+             * son propre critère. Les intervertir donnerait des résultats faux
+             * sans lever la moindre erreur.
+             */
+            'departement' => 'agribusinesses.departement',
+        ];
+
+        foreach ($champs as $critere => $colonne) {
+            $valeur = $criteres[$critere] ?? null;
+
+            if (! is_string($valeur) || trim($valeur) === '') {
+                continue;
+            }
+
+            $query->where($colonne, 'like', trim($valeur) . '%');
+        }
+
+        $this->appliquerMatricule($query, $criteres['matricule'] ?? null);
+    }
+
+    /**
+     * Le matricule, qui s'affiche « SC000123 ».
+     *
+     * ⚠️ L'UTILISATEUR TAPE INDIFFÉREMMENT « SC000123 » OU « 000123 ». On recolle
+     * le préfixe dans le second cas — sans quoi une recherche par les seuls
+     * chiffres, qui est la plus naturelle, ne rendrait jamais rien. C'est la même
+     * règle que la recherche générale qu'il remplace ; la recopier ici sans la
+     * reprendre aurait fait diverger les deux.
+     */
+    private function appliquerMatricule(Builder $query, $valeur): void
+    {
+        if (! is_string($valeur) || trim($valeur) === '') {
+            return;
+        }
+
+        $valeur = trim($valeur);
+
+        $reference = strpos($valeur, self::PREFIXE_REFERENCE) === 0
+            ? $valeur
+            : self::PREFIXE_REFERENCE . $valeur;
+
+        $query->where('agribusinesses.reference', 'like', $reference . '%');
+    }
+
     private function appliquerRecherche(Builder $query, $recherche): void
     {
         if (! $recherche) {

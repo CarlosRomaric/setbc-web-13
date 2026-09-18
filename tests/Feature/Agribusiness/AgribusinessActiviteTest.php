@@ -188,8 +188,13 @@ class AgribusinessActiviteTest extends TestCase
     {
         $composant = Livewire::actingAs($this->conseil)->test(AgribusinessTable::class);
 
-        foreach ($filtres as $cle => $valeur) {
-            $composant->set('filters.' . $cle, $valeur);
+        // ⚠️ Les criteres passent par « advancedFilters », plus par « filters » :
+        // ils ont quitte le menu deroulant du tableau pour le panneau de
+        // recherche. Les CLES n'ont pas change, et ecrire dans « filters » ne
+        // leverait AUCUNE erreur — les criteres seraient simplement ignores, et
+        // le test passerait au vert en ne mesurant plus rien.
+        if ($filtres !== []) {
+            $composant->set('advancedFilters', $filtres);
         }
 
         return $composant->instance()->query()->get()->keyBy('reference');

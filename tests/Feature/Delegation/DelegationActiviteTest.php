@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Delegation;
 
+use App\Http\Livewire\Agribusiness\AdvancedAgribusinessFilter;
 use App\Http\Livewire\Agribusiness\AgribusinessTable;
 use App\Http\Livewire\Delegation\DelegationTable;
 use App\Models\Agribusiness;
@@ -300,9 +301,24 @@ class DelegationActiviteTest extends TestCase
         $duNord = $this->cooperative($nord);
         $duSud = $this->cooperative($sud);
 
-        $composant = Livewire::actingAs($this->conseil)->test(AgribusinessTable::class, [
+        /**
+         * ⚠️ LA DÉLÉGATION EST DÉSORMAIS PORTÉE PAR LE PANNEAU DE RECHERCHE, pas
+         * par le tableau. Le panneau la reçoit au montage, en fait un critère
+         * VISIBLE et l'émet ; le tableau l'applique en la recevant.
+         *
+         * Les deux composants sont frères : en test, on relaie l'émission à la
+         * main, ce que le navigateur fait tout seul. On éprouve donc bien la
+         * chaîne réelle, et non une version raccourcie où le tableau se
+         * filtrerait lui-même.
+         */
+        $panneau = Livewire::actingAs($this->conseil)->test(AdvancedAgribusinessFilter::class, [
             'delegationPreselectionnee' => (string) $nord->id,
         ]);
+
+        $panneau->assertSet('activeFilters', ['delegation']);
+
+        $composant = Livewire::actingAs($this->conseil)->test(AgribusinessTable::class)
+            ->call('applyAdvancedFilters', ['delegation_filter' => (string) $nord->id]);
 
         $references = $composant->instance()->query()->get()->pluck('reference')->all();
 
@@ -311,7 +327,11 @@ class DelegationActiviteTest extends TestCase
 
         // ⚠️ ET IL DOIT POUVOIR ÊTRE RETIRÉ. C'est ce que l'ancienne délégation
         // « de session » ne permettait pas : elle restait collée à l'utilisateur.
-        $sansFiltre = $composant->set('filters.delegation_filter', '')
+        // Retirer la carte dans le panneau, puis revalider, rend une liste
+        // complète — c'est le geste que fait l'utilisateur.
+        $panneau->call('removeFilter', 'delegation')->assertSet('activeFilters', []);
+
+        $sansFiltre = $composant->call('applyAdvancedFilters', [])
             ->instance()->query()->get()->pluck('reference')->all();
 
         $this->assertContains($duNord->reference, $sansFiltre);

@@ -1,0 +1,217 @@
+{{--
+    LA RECHERCHE MULTICRITÈRE DES COOPÉRATIVES.
+
+    Calquée sur celle des producteurs (livewire/farmer/advanced-farmer-filter.blade.php) :
+    même menu déroulant, même limite de 4 critères, mêmes boutons. Si vous modifiez
+    l'un des deux écrans, regardez l'autre — ils doivent rester cohérents pour
+    l'utilisateur, qui passe de l'un à l'autre.
+
+    ⚠️ Le menu est alimenté par criteresProposes(), et NON par availableFilters :
+    « Délégation régionale » et « Agrément » ne sont pas proposés à tout le monde.
+    Lire le catalogue complet ici afficherait des critères que le composant
+    refuserait ensuite d'ajouter, sans rien expliquer.
+--}}
+<div class="my-5 max-w-7xl" x-data="{ showFilterMenu: false }">
+
+    <div class="relative mb-4">
+        <div
+            @click="showFilterMenu = !showFilterMenu"
+            class="flex items-center justify-between block w-72 px-3 py-2 text-gray-700 bg-gray-100 border rounded cursor-pointer form-control"
+        >
+            {{--
+                ⚠️ « whitespace-nowrap » ET la largeur vont ENSEMBLE. Le libellé des
+                coopératives est plus long que celui des producteurs et se repliait
+                sur deux lignes, ce qui décalait le chevron et faisait grandir le
+                bouton. Sans la largeur, « nowrap » ferait déborder le texte sous le
+                chevron au lieu de le replier ; sans « nowrap », élargir ne garantit
+                rien le jour où le libellé change.
+
+                Les cinq largeurs de ce menu sont identiques à dessein : le panneau,
+                sa liste et chacune de ses entrées. En changer une seule décale la
+                liste par rapport au bouton qui l'ouvre.
+            --}}
+            <span class="whitespace-nowrap">Rechercher une coopérative</span>
+            <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+            </svg>
+        </div>
+
+        <div
+            x-show="showFilterMenu"
+            @click.away="showFilterMenu = false"
+            class="absolute z-10 w-72 mt-1 overflow-auto bg-white border border-gray-200 rounded-md shadow-lg max-h-60"
+        >
+            @if(count($activeFilters) >= 4)
+                <div class="w-72 px-4 py-2 italic text-gray-500">
+                    Maximum de 4 filtres atteint
+                </div>
+            @else
+                @foreach(array_diff_key($this->criteresProposes(), array_flip($activeFilters)) as $key => $label)
+                    {{--
+                        LA PÉRIODE NE S'OUVRE QU'AVEC LA CAMPAGNE.
+
+                        ⚠️ L'entrée reste VISIBLE, mais inerte et accompagnée de sa
+                        raison. La retirer du menu poserait la question « où est
+                        passée la recherche par période ? », à laquelle rien à
+                        l'écran ne répondrait.
+                    --}}
+                    @if($key === 'periode' && ! $this->periodeEstOuverte())
+                        <div class="w-72 px-4 py-2 border-b border-gray-100 cursor-not-allowed last:border-b-0 bg-gray-50">
+                            <span class="text-gray-400">{{ $label }}</span>
+                            <p class="mt-1 text-xs text-gray-400">
+                                Ajoutez d'abord le critère « Campagne »
+                            </p>
+                        </div>
+                    @else
+                        <div
+                            @click="
+                                $wire.call('addFilter', '{{ $key }}');
+                                showFilterMenu = false;
+                            "
+                            class="w-72 px-4 py-2 border-b border-gray-100 cursor-pointer hover:bg-gray-100 last:border-b-0"
+                        >
+                            {{ $label }}
+                        </div>
+                    @endif
+                @endforeach
+            @endif
+        </div>
+    </div>
+
+    <!-- Critères actifs -->
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        @foreach(array_slice($activeFilters, 0, 4) as $filter)
+            <div class="p-4 border rounded bg-gray-50">
+                <div class="flex items-center justify-between mb-2">
+                    <label class="block text-sm font-bold text-gray-700">
+                        {{ $availableFilters[$filter] }}
+                    </label>
+                    <button wire:click="removeFilter('{{ $filter }}')" class="text-red-500 hover:text-red-700">
+                        ✕
+                    </button>
+                </div>
+
+                {{--
+                    TROIS FORMES DE SAISIE, SELON LE CRITÈRE.
+
+                    Quatre listes déroulantes, une paire de dates, et du texte
+                    libre pour le reste. Les clés branchées ici sont celles
+                    qu'AdvancedAgribusinessFilter documente ; en ajouter une au
+                    composant sans la traiter ici la rendrait comme du texte.
+                --}}
+                @if(in_array($filter, ['campagne', 'delegation', 'activite', 'agrement'], true))
+                    @php
+                        $options = [
+                            'campagne'   => $this->optionsCampagnes(),
+                            'delegation' => $this->optionsDelegations(),
+                            'activite'   => $this->optionsActivite(),
+                            'agrement'   => $this->optionsAgrement(),
+                        ][$filter];
+                    @endphp
+
+                    <select
+                        wire:model="filterValues.{{ $filter }}"
+                        class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control"
+                    >
+                        @foreach($options as $valeur => $libelle)
+                            <option value="{{ $valeur }}">{{ $libelle }}</option>
+                        @endforeach
+                    </select>
+
+                @elseif($filter === 'periode')
+                    {{--
+                        Les dates ne portent ni min ni max : c'est CampagnePeriode
+                        qui recadre, côté serveur, seul endroit où une règle tienne.
+                    --}}
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block mb-1 text-xs text-gray-500">Du</label>
+                            <input
+                                type="date"
+                                wire:model="filterValues.periode.du"
+                                class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control"
+                            >
+                        </div>
+                        <div>
+                            <label class="block mb-1 text-xs text-gray-500">Au</label>
+                            <input
+                                type="date"
+                                wire:model="filterValues.periode.au"
+                                class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control"
+                            >
+                        </div>
+                    </div>
+
+                    {{--
+                        ⚠️ « Activité », pas « création ». Les coopératives créées en
+                        septembre et celles qui ont ACHETÉ en septembre sont deux
+                        populations sans rapport, et c'est la seconde que cet écran
+                        montre.
+                    --}}
+                    <p class="mt-1 text-xs text-gray-400">
+                        Date d'achat de la coopérative, non date de création de sa fiche
+                    </p>
+
+                @else
+                    <input
+                        type="text"
+                        wire:model="filterValues.{{ $filter }}"
+                        placeholder="Entrez {{ strtolower($availableFilters[$filter]) }}"
+                        class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control"
+                    >
+                    {{--
+                        Rappel affiché à l'utilisateur : la recherche porte sur le DÉBUT
+                        de la valeur. Sans cette phrase, chercher « COOP » pour trouver
+                        « SOCOOPAG » ne renvoie rien et passe pour une panne.
+                    --}}
+                    <p class="mt-1 text-xs text-gray-400">
+                        @if($filter === 'matricule')
+                            Avec ou sans le préfixe SC
+                        @else
+                            Recherche sur le début de la valeur
+                        @endif
+                    </p>
+                @endif
+            </div>
+        @endforeach
+
+        @if(count($activeFilters) > 4)
+            <div class="p-4 text-center border rounded bg-yellow-50">
+                <p class="text-sm text-gray-600">{{ count($activeFilters) - 4 }} autres filtres sont masqués</p>
+            </div>
+        @endif
+    </div>
+
+    <div class="flex mt-4 space-x-2">
+        <button
+            wire:click="applyFilters"
+            wire:loading.attr="disabled"
+            class="px-4 py-2 font-bold text-white btn-green border rounded hover:bg-gray-100 hover:text-[#678635] hover:border-[#678635] transition-colors duration-200"
+            style="background-color: #678635; border-color: #678635;"
+            type="button"
+        >
+            <span wire:loading.remove wire:target="applyFilters">Valider</span>
+            <span wire:loading wire:target="applyFilters">
+                <svg class="w-4 h-4 mx-auto animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+            </span>
+        </button>
+
+        <button
+            wire:click="resetFilters"
+            wire:loading.attr="disabled"
+            class="px-4 py-2 font-bold text-white bg-gray-500 rounded hover:bg-gray-700"
+            type="button"
+        >
+            <span wire:loading.remove wire:target="resetFilters">Réinitialiser</span>
+            <span wire:loading wire:target="resetFilters">
+                <svg class="w-4 h-4 mx-auto animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+            </span>
+        </button>
+    </div>
+</div>
