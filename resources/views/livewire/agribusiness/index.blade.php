@@ -29,5 +29,18 @@
     --}}
     @livewire('agribusiness.advanced-agribusiness-filter', ['delegationPreselectionnee' => $delegationPreselectionnee])
 
-    @livewire('agribusiness.agribusiness-table')
+    {{--
+        ⚠️ LA DÉLÉGATION VA AUX DEUX COMPOSANTS, ET LES DEUX SONT NÉCESSAIRES.
+
+        🐞 Elle n'allait qu'au panneau : la carte s'affichait bien, préremplie sur
+        DALOA, et la liste rendait pourtant les 714 coopératives du pays. Le
+        panneau ne peut pas filtrer le tableau au premier rendu — ce sont deux
+        composants frères, et un événement émis au montage n'arrive qu'après.
+
+        Le panneau la reçoit pour AFFICHER la carte ; le tableau la reçoit pour
+        BORNER sa requête dès le premier rendu. Retirer l'un des deux paramètres
+        ne casse rien de visible : soit la liste est juste sans que l'écran dise
+        pourquoi, soit l'écran l'annonce sans que la liste suive.
+    --}}
+    @livewire('agribusiness.agribusiness-table', ['delegationPreselectionnee' => $delegationPreselectionnee])
 </div>
