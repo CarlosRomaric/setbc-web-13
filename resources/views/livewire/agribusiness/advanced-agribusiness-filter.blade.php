@@ -16,9 +16,21 @@
     <div class="relative mb-4">
         <div
             @click="showFilterMenu = !showFilterMenu"
-            class="flex items-center justify-between block w-64 px-3 py-2 text-gray-700 bg-gray-100 border rounded cursor-pointer form-control"
+            class="flex items-center justify-between block w-72 px-3 py-2 text-gray-700 bg-gray-100 border rounded cursor-pointer form-control"
         >
-            <span>Rechercher une coopérative</span>
+            {{--
+                ⚠️ « whitespace-nowrap » ET la largeur vont ENSEMBLE. Le libellé des
+                coopératives est plus long que celui des producteurs et se repliait
+                sur deux lignes, ce qui décalait le chevron et faisait grandir le
+                bouton. Sans la largeur, « nowrap » ferait déborder le texte sous le
+                chevron au lieu de le replier ; sans « nowrap », élargir ne garantit
+                rien le jour où le libellé change.
+
+                Les cinq largeurs de ce menu sont identiques à dessein : le panneau,
+                sa liste et chacune de ses entrées. En changer une seule décale la
+                liste par rapport au bouton qui l'ouvre.
+            --}}
+            <span class="whitespace-nowrap">Rechercher une coopérative</span>
             <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
             </svg>
@@ -27,10 +39,10 @@
         <div
             x-show="showFilterMenu"
             @click.away="showFilterMenu = false"
-            class="absolute z-10 w-64 mt-1 overflow-auto bg-white border border-gray-200 rounded-md shadow-lg max-h-60"
+            class="absolute z-10 w-72 mt-1 overflow-auto bg-white border border-gray-200 rounded-md shadow-lg max-h-60"
         >
             @if(count($activeFilters) >= 4)
-                <div class="w-64 px-4 py-2 italic text-gray-500">
+                <div class="w-72 px-4 py-2 italic text-gray-500">
                     Maximum de 4 filtres atteint
                 </div>
             @else
@@ -44,7 +56,7 @@
                         l'écran ne répondrait.
                     --}}
                     @if($key === 'periode' && ! $this->periodeEstOuverte())
-                        <div class="w-64 px-4 py-2 border-b border-gray-100 cursor-not-allowed last:border-b-0 bg-gray-50">
+                        <div class="w-72 px-4 py-2 border-b border-gray-100 cursor-not-allowed last:border-b-0 bg-gray-50">
                             <span class="text-gray-400">{{ $label }}</span>
                             <p class="mt-1 text-xs text-gray-400">
                                 Ajoutez d'abord le critère « Campagne »
@@ -56,7 +68,7 @@
                                 $wire.call('addFilter', '{{ $key }}');
                                 showFilterMenu = false;
                             "
-                            class="w-64 px-4 py-2 border-b border-gray-100 cursor-pointer hover:bg-gray-100 last:border-b-0"
+                            class="w-72 px-4 py-2 border-b border-gray-100 cursor-pointer hover:bg-gray-100 last:border-b-0"
                         >
                             {{ $label }}
                         </div>
