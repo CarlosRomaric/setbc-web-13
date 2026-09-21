@@ -79,8 +79,31 @@ lit, plutôt que dans un attribut qui casse.
 
 ## Portée de ce rapatriement
 
-Seules les **deux vues du formulaire d'inscription** ont été traitées
-(`resources/views/backend/auth/signup-step-1.blade.php` et `signup-step-2`),
-parce que ce sont les pages publiques et celles où la panne a été constatée.
-**37 autres vues chargent encore jsdelivr** — 14 URL distinctes, environ 1,4 Mo
-au total. Le motif est celui-ci ; il reste à l'appliquer.
+Les **six vues accessibles sans authentification** sont traitées :
+
+| Vue | Route | Fichiers locaux |
+|---|---|---|
+| `login.blade.php` | `/login` | Bootstrap |
+| `forget.blade.php` | mot de passe oublié | Bootstrap |
+| `changePassword.blade.php` | changement de mot de passe | Bootstrap |
+| `signup-unavailable.blade.php` | `/inscription-indisponible` | Bootstrap |
+| `signup-step-1.blade.php` | `/inscription` | les 5 |
+| `signup-step-2.blade.php` | `/inscription_` | les 5 |
+
+C'est le bon découpage : ce sont les pages qu'un utilisateur rencontre **avant
+d'avoir un compte**, donc depuis n'importe quel réseau. La panne a été constatée
+sur `/inscription`, mais `/login` avait exactement le même défaut — même fichier
+Bootstrap, même domaine bloqué — et une page de connexion cassée ferme
+l'application à tout le monde.
+
+⚠️ **`sign-up.blade.php` n'a pas été traitée**, bien qu'elle charge encore les
+cinq fichiers depuis jsdelivr. Ses deux routes sont commentées dans
+`routes/web.php`, et la vue appelle elle-même `route('backend.auth.sign-up')` —
+un nom qui n'existe plus, donc elle lèverait une exception si on l'affichait.
+C'est l'ancêtre des vues en deux étapes : à supprimer, plutôt qu'à maintenir.
+
+**Il reste 32 vues du back-office qui chargent jsdelivr** — 14 URL distinctes,
+environ 1,4 Mo au total. Elles sont derrière une authentification, donc utilisées
+depuis le réseau de l'entreprise : elles sont cassées elles aussi, mais pour des
+utilisateurs internes qui peuvent être prévenus. Le motif est celui-ci ; il reste
+à l'appliquer.

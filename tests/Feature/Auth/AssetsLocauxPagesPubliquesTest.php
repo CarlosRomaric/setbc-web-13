@@ -1,12 +1,12 @@
 <?php
 
-namespace Tests\Feature\Inscription;
+namespace Tests\Feature\Auth;
 
 use Tests\TestCase;
 
 /**
  * ============================================================================
- *  LE FORMULAIRE PUBLIC D'INSCRIPTION NE DÉPEND PLUS DE jsdelivr
+ *  LES PAGES PUBLIQUES NE DÉPENDENT PLUS DE jsdelivr
  * ============================================================================
  *
  * ----------------------------------------------------------------------------
@@ -21,13 +21,18 @@ use Tests\TestCase;
  * connexion, la page redevenait normale.
  *
  * Sans Bootstrap, il ne reste aucune mise en page : la panne est totale, pas
- * cosmétique. Et `/inscription` est une page PUBLIQUE, remplie par des
- * coopératives depuis des connexions quelconques — n'importe quel réseau
- * restrictif la rendait inutilisable.
+ * cosmétique.
  *
- * Les fichiers sont donc désormais servis par l'application
+ * ⚠️ ET `/login` AVAIT EXACTEMENT LE MÊME DÉFAUT — même fichier Bootstrap, même
+ * domaine bloqué. C'est ce qui a fait élargir ce test : le périmètre utile n'est
+ * pas « le formulaire d'inscription » mais **toutes les pages qu'on atteint sans
+ * être connecté**. Ce sont elles qu'un utilisateur rencontre avant d'avoir un
+ * compte, donc depuis n'importe quel réseau, et une page de connexion cassée
+ * ferme l'application à tout le monde.
+ *
+ * Les fichiers sont désormais servis par l'application
  * (`public/assets/vendor/`, voir son README pour la provenance et les
- * empreintes).
+ * empreintes SHA-384).
  *
  * ----------------------------------------------------------------------------
  *  POURQUOI UN TEST, ET PAS SEULEMENT UN COMMENTAIRE
@@ -37,28 +42,59 @@ use Tests\TestCase;
  * balise `<script>` depuis la documentation d'une bibliothèque est le geste le
  * plus naturel du monde, et sur le poste d'un développeur — souvent hors du
  * réseau filtré — la page continuera de s'afficher parfaitement. Le défaut
- * n'apparaîtra qu'en QA, ou chez une coopérative.
+ * n'apparaîtrait qu'en QA, ou chez une coopérative.
  *
- * ⚠️ CE TEST NE REND PAS LA PAGE : il lit le source des vues. Les rendre
+ * ⚠️ CE TEST NE REND PAS LES PAGES : il lit le source des vues. Les rendre
  * demanderait une session, des campagnes ouvertes et un formulaire d'inscription
  * ouvert — trois conditions qui n'ont rien à voir avec ce qu'on vérifie ici, et
  * qui rendraient le test fragile pour de mauvaises raisons.
  */
-class AssetsLocauxInscriptionTest extends TestCase
+class AssetsLocauxPagesPubliquesTest extends TestCase
 {
-    /** Les deux vues du formulaire public d'inscription. */
-    private const VUES = [
-        'backend/auth/signup-step-1.blade.php',
-        'backend/auth/signup-step-2.blade.php',
+    private const BOOTSTRAP = 'assets/vendor/bootstrap-5.1.3/css/bootstrap.min.css';
+    private const SELECT2_CSS = 'assets/vendor/select2-4.1.0-rc.0/css/select2.min.css';
+    private const SELECT2_JS = 'assets/vendor/select2-4.1.0-rc.0/js/select2.min.js';
+    private const SWEETALERT_CSS = 'assets/vendor/sweetalert2-11.7.3/sweetalert2.min.css';
+    private const SWEETALERT_JS = 'assets/vendor/sweetalert2-11.7.3/sweetalert2.all.min.js';
+
+    /**
+     * Les pages accessibles SANS authentification, et ce que chacune doit
+     * trouver en local.
+     *
+     * La liste est volontairement écrite vue par vue : les quatre premières ne
+     * chargent que Bootstrap, les deux formulaires d'inscription y ajoutent
+     * Select2 et SweetAlert2. Un tableau commun aurait exigé de toutes les
+     * pages ce dont seules deux ont besoin.
+     *
+     * ⚠️ `sign-up.blade.php` N'EST PAS DANS CETTE LISTE, bien qu'elle charge
+     * encore jsdelivr. Ses deux routes sont commentées, et la vue appelle
+     * elle-même `route('backend.auth.sign-up')` — un nom qui n'existe plus,
+     * donc elle lèverait une exception si on l'affichait. C'est l'ancêtre des
+     * vues en deux étapes : du code mort, à supprimer plutôt qu'à maintenir.
+     * L'inscrire ici laisserait croire qu'elle compte.
+     */
+    private const PAGES = [
+        'backend/auth/login.blade.php' => [self::BOOTSTRAP],
+        'backend/auth/forget.blade.php' => [self::BOOTSTRAP],
+        'backend/auth/changePassword.blade.php' => [self::BOOTSTRAP],
+        'backend/auth/signup-unavailable.blade.php' => [self::BOOTSTRAP],
+        'backend/auth/signup-step-1.blade.php' => [
+            self::BOOTSTRAP, self::SELECT2_CSS, self::SELECT2_JS,
+            self::SWEETALERT_CSS, self::SWEETALERT_JS,
+        ],
+        'backend/auth/signup-step-2.blade.php' => [
+            self::BOOTSTRAP, self::SELECT2_CSS, self::SELECT2_JS,
+            self::SWEETALERT_CSS, self::SWEETALERT_JS,
+        ],
     ];
 
     /**
-     * Les hôtes tiers interdits sur ces deux pages.
+     * Les hôtes tiers interdits sur ces pages.
      *
-     * ⚠️ `www.google.com` N'EST PAS DANS CETTE LISTE, et c'est délibéré :
-     * reCAPTCHA ne peut pas être hébergé par nos soins. Si le filtrage réseau
-     * s'étend un jour à Google, le formulaire cessera d'être soumettable et
-     * aucun correctif de code n'y changera rien.
+     * ⚠️ `www.google.com` N'Y EST PAS, et c'est délibéré : reCAPTCHA ne peut
+     * pas être hébergé par nos soins. Si le filtrage réseau s'étend un jour à
+     * Google, le formulaire d'inscription cessera d'être soumettable et aucun
+     * correctif de code n'y changera rien.
      *
      * `cdnjs.cloudflare.com`, `code.jquery.com` et `fonts.googleapis.com` n'y
      * sont pas non plus : ils passent aujourd'hui, et les rapatrier est un
@@ -66,15 +102,6 @@ class AssetsLocauxInscriptionTest extends TestCase
      */
     private const HOTES_INTERDITS = [
         'cdn.jsdelivr.net',
-    ];
-
-    /** Les fichiers que ces vues doivent trouver sous public/. */
-    private const ASSETS_ATTENDUS = [
-        'assets/vendor/bootstrap-5.1.3/css/bootstrap.min.css',
-        'assets/vendor/select2-4.1.0-rc.0/css/select2.min.css',
-        'assets/vendor/select2-4.1.0-rc.0/js/select2.min.js',
-        'assets/vendor/sweetalert2-11.7.3/sweetalert2.min.css',
-        'assets/vendor/sweetalert2-11.7.3/sweetalert2.all.min.js',
     ];
 
     private function source(string $vue): string
@@ -85,9 +112,9 @@ class AssetsLocauxInscriptionTest extends TestCase
         return file_get_contents($chemin);
     }
 
-    public function test_les_vues_d_inscription_ne_chargent_plus_jsdelivr(): void
+    public function test_aucune_page_publique_ne_charge_jsdelivr(): void
     {
-        foreach (self::VUES as $vue) {
+        foreach (array_keys(self::PAGES) as $vue) {
             $source = $this->source($vue);
 
             foreach (self::HOTES_INTERDITS as $hote) {
@@ -107,7 +134,7 @@ class AssetsLocauxInscriptionTest extends TestCase
         // Un chemin erroné ne lève aucune erreur : le navigateur reçoit un 404
         // et la page est aussi cassée qu'avant, sans que rien ne le signale
         // côté serveur. C'est le seul vrai risque de ce recâblage.
-        foreach (self::VUES as $vue) {
+        foreach (array_keys(self::PAGES) as $vue) {
             $source = $this->source($vue);
 
             preg_match_all("/asset\('(assets\/vendor\/[^']+)'\)/", $source, $trouves);
@@ -126,23 +153,22 @@ class AssetsLocauxInscriptionTest extends TestCase
         }
     }
 
-    public function test_les_cinq_bibliotheques_sont_bien_presentes(): void
+    public function test_chaque_page_reference_les_bibliotheques_dont_elle_a_besoin(): void
     {
         // Le pendant du test précédent : lui vérifie qu'aucune référence ne
-        // pointe dans le vide, celui-ci qu'aucune bibliothèque n'a été oubliée
+        // pointe dans le vide, celui-ci qu'aucune bibliothèque n'a été perdue
         // en route. Sans lui, supprimer purement et simplement la balise
-        // Bootstrap passerait les deux autres tests.
-        foreach (self::ASSETS_ATTENDUS as $chemin) {
-            $this->assertFileExists(
-                public_path($chemin),
-                "Le fichier $chemin manque sous public/ : la page d'inscription en a besoin."
-            );
-        }
-
-        foreach (self::VUES as $vue) {
+        // Bootstrap passerait les deux autres tests — et la page serait aussi
+        // cassée qu'au départ.
+        foreach (self::PAGES as $vue => $attendus) {
             $source = $this->source($vue);
 
-            foreach (self::ASSETS_ATTENDUS as $chemin) {
+            foreach ($attendus as $chemin) {
+                $this->assertFileExists(
+                    public_path($chemin),
+                    "Le fichier $chemin manque sous public/ : $vue en a besoin."
+                );
+
                 $this->assertStringContainsString(
                     $chemin,
                     $source,
