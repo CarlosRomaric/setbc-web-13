@@ -3,3 +3,11 @@
 *.scss linguist-vendored
 *.js linguist-vendored
 CHANGELOG.md export-ignore
+
+# Bibliotheques front hebergees par nos soins : AUCUNE conversion de fin de
+# ligne. Ces fichiers doivent rester identiques, octet pour octet, a ceux
+# publies en amont — c'est ce qui rend verifiables les empreintes SHA-384
+# inscrites dans public/assets/vendor/README.md. Sans cette regle, « * text=auto »
+# les reecrit en CRLF a la copie de travail sous Windows, et l'empreinte
+# documentee ne correspond plus a rien.
+public/assets/vendor/** -text

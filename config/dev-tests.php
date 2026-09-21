@@ -311,6 +311,45 @@ return [
                     ],
                 ],
 
+                'inscription-assets-locaux' => [
+                    'name' => 'Inscription coopérative — aucune dépendance à jsdelivr',
+                    'file' => 'tests/Feature/Inscription/AssetsLocauxInscriptionTest.php',
+                    'filter' => 'AssetsLocauxInscriptionTest',
+                    'type' => 'feature',
+                    'count' => 3,
+                    'what' => "Les deux vues du formulaire public ne chargent plus rien depuis "
+                        . "cdn.jsdelivr.net ; chaque chemin asset() qu'elles référencent existe bien "
+                        . "sous public/ ; et les cinq bibliothèques attendues (Bootstrap, Select2 CSS "
+                        . "et JS, SweetAlert2 CSS et JS) y sont toujours référencées.",
+                    'why' => "🐞 Le 21/09/2026, /inscription s'affichait en HTML brut sur le réseau de "
+                        . "l'entreprise. Le serveur n'y était pour rien : le réseau coupe la connexion "
+                        . "TLS vers cdn.jsdelivr.net (net::ERR_CONNECTION_CLOSED), et cinq fichiers "
+                        . "manquaient — dont Bootstrap, sans lequel il ne reste AUCUNE mise en page. "
+                        . "Les fichiers sont désormais servis depuis public/assets/vendor/.",
+                    'guards' => [
+                        "🔴 /inscription EST UNE PAGE PUBLIQUE, remplie par des coopératives depuis des "
+                            . "connexions quelconques. Ouvrir jsdelivr sur le réseau interne n'aurait "
+                            . "rien changé pour elles : c'est ce qui a fait préférer le rapatriement à "
+                            . "une demande à la DSI.",
+                        "⚠️ LA RÉGRESSION EST INVISIBLE POUR CELUI QUI L'INTRODUIT. Recopier une balise "
+                            . "script depuis la documentation d'une bibliothèque est le geste le plus "
+                            . "naturel du monde, et sur le poste d'un développeur — souvent hors du "
+                            . "réseau filtré — la page s'affichera parfaitement. Le défaut ne "
+                            . "ressortirait qu'en QA, ou chez une coopérative.",
+                        "⚠️ UN CHEMIN ERRONÉ NE LÈVE AUCUNE ERREUR : le navigateur reçoit un 404 et la "
+                            . "page est aussi cassée qu'avant, sans rien côté serveur. D'où le deuxième "
+                            . "test, qui vérifie l'existence de chaque fichier référencé.",
+                        "⚠️ reCAPTCHA N'EST PAS DANS LA LISTE DES HÔTES INTERDITS, et c'est délibéré : "
+                            . "on ne peut pas l'héberger. Si le filtrage s'étend un jour à Google, le "
+                            . "formulaire cessera d'être soumettable et aucun correctif de code n'y "
+                            . "changera rien. cdnjs et code.jquery.com non plus : ils passent "
+                            . "aujourd'hui, et 31 et 25 vues en dépendent encore.",
+                        "⚠️ CE TEST NE REND PAS LA PAGE, il lit le source des vues. La rendre exigerait "
+                            . "une session, des campagnes ouvertes et un formulaire ouvert — trois "
+                            . "conditions sans rapport avec ce qu'on vérifie.",
+                    ],
+                ],
+
                 'signup' => [
                     'name' => 'Inscription coopérative — accès à l\'étape 2',
                     'file' => 'tests/Feature/Auth/SignupStepTwoAccessTest.php',
