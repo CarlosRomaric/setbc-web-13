@@ -1793,6 +1793,42 @@ return [
                             . "production, qui est sur SQL Server.",
                     ],
                 ],
+                'chargement-item-export-periode' => [
+                    'name' => "Éléments d'un chargement — exporter tout le chargement",
+                    'file' => 'tests/Feature/Chargement/ChargementItemExportPeriodeTest.php',
+                    'filter' => 'ChargementItemExportPeriodeTest',
+                    'type' => 'feature',
+                    'count' => 5,
+                    'what' => "Sans dates, l'extraction des éléments d'un chargement contient TOUT le "
+                        . "chargement, y compris un sac chargé un mois plus tôt. Avec deux dates, elle "
+                        . "se borne à la période. Dans les deux cas elle reste enfermée dans un seul "
+                        . "chargement, celui de sa propre coopérative.",
+                    'why' => "La période était OBLIGATOIRE et FORCÉE À SEPT JOURS : la date de fin était "
+                        . "calculée à « début + 7 jours » et le champ était en lecture seule. Un "
+                        . "chargement étalé sur trois semaines demandait donc trois extractions, à "
+                        . "recoller à la main. Ces tests figent le nouveau comportement : dates "
+                        . "facultatives, deux dates vides = tout le chargement.",
+                    'guards' => [
+                        "🐞 LE FILTRE SUR LE CHARGEMENT ÉTAIT CONDITIONNEL, et le cloisonnement par "
+                            . "coopérative était écrit DANS LE MÊME « if ». Le chargement_id vient de la "
+                            . "session ; une session vide donne null, et les deux filtres "
+                            . "DISPARAISSAIENT ensemble : le classeur partait alors avec tous les "
+                            . "éléments de chargement de la base, toutes coopératives mêlées. Même "
+                            . "défaut que chargement-export-scope, sur le job voisin.",
+                        "🔴 C'EST LA RAISON POUR LAQUELLE CE TEST EXISTE. Les dates obligatoires "
+                            . "bornaient la requête par effet de bord et limitaient le dégât à une "
+                            . "semaine de données. Les rendre facultatives retirait ce garde-fou "
+                            . "accidentel : il fallait exiger le chargement AVANT de lever la "
+                            . "contrainte de date, pas après.",
+                        "⚠️ LE TEST APPELLE donnees() ET NON handle(). La requête vivait au milieu de "
+                            . "l'envoi du mail, donc rien n'était vérifiable : elle a été extraite dans "
+                            . "une méthode publique qui rend les lignes. null y signifie « rien ne doit "
+                            . "sortir », un tableau vide « ce chargement n'a pas de sac » — les deux ne "
+                            . "se confondent pas, le premier n'envoie aucun mail.",
+                        "⚠️ AUCUN TEST NE POSE DE SESSION : le job tourne dans un worker de queue, où "
+                            . "il n'y en a pas. Tout ce dont il a besoin voyage dans ses paramètres.",
+                    ],
+                ],
                 'chargement-mass-delete' => [
                     'name' => 'Liste des chargements — pas de suppression de masse',
                     'file' => 'tests/Feature/Chargement/ChargementTableMassDeleteTest.php',
