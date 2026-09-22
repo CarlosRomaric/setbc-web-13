@@ -465,8 +465,13 @@ class FarmerTableSearchTest extends TestCase
 
         // Le département vit sur le producteur, il n'est donc pas posé par les
         // attributs communs ci-dessus : on le renseigne à part.
+        //
+        // ⚠️ LA VALEUR EST ENTIÈRE, ET NON UN PRÉFIXE. Le département est devenu
+        // une liste déroulante alimentée par le référentiel « departements » : il
+        // reçoit désormais un nom exact et se compare à l'identique. Voir
+        // FarmerFiltreDepartementDelegationTest.
         $cible->update(['departement' => 'DIVO']);
-        $cas[] = ['departement' => 'DIV'];
+        $cas[] = ['departement' => 'DIVO'];
 
         foreach ($cas as $filtre) {
             $this->assertSame(
@@ -525,11 +530,20 @@ class FarmerTableSearchTest extends TestCase
     }
 
     /**
-     * Comme les autres critères, la recherche porte sur le DÉBUT de la valeur.
-     * C'est ce qui permet à la base d'utiliser un index ; un joker en tête
-     * imposerait un balayage complet à chaque frappe.
+     * ⚠️ LE DÉPARTEMENT SE COMPARE À L'IDENTIQUE — CE TEST A CHANGÉ DE SENS.
+     *
+     * Il vérifiait la recherche par PRÉFIXE, qui avait un sens tant que le
+     * critère se saisissait au clavier. C'est maintenant une liste déroulante
+     * alimentée par le référentiel : la valeur reçue est un nom exact.
+     *
+     * Garder le préfixe serait devenu dangereux plutôt qu'utile — choisir
+     * « BUYO » dans la liste ramènerait aussi « BUYOKRO », un département voisin
+     * que personne n'a demandé et que rien à l'écran ne signalerait.
+     *
+     * L'égalité stricte n'est pas un renoncement à l'index : elle s'en sert
+     * mieux qu'un « like ».
      */
-    public function test_le_filtre_departement_cherche_par_prefixe(): void
+    public function test_le_filtre_departement_se_compare_a_l_identique(): void
     {
         [, $admin, $delegue] = $this->cooperative('COOP A');
 
@@ -537,15 +551,17 @@ class FarmerTableSearchTest extends TestCase
 
         $this->assertContains(
             $cible->identifier,
-            $this->visibleIdentifiers($admin, ['advancedFilters' => ['departement' => 'SAKA']]),
-            'Le début du nom de département devrait trouver le producteur.'
+            $this->visibleIdentifiers($admin, ['advancedFilters' => ['departement' => 'SAKASSOU']]),
+            'Le nom exact du département doit trouver le producteur.'
         );
 
-        $this->assertNotContains(
-            $cible->identifier,
-            $this->visibleIdentifiers($admin, ['advancedFilters' => ['departement' => 'KASSOU']]),
-            "Chercher le MILIEU ne doit rien trouver : c'est le prix assumé de l'usage des index."
-        );
+        foreach (['SAKA', 'KASSOU'] as $partiel) {
+            $this->assertNotContains(
+                $cible->identifier,
+                $this->visibleIdentifiers($admin, ['advancedFilters' => ['departement' => $partiel]]),
+                "Une valeur partielle (« {$partiel} ») ne doit plus rien trouver."
+            );
+        }
     }
 
     /** Le département ne contourne pas le cloisonnement, comme les autres critères. */
