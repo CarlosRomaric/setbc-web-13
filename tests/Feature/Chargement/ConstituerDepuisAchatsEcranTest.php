@@ -96,6 +96,38 @@ class ConstituerDepuisAchatsEcranTest extends TestCase
         Livewire::actingAs($sansCoop->fresh())->test(ConstituerDepuisAchats::class)->assertForbidden();
     }
 
+    /**
+     * ========================================================================
+     *  ⚠️ LA PAGE /chargements NE PROPOSE PLUS « CONSTITUER DEPUIS LES ACHATS »
+     * ========================================================================
+     *
+     * Ce bouton ouvrait l'ecran SANS chargement, c'est-a-dire en mode creation :
+     * on saisissait l'en-tete et on choisissait les sacs d'un seul geste. Le
+     * parcours retenu passe desormais par « Nouveau chargement », puis par
+     * l'action « Completer depuis les achats » proposee sur la ligne du
+     * chargement encore vide — celle que garde le test suivant.
+     *
+     * ⚠️ CE TEST NE PROUVE PAS QUE LE MODE CREATION EST FERME. La route accepte
+     * toujours d'etre appelee sans chargement et reste joignable par son URL
+     * pour qui detient la permission. Retirer le bouton est un choix de
+     * parcours, pas une fermeture d'acces : les deux ne doivent pas etre
+     * confondus, sans quoi on croira le chemin verrouille alors qu'il ne l'est
+     * pas.
+     */
+    public function test_la_page_des_chargements_ne_propose_plus_de_constituer_depuis_les_achats(): void
+    {
+        $html = Livewire::actingAs($this->gestionnaire)
+            ->test(\App\Http\Livewire\Chargement\Index::class)
+            ->lastRenderedDom;
+
+        $this->assertStringNotContainsString('Constituer depuis les achats', $html);
+
+        // ⚠️ ON NE VERIFIE PAS ICI LA PRESENCE DE « Nouveau chargement ». Ce
+        // bouton depend de la permission CHARGEMENT AJOUT, qui vit EN BASE et
+        // n'est pas accordee au decor de ce test : l'affirmer rendrait ce test
+        // rouge pour une raison qui n'a rien a voir avec ce qu'il mesure.
+    }
+
     public function test_le_bouton_completer_n_apparait_que_sur_un_chargement_en_attente_vide_de_son_auteur(): void
     {
         $this->acheter($this->delegueA, ['07242500000301' => 60]);
