@@ -226,6 +226,59 @@ class AgribusinessListService
         $this->appliquerCriteresNommes($query, $criteres);
         $this->appliquerActivite($query, $criteres['activity_status'] ?? null);
         $this->appliquerAgrement($query, $criteres['agrement_status'] ?? null);
+        $this->appliquerAchatImpliqueParLaCampagne($query, $criteres);
+    }
+
+    /**
+     * ============================================================================
+     *  CHOISIR UNE CAMPAGNE, C'EST DEMANDER CEUX QUI Y ONT ACHETÉ
+     * ============================================================================
+     *
+     * Quand l'utilisateur ajoute le critère « Campagne » et valide, la liste ne
+     * montre plus que les coopératives ayant acheté sur cette campagne. Sans
+     * cela, le critère ne changeait que les CHIFFRES des colonnes : la liste
+     * gardait les mêmes lignes, la plupart à zéro, et il fallait ajouter un second
+     * critère « Activité » pour obtenir ce que le premier laissait attendre.
+     *
+     * ⚠️ LE PRODUIT EST DÉJÀ DEDANS. Une campagne appartient à une spéculation,
+     * et l'agrégat d'achats est borné à la campagne (voir
+     * AgribusinessMetrics::bornerAuxAchats) : « a acheté sur cette campagne »
+     * signifie donc bien « a acheté ce produit-là ».
+     *
+     * ----------------------------------------------------------------------------
+     *  ⚠️ LE CRITÈRE « ACTIVITÉ » GAGNE TOUJOURS, MÊME VIDE
+     * ----------------------------------------------------------------------------
+     *
+     * Dès que l'utilisateur a AJOUTÉ le critère « Activité », c'est lui qui
+     * décide — y compris laissé sur « Toutes ». Deux raisons :
+     *
+     *  1. Sans cela, « Inactives » deviendrait inatteignable dès qu'une campagne
+     *     est choisie : deux critères se contrediraient, et le plus discret
+     *     gagnerait en silence.
+     *  2. Cela laisse une porte de sortie. « Quelles coopératives étaient agréées
+     *     sur la campagne passée ? » est une question légitime qui n'a rien à voir
+     *     avec le fait d'avoir acheté : on ajoute « Activité », on le laisse sur
+     *     « Toutes », et la liste redevient complète.
+     *
+     * C'est pourquoi on teste la PRÉSENCE DE LA CLÉ et non sa valeur : le panneau
+     * n'émet « activity_status » que si le critère a été ajouté.
+     *
+     * ⚠️ MÊME RÈGLE POUR « year_id » : la clé n'existe que si le critère
+     * « Campagne » a été ajouté. La campagne que l'écran applique PAR DÉFAUT vient
+     * de la session et ne passe pas par là : ouvrir la page ne filtre donc rien,
+     * conformément à ce que le Conseil attend de l'écran d'accueil.
+     */
+    private function appliquerAchatImpliqueParLaCampagne(Builder $query, array $criteres): void
+    {
+        if (! array_key_exists('year_id', $criteres)) {
+            return;
+        }
+
+        if (array_key_exists('activity_status', $criteres)) {
+            return;
+        }
+
+        $query->where('activite.purchased_weight', '>', 0);
     }
 
     /** Le filtre « Délégation régionale » de l'écran. */
