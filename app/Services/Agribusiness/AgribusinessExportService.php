@@ -51,12 +51,20 @@ use Illuminate\Database\Eloquent\Builder;
  * Ce n'est pas un oubli, c'est un choix, et il faut le connaître avant de
  * « simplifier » ce fichier en le branchant sur AgribusinessListService :
  *
- *      profil                  à l'écran              dans le fichier
+ *      profil                  requête de liste       dans le fichier
  *      ---------------------------------------------------------------
  *      ADMIN / DEV / PANELYS   tout                   tout
  *      CONSEIL                 (voir ci-dessous)      tout
  *      DELEGATION              sa délégation          sa délégation
  *      COOPERATIVE / ADG       toute sa délégation    sa seule coopérative
+ *
+ * ⚠️ LA PREMIÈRE COLONNE EST CE QUE RENDRAIT LA REQUÊTE DE LISTE, PAS CE QUE CES
+ * PROFILS VOIENT. Un profil COOPERATIVE ou ADG n'atteint pas l'écran des
+ * coopératives : la permission « COOPERATIVE LISTE » ne lui est pas accordée, et
+ * l'extraction n'a qu'un point d'entrée, cet écran. La dernière ligne décrit
+ * donc une DÉFENSE EN PROFONDEUR, pas un écart vécu — elle compte parce que les
+ * permissions vivent EN BASE et se donnent par environnement, sans revue de
+ * code.
  *
  * ⚠️ **CONSEIL EST UN PROFIL NATIONAL, PAS RÉGIONAL.** C'est le Conseil du Café-
  * Cacao : son périmètre est le pays entier, et il exporte donc TOUTES les
@@ -182,10 +190,20 @@ class AgribusinessExportService
         // s'ajoutent en ET : ils ne peuvent que restreindre le périmètre.
         $this->liste->appliquerCriteres($query, $this->criteres);
 
-        return $query->addSelect([
-            'bought_weight' => $this->metrics->boughtWeight(),
-            'loaded_weight_total' => $this->metrics->loadedWeight(),
-        ]);
+        /**
+         * ⚠️ PLUS AUCUN addSelect ICI. Les deux sous-requêtes « bought_weight »
+         * et « loaded_weight_total » n'alimentaient que la colonne « Qté en
+         * stock », retirée du fichier. Corrélées, elles étaient évaluées POUR
+         * CHAQUE LIGNE, et l'export n'est pas paginé : les garder aurait coûté
+         * deux parcours supplémentaires par coopérative pour une valeur que
+         * plus personne ne lit.
+         *
+         * AgribusinessMetrics::boughtWeight() et loadedWeight() ne sont, de ce
+         * fait, plus appelées nulle part. Elles restent en place : les retirer
+         * est une décision à part, et leur documentation explique une
+         * distinction utile entre load_quantity et chargement_items.weight.
+         */
+        return $query;
     }
 
     /**
@@ -250,7 +268,14 @@ class AgribusinessExportService
         'Nom Coopérative',
         'Delegation régionale',
         'Contact',
-        'Qté en stock (Kg)',
+        /**
+         * ⚠️ « Qté en stock (Kg) » A ÉTÉ RETIRÉE ICI, entre « Contact » et
+         * « Qté achetée ». Les colonnes suivantes sont donc TOUTES DÉCALÉES
+         * D'UN RANG VERS LA GAUCHE : un destinataire qui lit ce fichier par
+         * numéro de colonne, et non par intitulé, lira désormais autre chose
+         * que ce qu'il attend. C'est la même prudence que pour un ajout au
+         * milieu, dans l'autre sens.
+         */
         'Qté achetée (Kg)',
         // ⚠️ LES TROIS NOUVELLES COLONNES SONT AJOUTÉES EN FIN DE LIGNE, et pas
         // rangées « logiquement » à côté de la quantité achetée. Les insérer au
@@ -283,24 +308,6 @@ class AgribusinessExportService
             'Nom Coopérative' => $row->name,
             'Delegation régionale' => $row->delegation_name,
             'Contact' => $this->formaterTelephone($row->phone),
-            /**
-             * Le stock est une SOUSTRACTION : acheté par les délégués moins
-             * chargé par les ADG, SUR TOUTES LES CAMPAGNES.
-             *
-             * ⚠️ **`loaded_weight_total`, PAS `loaded_weight`.** Les deux noms se
-             * ressemblent et ne disent pas la même chose :
-             *
-             *   loaded_weight_total -> `chargements.load_quantity`, sans borne de
-             *                          campagne : les deux moitiés du stock, qui
-             *                          est un cumul depuis toujours.
-             *   loaded_weight       -> `chargement_items.weight`, borné à la
-             *                          campagne et à la période : la colonne
-             *                          « Qté chargée » demandée par le Conseil.
-             *
-             * Les intervertir donnerait un stock calculé sur une seule campagne —
-             * un chiffre plausible, et faux.
-             */
-            'Qté en stock (Kg)' => format_amount($row->bought_weight - $row->loaded_weight_total),
             // ⚠️ L'espace final vient du code d'origine. Il est conservé : ces
             // cellules sont du texte de toute façon (format_amount sépare les
             // milliers par une espace), et modifier le contenu d'un fichier que

@@ -1101,6 +1101,51 @@ return [
                             . "est un garde-fou tourné vers l'avenir. C'est écrit dans le fichier.",
                     ],
                 ],
+                'agribusiness-export-reflete-ecran' => [
+                    'name' => "Coopératives — le fichier reflète ce que montre l'écran",
+                    'file' => 'tests/Feature/Agribusiness/AgribusinessExportRefleteEcranTest.php',
+                    'filter' => 'AgribusinessExportRefleteEcranTest',
+                    'type' => 'feature',
+                    'count' => 10,
+                    'what' => "Pour les mêmes critères et le même utilisateur, l'écran et le fichier "
+                        . "rendent le MÊME ensemble de coopératives : département, délégation, "
+                        . "activité, critères nommés, campagne, période d'activité, plusieurs "
+                        . "critères combinés, et aucun critère. Plus une vérification générale sur "
+                        . "trois profils : le fichier ne contient JAMAIS une ligne absente de "
+                        . "l'écran.",
+                    'why' => "AgribusinessExportScopeTest gardait le PÉRIMÈTRE — qui exporte quelles "
+                        . "coopératives — et rien d'autre. Les CRITÈRES de l'écran n'étaient "
+                        . "vérifiés nulle part de bout en bout : on savait qu'ils voyageaient "
+                        . "jusqu'au job, pas qu'ils produisaient le même ensemble de lignes des "
+                        . "deux côtés.",
+                    'guards' => [
+                        "🔴 UN CRITÈRE OUBLIÉ EN ROUTE NE LÈVE AUCUNE ERREUR. Le fichier est "
+                            . "simplement PLUS LARGE que l'écran, et son destinataire n'a aucun moyen "
+                            . "de s'en apercevoir — il croit lire ce qu'on lui a montré. C'est l'écart "
+                            . "le plus coûteux du projet, et celui qu'on ne voit qu'en recomptant.",
+                        "⚠️ LA RÈGLE FIGÉE EST UNE INCLUSION, PAS UNE ÉGALITÉ : le fichier est un "
+                            . "SOUS-ENSEMBLE de l'écran, jamais l'inverse. L'export borne certains "
+                            . "profils plus étroitement que la requête de liste, et c'est une "
+                            . "barrière, pas une incohérence à harmoniser.",
+                        "⚠️ UN PROFIL COOPERATIVE OU ADG N'ATTEINT PAS CET ÉCRAN : la permission "
+                            . "COOPERATIVE LISTE ne lui est pas accordée, et l'extraction n'a qu'un "
+                            . "point d'entrée, AgribusinessTable::exportSelected(). Le test qui le "
+                            . "concerne garde une DÉFENSE EN PROFONDEUR, pas un écart vécu — il "
+                            . "compte parce que les permissions vivent EN BASE et se donnent par "
+                            . "environnement, sans passer par aucune revue de code.",
+                        "⚠️ LA PÉRIODE EST LE SEUL CRITÈRE AU CÂBLAGE DIFFÉRENT : les autres voyagent "
+                            . "tels quels dans \"criteres\", elle est résolue en CampagnePeriode par le "
+                            . "tableau et part sous debut_activite / fin_activite. Deux chemins pour "
+                            . "une même intention, donc deux occasions de diverger.",
+                        "⚠️ L'AGRÉMENT N'EST PAS COUVERT DE BOUT EN BOUT ici : il demande un miroir "
+                            . "CCC peuplé. Il reste vérifié côté écran par AgribusinessActiviteTest.",
+                        "⚠️ LA FABRIQUE MET UNE ANNÉE SEULE dans year_start_at, que CampagnePeriode "
+                            . "ignore faute de format AAAA-MM-JJ : le test de période pose donc des "
+                            . "bornes réelles sur la campagne, sans quoi il ne recadrerait rien et "
+                            . "passerait au vert en ne mesurant plus rien.",
+                    ],
+                ],
+
                 'agribusiness-campagne-implique-achat' => [
                     'name' => 'Coopératives — choisir une campagne ne garde que les acheteuses',
                     'file' => 'tests/Feature/Agribusiness/AgribusinessCampagneImpliqueAchatTest.php',
