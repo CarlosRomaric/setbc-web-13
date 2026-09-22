@@ -7,7 +7,6 @@ use App\Models\Delegation;
 use App\Models\Farmer;
 use App\Models\Purchase;
 use App\Models\Speculation;
-use App\Models\Stock;
 use App\Models\User;
 use App\Models\Year;
 use App\Services\Agribusiness\AgribusinessExportService;
@@ -167,18 +166,18 @@ class AgribusinessExportServiceTest extends TestCase
      *
      * On exécute les DEUX versions sur les mêmes données :
      *
-     *   - l'ancienne : Stock::agribusinessVerifiedStockQuery() et
-     *     Agribusiness::agribusinessBuyQuery(), appelées par coopérative ;
-     *   - la nouvelle : les colonnes remontées par la requête d'export.
+     *   - l'ancienne : Agribusiness::agribusinessBuyQuery(), appelée par
+     *     coopérative ;
+     *   - la nouvelle : la colonne remontée par la requête d'export.
      *
-     * Elles doivent donner le MÊME chiffre. Tant que les anciennes méthodes
-     * existent — elles servent encore ailleurs, notamment à BuyerTable — ce test
-     * reste la meilleure preuve que rien n'a bougé dans les fichiers reçus.
+     * Elles doivent donner le MÊME chiffre. Tant que l'ancienne méthode existe
+     * — elle sert encore ailleurs, notamment à BuyerTable — ce test reste la
+     * meilleure preuve que rien n'a bougé dans les fichiers reçus.
      *
-     * Le décor est volontairement varié : deux délégués, un ADG qui charge, et
-     * un achat sur une campagne passée que la quantité achetée doit ignorer mais
-     * que le stock, lui, compte (les deux colonnes n'ont pas la même assiette —
-     * c'était déjà le cas avant, et on le conserve).
+     * ⚠️ L'ÉQUIVALENCE PORTAIT AUSSI SUR « Qté en stock », colonne retirée du
+     * fichier. Le décor garde son ADG qui charge et son achat sur une campagne
+     * passée : ils ne servent plus à comparer un stock, mais ils vérifient
+     * toujours que la quantité achetée IGNORE l'un et l'autre.
      */
     public function test_les_valeurs_sont_identiques_a_celles_des_anciennes_methodes(): void
     {
@@ -199,7 +198,6 @@ class AgribusinessExportServiceTest extends TestCase
         // le service se trouve aussi (aucune spéculation choisie).
         session()->forget(['speculation_id', 'year_id']);
 
-        $attenduStock = Stock::agribusinessVerifiedStockQuery($coop->id);
         $attenduAchat = Agribusiness::agribusinessBuyQuery($coop->id);
 
         $ligne = $this->ligne($this->service()->rows(), 'SCEQUIV');
@@ -207,34 +205,36 @@ class AgribusinessExportServiceTest extends TestCase
         $this->assertNotNull($ligne, "La coopérative n'apparaît pas dans l'export.");
 
         $this->assertSame(
-            format_amount($attenduStock),
-            $ligne['Qté en stock (Kg)'],
-            'Le stock calculé par la requête diffère de celui de Stock::agribusinessVerifiedStockQuery().'
-        );
-
-        $this->assertSame(
             format_amount($attenduAchat) . ' ',
             $ligne['Qté achetée (Kg)'],
             'La quantité achetée diffère de celle de Agribusiness::agribusinessBuyQuery().'
         );
 
-        // Et les chiffres ne sont pas nuls des deux côtés, sinon l'égalité ne
-        // prouverait rien : 175 achetés sur la campagne, 1075 − 60 en stock.
+        // Et le chiffre n'est pas nul, sinon l'égalité ne prouverait rien :
+        // 175 achetés sur la campagne, l'achat de 900 sur la campagne passée
+        // restant bien en dehors.
         $this->assertSame('175 ', $ligne['Qté achetée (Kg)']);
-        $this->assertSame('1 015', $ligne['Qté en stock (Kg)']);
+
+        $this->assertArrayNotHasKey(
+            'Qté en stock (Kg)',
+            $ligne,
+            'La colonne a ete retiree du fichier : elle ne doit plus reapparaitre.'
+        );
     }
 
     /**
-     * ⚠️ SEULS LES « delegue » COMPTENT DANS LE STOCK, ET SEULS LES « ADG »
-     * DÉDUISENT.
+     * ⚠️ « Qté achetée » NE FILTRE PAS LE TYPE DE L'ACHETEUR.
      *
-     * C'est la règle d'origine, reproduite telle quelle. Un achat saisi par un
-     * utilisateur d'un autre type n'entre pas dans le stock — alors qu'il entre
-     * dans la quantité achetée, qui ne filtre pas le type. Les deux colonnes ne
-     * répondent pas à la même question, et c'est ce test qui l'empêche d'être
-     * « harmonisé » par mégarde.
+     * C'est la règle d'origine, reproduite telle quelle : un achat saisi par un
+     * utilisateur qui n'est pas délégué entre quand même dans cette colonne.
+     *
+     * ⚠️ CE TEST OPPOSAIT CETTE COLONNE À « Qté en stock », qui ne comptait QUE
+     * les délégués et ne déduisait QUE les ADG. Le stock ayant quitté le
+     * fichier, il ne reste que la moitié encore vérifiable — mais elle vaut
+     * d'être gardée : c'est elle qui empêche qu'on « harmonise » un jour cette
+     * colonne sur le type d'acheteur, en croyant corriger une incohérence.
      */
-    public function test_le_stock_ne_compte_que_les_delegues_et_ne_deduit_que_les_adg(): void
+    public function test_la_quantite_achetee_ne_filtre_pas_le_type_d_acheteur(): void
     {
         $coop = $this->cooperative('SCTYPES');
 
@@ -243,9 +243,7 @@ class AgribusinessExportServiceTest extends TestCase
 
         $ligne = $this->ligne($this->service()->rows(), 'SCTYPES');
 
-        // Stock : seul l'achat du délégué, soit 100.
-        $this->assertSame('100', $ligne['Qté en stock (Kg)']);
-        // Quantité achetée : les deux, soit 600 — elle ne filtre pas le type.
+        // Les deux achats, soit 600 : le type de l'acheteur n'entre pas en compte.
         $this->assertSame('600 ', $ligne['Qté achetée (Kg)']);
     }
 
@@ -407,7 +405,11 @@ class AgribusinessExportServiceTest extends TestCase
         $this->assertSame('SCFICHIER', $contenu[1][0]);        // Identifiant
         $this->assertSame('DELEGATION NORD', $contenu[1][3]);  // Delegation régionale
         $this->assertSame('01 02 03 04 05', $contenu[1][4]);   // Contact
-        $this->assertSame('100', trim($contenu[1][6]));        // Qté achetée
+        // ⚠️ INDICE 5, ET NON 6. Le retrait de « Qté en stock » a décalé toutes
+        // les colonnes suivantes d'un rang vers la gauche. Ce test est la
+        // démonstration du risque que porte ce genre de changement pour les
+        // destinataires qui lisent le fichier par numéro de colonne.
+        $this->assertSame('100', trim($contenu[1][5]));        // Qté achetée
     }
 
     /**
