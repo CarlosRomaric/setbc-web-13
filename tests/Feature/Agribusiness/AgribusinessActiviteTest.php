@@ -345,6 +345,16 @@ class AgribusinessActiviteTest extends TestCase
         // Agréée en 2024-2025 seulement.
         $this->agrement($plus, 2024);
 
+        // ⚠️ UN ACHAT SUR LA CAMPAGNE PRÉCÉDENTE, POUR CHACUNE. Depuis que
+        // choisir une campagne implique « a acheté sur cette campagne » (voir
+        // AgribusinessListService::appliquerAchatImpliqueParLaCampagne), deux
+        // coopératives sans le moindre achat sortiraient de la liste dès qu'on
+        // pose un year_id — et ce test parlerait alors d'activité, pas
+        // d'agrément. L'achat les y maintient pour que le test continue de
+        // vérifier CE QU'IL ANNONCE : que l'agrément se lit campagne par campagne.
+        $this->achat($toujours, 10, '2024-11-05 08:00:00', $this->campagnePrecedente);
+        $this->achat($plus, 10, '2024-11-05 08:00:00', $this->campagnePrecedente);
+
         $agreees = $this->lignes(['agrement_status' => AgribusinessListService::AGREEE]);
         $this->assertTrue($agreees->has('SCAGREEE'));
         $this->assertFalse($agreees->has('SCEXAGREEE'));
