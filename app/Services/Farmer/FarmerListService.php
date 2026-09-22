@@ -3,6 +3,7 @@
 namespace App\Services\Farmer;
 
 use App\Models\Agribusiness;
+use App\Models\Departement;
 use App\Models\Farmer;
 use App\Models\User;
 use App\Support\CampagnePeriode;
@@ -520,12 +521,6 @@ class FarmerListService
             'matricule' => 'farmers.identifier',
             'nom' => 'farmers.lastname',
             'prenom' => 'farmers.firstname',
-            /**
-             * ⚠️ LE DÉPARTEMENT DU PRODUCTEUR — PAS LA DÉLÉGATION DE SA
-             * COOPÉRATIVE. Les intervertir donnerait des résultats faux sans
-             * lever la moindre erreur.
-             */
-            'departement' => 'farmers.departement',
         ];
 
         foreach ($champs as $critere => $colonne) {
@@ -546,5 +541,86 @@ class FarmerListService
         if ($telephone !== '') {
             $query->where('farmers.phone', 'like', $telephone . '%');
         }
+
+        /**
+         * ⚠️ LE DÉPARTEMENT SE COMPARE À L'IDENTIQUE, PAS EN « COMMENCE PAR ».
+         *
+         * Il était traité comme les champs de texte libre ci-dessus, parce qu'il
+         * se saisissait au clavier. C'est maintenant une liste déroulante
+         * alimentée par le référentiel : la valeur reçue est un nom exact, et un
+         * « like BOUNA% » ramènerait aussi BOUNAKRO — un département voisin que
+         * personne n'a demandé, sans que rien ne le signale.
+         *
+         * ⚠️ C'EST LE DÉPARTEMENT DU PRODUCTEUR, pas la délégation de sa
+         * coopérative. Les intervertir donnerait des résultats faux sans lever la
+         * moindre erreur.
+         */
+        $departement = $criteres['departement'] ?? null;
+
+        if (is_string($departement) && trim($departement) !== '') {
+            $query->where('farmers.departement', '=', trim($departement));
+        }
+
+        $this->appliquerDelegationChoisie($query, $criteres['delegation'] ?? null);
+    }
+
+    /**
+     * ============================================================================
+     *  LE CRITERE « DELEGATION REGIONALE »
+     * ============================================================================
+     *
+     * Il retient les producteurs dont le DEPARTEMENT appartient a cette
+     * delegation, en s'appuyant sur le referentiel « departements ».
+     *
+     * ----------------------------------------------------------------------------
+     *  ⚠️ POURQUOI PAS « farmers.delegation », QUI EXISTE POURTANT
+     * ----------------------------------------------------------------------------
+     *
+     * Parce que cette colonne est incomplete. Mesure en base de developpement :
+     * 33 386 producteurs sur 248 034 l'ont a NULL — et pour la seule delegation
+     * de DIVO, filtrer dessus rend 19 641 producteurs la ou le referentiel en
+     * rattache 22 994. Plus de trois mille producteurs, pourtant bien pourvus
+     * d'un departement, disparaitraient d'une liste censee montrer leur
+     * delegation.
+     *
+     * Passer par les departements donne en outre la MEME definition que la liste
+     * deroulante de l'ecran, qui propose les departements de la delegation
+     * choisie. Deux definitions concurrentes de « appartenir a une delegation »
+     * finiraient immanquablement par diverger.
+     *
+     * ⚠️ CE CRITERE NE PEUT QUE RESTREINDRE. Il s'ajoute en ET au cloisonnement
+     * pose plus haut : un « delegation » forge a la main par un profil borne a sa
+     * delegation ne lui ouvre rien, il lui rend une liste vide.
+     *
+     * ⚠️ LA BRANCHE FINALE FERME. Une delegation inconnue ne rend aucun
+     * departement : plutot qu'ignorer le critere — ce qui afficherait la liste
+     * entiere sous un filtre que l'utilisateur croit applique — on ne rend rien.
+     */
+    private function appliquerDelegationChoisie(Builder $query, $delegation): void
+    {
+        /**
+         * ⚠️ ON N'EXIGE PAS UNE CHAINE, ET CE N'EST PAS DE LA COMPLAISANCE.
+         *
+         * Un « is_string() » ici ecarterait SILENCIEUSEMENT un identifiant recu
+         * sous une autre forme — typiquement l'objet Uuid que rend un modele
+         * fraichement cree, ou un entier pour les delegations les plus anciennes,
+         * dont l'id est numerique. Le critere serait alors ignore et la liste
+         * rendue PLUS LARGE que demandee, sans la moindre erreur.
+         *
+         * On refuse donc seulement ce qui ne peut pas etre un identifiant.
+         */
+        if (empty($delegation) || is_array($delegation)) {
+            return;
+        }
+
+        $departements = Departement::nomsDeLaDelegation((string) $delegation);
+
+        if ($departements === []) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $query->whereIn('farmers.departement', $departements);
     }
 }
