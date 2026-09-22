@@ -1101,6 +1101,49 @@ return [
                             . "est un garde-fou tourné vers l'avenir. C'est écrit dans le fichier.",
                     ],
                 ],
+                'agribusiness-campagne-implique-achat' => [
+                    'name' => 'Coopératives — choisir une campagne ne garde que les acheteuses',
+                    'file' => 'tests/Feature/Agribusiness/AgribusinessCampagneImpliqueAchatTest.php',
+                    'filter' => 'AgribusinessCampagneImpliqueAchatTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "Ajouter le critère « Campagne » et valider ne laisse que les "
+                        . "coopératives ayant acheté SUR cette campagne — un achat sur une autre "
+                        . "campagne ne suffit pas. Sans ce critère, la liste reste complète. Et le "
+                        . "critère « Activité », dès qu'il est ajouté, reprend la main.",
+                    'why' => "Le critère ne touchait que les CHIFFRES des colonnes : la liste gardait "
+                        . "exactement les mêmes lignes, la plupart à zéro, et il fallait ajouter un "
+                        . "second critère « Activité » pour obtenir ce que le premier laissait "
+                        . "attendre. Demander une campagne et recevoir des coopératives qui n'y ont "
+                        . "rien fait n'est pas une réponse utile.",
+                    'guards' => [
+                        "🔴 L'ÉCRAN D'ACCUEIL NE DOIT RIEN FILTRER. La campagne appliquée par "
+                            . "défaut vient de la SESSION, pas du panneau : elle ne pose aucune clé "
+                            . "« year_id » et n'entraîne donc aucune restriction. Si elle la posait, "
+                            . "ouvrir la page masquerait d'un coup toutes les coopératives sans achat "
+                            . "— un changement que personne n'a demandé. Un test le fige.",
+                        "⚠️ LE CRITÈRE « ACTIVITÉ » GAGNE TOUJOURS, MÊME LAISSÉ SUR « Toutes ». On "
+                            . "teste la PRÉSENCE DE LA CLÉ, pas sa valeur. Deux raisons : sans cela "
+                            . "« Inactives » deviendrait inatteignable dès qu'une campagne est choisie "
+                            . "(deux critères se contrediraient, et le plus discret gagnerait en "
+                            . "silence) ; et cela laisse une porte de sortie pour les questions qui "
+                            . "n'ont rien à voir avec l'achat, comme « qui était agréé sur la "
+                            . "campagne passée ? ».",
+                        "⚠️ LA RÈGLE VIT DANS appliquerCriteres(), donc L'EXPORT LA SUIT. "
+                            . "AgribusinessExportService appelle la même méthode : la poser dans le "
+                            . "composant Livewire aurait fait diverger l'écran et le fichier, "
+                            . "l'écart que ce projet châtie partout ailleurs.",
+                        "🐞 LE TEST NEUTRALISE LES OBSERVATEURS D'ACHAT. Ils planifient un recalcul "
+                            . "de hash à l'extinction de PHP, quand le conteneur n'existe plus : sans "
+                            . "le garde, la suite affiche « passed » puis meurt en fatal avec le code "
+                            . "255. Du rouge invisible — toujours vérifier le vrai code de sortie.",
+                        "⚠️ UN TEST VOISIN A DÛ ÊTRE AJUSTÉ : l_agrement_se_pose_par_campagne posait un "
+                            . "year_id sur deux coopératives SANS AUCUN ACHAT, qui sortaient donc de la "
+                            . "liste. On leur a donné un achat sur la campagne précédente pour qu'il "
+                            . "continue de vérifier ce qu'il annonce — l'agrément — et non l'activité.",
+                    ],
+                ],
+
                 'agribusiness-filtre-departement' => [
                     'name' => 'Coopératives — le département est une liste déroulante',
                     'file' => 'tests/Feature/Agribusiness/AgribusinessFiltreDepartementTest.php',
