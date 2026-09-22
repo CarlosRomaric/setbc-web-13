@@ -1759,6 +1759,46 @@ return [
                             . "Attention, il se transpose à SQL Server, PAS la durée.",
                     ],
                 ],
+                'chargement-depuis-achats-ecran' => [
+                    'name' => "Chargement sans scan — l'écran et ses accès",
+                    'file' => 'tests/Feature/Chargement/ConstituerDepuisAchatsEcranTest.php',
+                    'filter' => 'ConstituerDepuisAchatsEcranTest',
+                    'type' => 'feature',
+                    'count' => 24,
+                    'what' => "Le parcours « constituer un chargement depuis les achats », sans scan : "
+                        . "qui ouvre l'écran, quels chargements proposent « Compléter depuis les "
+                        . "achats », la sélection d'un achat entier ou de quelques sacs, le retrait "
+                        . "d'un sac, d'un achat ou d'un délégué, et le résumé qui suit. Plus, "
+                        . "désormais : la page /chargements ne propose plus le bouton « Constituer "
+                        . "depuis les achats ».",
+                    'why' => "C'est un parcours de saisie MANUELLE de ce que le scan produit "
+                        . "normalement : il crée des lignes de chargement sans passer par le "
+                        . "magasinier. Son accès et son périmètre méritent donc d'être figés aussi "
+                        . "précisément que ceux d'un export.",
+                    'guards' => [
+                        "⚠️ LE BOUTON RETIRÉ DE /chargements OUVRAIT LE MODE CRÉATION : l'écran sans "
+                            . "chargement, en-tête à saisir et sacs à choisir d'un seul geste. Le "
+                            . "parcours retenu passe par « Nouveau chargement » puis par l'action "
+                            . "« Compléter depuis les achats » sur la ligne du chargement encore vide.",
+                        "\U0001F534 RETIRER LE BOUTON N'EST PAS FERMER L'ACCÈS. La route accepte "
+                            . "toujours d'être appelée SANS chargement — voir "
+                            . "ChargementController::depuisAchats() — et reste joignable par son URL "
+                            . "pour qui détient la permission. Confondre les deux ferait croire le "
+                            . "chemin verrouillé alors qu'il ne l'est pas.",
+                        "⚠️ « Compléter depuis les achats » n'apparaît que sur un chargement EN "
+                            . "ATTENTE, ENCORE VIDE, et DE SON AUTEUR. La règle est revérifiée à "
+                            . "l'ouverture et à la validation, pas seulement à l'affichage du bouton : "
+                            . "une ligne d'action masquée ne protège rien.",
+                        "⚠️ UN COMPTE SANS COOPÉRATIVE EST REFUSÉ MÊME AVEC LA PERMISSION. Sans cette "
+                            . "branche, il n'aurait aucun périmètre — et un périmètre absent s'ouvre "
+                            . "plus souvent qu'il ne se ferme.",
+                        "⚠️ CE TEST N'AFFIRME PAS LA PRÉSENCE DE « Nouveau chargement ». Ce bouton "
+                            . "dépend de la permission CHARGEMENT AJOUT, qui vit EN BASE et n'est pas "
+                            . "accordée au décor : l'affirmer rendrait le test rouge pour une raison "
+                            . "étrangère à ce qu'il mesure.",
+                    ],
+                ],
+
                 'chargement-table-scope' => [
                     'name' => 'Liste des chargements — qui voit quoi',
                     'file' => 'tests/Feature/Chargement/ChargementTableScopeTest.php',

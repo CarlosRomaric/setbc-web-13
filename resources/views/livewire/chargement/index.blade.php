@@ -15,9 +15,21 @@
         @canany(['CHARGEMENT AJOUT'])
             <a onclick="Livewire.emit('openModal', 'chargement.create-chargement')" class="btn-primary" title="Chargement constitué par le scan du magasinier">Nouveau chargement  <i class="fa fa-plus"></i></a>
         @endcanany
-        @can(\App\Support\ChargementDepuisAchatsAccess::PERMISSION)
-            <a href="{{ route('backend.chargements.depuis-achats') }}" class="btn-primary" title="Choisir les sacs dans les achats enregistrés, sans scan">Constituer depuis les achats  <i class="fa fa-list"></i></a>
-        @endcan
+        {{--
+            ⚠️ LE BOUTON « CONSTITUER DEPUIS LES ACHATS » A ÉTÉ RETIRÉ D'ICI.
+
+            Il ouvrait l'écran SANS chargement, c'est-à-dire en mode création :
+            on saisissait l'en-tête et on choisissait les sacs d'un seul geste.
+            Le parcours retenu passe désormais par « Nouveau chargement », puis
+            par l'action « Compléter depuis les achats » proposée sur la ligne du
+            chargement encore vide (voir ChargementTable).
+
+            ⚠️ NE PAS LE REMETTRE SANS DÉCIDER DU SORT DE LA ROUTE. Elle accepte
+            toujours d'être appelée sans chargement — voir
+            ChargementController::depuisAchats() — et reste donc joignable par son
+            URL pour qui détient la permission. Le bouton parti, c'est le seul
+            reste du mode création.
+        --}}
     </div>
 
     {{-- Filter bar --}}
