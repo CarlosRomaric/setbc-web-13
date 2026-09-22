@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Farmer;
 
 use App\Jobs\ExportFarmerDataJob;
 use App\Support\CampagnePeriode;
+use Illuminate\Support\Str;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
 
@@ -128,16 +129,33 @@ class FarmerExcel extends ModalComponent
     }
 
     /**
-     * Le nom du fichier porte le périmètre : un utilisateur qui lance plusieurs
-     * extractions dans la journée doit pouvoir les distinguer dans sa boîte.
+     * ============================================================================
+     *  LE NOM DU FICHIER PORTE LE PÉRIMÈTRE
+     * ============================================================================
      *
-     * ⚠️ Il finit dans un chemin de fichier : on n'y laisse que des caractères
-     * sûrs. Sans cela, un nom de campagne contenant « / » écrirait ailleurs que
-     * dans le dossier prévu.
+     * La règle tient en une phrase : le nom annonce la CAMPAGNE, puis la
+     * PÉRIODE si l'utilisateur en a choisi une. Quand rien n'est sélectionné, la
+     * date d'extraction s'ajoute pour que deux fichiers ne portent pas le même
+     * nom.
+     *
+     *   document-liste-des-producteurs-Campagne-principale-2025-2026
+     *   document-liste-des-producteurs-Campagne-principale-2025-2026-du-2026-03-01-au-2026-04-30
+     *   document-liste-des-producteurs-toutes-campagnes-2026-09-22
+     *
+     * 🐞 CE QUI MANQUAIT : le nom ne portait QUE les dates. Une extraction sur
+     * une campagne entière n'en a pas — debut() et fin() valent alors null (voir
+     * CampagnePeriode) — et le fichier s'appelait donc
+     * « document-liste-des-producteurs-2026-09-22 », sans le moindre indice de la
+     * campagne demandée. Deux extractions de deux campagnes différentes le même
+     * jour arrivaient sous le MÊME nom dans la boîte mail.
+     *
+     * ⚠️ LA FENÊTRE ANNONÇAIT DÉJÀ CE PÉRIMÈTRE À L'ÉCRAN (voir
+     * getPerimetreProperty), mais le fichier, lui, l'oubliait. C'est le fichier
+     * qu'on retrouve trois semaines plus tard, pas l'écran.
      */
     private function nomDuFichier(): string
     {
-        $morceaux = ['document-liste-des-producteurs'];
+        $morceaux = ['document-liste-des-producteurs', $this->libelleDuPerimetre()];
 
         if (! empty($this->contexte['start_date'])) {
             $morceaux[] = 'du-' . $this->contexte['start_date'];
@@ -147,11 +165,53 @@ class FarmerExcel extends ModalComponent
             $morceaux[] = 'au-' . $this->contexte['end_date'];
         }
 
-        if (count($morceaux) === 1) {
+        // Ni campagne ni période : sans repère, deux extractions se ressemblent.
+        if (count($morceaux) === 2 && empty($this->contexte['year_id'])) {
             $morceaux[] = date('Y-m-d');
         }
 
-        return preg_replace('/[^A-Za-z0-9_-]/', '-', implode('-', $morceaux));
+        return $this->assainir(implode('-', $morceaux));
+    }
+
+    /**
+     * Le nom de la campagne retenue, ou « toutes-campagnes ».
+     *
+     * ⚠️ « Campagne sélectionnée » EST UN REPLI, PAS UN LIBELLÉ NORMAL : il ne
+     * sort que si l'identifiant de campagne ne correspond à aucune ligne — une
+     * campagne supprimée entre l'affichage et l'envoi, par exemple. Mieux vaut
+     * un nom vague qu'un « null » au milieu du fichier.
+     */
+    private function libelleDuPerimetre(): string
+    {
+        $campagneId = $this->contexte['year_id'] ?? null;
+
+        if (! $campagneId) {
+            return 'toutes-campagnes';
+        }
+
+        $campagne = CampagnePeriode::pour($campagneId)->campagne();
+
+        return $campagne ? $campagne->name : 'campagne-selectionnee';
+    }
+
+    /**
+     * Rend une chaîne utilisable comme nom de fichier.
+     *
+     * ⚠️ Str::ascii() D'ABORD, ET CE N'EST PAS COSMETIQUE. Le nettoyage qui suit
+     * travaille OCTET PAR OCTET : en UTF-8, un « é » en occupe deux, et devenait
+     * donc DEUX tirets — « intermédiaire » s'écrivait « interm--diaire ». La
+     * translitération règle le cas à la source.
+     *
+     * ⚠️ Le nom finit dans un chemin de fichier ET dans un en-tête de courriel :
+     * on n'y laisse que des caractères sûrs. Sans cela, un nom de campagne
+     * contenant « / » écrirait ailleurs que dans le dossier prévu.
+     */
+    private function assainir(string $valeur): string
+    {
+        $valeur = preg_replace('/[^A-Za-z0-9_-]/', '-', Str::ascii($valeur));
+
+        // « 2025 - 2026 » produit trois tirets d'affilée : on les replie.
+        return trim(preg_replace('/-+/', '-', $valeur), '-');
     }
 
     public function render()

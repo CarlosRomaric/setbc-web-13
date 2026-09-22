@@ -932,6 +932,40 @@ return [
                             . "de la ligne.",
                     ],
                 ],
+                'farmer-export-nom-fichier' => [
+                    'name' => 'Producteurs — le nom du fichier extrait dit son périmètre',
+                    'file' => 'tests/Feature/Farmer/FarmerExportNomFichierTest.php',
+                    'filter' => 'FarmerExportNomFichierTest',
+                    'type' => 'feature',
+                    'count' => 8,
+                    'what' => "Le nom du classeur envoyé par mail porte la campagne choisie, puis les "
+                        . "bornes de la période quand l'utilisateur en a sélectionné une, et "
+                        . "« toutes-campagnes » sinon. Il ne contient que des caractères sûrs, les "
+                        . "accents sont translitérés et les tirets consécutifs repliés.",
+                    'why' => "🐞 LE NOM NE PORTAIT QUE LES DATES. Or une extraction sur une campagne "
+                        . "ENTIÈRE n'en a aucune : debut() et fin() valent null (voir CampagnePeriode), "
+                        . "donc le fichier s'appelait « document-liste-des-producteurs-2026-09-22 » — "
+                        . "la date du jour, et rien de la campagne. Deux extractions de deux "
+                        . "campagnes différentes lancées le même jour arrivaient sous le MÊME nom.",
+                    'guards' => [
+                        "⚠️ LA FENÊTRE ANNONÇAIT DÉJÀ CE PÉRIMÈTRE À L'ÉCRAN "
+                            . "(getPerimetreProperty), mais le fichier l'oubliait. C'est le fichier "
+                            . "qu'on retrouve trois semaines plus tard, pas l'écran : les deux doivent "
+                            . "dire la même chose.",
+                        "🔴 LE NOM TRAVERSE DEUX ENDROITS DANGEREUX : il devient un CHEMIN DE "
+                            . "FICHIER (exports/<nom>-xxxxxxxx.xlsx) et un EN-TÊTE DE COURRIEL "
+                            . "('as' => <nom>.xlsx). Un nom de campagne contenant « / » écrirait "
+                            . "ailleurs que dans le dossier prévu. Le test sur les caractères "
+                            . "spéciaux n'est donc pas un test de confort.",
+                        "⚠️ Str::ascii() AVANT LE NETTOYAGE. Celui-ci travaille OCTET PAR OCTET : en "
+                            . "UTF-8 un « é » en occupe deux et devenait DEUX tirets, si bien que "
+                            . "« intermédiaire » s'écrivait « interm--diaire ».",
+                        "⚠️ LE TEST PASSE PAR LE JOB, pas par la méthode privée : c'est le nom "
+                            . "réellement transmis qui finit sur la pièce jointe, et tester la méthode "
+                            . "seule laisserait passer un oubli de câblage.",
+                    ],
+                ],
+
                 'farmer-filter-panel' => [
                     'name' => 'Producteurs — campagne et période dans le panneau de recherche',
                     'file' => 'tests/Feature/Farmer/FarmerFilterPanelTest.php',
