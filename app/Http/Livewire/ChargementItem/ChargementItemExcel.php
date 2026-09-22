@@ -2,86 +2,99 @@
 
 namespace App\Http\Livewire\ChargementItem;
 
-use Livewire\Component;
-use App\Models\ChargementItem;
-use LivewireUI\Modal\ModalComponent;
-use Maatwebsite\Excel\Facades\Excel;
 use App\Jobs\ExportChargementItemDataJob;
-use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use App\Http\Livewire\ExportExcel\ExportExcel;
+use LivewireUI\Modal\ModalComponent;
 
+/**
+ * ============================================================================
+ *  EXPORTER LES ÉLÉMENTS D'UN CHARGEMENT — TOUJOURS LE CHARGEMENT ENTIER
+ * ============================================================================
+ *
+ * Cette fenêtre demande une adresse e-mail, et rien d'autre. Le travail part
+ * ensuite à ExportChargementItemDataJob : le classeur est préparé en tâche de
+ * fond puis envoyé par mail.
+ *
+ * ----------------------------------------------------------------------------
+ *  CE QUI A ÉTÉ RETIRÉ, ET POURQUOI
+ * ----------------------------------------------------------------------------
+ *
+ * La fenêtre demandait une période. Elle a connu deux états successifs :
+ *
+ *   1. dates OBLIGATOIRES, avec une fin calculée d'office à « début + 7 jours »
+ *      et un champ de fin en lecture seule. L'utilisateur ne choisissait donc
+ *      pas une période : il choisissait un point de départ et recevait une
+ *      semaine. Un chargement étalé sur trois semaines demandait trois
+ *      extractions, à recoller à la main ;
+ *   2. dates FACULTATIVES, deux champs vides valant « tout le chargement ».
+ *
+ * Elles disparaissent maintenant tout à fait. **Un chargement est déjà un
+ * périmètre** : il a un début, une fin, et un contenu arrêté. Découper son
+ * contenu par dates de saisie ne répond à aucune question métier — on veut les
+ * éléments DE CE chargement, pas ceux qui ont été scannés un mardi. Les deux
+ * champs ne servaient plus qu'à produire des fichiers partiels, et un fichier
+ * partiel qui ne dit pas qu'il l'est finit toujours par être pris pour le tout.
+ *
+ * ⚠️ CE N'EST PAS QU'UNE SUPPRESSION DE CONTRÔLE. Les dates bornaient aussi, par
+ * effet de bord, le VOLUME extrait. En les retirant, on retire ce garde-fou
+ * accidentel : c'est le filtre sur le chargement qui doit tenir le périmètre, et
+ * il est pour cette raison EXIGÉ côté job — voir ExportChargementItemDataJob,
+ * qui refuse d'exporter quoi que ce soit sans chargement ciblé.
+ */
 class ChargementItemExcel extends ModalComponent
 {
     use LivewireAlert;
-    public $email, $queryChargementItem;
+
+    public $email;
+
+    public $queryChargementItem;
+
     public $referenceChargement;
-    public $startDate = null;
-    public $endDate = null;
+
     public $emailError;
-    public $dateError;
-
-
 
     public function rules()
     {
-       $rules = [
+        return [
             'email' => 'required|email',
-            'startDate' => 'nullable|date',
-            'endDate' => 'nullable|date',
         ];
-
-        return $rules;
-    }
-
-    public function updatedStartDate()
-    {
-        if ($this->startDate) {
-            $start = new \DateTime($this->startDate);
-            $end = clone $start;
-            $end->modify('+7 days');
-            $this->endDate = $end->format('Y-m-d');
-        } else {
-            $this->endDate = null;
-        }
     }
 
     public function exportSelected()
     {
-        // Réinitialiser les erreurs
         $this->emailError = '';
-        $this->dateError = '';
 
-        // Validation de l'email
+        // L'adresse est la seule donnée obligatoire, et elle est validée ICI et
+        // pas seulement dans le navigateur : c'est elle qui décide où part le
+        // fichier.
         if (empty($this->email)) {
             $this->emailError = 'Veuillez renseigner l\'email';
             $this->alert('error', 'Veuillez renseigner l\'email');
+
             return;
         }
 
-        // Validation des dates - maintenant obligatoires
-        if (empty($this->startDate) || empty($this->endDate)) {
-            $this->dateError = 'Veuillez sélectionner une période complète (date de début et date de fin)';
-            $this->alert('error', 'Veuillez sélectionner une période complète');
-            return;
-        }
+        ExportChargementItemDataJob::dispatch(
+            $this->queryChargementItem,
+            $this->email,
+            $this->nomDuFichier()
+        );
 
-        // Validation pour s'assurer que la date de début est avant la date de fin
-        if ($this->startDate > $this->endDate) {
-            $this->dateError = 'La date de début doit être antérieure ou égale à la date de fin';
-            $this->alert('error', 'La date de début doit être antérieure ou égale à la date de fin');
-            return;
-        }
-
-        // Mise à jour des dates dans le queryChargementItem
-        $this->queryChargementItem['start_date'] = $this->startDate;
-        $this->queryChargementItem['end_date'] = $this->endDate;
-
-        ExportChargementItemDataJob ::dispatch($this->queryChargementItem, $this->email, 'document-liste-des-éléments-du-chargement-'.$this->referenceChargement.'-'.$this->startDate.'-au-'.$this->endDate, $this->startDate, $this->endDate);
         $this->closeModal();
-        $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyé par email une fois le fichier prêt');
+        $this->alert('success', 'Votre fichier est en cours de préparation, il vous sera envoyé par email une fois le fichier prêt');
     }
 
+    /**
+     * Le nom du classeur envoyé par mail.
+     *
+     * Il porte la référence du chargement : c'est désormais le seul périmètre
+     * possible, et c'est ce qui permet de distinguer deux fichiers reçus le même
+     * jour sans les ouvrir.
+     */
+    private function nomDuFichier(): string
+    {
+        return 'document-liste-des-éléments-du-chargement-' . $this->referenceChargement;
+    }
 
     public function render()
     {
