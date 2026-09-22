@@ -311,6 +311,56 @@ return [
                     ],
                 ],
 
+                'pages-publiques-assets-locaux' => [
+                    'name' => 'Pages publiques — aucune dépendance à jsdelivr',
+                    'file' => 'tests/Feature/Auth/AssetsLocauxPagesPubliquesTest.php',
+                    'filter' => 'AssetsLocauxPagesPubliquesTest',
+                    'type' => 'feature',
+                    'count' => 3,
+                    'what' => "Les SIX vues accessibles sans authentification — connexion, mot de "
+                        . "passe oublié, changement de mot de passe, inscription indisponible, et les "
+                        . "deux étapes du formulaire d'inscription — ne chargent plus rien depuis "
+                        . "cdn.jsdelivr.net ; chaque chemin asset() qu'elles référencent existe bien "
+                        . "sous public/ ; et chacune référence encore les bibliothèques dont ELLE a "
+                        . "besoin (Bootstrap partout, Select2 et SweetAlert2 en plus sur l'inscription).",
+                    'why' => "🐞 Le 21/09/2026, /inscription s'affichait en HTML brut sur le réseau de "
+                        . "l'entreprise. Le serveur n'y était pour rien : le réseau coupe la connexion "
+                        . "TLS vers cdn.jsdelivr.net (net::ERR_CONNECTION_CLOSED), et cinq fichiers "
+                        . "manquaient — dont Bootstrap, sans lequel il ne reste AUCUNE mise en page. "
+                        . "Les fichiers sont désormais servis depuis public/assets/vendor/.",
+                    'guards' => [
+                        "🔴 /login AVAIT EXACTEMENT LE MÊME DÉFAUT — même fichier Bootstrap, même "
+                            . "domaine bloqué. C'est ce qui a fait élargir ce test : le périmètre utile "
+                            . "n'est pas le formulaire d'inscription mais TOUTES les pages qu'on atteint "
+                            . "sans être connecté. Une page de connexion cassée ferme l'application à "
+                            . "tout le monde.",
+                        "🔴 /inscription EST UNE PAGE PUBLIQUE, remplie par des coopératives depuis des "
+                            . "connexions quelconques. Ouvrir jsdelivr sur le réseau interne n'aurait "
+                            . "rien changé pour elles : c'est ce qui a fait préférer le rapatriement à "
+                            . "une demande à la DSI.",
+                        "⚠️ LA RÉGRESSION EST INVISIBLE POUR CELUI QUI L'INTRODUIT. Recopier une balise "
+                            . "script depuis la documentation d'une bibliothèque est le geste le plus "
+                            . "naturel du monde, et sur le poste d'un développeur — souvent hors du "
+                            . "réseau filtré — la page s'affichera parfaitement. Le défaut ne "
+                            . "ressortirait qu'en QA, ou chez une coopérative.",
+                        "⚠️ UN CHEMIN ERRONÉ NE LÈVE AUCUNE ERREUR : le navigateur reçoit un 404 et la "
+                            . "page est aussi cassée qu'avant, sans rien côté serveur. D'où le deuxième "
+                            . "test, qui vérifie l'existence de chaque fichier référencé.",
+                        "⚠️ reCAPTCHA N'EST PAS DANS LA LISTE DES HÔTES INTERDITS, et c'est délibéré : "
+                            . "on ne peut pas l'héberger. Si le filtrage s'étend un jour à Google, le "
+                            . "formulaire cessera d'être soumettable et aucun correctif de code n'y "
+                            . "changera rien. cdnjs et code.jquery.com non plus : ils passent "
+                            . "aujourd'hui, et 31 et 25 vues en dépendent encore.",
+                        "⚠️ sign-up.blade.php RESTE SUR jsdelivr, volontairement : ses deux routes "
+                            . "sont commentées et la vue appelle route('backend.auth.sign-up'), un nom "
+                            . "qui n'existe plus — elle lèverait une exception si on l'affichait. C'est "
+                            . "l'ancêtre des vues en deux étapes, à supprimer plutôt qu'à maintenir.",
+                        "⚠️ CE TEST NE REND PAS LA PAGE, il lit le source des vues. La rendre exigerait "
+                            . "une session, des campagnes ouvertes et un formulaire ouvert — trois "
+                            . "conditions sans rapport avec ce qu'on vérifie.",
+                    ],
+                ],
+
                 'signup' => [
                     'name' => 'Inscription coopérative — accès à l\'étape 2',
                     'file' => 'tests/Feature/Auth/SignupStepTwoAccessTest.php',
@@ -1017,6 +1067,45 @@ return [
                             . "est un garde-fou tourné vers l'avenir. C'est écrit dans le fichier.",
                     ],
                 ],
+                'agribusiness-filtre-departement' => [
+                    'name' => 'Coopératives — le département est une liste déroulante',
+                    'file' => 'tests/Feature/Agribusiness/AgribusinessFiltreDepartementTest.php',
+                    'filter' => 'AgribusinessFiltreDepartementTest',
+                    'type' => 'feature',
+                    'count' => 11,
+                    'what' => "Le critère « Département » du panneau de recherche propose une liste "
+                        . "construite sur les départements réellement présents : sans doublon, triée, "
+                        . "sans valeur vide, limitée aux coopératives préfixées SC, bornée au "
+                        . "périmètre de l'utilisateur, et rétrécie à la délégation choisie quand il y "
+                        . "en a une. Le critère part vers le tableau sous son propre nom.",
+                    'why' => "C'était une saisie libre comparée au DÉBUT de la valeur : il fallait "
+                        . "connaître l'orthographe exacte, et une faute de frappe rendait zéro ligne "
+                        . "sans rien expliquer — une réponse qu'on prend pour une panne.",
+                    'guards' => [
+                        "⚠️ LA LISTE VIENT DES DONNÉES, PAS DE LA TABLE « departements », et c'est "
+                            . "délibéré. La colonne agribusinesses.departement est du TEXTE, alimentée "
+                            . "par des chemins de saisie différents selon l'époque, et les deux peuvent "
+                            . "diverger. Le référentiel aurait proposé des départements sans aucune "
+                            . "coopérative (option qui ne rend jamais rien) et rendu INTROUVABLES celles "
+                            . "dont le département n'y figure pas — que le champ texte trouvait.",
+                        "🔴 UN MENU EST UNE FUITE D'INFORMATION AUTANT QU'UNE LIGNE DE TABLEAU. "
+                            . "Proposer « SAN-PEDRO » à un profil qui n'a pas le droit d'y voir de "
+                            . "coopérative lui apprend qu'il y en a. D'où le test de cloisonnement, et "
+                            . "d'où le fait que la règle ne soit PAS recopiée : elle a été extraite dans "
+                            . "AgribusinessListService::appliquerCloisonnement(), partagée avec la liste.",
+                        "🐞 CHANGER DE DÉLÉGATION PEUT INVALIDER LE DÉPARTEMENT DÉJÀ CHOISI. Sans "
+                            . "remise à zéro, la valeur resterait en mémoire tout en ayant disparu du "
+                            . "menu : l'écran afficherait « Tous les départements » et filtrerait pourtant "
+                            . "sur un département invisible. C'est le défaut que ce panneau a déjà connu "
+                            . "avec l'attribut « selected ». Deux tests l'encadrent : on efface le choix "
+                            . "devenu impossible, on CONSERVE celui qui reste valable.",
+                        "⚠️ LE CRITÈRE N'EST PAS TRADUIT, contrairement à « delegation » ou "
+                            . "« activite » : il part vers le tableau sous le nom « departement », celui "
+                            . "que le service attend déjà. Un test le fige, parce qu'une traduction "
+                            . "ajoutée d'un seul côté ferait ignorer le filtre en silence.",
+                    ],
+                ],
+
                 'agribusiness-filter-panel' => [
                     'name' => 'Coopératives — panneau de recherche multicritère',
                     'file' => 'tests/Feature/Agribusiness/AgribusinessFilterPanelTest.php',

@@ -331,6 +331,25 @@ class AgribusinessListService
     {
         $query = $this->requeteDeBase();
 
+        $this->appliquerCloisonnement($query);
+
+        return $query;
+    }
+
+    /**
+     * Le cloisonnement seul, posé sur N'IMPORTE QUELLE requête portant la table
+     * « agribusinesses ».
+     *
+     * ⚠️ EXTRAIT DE requeteCloisonnee() POUR N'EXISTER QU'EN UN SEUL
+     * EXEMPLAIRE. La liste des coopératives passe par la requête complète, avec
+     * ses agrégats ; la liste déroulante des départements n'a besoin que d'une
+     * colonne (voir departementsDisponibles()). Faire porter les agrégats à
+     * cette seconde requête serait coûteux pour rien ; recopier la règle de
+     * périmètre serait pire — c'est exactement ainsi qu'un écran finit par
+     * proposer des choix qu'il n'a pas le droit de montrer.
+     */
+    public function appliquerCloisonnement(Builder $query): void
+    {
         $delegationId = $this->delegationId;
 
         if ($this->voitToutesLesDelegations() && empty($delegationId)) {
@@ -339,7 +358,7 @@ class AgribusinessListService
             // l'export puisse le respecter tout en gardant SON propre
             // cloisonnement. Le déplacer ne l'affaiblit pas — un critère ne peut
             // que restreindre, jamais élargir.
-            return $query;
+            return;
         }
 
         if (empty($delegationId)) {
@@ -350,10 +369,54 @@ class AgribusinessListService
         }
 
         if (empty($delegationId)) {
-            return $query->whereRaw('1 = 0');
+            $query->whereRaw('1 = 0');
+
+            return;
         }
 
-        return $query->where('agribusinesses.delegation_id', $delegationId);
+        $query->where('agribusinesses.delegation_id', $delegationId);
+    }
+
+    /**
+     * ============================================================================
+     *  LES DÉPARTEMENTS À PROPOSER DANS LE FILTRE
+     * ============================================================================
+     *
+     * Les valeurs RÉELLEMENT présentes dans « agribusinesses.departement », sur
+     * le périmètre de l'utilisateur, triées alphabétiquement.
+     *
+     * ⚠️ ON NE LIT PAS LA TABLE « departements », ET C'EST DÉLIBÉRÉ. Le
+     * référentiel et la colonne peuvent diverger : la colonne est du texte libre
+     * côté base, alimentée par des chemins de saisie différents selon l'époque.
+     * Construire la liste sur le référentiel aurait deux effets, tous deux
+     * silencieux :
+     *
+     *   - un département du référentiel sans aucune coopérative serait proposé,
+     *     et ne rendrait jamais rien — l'utilisateur conclurait à une panne ;
+     *   - une coopérative dont le département ne figure pas au référentiel
+     *     deviendrait INTROUVABLE, alors que le champ texte la trouvait.
+     *
+     * Partir des données garantit l'inverse : chaque option rend au moins une
+     * ligne, et aucune coopérative ne sort du filtre.
+     *
+     * @return array<int, string>
+     */
+    public function departementsDisponibles(): array
+    {
+        $query = Agribusiness::query()
+            // Même porte d'entrée que la liste : seules les coopératives
+            // préfixées « SC » y figurent, donc seuls leurs départements
+            // ont un sens ici.
+            ->where('agribusinesses.reference', 'like', self::PREFIXE_REFERENCE . '%')
+            ->whereNotNull('agribusinesses.departement')
+            ->where('agribusinesses.departement', '<>', '');
+
+        $this->appliquerCloisonnement($query);
+
+        return $query->distinct()
+            ->orderBy('agribusinesses.departement')
+            ->pluck('agribusinesses.departement')
+            ->all();
     }
 
     /**

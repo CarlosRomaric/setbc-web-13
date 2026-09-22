@@ -94,18 +94,19 @@
                 {{--
                     TROIS FORMES DE SAISIE, SELON LE CRITÈRE.
 
-                    Quatre listes déroulantes, une paire de dates, et du texte
+                    Cinq listes déroulantes, une paire de dates, et du texte
                     libre pour le reste. Les clés branchées ici sont celles
                     qu'AdvancedAgribusinessFilter documente ; en ajouter une au
                     composant sans la traiter ici la rendrait comme du texte.
                 --}}
-                @if(in_array($filter, ['campagne', 'delegation', 'activite', 'agrement'], true))
+                @if(in_array($filter, ['campagne', 'delegation', 'departement', 'activite', 'agrement'], true))
                     @php
                         $options = [
-                            'campagne'   => $this->optionsCampagnes(),
-                            'delegation' => $this->optionsDelegations(),
-                            'activite'   => $this->optionsActivite(),
-                            'agrement'   => $this->optionsAgrement(),
+                            'campagne'    => $this->optionsCampagnes(),
+                            'delegation'  => $this->optionsDelegations(),
+                            'departement' => $this->optionsDepartements(),
+                            'activite'    => $this->optionsActivite(),
+                            'agrement'    => $this->optionsAgrement(),
                         ][$filter];
                     @endphp
 
@@ -141,6 +142,20 @@
                             >{{ $libelle }}</option>
                         @endforeach
                     </select>
+
+                    @if($filter === 'departement')
+                        {{--
+                            La liste ne contient que des départements où se trouve au
+                            moins une coopérative : aucune option ne rend zéro ligne.
+                        --}}
+                        <p class="mt-1 text-xs text-gray-400">
+                            @if(($filterValues['delegation'] ?? '') !== '')
+                                Départements de la délégation choisie
+                            @else
+                                Départements où se trouve au moins une coopérative
+                            @endif
+                        </p>
+                    @endif
 
                 @elseif($filter === 'periode')
                     {{--
