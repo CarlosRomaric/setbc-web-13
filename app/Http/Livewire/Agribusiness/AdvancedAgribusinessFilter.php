@@ -251,6 +251,58 @@ class AdvancedAgribusinessFilter extends Component
         ];
     }
 
+    /**
+     * ============================================================================
+     *  LES DÉPARTEMENTS — UNE LISTE, PLUS UN CHAMP DE TEXTE
+     * ============================================================================
+     *
+     * Le critère « Département » était une saisie libre, comparée au DÉBUT de la
+     * valeur. Il fallait donc connaître l'orthographe exacte, et une faute de
+     * frappe rendait zéro ligne sans rien expliquer.
+     *
+     * ⚠️ LA LISTE SUIT LA DÉLÉGATION CHOISIE. Si le critère « Délégation
+     * régionale » est actif et renseigné, seuls les départements de cette
+     * délégation sont proposés — comme dans le formulaire d'inscription, où le
+     * département se charge déjà en fonction de la délégation. C'est gratuit :
+     * le service prend déjà une délégation et en fait son périmètre.
+     *
+     * ⚠️ ET C'EST POUR ÇA QUE updated() EXISTE PLUS BAS. Une liste qui rétrécit
+     * peut ne plus contenir le département déjà choisi : la valeur resterait en
+     * mémoire, invisible dans le menu, et l'écran filtrerait sur un département
+     * que plus personne ne voit affiché.
+     *
+     * @return array<string, string>
+     */
+    public function optionsDepartements(): array
+    {
+        $departements = $this->service()->departementsDisponibles();
+
+        // La clé vaut le libellé : la colonne filtrée contient le nom lui-même,
+        // pas un identifiant.
+        return ['' => 'Tous les départements']
+            + array_combine($departements, $departements);
+    }
+
+    /**
+     * Le service, muni du contexte de l'écran.
+     *
+     * ⚠️ LA DÉLÉGATION PASSÉE EST CELLE DU CRITÈRE, quand il y en a un, sinon
+     * celle de la session. C'est ce qui produit la cascade : le service borne
+     * son périmètre à cette délégation, donc les départements aussi.
+     *
+     * ⚠️ Specülation et campagne sont à null : la liste des départements n'en
+     * dépend pas, et les demander ferait croire le contraire.
+     */
+    private function service(): AgribusinessListService
+    {
+        return new AgribusinessListService(
+            auth()->user(),
+            $this->filterValues['delegation'] ?? null ?: session()->get('delegation_id'),
+            null,
+            null
+        );
+    }
+
     /** @return array<string, string> */
     public function optionsDelegations(): array
     {
@@ -289,6 +341,35 @@ class AdvancedAgribusinessFilter extends Component
 
             $this->showFilterMenu = false;
         }
+    }
+
+    /**
+     * Livewire appelle ceci à chaque valeur modifiée.
+     *
+     * ⚠️ CHANGER DE DÉLÉGATION PEUT INVALIDER LE DÉPARTEMENT DÉJÀ CHOISI. Sans
+     * cette remise à zéro, la valeur resterait dans filterValues alors qu'elle
+     * a disparu du menu : l'utilisateur lirait « Tous les départements » et
+     * recevrait une liste filtrée sur un département invisible. C'est le défaut
+     * que ce panneau a déjà connu avec « selected » — un écran qui annonce un
+     * périmètre et en montre un autre, sans la moindre erreur.
+     *
+     * On ne vide QUE si le département retenu n'est plus proposé : changer de
+     * délégation pour une autre qui contient le même département ne doit pas
+     * effacer un choix encore valable.
+     */
+    public function updated($name)
+    {
+        if ($name !== 'filterValues.delegation') {
+            return;
+        }
+
+        $choisi = $this->filterValues['departement'] ?? '';
+
+        if ($choisi === '' || array_key_exists($choisi, $this->optionsDepartements())) {
+            return;
+        }
+
+        $this->filterValues['departement'] = '';
     }
 
     public function removeFilter($filterKey)
