@@ -51,12 +51,20 @@ use Illuminate\Database\Eloquent\Builder;
  * Ce n'est pas un oubli, c'est un choix, et il faut le connaître avant de
  * « simplifier » ce fichier en le branchant sur AgribusinessListService :
  *
- *      profil                  à l'écran              dans le fichier
+ *      profil                  requête de liste       dans le fichier
  *      ---------------------------------------------------------------
  *      ADMIN / DEV / PANELYS   tout                   tout
  *      CONSEIL                 (voir ci-dessous)      tout
  *      DELEGATION              sa délégation          sa délégation
  *      COOPERATIVE / ADG       toute sa délégation    sa seule coopérative
+ *
+ * ⚠️ LA PREMIÈRE COLONNE EST CE QUE RENDRAIT LA REQUÊTE DE LISTE, PAS CE QUE CES
+ * PROFILS VOIENT. Un profil COOPERATIVE ou ADG n'atteint pas l'écran des
+ * coopératives : la permission « COOPERATIVE LISTE » ne lui est pas accordée, et
+ * l'extraction n'a qu'un point d'entrée, cet écran. La dernière ligne décrit
+ * donc une DÉFENSE EN PROFONDEUR, pas un écart vécu — elle compte parce que les
+ * permissions vivent EN BASE et se donnent par environnement, sans revue de
+ * code.
  *
  * ⚠️ **CONSEIL EST UN PROFIL NATIONAL, PAS RÉGIONAL.** C'est le Conseil du Café-
  * Cacao : son périmètre est le pays entier, et il exporte donc TOUTES les
