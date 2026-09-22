@@ -16,8 +16,7 @@
         <div class="w-full px-3 mb-4">
             <div class="p-3 text-sm text-blue-800 rounded-lg bg-blue-50">
                 <strong>Information :</strong> Renseignez votre adresse e-mail : le fichier vous y sera envoyé une fois prêt.
-                Les dates sont <strong>facultatives</strong> — laissez-les vides pour exporter <strong>tout le chargement</strong>,
-                ou renseignez-les toutes les deux pour n'extraire qu'une période.
+                L'extraction porte sur <strong>tout le chargement</strong>.
             </div>
         </div>
 
@@ -38,30 +37,6 @@
             @endif
         </div>
 
-        <div class="w-full px-3 mb-6 md:mb-0">
-            <label class="block mb-2 text-xs font-bold tracking-wide text-gray-700 uppercase" for="startDate">
-                Date de début <span class="text-xs font-normal normal-case text-gray-500">(facultative)</span>
-            </label>
-            <input
-                class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ !empty($dateError) ? ' border-red-500' : '' }} rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white"
-                wire:model.lazy="startDate"
-                type="date"
-                id="startDate">
-        </div>
-
-        <div class="w-full px-3 mb-6 md:mb-0">
-            <label class="block mb-2 text-xs font-bold tracking-wide text-gray-700 uppercase" for="endDate">
-                Date de fin <span class="text-xs font-normal normal-case text-gray-500">(facultative)</span>
-            </label>
-            <input
-                class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ !empty($dateError) ? ' border-red-500' : '' }} rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white"
-                wire:model.lazy="endDate"
-                type="date"
-                id="endDate">
-            @if(!empty($dateError))
-                <p class="text-sm text-red-500">{{ $dateError }}</p>
-            @endif
-        </div>
     </x-slot>
     <x-slot name="buttons">
        <div class="flex justify-between mt-4">

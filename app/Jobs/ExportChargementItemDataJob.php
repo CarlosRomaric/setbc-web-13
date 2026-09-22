@@ -20,8 +20,8 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
  *  LE CLASSEUR DES ÉLÉMENTS D'UN CHARGEMENT
  * ============================================================================
  *
- * Prépare l'extraction en tâche de fond et l'envoie par mail. La période est
- * facultative : sans dates, c'est TOUT le chargement qui part (voir
+ * Prépare l'extraction en tâche de fond et l'envoie par mail. Le périmètre est
+ * le chargement, et rien d'autre : c'est TOUT son contenu qui part (voir
  * ChargementItemExcel, la fenêtre qui déclenche ce job).
  *
  * ----------------------------------------------------------------------------
@@ -39,21 +39,22 @@ class ExportChargementItemDataJob implements ShouldQueue
     public $queryChargementItem;
     public $email;
     public $filename;
-    public $startDate;
-    public $endDate;
 
     /**
-     * Create a new job instance.
+     * ⚠️ LA SIGNATURE A PERDU SES DEUX DATES.
+     *
+     * Elles servaient à découper le contenu d'un chargement par date de saisie,
+     * ce qui ne répond à aucune question métier : un chargement est déjà un
+     * périmètre arrêté. Les garder « au cas où » laisserait un chemin capable de
+     * produire un fichier partiel que rien ne signalerait comme tel.
      *
      * @return void
      */
-    public function __construct($queryChargementItem, $email, $filename, $startDate = null, $endDate = null)
+    public function __construct($queryChargementItem, $email, $filename)
     {
         $this->queryChargementItem = $queryChargementItem;
         $this->email = $email;
         $this->filename = $filename;
-        $this->startDate = $startDate;
-        $this->endDate = $endDate;
     }
 
     /**
@@ -111,8 +112,6 @@ class ExportChargementItemDataJob implements ShouldQueue
 
         // Récupérer les paramètres de la requête
         $user = User::find($this->queryChargementItem['userId'] ?? null);
-        $startDate = $this->startDate ?? $this->queryChargementItem['start_date'] ?? null;
-        $endDate = $this->endDate ?? $this->queryChargementItem['end_date'] ?? null;
         $chargement_id = $this->queryChargementItem['chargement_id'] ?? null;
 
         // ------------------------------------------------------------------
@@ -129,8 +128,8 @@ class ExportChargementItemDataJob implements ShouldQueue
         // des éléments de chargement de la base, toutes coopératives mêlées.
         //
         // Tant que les deux dates étaient obligatoires, ce défaut restait borné
-        // à une semaine de données. Rendre la période facultative lui retirerait
-        // ce garde-fou accidentel : il faut donc le fermer d'abord.
+        // à une semaine de données. Les retirer lui enlève ce garde-fou
+        // accidentel : d'où ce filtre, désormais EXIGÉ et non conditionnel.
         //
         // C'est le même défaut que ExportChargementDataJob a déjà connu, et que
         // ChargementExportScopeTest protège depuis : une restriction qui
@@ -164,16 +163,11 @@ class ExportChargementItemDataJob implements ShouldQueue
             });
         }
 
-        // Filtrer par date si les dates sont spécifiées. Deux bornes absentes =
-        // tout le chargement, ce qui est le cas courant depuis que la période
-        // est facultative.
-        if ($startDate) {
-            $query->where('created_at', '>=', $startDate . ' 00:00:00');
-        }
-
-        if ($endDate) {
-            $query->where('created_at', '<=', $endDate . ' 23:59:59');
-        }
+        // ⚠️ PLUS AUCUNE BORNE TEMPORELLE. Le chargement EST le périmètre, et
+        // les éléments qu'il contient partent tous. Ne pas réintroduire un
+        // filtre sur created_at « pour alléger » : il produirait un fichier
+        // incomplet que rien, à la lecture, ne distinguerait d'un fichier
+        // complet.
 
         // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
         $query->lazy(500)->each(function ($row) use (&$data) {

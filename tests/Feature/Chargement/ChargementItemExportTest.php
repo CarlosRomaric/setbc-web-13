@@ -20,7 +20,10 @@ use Tests\TestCase;
  * + 7 jours » et le champ était en lecture seule. Un chargement étalé sur trois
  * semaines demandait donc trois extractions, à recoller à la main.
  *
- * La période est désormais facultative : sans dates, tout le chargement part.
+ * La période a d'abord été rendue facultative, puis RETIRÉE tout à fait : un
+ * chargement est déjà un périmètre arrêté, et découper son contenu par date de
+ * saisie ne répond à aucune question métier. L'extraction porte donc toujours
+ * sur le chargement entier.
  *
  * ----------------------------------------------------------------------------
  *  🐞 CE QUE CES TESTS PROTÈGENT VRAIMENT
@@ -34,15 +37,15 @@ use Tests\TestCase;
  * éléments de chargement de la base.
  *
  * Tant que les dates étaient obligatoires, le dégât restait borné à une semaine.
- * Sans elles, c'était la base entière. D'où le test n°3, qui est le vrai sujet
- * de ce fichier : une restriction qui DISPARAÎT ne se remarque pas à l'usage,
- * puisque tout fonctionne — en trop large.
+ * Sans elles, c'est la base entière. D'où le test du chargement absent, qui est
+ * le vrai sujet de ce fichier : une restriction qui DISPARAÎT ne se remarque pas
+ * à l'usage, puisque tout fonctionne — en trop large.
  *
  * ⚠️ AUCUN TEST NE POSE DE SESSION. C'est délibéré : le job tourne dans un
  * worker de queue, où il n'y en a pas. Tout ce dont il a besoin doit voyager
  * dans ses propres paramètres.
  */
-class ChargementItemExportPeriodeTest extends TestCase
+class ChargementItemExportTest extends TestCase
 {
     use DatabaseTransactions, DecorDepuisAchats;
 
@@ -68,7 +71,8 @@ class ChargementItemExportPeriodeTest extends TestCase
         ]);
 
         // Un sac chargé il y a un mois : hors de toute fenêtre de sept jours.
-        // C'est lui qui distingue « tout le chargement » d'« une semaine ».
+        // ⚠️ IL RESTE LE CŒUR DU DÉCOR. Tant qu'il sort dans le fichier, on sait
+        // qu'aucune borne temporelle ne s'est réintroduite quelque part.
         $this->daterLeSac('0724000000003', now()->subMonth());
 
         $this->gerant = $this->compte('COOPERATIVE', $this->coop);
@@ -95,19 +99,15 @@ class ChargementItemExportPeriodeTest extends TestCase
      *
      * @return array|null null quand le job refuse d'exporter quoi que ce soit.
      */
-    private function scellesDuFichier(?User $demandeur, $chargementId, $debut = null, $fin = null): ?array
+    private function scellesDuFichier(?User $demandeur, $chargementId): ?array
     {
         $job = new ExportChargementItemDataJob(
             [
                 'userId' => $demandeur ? $demandeur->id : null,
                 'chargement_id' => $chargementId,
-                'start_date' => $debut,
-                'end_date' => $fin,
             ],
             'destinataire@example.test',
-            'fichier-de-test',
-            $debut,
-            $fin
+            'fichier-de-test'
         );
 
         $lignes = $job->donnees();
@@ -120,31 +120,59 @@ class ChargementItemExportPeriodeTest extends TestCase
     }
 
     // ------------------------------------------------------------------------
-    // LA PÉRIODE EST FACULTATIVE
+    // LE CHARGEMENT ENTIER, TOUJOURS
     // ------------------------------------------------------------------------
 
-    public function test_sans_periode_le_fichier_contient_tout_le_chargement(): void
+    public function test_le_fichier_contient_tout_le_chargement(): void
     {
         $scelles = $this->scellesDuFichier($this->gerant, $this->chargement->id);
 
         // Les trois sacs, y compris celui d'il y a un mois.
         $this->assertCount(3, $scelles);
-        $this->assertContains('0724000000003', $scelles, "Le sac le plus ancien doit être dans l'export sans période.");
+        $this->assertContains(
+            '0724000000003',
+            $scelles,
+            "Le sac le plus ancien doit sortir : aucune borne temporelle ne s'applique plus."
+        );
     }
 
-    public function test_avec_une_periode_le_fichier_se_borne_a_cette_periode(): void
+    /**
+     * ⚠️ LE JOB N'ACCEPTE PLUS DE DATES DU TOUT.
+     *
+     * Ce test ne regarde pas un résultat mais une SIGNATURE, et c'est voulu :
+     * tant qu'un paramètre de date subsiste, un appelant peut le remplir et
+     * produire un fichier partiel que rien, à la lecture, ne distinguerait d'un
+     * fichier complet. Le seul moyen sûr de fermer ce chemin est qu'il n'existe
+     * pas.
+     */
+    public function test_le_job_n_expose_aucune_borne_temporelle(): void
     {
-        $scelles = $this->scellesDuFichier(
-            $this->gerant,
-            $this->chargement->id,
-            now()->subDays(3)->format('Y-m-d'),
-            now()->format('Y-m-d')
-        );
+        $parametres = (new \ReflectionMethod(ExportChargementItemDataJob::class, '__construct'))
+            ->getParameters();
 
-        // Le sac vieux d'un mois sort de la fenêtre : la période reste possible
-        // pour qui veut restreindre.
-        $this->assertCount(2, $scelles);
-        $this->assertNotContains('0724000000003', $scelles);
+        $noms = array_map(fn ($p) => $p->getName(), $parametres);
+
+        $this->assertSame(['queryChargementItem', 'email', 'filename'], $noms);
+
+        foreach (['startDate', 'endDate'] as $disparu) {
+            $this->assertFalse(
+                property_exists(ExportChargementItemDataJob::class, $disparu),
+                "La propriete {$disparu} doit avoir disparu du job."
+            );
+        }
+    }
+
+    /**
+     * La fenêtre d'export ne demande plus qu'une adresse.
+     */
+    public function test_la_fenetre_ne_propose_plus_de_periode(): void
+    {
+        foreach (['startDate', 'endDate', 'dateError'] as $disparu) {
+            $this->assertFalse(
+                property_exists(\App\Http\Livewire\ChargementItem\ChargementItemExcel::class, $disparu),
+                "La propriete {$disparu} doit avoir disparu de la fenetre d'export."
+            );
+        }
     }
 
     // ------------------------------------------------------------------------

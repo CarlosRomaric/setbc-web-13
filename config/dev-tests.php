@@ -1793,21 +1793,22 @@ return [
                             . "production, qui est sur SQL Server.",
                     ],
                 ],
-                'chargement-item-export-periode' => [
+                'chargement-item-export' => [
                     'name' => "Éléments d'un chargement — exporter tout le chargement",
-                    'file' => 'tests/Feature/Chargement/ChargementItemExportPeriodeTest.php',
-                    'filter' => 'ChargementItemExportPeriodeTest',
+                    'file' => 'tests/Feature/Chargement/ChargementItemExportTest.php',
+                    'filter' => 'ChargementItemExportTest',
                     'type' => 'feature',
-                    'count' => 5,
-                    'what' => "Sans dates, l'extraction des éléments d'un chargement contient TOUT le "
-                        . "chargement, y compris un sac chargé un mois plus tôt. Avec deux dates, elle "
-                        . "se borne à la période. Dans les deux cas elle reste enfermée dans un seul "
-                        . "chargement, celui de sa propre coopérative.",
+                    'count' => 6,
+                    'what' => "L'extraction des éléments d'un chargement contient TOUT le chargement, y "
+                        . "compris un sac chargé un mois plus tôt, et reste enfermée dans un seul "
+                        . "chargement, celui de sa propre coopérative. Deux tests vérifient en outre "
+                        . "que ni le job ni la fenêtre n'exposent plus la moindre borne temporelle.",
                     'why' => "La période était OBLIGATOIRE et FORCÉE À SEPT JOURS : la date de fin était "
                         . "calculée à « début + 7 jours » et le champ était en lecture seule. Un "
                         . "chargement étalé sur trois semaines demandait donc trois extractions, à "
-                        . "recoller à la main. Ces tests figent le nouveau comportement : dates "
-                        . "facultatives, deux dates vides = tout le chargement.",
+                        . "recoller à la main. Elle a d'abord été rendue facultative, puis RETIRÉE : un "
+                        . "chargement est déjà un périmètre arrêté, et le découper par date de saisie "
+                        . "ne répond à aucune question métier.",
                     'guards' => [
                         "🐞 LE FILTRE SUR LE CHARGEMENT ÉTAIT CONDITIONNEL, et le cloisonnement par "
                             . "coopérative était écrit DANS LE MÊME « if ». Le chargement_id vient de la "
@@ -1817,9 +1818,14 @@ return [
                             . "défaut que chargement-export-scope, sur le job voisin.",
                         "🔴 C'EST LA RAISON POUR LAQUELLE CE TEST EXISTE. Les dates obligatoires "
                             . "bornaient la requête par effet de bord et limitaient le dégât à une "
-                            . "semaine de données. Les rendre facultatives retirait ce garde-fou "
-                            . "accidentel : il fallait exiger le chargement AVANT de lever la "
-                            . "contrainte de date, pas après.",
+                            . "semaine de données. Les retirer enlève ce garde-fou accidentel : il "
+                            . "fallait exiger le chargement AVANT de lever la contrainte de date, pas "
+                            . "après.",
+                        "⚠️ DEUX TESTS REGARDENT UNE SIGNATURE, PAS UN RÉSULTAT, et c'est délibéré. "
+                            . "Tant qu'un paramètre de date subsiste quelque part, un appelant peut le "
+                            . "remplir et produire un fichier PARTIEL que rien, à la lecture, ne "
+                            . "distingue d'un fichier complet. Le seul moyen sûr de fermer ce chemin "
+                            . "est qu'il n'existe plus — d'où la vérification par réflexion.",
                         "⚠️ LE TEST APPELLE donnees() ET NON handle(). La requête vivait au milieu de "
                             . "l'envoi du mail, donc rien n'était vérifiable : elle a été extraite dans "
                             . "une méthode publique qui rend les lignes. null y signifie « rien ne doit "
