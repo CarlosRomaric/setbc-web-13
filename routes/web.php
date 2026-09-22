@@ -361,7 +361,18 @@
                 Route::get('/', [\App\Http\Controllers\Admin\UserManualController::class, 'index'])->name('user-manuals.index');
             });
 
+            /**
+             * ⚠️ LA ROUTE EST GARDEE ICI, PAS SEULEMENT DANS LE MENU.
+             *
+             * Le lien du gabarit est bien entoure d'un @canany, mais un @canany
+             * cache un lien — il ne ferme pas une URL. La page etait donc
+             * atteignable par tout compte connecte qui en connaissait l'adresse.
+             * Tant qu'elle ne montrait qu'un historique de commits, c'etait
+             * benin ; elle porte desormais un bouton qui arrete les workers.
+             */
             Route::get('/deployment-logs', function () {
+                abort_unless(\Illuminate\Support\Facades\Gate::allows('DEPLOYMENT LOGS'), 403);
+
                 return view('backend.deployment.index');
             })->name('deployment.logs');
 

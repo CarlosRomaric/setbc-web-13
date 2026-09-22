@@ -2,6 +2,9 @@
 
 namespace App\Http\Livewire\Deployment;
 
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 
 class GitLogTable extends Component
@@ -10,6 +13,17 @@ class GitLogTable extends Component
     public array $contributorStats = [];
     public string $error = '';
     public string $search = '';
+
+    /** Le retour du redemarrage des queues, affiche sous la barre d'outils. */
+    public string $queueMessage = '';
+
+    public string $queueError = '';
+
+    /**
+     * ⚠️ SEPAREE DE « DEPLOYMENT LOGS ». Voir redemarrerQueues() et
+     * DeploymentQueueRestartPermissionSeeder.
+     */
+    public const PERMISSION_REDEMARRAGE = 'DEPLOYMENT QUEUE RESTART';
 
     /**
      * Contributeurs ciblés pour le graphe « commits par contributeur ».
@@ -25,6 +39,97 @@ class GitLogTable extends Component
     public function mount(): void
     {
         $this->loadLog();
+    }
+
+    // ------------------------------------------------------------------------
+    // LE REDEMARRAGE DES QUEUES
+    // ------------------------------------------------------------------------
+
+    /**
+     * ========================================================================
+     *  POURQUOI CE BOUTON EXISTE
+     * ========================================================================
+     *
+     * Un worker de queue charge le code PHP en memoire AU DEMARRAGE et ne le
+     * relit plus jamais. Apres un deploiement, l'ecran sert donc le code neuf
+     * pendant que les jobs — exports Excel, SMS, imports — continuent de tourner
+     * sur l'ancien, parfois pendant des jours.
+     *
+     * 🐞 C'est exactement ce qu'on a vecu sur l'export des cooperatives : la
+     * regle « une campagne choisie ne garde que les acheteuses » etait deployee,
+     * l'ecran filtrait correctement, et le fichier recu par mail continuait de
+     * lister tout le monde. Aucune erreur nulle part — juste deux versions du
+     * meme code qui tournaient en meme temps.
+     *
+     * ------------------------------------------------------------------------
+     *  ⚠️ C'EST « horizon:terminate », ET SURTOUT PAS « queue:restart »
+     * ------------------------------------------------------------------------
+     *
+     * Le projet tourne sous Horizon. « queue:restart » pose un drapeau en cache
+     * que les workers du socle relisent entre deux jobs ; les processus
+     * d'Horizon, eux, sont piloted par leur maitre. La commande qui les concerne
+     * est « horizon:terminate » : le maitre laisse chaque worker FINIR SON JOB
+     * EN COURS, puis sort. Rien n'est perdu, aucun export en vol n'est coupe.
+     *
+     * ⚠️ ET C'EST SUPERVISOR QUI RELANCE, PAS NOUS. « terminate » arrete ; il ne
+     * redemarre rien. Sur une machine ou Horizon n'est pas surveille par
+     * Supervisor (ou son equivalent), ce bouton ETEINT LES QUEUES SANS LES
+     * RALLUMER. A verifier avant d'accorder la permission sur un environnement.
+     *
+     * ------------------------------------------------------------------------
+     *  ⚠️ LA PERMISSION EST VERIFIEE ICI, PAS SEULEMENT DANS LA VUE
+     * ------------------------------------------------------------------------
+     *
+     * Un composant Livewire est une ROUTE A PART ENTIERE : masquer le bouton
+     * dans le gabarit ne protege rien, l'action reste appelable depuis le
+     * navigateur. La garde doit etre dans la methode — c'est elle qui decide.
+     *
+     * La permission est distincte de « DEPLOYMENT LOGS » : lire l'historique et
+     * couper les workers ne sont pas le meme pouvoir. Elle vit EN BASE, donc par
+     * environnement : accordee en QA, jamais semee en production.
+     */
+    public function redemarrerQueues(): void
+    {
+        $this->queueMessage = '';
+        $this->queueError = '';
+
+        if (! Gate::allows(self::PERMISSION_REDEMARRAGE)) {
+            // ⚠️ On n'abort() pas : une exception dans une action Livewire donne
+            // un ecran casse la ou un message clair suffit. Le refus est trace.
+            Log::warning('Redemarrage des queues refuse.', [
+                'user_id' => optional(auth()->user())->id,
+            ]);
+
+            $this->queueError = "Vous n'avez pas la permission de redemarrer les queues.";
+
+            return;
+        }
+
+        try {
+            Artisan::call('horizon:terminate');
+        } catch (\Throwable $e) {
+            // ⚠️ Horizon absent, Redis injoignable : on le DIT. Un bouton qui
+            // repond « c'est fait » sans rien faire est pire que pas de bouton.
+            Log::error('Redemarrage des queues en echec.', [
+                'user_id' => optional(auth()->user())->id,
+                'erreur' => $e->getMessage(),
+            ]);
+
+            $this->queueError = 'Le redemarrage a echoue : ' . $e->getMessage();
+
+            return;
+        }
+
+        // ⚠️ QUI, ET QUAND. Une action qui touche les traitements de fond doit
+        // laisser une trace nominative : c'est la premiere chose qu'on cherche
+        // quand les queues se sont arretees sans raison apparente.
+        Log::info('Redemarrage des queues demande depuis /deployment-logs.', [
+            'user_id' => optional(auth()->user())->id,
+            'email' => optional(auth()->user())->email,
+        ]);
+
+        $this->queueMessage = 'Arret demande. Les workers terminent leur job en cours, '
+            . 'puis Supervisor les relance avec le code deploye.';
     }
 
     public function loadLog(): void

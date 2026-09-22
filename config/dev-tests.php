@@ -1101,6 +1101,56 @@ return [
                             . "est un garde-fou tourné vers l'avenir. C'est écrit dans le fichier.",
                     ],
                 ],
+                'deployment-redemarrage-queues' => [
+                    'name' => "Déploiement — le bouton qui redémarre les queues",
+                    'file' => 'tests/Feature/Deployment/RedemarrageQueuesTest.php',
+                    'filter' => 'RedemarrageQueuesTest',
+                    'type' => 'feature',
+                    'count' => 4,
+                    'what' => "Sur /deployment-logs, l'action « redemarrerQueues » n'exécute "
+                        . "« horizon:terminate » qu'avec la permission DEPLOYMENT QUEUE RESTART. "
+                        . "Sans elle, la commande ne part pas et le refus est affiché ; avec elle, "
+                        . "c'est bien horizon:terminate qui est demandé ; un échec de la commande "
+                        . "est dit et non masqué. Plus : la page répond 403 à qui n'a pas "
+                        . "DEPLOYMENT LOGS.",
+                    'why' => "Un worker de queue charge le code PHP au démarrage et ne le relit "
+                        . "jamais. Après un déploiement, l'écran sert donc le code neuf pendant que "
+                        . "les jobs tournent sur l'ancien — c'est exactement ce qui est arrivé à "
+                        . "l'export des coopératives : l'écran filtrait par campagne, le fichier "
+                        . "reçu par mail listait encore tout le monde, sans la moindre erreur.",
+                    'guards' => [
+                        "\U0001F534 L'ACTION EST APPELÉE DIRECTEMENT DANS LE TEST, sans passer par le "
+                            . "bouton. Un composant Livewire est une ROUTE À PART ENTIÈRE : masquer le "
+                            . "bouton dans le gabarit ne protège rien, l'action reste appelable depuis "
+                            . "le navigateur. C'est la méthode qui doit refuser, et c'est ce refus-là "
+                            . "que ce test met à l'épreuve.",
+                        "⚠️ LA PERMISSION EST SÉPARÉE DE « DEPLOYMENT LOGS ». Lire un historique de "
+                            . "commits et couper tous les traitements de fond ne sont pas le même "
+                            . "pouvoir. C'est aussi ce qui permet d'accorder le redémarrage en QA sans "
+                            . "jamais semer la permission en production : les permissions vivent EN "
+                            . "BASE, donc par environnement.",
+                        "⚠️ C'EST « horizon:terminate », PAS « queue:restart ». Le projet tourne sous "
+                            . "Horizon : le drapeau en cache que pose queue:restart ne concerne pas ses "
+                            . "processus. Se tromper de commande donnerait un bouton qui répond « c'est "
+                            . "fait » sans que rien ne redémarre — le pire résultat possible pour un "
+                            . "outil dont on se sert juste après un déploiement. Le test fige le nom de "
+                            . "la commande.",
+                        "⚠️ « terminate » ARRÊTE, IL NE RELANCE PAS. C'est Supervisor qui redémarre "
+                            . "Horizon. Sur une machine où Horizon n'est pas surveillé, ce bouton éteint "
+                            . "les queues sans les rallumer : à vérifier AVANT d'accorder la permission "
+                            . "sur un environnement. Aucun test ne peut le dire à votre place.",
+                        "⚠️ LES GATES SONT DÉFINIES AU BOOT à partir de la table des permissions "
+                            . "(AuthServiceProvider). Une permission créée PENDANT un test arrive trop "
+                            . "tard pour que sa gate existe : le test la redéclare à l'identique. Il "
+                            . "porte donc sur la décision du composant, pas sur la boucle du provider.",
+                        "⚠️ PIÈGE RENCONTRÉ ICI : sur un modèle fraîchement créé, « id » est encore un "
+                            . "OBJET Ramsey\\Uuid et non une chaîne. attach() le prend pour un ensemble "
+                            . "d'identifiants, le décompose en ses deux propriétés privées, et la "
+                            . "requête part avec un identifiant null. D'où le cast explicite en chaîne "
+                            . "dans le montage du test.",
+                    ],
+                ],
+
                 'agribusiness-export-reflete-ecran' => [
                     'name' => "Coopératives — le fichier reflète ce que montre l'écran",
                     'file' => 'tests/Feature/Agribusiness/AgribusinessExportRefleteEcranTest.php',

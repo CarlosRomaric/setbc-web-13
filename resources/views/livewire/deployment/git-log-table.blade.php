@@ -78,7 +78,54 @@
             <span wire:loading wire:target="loadLog">Chargement...</span>
         </button>
         </div>
+
+        {{--
+            ⚠️ LE BOUTON N'APPARAIT QU'AVEC LA PERMISSION, ET CE @can NE PROTEGE
+            RIEN : il evite d'afficher une commande inutilisable. La garde qui
+            compte est dans GitLogTable::redemarrerQueues(), parce qu'un
+            composant Livewire reste appelable depuis le navigateur.
+
+            La confirmation est volontairement explicite : l'action est sans
+            retour en arriere et touche TOUS les traitements de fond.
+        --}}
+        @can(\App\Http\Livewire\Deployment\GitLogTable::PERMISSION_REDEMARRAGE)
+        <div>
+        <button
+            type="button"
+            wire:click="redemarrerQueues"
+            wire:loading.attr="disabled"
+            wire:target="redemarrerQueues"
+            {{-- ⚠️ « return false » NE SUFFIT PAS avec Livewire 2 : wire:click pose son
+                 propre ecouteur, qui se declenche quand meme. stopImmediatePropagation()
+                 est ce qui l'empeche reellement de partir sur un « Annuler ». --}}
+            onclick="confirm('Redemarrer les queues ? Les workers termineront leur job en cours, puis repartiront avec le code deploye.') || event.stopImmediatePropagation()"
+            class="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-amber-600 rounded-md shadow-sm hover:bg-amber-700 border border-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-50 disabled:cursor-wait">
+            <svg wire:loading.remove wire:target="redemarrerQueues" class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <svg wire:loading wire:target="redemarrerQueues" class="animate-spin w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+            </svg>
+            <span wire:loading.remove wire:target="redemarrerQueues">Redemarrer les queues</span>
+            <span wire:loading wire:target="redemarrerQueues">Arret en cours...</span>
+        </button>
+        </div>
+        @endcan
     </div>
+
+    @if($queueMessage)
+        <div class="bg-green-100 border border-green-400 text-green-800 px-4 py-3 rounded mb-4">
+            {{ $queueMessage }}
+        </div>
+    @endif
+
+    @if($queueError)
+        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+            {{ $queueError }}
+        </div>
+    @endif
 
     @if($error)
         <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
