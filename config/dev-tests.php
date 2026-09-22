@@ -856,6 +856,61 @@ return [
                             . "mesurent qu'en QA, sur une délégation réelle.",
                     ],
                 ],
+                'farmer-filtre-departement-delegation' => [
+                    'name' => "Producteurs — département en liste, délégation en cascade",
+                    'file' => 'tests/Feature/Farmer/FarmerFiltreDepartementDelegationTest.php',
+                    'filter' => 'FarmerFiltreDepartementDelegationTest',
+                    'type' => 'feature',
+                    'count' => 15,
+                    'what' => "Sur la recherche multicritère des producteurs : « Département » est une "
+                        . "liste déroulante alimentée par le référentiel « departements », un critère "
+                        . "« Délégation régionale » s'y ajoute, et choisir la délégation réduit la "
+                        . "liste des départements à ceux qui lui appartiennent. Plus le filtrage "
+                        . "lui-même, la combinaison des deux critères en ET, et qui se voit proposer "
+                        . "quoi.",
+                    'why' => "Le département se saisissait au clavier : il fallait connaître "
+                        . "l'orthographe exacte du référentiel pour obtenir un résultat, et rien ne "
+                        . "disait quelles valeurs existaient. La délégation, elle, n'était pas "
+                        . "filtrable du tout sur cet écran.",
+                    'guards' => [
+                        "\U0001F534 « departements.delegation_id » NE CONTIENT PAS LA CLÉ PRIMAIRE DE LA "
+                            . "DÉLÉGATION. Il contient son « identifier » — « 07 » pour DIVO — alors que la "
+                            . "clé primaire est un UUID, et la migration déclare pourtant une clé "
+                            . "étrangère vers « delegations.id ». Joindre sur « id » ne lève AUCUNE "
+                            . "erreur : la jointure ne ramène rien, et l'écran affiche une liste de "
+                            . "départements vide qu'on prend pour une absence de données.",
+                        "\U0001F534 LE FILTRE NE PASSE PAS PAR « farmers.delegation », QUI EXISTE POURTANT. "
+                            . "Cette colonne est incomplète : 33 386 producteurs sur 248 034 à NULL en base "
+                            . "de développement. Pour la seule délégation de DIVO, filtrer dessus rend "
+                            . "19 641 producteurs là où le référentiel en rattache 22 994 — plus de trois "
+                            . "mille producteurs, pourtant pourvus d'un département, absents d'une liste "
+                            . "censée montrer leur délégation. Un test met en scène exactement ce cas.",
+                        "⚠️ CHANGER DE DÉLÉGATION EFFACE UN DÉPARTEMENT DEVENU INVALIDE. Sans cela, la "
+                            . "valeur disparaît de la liste déroulante mais RESTE dans filterValues et "
+                            . "part au filtrage : l'utilisateur lit « Tous les départements » et reçoit "
+                            . "les producteurs d'un seul, sans aucun signal.",
+                        "⚠️ LE DÉPARTEMENT SE COMPARE DÉSORMAIS À L'IDENTIQUE, et non plus par préfixe. "
+                            . "Le préfixe avait un sens pour une saisie au clavier ; avec une liste, il "
+                            . "deviendrait dangereux — choisir « BUYO » ramènerait aussi « BUYOKRO ». "
+                            . "farmer-search a été mis à jour en conséquence.",
+                        "⚠️ **LE CONSEIL DOIT AVOIR LE FILTRE DE DÉLÉGATION.** C'est un profil NATIONAL, "
+                            . "il se range avec l'administrateur, le développeur et l'agent Panelys. Le "
+                            . "profil borné à UNE délégation, c'est DELEGATION — qui ne se voit pas "
+                            . "proposer le critère, mais dont la liste de départements reste quand même "
+                            . "bornée à sa délégation.",
+                        "⚠️ UNE DÉLÉGATION INCONNUE NE REND RIEN, au lieu d'être ignorée : ignorer un "
+                            . "critère qu'on ne sait pas résoudre afficherait la liste entière sous un "
+                            . "filtre que l'utilisateur croit appliqué.",
+                        "⚠️ LE SERVICE N'EXIGE PAS UNE CHAÎNE pour l'identifiant de délégation. Un "
+                            . "« is_string() » y écartait silencieusement l'objet Uuid que rend un modèle "
+                            . "fraîchement créé : le critère était ignoré et la liste rendue PLUS LARGE "
+                            . "que demandée. Piège rencontré en écrivant ces tests.",
+                        "⚠️ L'EXPORT SUIT SANS RIEN AJOUTER : FarmerExportService reprend la requête de "
+                            . "FarmerListService, et FarmerTable transmet advancedFilters au job. Les "
+                            . "deux nouveaux critères voyagent donc jusqu'au fichier.",
+                    ],
+                ],
+
                 'farmer-search' => [
                     'name' => 'Recherche de producteurs — cloisonnement et volumétrie',
                     'file' => 'tests/Feature/Farmer/FarmerTableSearchTest.php',
@@ -877,7 +932,10 @@ return [
                             . "(téléphone, nom, matricule, filtre avancé).",
                         "Vérifie qu'une délégation reste bornée à sa délégation, y compris en recherchant.",
                         "Fige la recherche par PRÉFIXE (« terme% ») : le « %terme% » d'avant interdisait "
-                            . "l'usage des index et balayait le million de lignes à chaque frappe.",
+                            . "l'usage des index et balayait le million de lignes à chaque frappe. "
+                            . "⚠️ LE DÉPARTEMENT FAIT DÉSORMAIS EXCEPTION : devenu une liste déroulante, "
+                            . "il reçoit un nom exact et se compare à l'identique — voir "
+                            . "farmer-filtre-departement-delegation.",
                         "Vérifie qu'un critère laissé vide n'est pas appliqué — sinon la liste se viderait "
                             . "sans que l'utilisateur comprenne pourquoi.",
                         "Couvre les QUATRE profils, y compris administrateur et développeur, qui ne "

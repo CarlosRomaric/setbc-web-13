@@ -2,6 +2,8 @@
 
 namespace App\Http\Livewire\Farmer;
 
+use App\Models\Delegation;
+use App\Models\Departement;
 use App\Support\CampagnePeriode;
 use Livewire\Component;
 
@@ -48,10 +50,31 @@ class AdvancedFarmerFilter extends Component
         'nom'         => 'Nom du producteur',
         'prenom'      => 'Prénom du producteur',
         'telephone'   => 'Téléphone producteur',
+        'delegation'  => 'Délégation régionale',
         'departement' => 'Département',
         'campagne'    => 'Campagne',
         'periode'     => "Période d'activité",
     ];
+
+    /**
+     * ============================================================================
+     *  LA DÉLÉGATION COMMANDE LA LISTE DES DÉPARTEMENTS
+     * ============================================================================
+     *
+     * « Délégation régionale » est placée AVANT « Département » dans le menu, et
+     * ce n'est pas un détail d'affichage : choisir la délégation d'abord réduit
+     * la liste des départements à ceux qui lui appartiennent. Sans elle, les 81
+     * départements du pays sont proposés.
+     *
+     * ⚠️ LA CASCADE N'EST PAS UN FILTRE. Choisir une délégation SANS choisir de
+     * département restreint quand même la liste des producteurs — à tous les
+     * départements de cette délégation. Les deux critères s'ajoutent en ET, comme
+     * les autres.
+     *
+     * ⚠️ TOUS LES CRITÈRES NE SONT PAS PROPOSÉS À TOUT LE MONDE : voir
+     * criteresProposes(), qui retire la délégation aux profils qui n'en voient
+     * qu'une — elle ne leur proposerait que la leur.
+     */
 
     /**
      * ============================================================================
@@ -136,6 +159,136 @@ class AdvancedFarmerFilter extends Component
         // devient un tableau troué que Livewire sérialise en objet, et la vue
         // n'itère plus dessus comme sur une liste.
         $this->activeFilters = array_values($this->activeFilters);
+    }
+
+    /**
+     * Le catalogue, débarrassé de ce qui n'a pas de sens pour cet utilisateur.
+     *
+     * ⚠️ **LE CONSEIL DOIT AVOIR LE FILTRE DE DÉLÉGATION.** C'est un profil
+     * NATIONAL : il voit toutes les délégations, et se range avec l'administrateur,
+     * le développeur et l'agent Panelys. Le profil borné à UNE délégation, c'est
+     * DELEGATION. Les deux se ressemblent dans le code et n'ont pas le même
+     * périmètre — ne pas « harmoniser » les deux branches.
+     *
+     * @return array<string, string>
+     */
+    public function criteresProposes(): array
+    {
+        $criteres = $this->availableFilters;
+
+        if (! $this->voitToutesLesDelegations()) {
+            unset($criteres['delegation']);
+        }
+
+        return $criteres;
+    }
+
+    private function voitToutesLesDelegations(): bool
+    {
+        $user = auth()->user();
+
+        if ($user === null) {
+            return false;
+        }
+
+        return $user->isAdmin()
+            || $user->isDeveloper()
+            || $user->isPanelysAgent()
+            || $user->type === 'CONSEIL';
+    }
+
+    /**
+     * Les délégations régionales proposées.
+     *
+     * @return array<string, string>
+     */
+    public function optionsDelegations(): array
+    {
+        $delegations = Delegation::orderBy('delegation_name')
+            ->pluck('delegation_name', 'id')
+            ->all();
+
+        return ['' => 'Toutes les délégations'] + $delegations;
+    }
+
+    /**
+     * ============================================================================
+     *  LES DÉPARTEMENTS PROPOSÉS — DEPUIS LA TABLE, PAS DEPUIS LES PRODUCTEURS
+     * ============================================================================
+     *
+     * La liste vient de « departements », le référentiel. Deux raisons :
+     *
+     *   1. elle est stable — un département sans producteur reste proposable, et
+     *      une liste qui change au gré des données déroute ;
+     *   2. c'est elle qui porte le rattachement à la délégation, donc la cascade.
+     *
+     * ⚠️ LE FILTRE, LUI, PORTE SUR UN NOM. « farmers.departement » recopie le
+     * libellé du département, il ne le référence pas : la clé de l'option vaut
+     * donc le libellé lui-même, et non l'identifiant de la ligne.
+     *
+     * @return array<string, string>
+     */
+    public function optionsDepartements(): array
+    {
+        $delegation = $this->delegationRetenue();
+
+        $noms = $delegation
+            ? Departement::nomsDeLaDelegation($delegation)
+            : Departement::tousLesNoms();
+
+        return ['' => 'Tous les départements'] + array_combine($noms, $noms);
+    }
+
+    /**
+     * La délégation qui commande la cascade : celle du critère si l'utilisateur
+     * en a choisi une, sinon la sienne.
+     *
+     * ⚠️ LE REPLI SUR LA SESSION N'EST PAS DÉCORATIF. Un profil DELEGATION n'a
+     * pas le critère — il ne lui proposerait que la sienne — mais sa liste de
+     * départements doit malgré tout se borner à sa délégation, sinon l'écran lui
+     * propose 81 départements dont il ne verra jamais les producteurs.
+     */
+    private function delegationRetenue()
+    {
+        $choisie = $this->filterValues['delegation'] ?? null;
+
+        if (! empty($choisie)) {
+            return $choisie;
+        }
+
+        $user = auth()->user();
+
+        if ($user && ! $this->voitToutesLesDelegations() && $user->delegation_id) {
+            return $user->delegation_id;
+        }
+
+        return session()->get('delegation_id');
+    }
+
+    /**
+     * ⚠️ CHANGER DE DÉLÉGATION INVALIDE LE DÉPARTEMENT DÉJÀ CHOISI.
+     *
+     * Sans cela, on garde à l'écran un département qui n'appartient plus à la
+     * délégation retenue : la liste déroulante n'affiche plus cette valeur, mais
+     * elle reste dans filterValues et part au filtrage. L'utilisateur voit donc
+     * « Tous les départements » et reçoit les producteurs d'un seul — sans que
+     * rien ne le signale.
+     */
+    public function updated($name)
+    {
+        if ($name !== 'filterValues.delegation') {
+            return;
+        }
+
+        $departement = $this->filterValues['departement'] ?? null;
+
+        if (empty($departement)) {
+            return;
+        }
+
+        if (! array_key_exists($departement, $this->optionsDepartements())) {
+            $this->filterValues['departement'] = '';
+        }
     }
 
     /**

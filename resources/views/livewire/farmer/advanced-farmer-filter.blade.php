@@ -29,7 +29,7 @@
                     Maximum de 4 filtres atteint
                 </div>
             @else
-                @foreach(array_diff_key($availableFilters, array_flip($activeFilters)) as $key => $label)
+                @foreach(array_diff_key($this->criteresProposes(), array_flip($activeFilters)) as $key => $label)
                     {{--
                         LA PÉRIODE NE S'OUVRE QU'AVEC LA CAMPAGNE.
 
@@ -85,7 +85,44 @@
                     sont celles qu'AdvancedFarmerFilter documente ; en ajouter une
                     au composant sans la traiter ici la rendrait comme du texte.
                 --}}
-                @if($filter === 'campagne')
+                @if($filter === 'delegation')
+                    {{--
+                        ⚠️ « selected » EST INDISPENSABLE ICI AUSSI, et son absence
+                        ne casse rien : Livewire ne réécrit pas l'attribut dans le
+                        HTML rendu côté serveur. Sans lui, la valeur retenue
+                        disparaît visuellement au premier rafraîchissement alors
+                        qu'elle continue de filtrer. Voir la note sur la campagne.
+                    --}}
+                    <select
+                        wire:model="filterValues.delegation"
+                        class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control"
+                    >
+                        @foreach($this->optionsDelegations() as $valeur => $libelle)
+                            <option
+                                value="{{ $valeur }}"
+                                {{ ($filterValues['delegation'] ?? '') == $valeur ? 'selected' : '' }}
+                            >{{ $libelle }}</option>
+                        @endforeach
+                    </select>
+
+                @elseif($filter === 'departement')
+                    {{--
+                        La liste vient du référentiel « departements », et se
+                        réduit à la délégation choisie quand il y en a une.
+                    --}}
+                    <select
+                        wire:model="filterValues.departement"
+                        class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control"
+                    >
+                        @foreach($this->optionsDepartements() as $valeur => $libelle)
+                            <option
+                                value="{{ $valeur }}"
+                                {{ ($filterValues['departement'] ?? '') == $valeur ? 'selected' : '' }}
+                            >{{ $libelle }}</option>
+                        @endforeach
+                    </select>
+
+                @elseif($filter === 'campagne')
                     {{--
                         ⚠️ « selected » EST INDISPENSABLE, ET SON ABSENCE NE CASSE RIEN.
 
