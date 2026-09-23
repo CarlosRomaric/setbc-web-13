@@ -911,6 +911,59 @@ return [
                     ],
                 ],
 
+                'kpi-poids-et-fraicheur' => [
+                    'name' => "Statistiques KPI — un poids réel, et des chiffres du jour",
+                    'file' => 'tests/Feature/Api/MobileStatisticsPoidsEtFraicheurTest.php',
+                    'filter' => 'MobileStatisticsPoidsEtFraicheurTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "Le poids rendu par l'API est la somme de purchase_items.weight et non "
+                        . "un montant divisé par un prix ; une période sans achat rend zéro et non "
+                        . "null ; aucun onglet ne se met en cache plus de 300 secondes ; et la vue "
+                        . "affiche la DATE du cache en signalant une entrée écrite un autre jour.",
+                    'why' => "Deux défauts constatés sur des captures de production, tous deux "
+                        . "invisibles à l'usage : la carte « Cacao Trace » affichait 11 429 T quand "
+                        . "le tableau de bord en annonçait 48 621, et l'onglet « Campagne "
+                        . "principale » servait depuis sept jours des chiffres du 14 septembre.",
+                    'guards' => [
+                        "\U0001F534 LA CARTE « CACAO TRACE » NE LISAIT AUCUN POIDS. Elle divisait un "
+                            . "MONTANT par 2 800 FCFA/kg, prix écrit en dur dans le JavaScript de la vue. "
+                            . "Vérifiable sur la capture : 32 001 360 376 ÷ 2 800 ÷ 1 000 = 11 429,06, "
+                            . "exactement la valeur affichée. La carte devenait fausse dès que le prix "
+                            . "campagne s'écartait de 2 800, et elle était structurellement fausse pour "
+                            . "le café.",
+                        "⚠️ LE DÉCOR DU TEST N'EST PAS À 2 800 FCFA/kg, ET C'EST TOUT SON INTÉRÊT. À ce "
+                            . "prix-là, l'ancien calcul et le nouveau donneraient le même nombre et le "
+                            . "test passerait au vert sur le code défectueux. Il vend donc 1 000 kg à "
+                            . "5 000 FCFA/kg et vérifie que le poids rendu n'est PAS le montant divisé.",
+                        "\U0001F534 L'ONGLET « CAMPAGNE PRINCIPALE » ÉTAIT CACHÉ 15 552 000 s, SOIT SIX "
+                            . "MOIS, contre 300 s pour tous les autres. Ce n'était pas un écran lent, "
+                            . "c'était un écran qui MENTAIT : une durée de vie longue parie sur un "
+                            . "mécanisme extérieur (KpiStatisticsWarmer) qui maintient l'entrée à jour ; "
+                            . "quand ce pari est perdu, elle affiche des chiffres périmés comme s'ils "
+                            . "étaient du jour.",
+                        "⚠️ NE PAS RÉTABLIR L'EXCEPTION « POUR SOULAGER LA BASE ». Le calcul de cet "
+                            . "onglet est long, et c'est précisément le travail du rafraîchissement de "
+                            . "fond de le refaire avant expiration. S'il ne tourne pas, le bon symptôme "
+                            . "est la lenteur, pas le mensonge.",
+                        "\U0001F534 L'HORODATAGE N'IMPRIMAIT QUE L'HEURE (toLocaleTimeString). Un cache "
+                            . "vieux d'une minute et un cache vieux d'une semaine s'affichaient à "
+                            . "l'identique — « Mis en cache à 14:05:34 » dans les deux cas. C'est ce qui "
+                            . "a rendu le gel indétectable pendant sept jours.",
+                        "⚠️ DEUX TESTS LISENT LE FICHIER DE VUE plutôt qu'un résultat, faute de pouvoir "
+                            . "exécuter le JavaScript ici. C'est assumé : le défaut vivait dans une ligne "
+                            . "de script que rien côté PHP n'atteignait, et c'est exactement ce qui l'a "
+                            . "rendu durable.",
+                        "⚠️ L'ANCIENNE EXPRESSION N'EST RECOPIÉE NULLE PART DANS LA VUE, commentaires "
+                            . "compris : le test cherche sa trace dans le fichier, la citer le rendrait "
+                            . "rouge à jamais. Le commentaire de la vue le dit sur place.",
+                        "⚠️ CE QUI N'EST PAS CORRIGÉ ICI : la route KPI n'est toujours pas "
+                            . "authentifiée, elle n'applique donc ni spéculation ni périmètre de rôle. "
+                            . "Les écarts restants entre les deux écrans viennent de là — voir le "
+                            . "rapport d'analyse.",
+                    ],
+                ],
+
                 'farmer-search' => [
                     'name' => 'Recherche de producteurs — cloisonnement et volumétrie',
                     'file' => 'tests/Feature/Farmer/FarmerTableSearchTest.php',
