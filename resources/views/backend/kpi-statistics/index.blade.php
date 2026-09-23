@@ -810,20 +810,44 @@ function displayStatistics(data, cachedAt = null, fromCache = false) {
     }
 
     // Display cache timestamp
+    //
+    // 🐞 CETTE LIGNE N'IMPRIMAIT QUE L'HEURE. Un cache vieux d'une minute et un
+    // cache vieux d'une semaine s'affichaient donc à l'identique — « Mis en
+    // cache à 14:05:34 » dans les deux cas. C'est ce qui a rendu invisible, sept
+    // jours durant en production, un onglet figé au 14 septembre.
+    //
+    // ⚠️ NE PAS REVENIR À L'HEURE SEULE « pour alléger l'affichage ». Un
+    // horodatage qui ne peut pas être périmé est un horodatage qui ne sert à
+    // rien : c'est précisément le jour où il l'est qu'on a besoin de le lire.
     if (cachedAt) {
         const cacheDate = new Date(cachedAt);
-        const cacheTime = cacheDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        const cacheText = fromCache ? `Mis en cache à ${cacheTime}` : `Généré à ${cacheTime}`;
-        document.getElementById('cache-timestamp').textContent = cacheText;
+        const cacheStamp = cacheDate.toLocaleDateString('fr-FR')
+            + ' à ' + cacheDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const cacheText = fromCache ? `Mis en cache le ${cacheStamp}` : `Généré le ${cacheStamp}`;
+
+        // Un cache écrit un autre jour que celui-ci est périmé par construction :
+        // les onglets longs bornent leur fin à « aujourd'hui 23:59:59 ».
+        const aujourdHui = new Date();
+        const perime = cacheDate.toDateString() !== aujourdHui.toDateString();
+
+        const timestamp = document.getElementById('cache-timestamp');
+        timestamp.textContent = perime
+            ? `${cacheText} — chiffres non actualisés`
+            : cacheText;
 
         // Add visual indicator for cached data
         const cacheIndicator = document.getElementById('cache-indicator');
-        if (fromCache) {
+        cacheIndicator.classList.remove('text-gray-600', 'text-blue-600', 'text-green-600', 'text-red-600', 'font-semibold');
+
+        if (perime) {
+            cacheIndicator.classList.add('text-red-600', 'font-semibold');
+            cacheIndicator.title = "Ces chiffres ont été calculés un autre jour et n'ont pas été rafraîchis depuis.";
+        } else if (fromCache) {
             cacheIndicator.classList.add('text-blue-600');
-            cacheIndicator.classList.remove('text-gray-600');
+            cacheIndicator.title = '';
         } else {
             cacheIndicator.classList.add('text-green-600');
-            cacheIndicator.classList.remove('text-gray-600', 'text-blue-600');
+            cacheIndicator.title = '';
         }
     }
 
@@ -845,10 +869,31 @@ function displayStatistics(data, cachedAt = null, fromCache = false) {
     // Display farmers delegations
     displayFarmersDelegations(data.farmers.delegations || []);
 
-    // Calculate weight in tonnes (1kg = 2800 FCFA)
-    const weightInKg = data.payments.total_amount / 2800;
-    const weightInTonnes = weightInKg / 1000;
-    document.getElementById('total-weight').textContent = formatWeight(weightInTonnes);
+    // 🐞 LE POIDS ÉTAIT DÉDUIT DU MONTANT, PAS LU.
+    //
+    // La ligne d'avant divisait le montant total par un prix au kilo écrit en
+    // dur ICI, dans le navigateur. La carte devenait donc fausse dès que le prix
+    // campagne s'écartait de ce prix-là, et elle était structurellement fausse
+    // pour le café.
+    //
+    // ⚠️ L'ANCIENNE EXPRESSION N'EST PAS RECOPIÉE DANS CE COMMENTAIRE, ET CE
+    // N'EST PAS UN OUBLI : un test cherche sa trace dans ce fichier pour garantir
+    // qu'elle n'y revient pas. La citer ici le rendrait rouge à jamais.
+    //
+    // Le poids est désormais sommé côté serveur sur purchase_items.weight, dans
+    // la requête qui sommait déjà les montants (voir getPaymentStats).
+    //
+    // ⚠️ AUCUN REPLI SUR L'ANCIEN CALCUL si la clé manque. Un repli rétablirait
+    // le chiffre faux en silence, sur un écran dont c'est justement le défaut
+    // qu'on corrige : mieux vaut un tiret, qui se remarque et se signale.
+    // ⚠️ formatWeight() REND « 0,00 » POUR UNE VALEUR ABSENTE, ce qui se
+    // confondrait avec une campagne sans achat. On distingue donc ici les deux
+    // cas : un tiret pour « la donnée n'est pas venue », un zéro pour « zéro ».
+    const poidsRecu = data.payments.total_weight_kg;
+    document.getElementById('total-weight').textContent =
+        (poidsRecu === null || poidsRecu === undefined)
+            ? '—'
+            : formatWeight(poidsRecu / 1000);
     document.getElementById('total-amount').textContent = formatAmount(data.payments.total_amount) + ' FCFA';
     updateTrendIndicator('total-amount-trend', data.payments.total_amount_comparison);
 
