@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Tests\Support\NeutralizesShutdownObservers;
 use Tests\TestCase;
 
 /**
@@ -52,11 +53,27 @@ use Tests\TestCase;
  */
 class MobileStatisticsPoidsEtFraicheurTest extends TestCase
 {
-    use DatabaseTransactions;
+    use DatabaseTransactions, NeutralizesShutdownObservers;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        /**
+         * ⚠️ SANS CE GARDE, CETTE SUITE AFFICHE « 6 passed » PUIS MEURT EN
+         * FATAL, CODE DE SORTIE 255.
+         *
+         * Les observateurs d'achat recalculent le hash via
+         * register_shutdown_function() : le code s'exécute à l'EXTINCTION DE PHP,
+         * après tous les tests, après le rollback et après la destruction du
+         * conteneur. Purchase::find() n'a alors plus de connexion à résoudre, et
+         * l'erreur qui en découle n'est rattrapée par personne.
+         *
+         * C'est du rouge INVISIBLE : l'affichage dit « passed ». Cette suite crée
+         * des achats ET leurs lignes, elle est donc concernée — contrairement aux
+         * suites KPI voisines, qui ne créent pas de PurchaseItem.
+         */
+        $this->neutralizeShutdownObservers();
 
         Cache::flush();
     }
