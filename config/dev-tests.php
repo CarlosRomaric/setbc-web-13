@@ -957,6 +957,13 @@ return [
                         "⚠️ L'ANCIENNE EXPRESSION N'EST RECOPIÉE NULLE PART DANS LA VUE, commentaires "
                             . "compris : le test cherche sa trace dans le fichier, la citer le rendrait "
                             . "rouge à jamais. Le commentaire de la vue le dit sur place.",
+                        "🔴 PIÈGE RENCONTRÉ ICI : LA SUITE AFFICHAIT « 6 passed » PUIS MOURAIT EN "
+                            . "FATAL, CODE DE SORTIE 255. Les observateurs d'achat recalculent le hash via "
+                            . "register_shutdown_function(), donc à l'EXTINCTION DE PHP — après tous les "
+                            . "tests, après le rollback et après la destruction du conteneur, où "
+                            . "Purchase::find() n'a plus de connexion à résoudre. D'où le trait "
+                            . "NeutralizesShutdownObservers. Du rouge INVISIBLE : toujours vérifier le vrai "
+                            . "code de sortie, jamais seulement l'affichage.",
                         "⚠️ CE QUI N'EST PAS CORRIGÉ ICI : la route KPI n'est toujours pas "
                             . "authentifiée, elle n'applique donc ni spéculation ni périmètre de rôle. "
                             . "Les écarts restants entre les deux écrans viennent de là — voir le "
