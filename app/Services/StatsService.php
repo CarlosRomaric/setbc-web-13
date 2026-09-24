@@ -1383,38 +1383,185 @@ class StatsService
     }
 
     /**
-     * Montant total des dépôts-vente non réglés (formaté) sur la campagne en cours.
+     * ============================================================================
+     *  MONTANT DES DÉPÔTS-VENTE NON RÉGLÉS, SUR LA CAMPAGNE EN COURS
+     * ============================================================================
+     *
+     * Carte « Montants (FCFA) » du tableau de bord, troisième ligne.
+     *
+     * ----------------------------------------------------------------------------
+     *  🐞 CE QU'ELLE AFFICHAIT AVANT : ZÉRO, POUR TOUT LE MONDE OU PRESQUE
+     * ----------------------------------------------------------------------------
+     *
+     * La méthode commençait par exiger une coopérative :
+     *
+     *     $agribusinessId = $this->viewedAgribusinessId(...);
+     *     if (! $agribusinessId) { return '0'; }
+     *
+     * Or `viewedAgribusinessId()` ne rend une valeur que si l'utilisateur EST
+     * rattaché à une coopérative, ou s'il en CONSULTE une précise. Un profil
+     * national — ADMIN, DEVELOPER, PANELYS, CONSEIL — n'a ni l'un ni l'autre :
+     * il recevait donc `'0'` écrit en dur, **sans qu'aucune requête ne soit
+     * exécutée**.
+     *
+     * ⚠️ ET LA CARTE SE CONTREDISAIT ELLE-MÊME. Ses deux autres lignes,
+     * « Espèces » et « Push », ont chacune une branche nationale et affichaient
+     * bien des montants pour le pays entier. Seule celle-ci restait à zéro. Un
+     * zéro entouré de deux montants réels ne se lit pas comme un défaut : il se
+     * lit comme une information.
+     *
+     * ----------------------------------------------------------------------------
+     *  🐞 ET ELLE NE REGARDAIT PAS SI LE DÉPÔT-VENTE ÉTAIT RÉGLÉ
+     * ----------------------------------------------------------------------------
+     *
+     * Le filtre portait sur le statut de PAIEMENT DE L'ACHAT
+     * (`p.status = 'IMPAYE' OR NULL OR ''`), et `depotventes.status` n'apparaissait
+     * nulle part. Ce sont deux notions différentes, et l'écart allait dans les
+     * deux sens : un dépôt-vente déjà réglé était compté si l'achat n'avait pas de
+     * statut, un dépôt-vente non réglé était ignoré si l'achat en portait un autre.
+     *
+     * La définition retenue est celle que le reste du projet emploie déjà —
+     * `depotventes.status = '0'` : la liste des dépôts-vente à régler
+     * (DepotventeController), la carte POIDS voisine
+     * (totalDepotVenteWeightTons()), la relance par courriel
+     * (ExpiringDepotVentes) et l'API des statistiques, qui commente `status = '1'`
+     * par « Regulated depot ventes ». Ce n'était donc pas un arbitrage à prendre :
+     * c'était un alignement sur la seule définition existante.
+     *
+     * ⚠️ UN STATUT NULL NE COMPTE PAS. La colonne est `nullable` avec `'0'` pour
+     * défaut, et aucune ligne n'est à NULL. Les compter reviendrait à décider que
+     * NULL vaut « non réglé » — une règle que rien n'établit, et que les quatre
+     * autres endroits du projet n'appliquent pas.
+     *
+     * ----------------------------------------------------------------------------
+     *  ⚠️ LE STATUT SE COMPARE EN CHAÎNE, JAMAIS EN ENTIER
+     * ----------------------------------------------------------------------------
+     *
+     * `depotventes.status` est une colonne TEXTE (`string`, nullable, défaut
+     * `'0'`). Lier l'entier 0 forcerait SQL Server à convertir toute la colonne en
+     * `int` — l'entier l'emporte sur le `nvarchar` dans la précédence des types —
+     * et la moindre valeur non numérique ferait tomber la carte en erreur. C'est
+     * exactement ce qui a déjà mis l'écran KPI en 500 sur `farmers.kyc`.
+     *
+     * ⚠️ MySQL, LUI, CONVERTIT SANS BRONCHER. Le poste de développement ne peut
+     * donc pas attraper cette régression : seul le type de la valeur liée tient le
+     * contrat, et c'est ce que le test vérifie.
+     *
+     * `years.state`, à l'inverse, est un `integer` : on y lie bien un entier.
+     *
+     * ----------------------------------------------------------------------------
+     *  ⚠️ UNE ERREUR NE REND PLUS « 0 »
+     * ----------------------------------------------------------------------------
+     *
+     * L'ancien `catch` journalisait puis rendait `'0'`. Une panne et une absence
+     * de dépôt-vente s'affichaient donc à l'identique, et c'est la pire des deux
+     * situations : le lecteur croit avoir une mesure. La méthode rend maintenant un
+     * tiret, que `formatNombre()` laisse passer tel quel — la fonction rend la
+     * valeur d'origine quand ce n'est pas un nombre, précisément « pour que ça se
+     * voie ».
+     *
+     * @return string Le montant formaté, ou « — » si le calcul a échoué.
      */
     public function unpaidDepotVenteAmount(User $user, $sessionAgribusinessId, $speculationId)
     {
         try {
-            $agribusinessId = $this->viewedAgribusinessId($user, $sessionAgribusinessId);
-            if (!$agribusinessId) {
-                return '0';
+            $query = DB::table('depotventes')
+                ->join('purchases', 'depotventes.purchase_id', '=', 'purchases.id')
+                ->join('purchase_items', 'purchase_items.purchase_id', '=', 'purchases.id')
+                ->join('users', 'purchases.user_id', '=', 'users.id')
+                ->join('years', 'purchases.year_id', '=', 'years.id')
+                // `years.state` est un integer : on lie un entier.
+                ->where('years.state', '=', 1)
+                // ⚠️ LA CHAÎNE '0', PAS L'ENTIER 0. Voir l'en-tête.
+                ->where('depotventes.status', '=', '0');
+
+            if ($speculationId !== 'tout') {
+                $query->where('years.speculation_id', '=', $speculationId);
             }
 
-            [$speculationCondition, $params] = $this->yearSpeculationFilter($agribusinessId, $speculationId);
+            $this->bornerLesDepotsVenteAuPerimetre($query, $user, $sessionAgribusinessId);
 
-            $result = DB::select("
-                SELECT SUM(pi.amount) as TotalUnpaidDepotVente
-                FROM depotventes dv
-                JOIN purchases p ON dv.purchase_id = p.id
-                JOIN purchase_items pi ON p.id = pi.purchase_id
-                JOIN users u ON p.user_id = u.id
-                JOIN years y ON p.year_id = y.id
-                WHERE y.state = 1
-                AND u.agribusiness_id = ?
-                AND (p.status = 'IMPAYE' OR p.status IS NULL OR p.status = '')
-                $speculationCondition
-            ", $params);
+            // `sum()` rend 0 — et non null — quand aucune ligne ne répond : un
+            // zéro légitime reste donc un zéro, et se distingue du tiret d'erreur.
+            $total = $query->sum('purchase_items.amount');
 
-            $totalAmount = $result[0]->TotalUnpaidDepotVente ?? 0;
-
-            return number_format($totalAmount, 0, ',', ' ');
-        } catch (\Exception $e) {
+            return number_format((float) $total, 0, ',', ' ');
+        } catch (\Throwable $e) {
+            // ⚠️ \Throwable ET NON \Exception : une \Error — type incompatible,
+            // propriété sur null — passait à travers l'ancien catch et remontait en
+            // 500 sur l'appel AJAX, cassant la carte entière.
             Log::error('Erreur unpaidDepotVenteAmount: ' . $e->getMessage());
-            return '0';
+
+            return '—';
         }
+    }
+
+    /**
+     * ============================================================================
+     *  LE PÉRIMÈTRE DE LA CARTE « DÉPÔT-VENTE (NON RÉGLÉ) »
+     * ============================================================================
+     *
+     * L'ordre des branches est le sujet, et il n'est pas interchangeable :
+     *
+     *  1. **une coopérative consultée l'emporte sur tout.** C'est « Consulter »
+     *     depuis la liste des coopératives : le tableau de bord parle alors de
+     *     CETTE coopérative, quel que soit le profil qui regarde ;
+     *  2. une délégation régionale voit les coopératives de sa délégation ;
+     *  3. un profil national voit le pays entier — aucune restriction ajoutée ;
+     *  4. tout le reste est un profil rattaché à une coopérative, borné à la sienne ;
+     *  5. et la dernière branche FERME.
+     *
+     * ⚠️ **CONSEIL EST UN PROFIL NATIONAL, PAS RÉGIONAL.** C'est le Conseil du
+     * Café-Cacao : son périmètre est le pays. Il est testé ici par son `type`, et
+     * non par `isAdmin()/isDeveloper()/isPanelysAgent()`, car AUCUNE de ces trois
+     * aides ne le couvre — c'est ce qui l'a déjà fait tomber dans la branche
+     * « coopérative » ailleurs dans ce service, avec un écran vide à la clé.
+     *
+     * ⚠️ LA DERNIÈRE BRANCHE FERME, ET C'EST DÉLIBÉRÉ. Un cloisonnement qui échoue
+     * ne doit jamais s'ouvrir « par défaut » : mieux vaut un zéro, qu'on remarque
+     * en le recoupant, qu'un montant national servi à un gérant de coopérative.
+     *
+     * @param \Illuminate\Database\Query\Builder $query déjà jointe à « users »
+     */
+    private function bornerLesDepotsVenteAuPerimetre($query, User $user, $sessionAgribusinessId): void
+    {
+        if (! empty($sessionAgribusinessId)) {
+            $query->where('users.agribusiness_id', '=', $sessionAgribusinessId);
+
+            return;
+        }
+
+        if ($user->type === 'DELEGATION') {
+            if (empty($user->delegation_id)) {
+                $query->whereRaw('1 = 0');
+
+                return;
+            }
+
+            $query->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                ->where('agribusinesses.delegation_id', '=', $user->delegation_id);
+
+            return;
+        }
+
+        $national = $user->isAdmin()
+            || $user->isDeveloper()
+            || $user->isPanelysAgent()
+            || in_array($user->type, ['CONSEIL', 'AUTRES'], true);
+
+        if ($national) {
+            // C'est ici que se joue la correction demandée : la somme porte sur
+            // TOUTES les coopératives, sans filtre supplémentaire.
+            return;
+        }
+
+        if (! empty($user->agribusiness_id)) {
+            $query->where('users.agribusiness_id', '=', $user->agribusiness_id);
+
+            return;
+        }
+
+        $query->whereRaw('1 = 0');
     }
 
     /**
