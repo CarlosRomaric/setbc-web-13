@@ -976,13 +976,14 @@ return [
                     'file' => 'tests/Feature/Dashboard/DepotVenteNonRegleTest.php',
                     'filter' => 'DepotVenteNonRegleTest',
                     'type' => 'feature',
-                    'count' => 10,
+                    'count' => 12,
                     'what' => "La troisième ligne de la carte « Montants (FCFA) ». Un profil national "
                         . "additionne les dépôts-vente non réglés de TOUTES les coopératives ; une "
                         . "coopérative reste bornée à la sienne, une délégation à sa délégation, et "
-                        . "une coopérative consultée l'emporte sur tout. Plus : un dépôt-vente réglé "
-                        . "n'est pas compté, une campagne close non plus, et un zéro réel se "
-                        . "distingue d'une erreur.",
+                        . "une coopérative consultée l'emporte sur tout. Plus : un achat PAYE n'est "
+                        . "pas compté, un achat sans dépôt-vente non plus, un achat portant "
+                        . "PLUSIEURS dépôts-vente ne compte qu'une fois, une campagne close est "
+                        . "exclue, et un zéro réel se distingue d'une erreur.",
                     'why' => "La carte affichait 0 pour tout profil national, et ce 0 était écrit EN "
                         . "DUR : la méthode exigeait une coopérative et sortait avant d'exécuter la "
                         . "moindre requête. Les deux autres lignes de la même carte, « Espèces » et "
@@ -993,22 +994,32 @@ return [
                             . "que si l'utilisateur EST rattaché à une coopérative ou en CONSULTE une. "
                             . "Un zéro entouré de deux montants réels ne se lit pas comme un défaut : il "
                             . "se lit comme une information. C'est ce qui l'a rendu durable.",
-                        "\U0001F534 « NON RÉGLÉ » NE DÉSIGNAIT PAS LE DÉPÔT-VENTE. Le filtre portait sur le "
-                            . "statut de PAIEMENT DE L'ACHAT (p.status IMPAYE / NULL / vide) et "
-                            . "depotventes.status n'apparaissait nulle part. L'écart allait dans les deux "
-                            . "sens : un dépôt-vente réglé était compté si l'achat n'avait pas de statut, "
-                            . "un non réglé était ignoré si l'achat en portait un autre. La définition "
-                            . "retenue est celle des quatre autres endroits du projet — status = '0'.",
-                        "\U0001F534 LE STATUT SE COMPARE EN CHAÎNE, JAMAIS EN ENTIER. depotventes.status est "
-                            . "une colonne TEXTE : lier l'entier 0 forcerait SQL Server à convertir toute "
-                            . "la colonne en int, et la moindre valeur non numérique ferait tomber la "
-                            . "carte. Même piège que farmers.kyc, qui a déjà mis l'écran KPI en 500. MySQL "
-                            . "convertit sans broncher, donc seule l'assertion sur le TYPE du paramètre "
-                            . "lié tient le contrat en local.",
-                        "⚠️ L'ASSERTION N'INTERDIT PAS TOUT ENTIER LIÉ, seulement le zéro entier : "
-                            . "« years.state » est un integer, l'entier 1 y est correct. Une assertion "
-                            . "plus large rendait ce test rouge à cause du bon code — erreur commise en "
-                            . "l'écrivant.",
+                        "⚠️ LA DÉFINITION EST CELLE DE L'ÉCRAN DES ACHATS, et c'est un choix : un achat "
+                            . "est un dépôt-vente non réglé quand il porte une ligne dans « depotventes » "
+                            . "ET que « purchases.status » vaut IMPAYE, NULL ou vide. C'est mot pour mot "
+                            . "la règle de backend/purchase/origin.blade.php, qui affiche alors « PAIEMENT "
+                            . "NON EFFECTUÉ » + « DEPOT VENTE ». Le tableau de bord doit totaliser ce que "
+                            . "cette liste montre, sinon les deux écrans se contredisent.",
+                        "⚠️ « depotventes.status » N'EST PAS LE MARQUEUR RETENU ICI, bien qu'il existe et "
+                            . "serve ailleurs (liste des dépôts-vente à régler, carte POIDS voisine, "
+                            . "relance par courriel). Les deux marqueurs sont écrits ENSEMBLE au règlement "
+                            . "— PaiementDepotVente pose status = 1 puis purchase->status = 'PAYE' — mais "
+                            . "en DEUX écritures sans transaction : ils peuvent donc diverger. Cette carte "
+                            . "étant une carte de MONTANTS, à côté d'Espèces et Push, c'est le statut du "
+                            . "PAIEMENT qui y fait foi.",
+                        "\U0001F534 LES MONTANTS ÉTAIENT MULTIPLIÉS. Un achat peut porter PLUSIEURS lignes "
+                            . "dans « depotventes » — deux achats en comptent 5 et 7 rien qu'en base de "
+                            . "développement — et l'ancienne requête JOIGNAIT la table : le montant de "
+                            . "l'achat aux sept lignes était compté SEPT FOIS. Le dépôt-vente est "
+                            . "désormais un whereExists, qui répond oui ou non sans dupliquer de ligne. "
+                            . "Le zéro national masquait ce défaut ; les profils coopérative, eux, "
+                            . "lisaient déjà un total gonflé.",
+                        "\U0001F534 LE GROUPE DE « OU » EST OBLIGATOIREMENT IMBRIQUÉ. Les trois conditions "
+                            . "de statut sont reliées par OR ; posées à plat, elles sortiraient du "
+                            . "cloisonnement, car AND lie plus fort que OR en SQL — « coopérative = X AND "
+                            . "statut = IMPAYE OR statut IS NULL » rendrait les achats NULL de TOUTES les "
+                            . "coopératives. C'est la fuite classique de ce projet. Le test la met en "
+                            . "scène au lieu de lire la requête.",
                         "⚠️ **CONSEIL EST UN PROFIL NATIONAL, PAS RÉGIONAL**, et AUCUNE des aides "
                             . "isAdmin() / isDeveloper() / isPanelysAgent() ne le couvre : il est donc "
                             . "testé par son `type`. C'est ce qui l'a déjà fait tomber dans la branche "

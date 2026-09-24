@@ -45,14 +45,34 @@ use Tests\TestCase;
  *  🐞 ET « NON RÉGLÉ » NE DÉSIGNAIT PAS LE DÉPÔT-VENTE
  * ----------------------------------------------------------------------------
  *
- * Le filtre portait sur le statut de PAIEMENT DE L'ACHAT, et `depotventes.status`
- * n'apparaissait nulle part. L'écart allait dans les deux sens : un dépôt-vente
- * déjà réglé était compté si l'achat n'avait pas de statut, un dépôt-vente non
- * réglé était ignoré si l'achat en portait un autre.
+ * ----------------------------------------------------------------------------
+ *  LA DÉFINITION RETENUE : CELLE DE L'ÉCRAN DES ACHATS
+ * ----------------------------------------------------------------------------
  *
- * La définition retenue est celle que le reste du projet emploie déjà —
- * `depotventes.status = '0'`, comme la liste des dépôts-vente à régler, la carte
- * POIDS voisine, la relance par courriel et l'API des statistiques.
+ * Un achat est un dépôt-vente NON RÉGLÉ quand il porte une ligne dans
+ * `depotventes` ET que son paiement n'a pas eu lieu — `purchases.status` à
+ * « IMPAYE », NULL ou vide.
+ *
+ * C'est mot pour mot la règle de `backend/purchase/origin.blade.php` : sur
+ * « IMPAYE » ou NULL avec un dépôt-vente, l'écran affiche « PAIEMENT NON
+ * EFFECTUÉ » + « DEPOT VENTE » ; sur « PAYE », il affiche « PAIEMENT EFFECTUÉ ».
+ * Le tableau de bord doit totaliser ce que cette liste montre.
+ *
+ * ⚠️ `depotventes.status` EXISTE, ET SERT AILLEURS — liste des dépôts-vente à
+ * régler, carte POIDS voisine, relance par courriel. Les deux marqueurs sont
+ * écrits ENSEMBLE au règlement, donc ils disent normalement la même chose ; mais
+ * ce sont deux écritures séparées, sans transaction. Cette carte est une carte de
+ * MONTANTS, à côté d'« Espèces » et « Push » : c'est le statut du PAIEMENT qui y
+ * fait foi.
+ *
+ * ----------------------------------------------------------------------------
+ *  🐞 ET LES MONTANTS ÉTAIENT MULTIPLIÉS
+ * ----------------------------------------------------------------------------
+ *
+ * Un achat peut porter PLUSIEURS lignes dans `depotventes` — deux achats en
+ * comptent 5 et 7 en base de développement. L'ancienne requête joignait la table,
+ * donc multipliait chaque montant par ce nombre. Le zéro national l'a masqué, mais
+ * les profils coopérative lisaient déjà un total gonflé.
  */
 class DepotVenteNonRegleTest extends TestCase
 {
@@ -91,9 +111,11 @@ class DepotVenteNonRegleTest extends TestCase
     /**
      * Un achat en dépôt-vente pour cette coopérative.
      *
-     * @param string $statutDepotVente '0' = non réglé, '1' = réglé.
+     * @param string|null $statutAchat      Le statut de PAIEMENT : null ou
+     *                                      'IMPAYE' = non réglé, 'PAYE' = réglé.
+     * @param int         $lignesDepotVente Combien de lignes dans `depotventes`.
      */
-    private function depotVente(Agribusiness $coop, float $montant, string $statutDepotVente = '0'): Purchase
+    private function depotVente(Agribusiness $coop, float $montant, $statutAchat = null, int $lignesDepotVente = 1): Purchase
     {
         $delegue = User::factory()->create([
             'type' => 'DELEGUE',
@@ -106,7 +128,7 @@ class DepotVenteNonRegleTest extends TestCase
             ->forFarmer($producteur)
             ->byUser($delegue)
             ->forYear($this->campagne)
-            ->create();
+            ->create(['status' => $statutAchat]);
 
         PurchaseItem::create([
             'purchase_id' => $achat->id,
@@ -115,7 +137,11 @@ class DepotVenteNonRegleTest extends TestCase
             'amount' => $montant,
         ]);
 
-        $this->poserLeDepotVente($achat, $coop, $producteur, $statutDepotVente);
+        // ⚠️ Plusieurs lignes de dépôt-vente sur un même achat : c'est le cas qui
+        // multipliait le montant quand la table était JOINTE.
+        for ($i = 0; $i < $lignesDepotVente; $i++) {
+            $this->poserLeDepotVente($achat, $coop, $producteur);
+        }
 
         return $achat;
     }
@@ -130,20 +156,15 @@ class DepotVenteNonRegleTest extends TestCase
      *
      * « farmer_id » est par ailleurs obligatoire en base, sans défaut.
      */
-    private function poserLeDepotVente(Purchase $achat, Agribusiness $coop, Farmer $producteur, string $statut): Depotvente
+    private function poserLeDepotVente(Purchase $achat, Agribusiness $coop, Farmer $producteur): Depotvente
     {
-        $depotVente = Depotvente::create([
+        return Depotvente::create([
             'purchase_id' => $achat->id,
             'agribusiness_id' => $coop->id,
             'farmer_id' => $producteur->id,
             // Obligatoire en base, sans defaut : c'est l'echeance de reglement.
             'due_date' => now()->addDays(30)->format('Y-m-d'),
         ]);
-
-        $depotVente->status = $statut;
-        $depotVente->save();
-
-        return $depotVente;
     }
 
     private function montant(User $user, $coopConsultee = null): string
@@ -211,75 +232,98 @@ class DepotVenteNonRegleTest extends TestCase
     // LA DÉFINITION DE « NON RÉGLÉ »
     // ------------------------------------------------------------------------
 
-    /** @test */
-    public function un_depot_vente_regle_n_est_pas_compte(): void
+    /**
+     * ⚠️ LA RÈGLE EST CELLE DE L'ÉCRAN DES ACHATS : « IMPAYE » et NULL sont non
+     * réglés, « PAYE » ne l'est pas. Voir origin.blade.php.
+     *
+     * @test
+     */
+    public function seuls_les_achats_non_payes_sont_comptes(): void
     {
         $coop = $this->cooperative($this->nord);
 
-        $this->depotVente($coop, 300000, '0');
-        $this->depotVente($coop, 999999, '1');
+        $this->depotVente($coop, 300000, null);
+        $this->depotVente($coop, 200000, 'IMPAYE');
+        $this->depotVente($coop, 999999, 'PAYE');
 
         $this->assertSame(
-            300000.0,
+            500000.0,
             $this->enNombre($this->montant(User::factory()->create(['type' => 'CONSEIL']))),
-            "Seul depotventes.status = '0' est non regle."
+            "Un achat PAYE est regle : il ne doit pas etre compte."
         );
     }
 
     /**
-     * ⚠️ LE STATUT SE COMPARE EN CHAÎNE, JAMAIS EN ENTIER.
+     * 🔴 UN ACHAT N'EST COMPTÉ QU'UNE FOIS, MÊME AVEC PLUSIEURS DÉPÔTS-VENTE.
      *
-     * `depotventes.status` est une colonne TEXTE. Lier l'entier 0 forcerait SQL
-     * Server à convertir toute la colonne en `int` — l'entier l'emporte sur le
-     * `nvarchar` dans la précédence des types — et la moindre valeur non numérique
-     * ferait tomber la carte en erreur. C'est ce qui a déjà mis l'écran KPI en 500
-     * sur `farmers.kyc`.
-     *
-     * ⚠️ MySQL CONVERTIT SANS BRONCHER : les montants seuls ne peuvent donc PAS
-     * attraper la régression en local. C'est l'assertion sur le TYPE du paramètre
-     * lié qui tient le contrat.
+     * L'ancienne requête JOIGNAIT `depotventes` : un achat portant sept lignes
+     * voyait son montant compté sept fois. Deux achats sont dans ce cas en base de
+     * développement, avec 5 et 7 lignes.
      *
      * @test
      */
-    public function le_statut_du_depot_vente_est_lie_en_chaine_et_non_en_entier(): void
+    public function un_achat_a_plusieurs_depots_vente_n_est_compte_qu_une_fois(): void
     {
-        $this->depotVente($this->cooperative($this->nord), 100000);
+        $this->depotVente($this->cooperative($this->nord), 100000, null, 7);
 
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $this->montant(User::factory()->create(['type' => 'CONSEIL']));
-        $requetes = DB::getQueryLog();
-        DB::disableQueryLog();
-
-        $surLeStatut = collect($requetes)
-            ->filter(fn ($r) => str_contains($r['query'], 'depotventes'));
-
-        $this->assertTrue(
-            $surLeStatut->isNotEmpty(),
-            'Aucune requete sur depotventes : le test ne prouverait rien.'
+        $this->assertSame(
+            100000.0,
+            $this->enNombre($this->montant(User::factory()->create(['type' => 'CONSEIL']))),
+            'Sept lignes de depot-vente ne doivent pas multiplier le montant par sept.'
         );
+    }
 
-        $bindings = $surLeStatut->flatMap(fn ($r) => $r['bindings'])->all();
+    /**
+     * ⚠️ UN ACHAT SANS DÉPÔT-VENTE N'EST JAMAIS COMPTÉ, même impayé : la carte
+     * parle des dépôts-vente, pas des impayés en général.
+     *
+     * @test
+     */
+    public function un_achat_impaye_sans_depot_vente_n_est_pas_compte(): void
+    {
+        $coop = $this->cooperative($this->nord);
 
-        /**
-         * ⚠️ ON N'INTERDIT PAS TOUT ENTIER LIÉ, seulement le zéro entier.
-         *
-         * « years.state » est un `integer` : l'entier 1 y est CORRECT, et une
-         * assertion qui bannirait tout entier rendrait ce test rouge à cause du
-         * bon code. Ce qu'on traque, c'est le zéro lié en entier sur une colonne
-         * texte — le statut du dépôt-vente.
-         */
-        $this->assertNotContains(
-            0,
-            $bindings,
-            'Le statut du depot-vente ne doit jamais etre lie comme un entier : '
-                . 'SQL Server convertirait toute la colonne texte en int.'
+        $this->depotVente($coop, 400000, 'IMPAYE');
+        $this->depotVente($coop, 600000, 'IMPAYE', 0);
+
+        $this->assertSame(
+            400000.0,
+            $this->enNombre($this->montant(User::factory()->create(['type' => 'CONSEIL'])))
         );
+    }
 
-        $this->assertContains(
-            '0',
-            $bindings,
-            "Le statut doit etre lie comme la CHAINE '0'."
+    /**
+     * 🔴 LE GROUPE DE « OU » NE DOIT PAS S'ÉCHAPPER DU CLOISONNEMENT.
+     *
+     * Les trois conditions de statut — IMPAYE, NULL, vide — sont reliées par OR.
+     * Posées à plat, elles sortiraient du périmètre : en SQL, AND lie plus fort
+     * que OR, et « coopérative = X AND statut = IMPAYE OR statut IS NULL »
+     * rendrait les achats NULL de TOUTES les coopératives.
+     *
+     * ⚠️ CE TEST NE LIT PAS LA REQUÊTE, IL MET LA FUITE EN SCÈNE : une voisine
+     * dont l'achat est à NULL, et un gérant borné à la sienne. Si le groupe
+     * s'ouvrait, le montant de la voisine apparaîtrait.
+     *
+     * @test
+     */
+    public function le_groupe_de_statuts_ne_fait_pas_fuiter_une_autre_cooperative(): void
+    {
+        $sienne = $this->cooperative($this->nord);
+        $voisine = $this->cooperative($this->nord);
+
+        $this->depotVente($sienne, 100000, 'IMPAYE');
+        $this->depotVente($voisine, 900000, null);
+
+        $gerant = User::factory()->create([
+            'type' => 'COOPERATIVE',
+            'agribusiness_id' => $sienne->id,
+            'delegation_id' => $this->nord->id,
+        ]);
+
+        $this->assertSame(
+            100000.0,
+            $this->enNombre($this->montant($gerant)),
+            "Un achat NULL d'une autre cooperative ne doit jamais remonter."
         );
     }
 

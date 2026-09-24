@@ -1411,43 +1411,31 @@ class StatsService
      * lit comme une information.
      *
      * ----------------------------------------------------------------------------
-     *  🐞 ET ELLE NE REGARDAIT PAS SI LE DÉPÔT-VENTE ÉTAIT RÉGLÉ
+     *  CE QUE « NON RÉGLÉ » VEUT DIRE ICI — CELUI DE L'ÉCRAN DES ACHATS
      * ----------------------------------------------------------------------------
      *
-     * Le filtre portait sur le statut de PAIEMENT DE L'ACHAT
-     * (`p.status = 'IMPAYE' OR NULL OR ''`), et `depotventes.status` n'apparaissait
-     * nulle part. Ce sont deux notions différentes, et l'écart allait dans les
-     * deux sens : un dépôt-vente déjà réglé était compté si l'achat n'avait pas de
-     * statut, un dépôt-vente non réglé était ignoré si l'achat en portait un autre.
+     * Un achat est un dépôt-vente NON RÉGLÉ quand il porte une ligne dans
+     * `depotventes` ET que son paiement n'a pas eu lieu — `purchases.status` à
+     * « IMPAYE », NULL ou vide.
      *
-     * La définition retenue est celle que le reste du projet emploie déjà —
-     * `depotventes.status = '0'` : la liste des dépôts-vente à régler
-     * (DepotventeController), la carte POIDS voisine
-     * (totalDepotVenteWeightTons()), la relance par courriel
-     * (ExpiringDepotVentes) et l'API des statistiques, qui commente `status = '1'`
-     * par « Regulated depot ventes ». Ce n'était donc pas un arbitrage à prendre :
-     * c'était un alignement sur la seule définition existante.
+     * C'est mot pour mot la règle qu'applique l'écran des achats, dans
+     * `backend/purchase/origin.blade.php` : sur « IMPAYE » ou NULL avec un
+     * dépôt-vente, il affiche « PAIEMENT NON EFFECTUÉ » + « DEPOT VENTE » ; sur
+     * « PAYE » avec un dépôt-vente, il affiche « PAIEMENT EFFECTUÉ ». **Le
+     * tableau de bord doit totaliser ce que cette liste montre**, sinon les deux
+     * écrans se contredisent sur la même question.
      *
-     * ⚠️ UN STATUT NULL NE COMPTE PAS. La colonne est `nullable` avec `'0'` pour
-     * défaut, et aucune ligne n'est à NULL. Les compter reviendrait à décider que
-     * NULL vaut « non réglé » — une règle que rien n'établit, et que les quatre
-     * autres endroits du projet n'appliquent pas.
+     * ⚠️ POURQUOI PAS `depotventes.status = '0'`, QUI EXISTE POURTANT. C'est le
+     * marqueur du dépôt-vente lui-même, et il sert ailleurs — la liste des
+     * dépôts-vente à régler, la carte POIDS voisine, la relance par courriel.
+     * Les deux marqueurs sont écrits ENSEMBLE au règlement
+     * (PaiementDepotVente::regler() pose `depotvente->status = 1` puis
+     * `purchase->status = 'PAYE'`), donc ils disent normalement la même chose.
      *
-     * ----------------------------------------------------------------------------
-     *  ⚠️ LE STATUT SE COMPARE EN CHAÎNE, JAMAIS EN ENTIER
-     * ----------------------------------------------------------------------------
-     *
-     * `depotventes.status` est une colonne TEXTE (`string`, nullable, défaut
-     * `'0'`). Lier l'entier 0 forcerait SQL Server à convertir toute la colonne en
-     * `int` — l'entier l'emporte sur le `nvarchar` dans la précédence des types —
-     * et la moindre valeur non numérique ferait tomber la carte en erreur. C'est
-     * exactement ce qui a déjà mis l'écran KPI en 500 sur `farmers.kyc`.
-     *
-     * ⚠️ MySQL, LUI, CONVERTIT SANS BRONCHER. Le poste de développement ne peut
-     * donc pas attraper cette régression : seul le type de la valeur liée tient le
-     * contrat, et c'est ce que le test vérifie.
-     *
-     * `years.state`, à l'inverse, est un `integer` : on y lie bien un entier.
+     * Mais ce sont **deux écritures séparées, sans transaction** : si la seconde
+     * échoue, ils divergent. Cette carte est une carte de MONTANTS — elle répond
+     * à « combien reste-t-il dû ? », à côté d'« Espèces » et « Push » qui disent
+     * ce qui a été payé. C'est donc le statut du PAIEMENT qui fait foi ici.
      *
      * ----------------------------------------------------------------------------
      *  ⚠️ UNE ERREUR NE REND PLUS « 0 »
@@ -1465,15 +1453,47 @@ class StatsService
     public function unpaidDepotVenteAmount(User $user, $sessionAgribusinessId, $speculationId)
     {
         try {
-            $query = DB::table('depotventes')
-                ->join('purchases', 'depotventes.purchase_id', '=', 'purchases.id')
-                ->join('purchase_items', 'purchase_items.purchase_id', '=', 'purchases.id')
+            /**
+             * ⚠️ ON PART DE « purchase_items », ET LE DÉPÔT-VENTE EST UN whereExists
+             * — PAS UNE JOINTURE. C'est un vrai défaut corrigé au passage.
+             *
+             * 🐞 Un achat peut porter PLUSIEURS lignes dans `depotventes` : deux
+             * achats en comptent 5 et 7 rien qu'en base de développement. Joindre
+             * la table multipliait donc chaque montant par ce nombre — l'achat aux
+             * 7 lignes était compté SEPT FOIS. L'ancienne requête faisait
+             * exactement cela ; le zéro écrit en dur pour les profils nationaux
+             * l'a longtemps masqué, mais les profils coopérative, eux, lisaient
+             * déjà un total gonflé.
+             *
+             * `whereExists` répond « cet achat a-t-il un dépôt-vente ? » par oui ou
+             * non, sans dupliquer une seule ligne.
+             */
+            $query = DB::table('purchase_items')
+                ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
                 ->join('users', 'purchases.user_id', '=', 'users.id')
                 ->join('years', 'purchases.year_id', '=', 'years.id')
-                // `years.state` est un integer : on lie un entier.
+                // `years.state` est un integer : on lie bien un entier.
                 ->where('years.state', '=', 1)
-                // ⚠️ LA CHAÎNE '0', PAS L'ENTIER 0. Voir l'en-tête.
-                ->where('depotventes.status', '=', '0');
+                ->whereExists(function ($q) {
+                    $q->select(DB::raw(1))
+                        ->from('depotventes')
+                        ->whereColumn('depotventes.purchase_id', 'purchases.id');
+                });
+
+            /**
+             * ⚠️ LE GROUPE DE « OU » EST OBLIGATOIREMENT IMBRIQUÉ.
+             *
+             * À plat, ces trois conditions s'échapperaient du cloisonnement posé
+             * juste après : en SQL, AND lie plus fort que OR, et « périmètre AND
+             * statut=IMPAYE OR statut IS NULL » rendrait les achats NULL de TOUTES
+             * les coopératives. C'est la fuite classique de ce projet, déjà vue
+             * sur la recherche des producteurs.
+             */
+            $query->where(function ($q) {
+                $q->where('purchases.status', '=', 'IMPAYE')
+                    ->orWhereNull('purchases.status')
+                    ->orWhere('purchases.status', '=', '');
+            });
 
             if ($speculationId !== 'tout') {
                 $query->where('years.speculation_id', '=', $speculationId);
