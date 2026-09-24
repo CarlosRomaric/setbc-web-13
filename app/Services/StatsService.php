@@ -1383,38 +1383,205 @@ class StatsService
     }
 
     /**
-     * Montant total des dépôts-vente non réglés (formaté) sur la campagne en cours.
+     * ============================================================================
+     *  MONTANT DES DÉPÔTS-VENTE NON RÉGLÉS, SUR LA CAMPAGNE EN COURS
+     * ============================================================================
+     *
+     * Carte « Montants (FCFA) » du tableau de bord, troisième ligne.
+     *
+     * ----------------------------------------------------------------------------
+     *  🐞 CE QU'ELLE AFFICHAIT AVANT : ZÉRO, POUR TOUT LE MONDE OU PRESQUE
+     * ----------------------------------------------------------------------------
+     *
+     * La méthode commençait par exiger une coopérative :
+     *
+     *     $agribusinessId = $this->viewedAgribusinessId(...);
+     *     if (! $agribusinessId) { return '0'; }
+     *
+     * Or `viewedAgribusinessId()` ne rend une valeur que si l'utilisateur EST
+     * rattaché à une coopérative, ou s'il en CONSULTE une précise. Un profil
+     * national — ADMIN, DEVELOPER, PANELYS, CONSEIL — n'a ni l'un ni l'autre :
+     * il recevait donc `'0'` écrit en dur, **sans qu'aucune requête ne soit
+     * exécutée**.
+     *
+     * ⚠️ ET LA CARTE SE CONTREDISAIT ELLE-MÊME. Ses deux autres lignes,
+     * « Espèces » et « Push », ont chacune une branche nationale et affichaient
+     * bien des montants pour le pays entier. Seule celle-ci restait à zéro. Un
+     * zéro entouré de deux montants réels ne se lit pas comme un défaut : il se
+     * lit comme une information.
+     *
+     * ----------------------------------------------------------------------------
+     *  CE QUE « NON RÉGLÉ » VEUT DIRE ICI — CELUI DE L'ÉCRAN DES ACHATS
+     * ----------------------------------------------------------------------------
+     *
+     * Un achat est un dépôt-vente NON RÉGLÉ quand il porte une ligne dans
+     * `depotventes` ET que son paiement n'a pas eu lieu — `purchases.status` à
+     * « IMPAYE », NULL ou vide.
+     *
+     * C'est mot pour mot la règle qu'applique l'écran des achats, dans
+     * `backend/purchase/origin.blade.php` : sur « IMPAYE » ou NULL avec un
+     * dépôt-vente, il affiche « PAIEMENT NON EFFECTUÉ » + « DEPOT VENTE » ; sur
+     * « PAYE » avec un dépôt-vente, il affiche « PAIEMENT EFFECTUÉ ». **Le
+     * tableau de bord doit totaliser ce que cette liste montre**, sinon les deux
+     * écrans se contredisent sur la même question.
+     *
+     * ⚠️ POURQUOI PAS `depotventes.status = '0'`, QUI EXISTE POURTANT. C'est le
+     * marqueur du dépôt-vente lui-même, et il sert ailleurs — la liste des
+     * dépôts-vente à régler, la carte POIDS voisine, la relance par courriel.
+     * Les deux marqueurs sont écrits ENSEMBLE au règlement
+     * (PaiementDepotVente::regler() pose `depotvente->status = 1` puis
+     * `purchase->status = 'PAYE'`), donc ils disent normalement la même chose.
+     *
+     * Mais ce sont **deux écritures séparées, sans transaction** : si la seconde
+     * échoue, ils divergent. Cette carte est une carte de MONTANTS — elle répond
+     * à « combien reste-t-il dû ? », à côté d'« Espèces » et « Push » qui disent
+     * ce qui a été payé. C'est donc le statut du PAIEMENT qui fait foi ici.
+     *
+     * ----------------------------------------------------------------------------
+     *  ⚠️ UNE ERREUR NE REND PLUS « 0 »
+     * ----------------------------------------------------------------------------
+     *
+     * L'ancien `catch` journalisait puis rendait `'0'`. Une panne et une absence
+     * de dépôt-vente s'affichaient donc à l'identique, et c'est la pire des deux
+     * situations : le lecteur croit avoir une mesure. La méthode rend maintenant un
+     * tiret, que `formatNombre()` laisse passer tel quel — la fonction rend la
+     * valeur d'origine quand ce n'est pas un nombre, précisément « pour que ça se
+     * voie ».
+     *
+     * @return string Le montant formaté, ou « — » si le calcul a échoué.
      */
     public function unpaidDepotVenteAmount(User $user, $sessionAgribusinessId, $speculationId)
     {
         try {
-            $agribusinessId = $this->viewedAgribusinessId($user, $sessionAgribusinessId);
-            if (!$agribusinessId) {
-                return '0';
+            /**
+             * ⚠️ ON PART DE « purchase_items », ET LE DÉPÔT-VENTE EST UN whereExists
+             * — PAS UNE JOINTURE. C'est un vrai défaut corrigé au passage.
+             *
+             * 🐞 Un achat peut porter PLUSIEURS lignes dans `depotventes` : deux
+             * achats en comptent 5 et 7 rien qu'en base de développement. Joindre
+             * la table multipliait donc chaque montant par ce nombre — l'achat aux
+             * 7 lignes était compté SEPT FOIS. L'ancienne requête faisait
+             * exactement cela ; le zéro écrit en dur pour les profils nationaux
+             * l'a longtemps masqué, mais les profils coopérative, eux, lisaient
+             * déjà un total gonflé.
+             *
+             * `whereExists` répond « cet achat a-t-il un dépôt-vente ? » par oui ou
+             * non, sans dupliquer une seule ligne.
+             */
+            $query = DB::table('purchase_items')
+                ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+                ->join('users', 'purchases.user_id', '=', 'users.id')
+                ->join('years', 'purchases.year_id', '=', 'years.id')
+                // `years.state` est un integer : on lie bien un entier.
+                ->where('years.state', '=', 1)
+                ->whereExists(function ($q) {
+                    $q->select(DB::raw(1))
+                        ->from('depotventes')
+                        ->whereColumn('depotventes.purchase_id', 'purchases.id');
+                });
+
+            /**
+             * ⚠️ LE GROUPE DE « OU » EST OBLIGATOIREMENT IMBRIQUÉ.
+             *
+             * À plat, ces trois conditions s'échapperaient du cloisonnement posé
+             * juste après : en SQL, AND lie plus fort que OR, et « périmètre AND
+             * statut=IMPAYE OR statut IS NULL » rendrait les achats NULL de TOUTES
+             * les coopératives. C'est la fuite classique de ce projet, déjà vue
+             * sur la recherche des producteurs.
+             */
+            $query->where(function ($q) {
+                $q->where('purchases.status', '=', 'IMPAYE')
+                    ->orWhereNull('purchases.status')
+                    ->orWhere('purchases.status', '=', '');
+            });
+
+            if ($speculationId !== 'tout') {
+                $query->where('years.speculation_id', '=', $speculationId);
             }
 
-            [$speculationCondition, $params] = $this->yearSpeculationFilter($agribusinessId, $speculationId);
+            $this->bornerLesDepotsVenteAuPerimetre($query, $user, $sessionAgribusinessId);
 
-            $result = DB::select("
-                SELECT SUM(pi.amount) as TotalUnpaidDepotVente
-                FROM depotventes dv
-                JOIN purchases p ON dv.purchase_id = p.id
-                JOIN purchase_items pi ON p.id = pi.purchase_id
-                JOIN users u ON p.user_id = u.id
-                JOIN years y ON p.year_id = y.id
-                WHERE y.state = 1
-                AND u.agribusiness_id = ?
-                AND (p.status = 'IMPAYE' OR p.status IS NULL OR p.status = '')
-                $speculationCondition
-            ", $params);
+            // `sum()` rend 0 — et non null — quand aucune ligne ne répond : un
+            // zéro légitime reste donc un zéro, et se distingue du tiret d'erreur.
+            $total = $query->sum('purchase_items.amount');
 
-            $totalAmount = $result[0]->TotalUnpaidDepotVente ?? 0;
-
-            return number_format($totalAmount, 0, ',', ' ');
-        } catch (\Exception $e) {
+            return number_format((float) $total, 0, ',', ' ');
+        } catch (\Throwable $e) {
+            // ⚠️ \Throwable ET NON \Exception : une \Error — type incompatible,
+            // propriété sur null — passait à travers l'ancien catch et remontait en
+            // 500 sur l'appel AJAX, cassant la carte entière.
             Log::error('Erreur unpaidDepotVenteAmount: ' . $e->getMessage());
-            return '0';
+
+            return '—';
         }
+    }
+
+    /**
+     * ============================================================================
+     *  LE PÉRIMÈTRE DE LA CARTE « DÉPÔT-VENTE (NON RÉGLÉ) »
+     * ============================================================================
+     *
+     * L'ordre des branches est le sujet, et il n'est pas interchangeable :
+     *
+     *  1. **une coopérative consultée l'emporte sur tout.** C'est « Consulter »
+     *     depuis la liste des coopératives : le tableau de bord parle alors de
+     *     CETTE coopérative, quel que soit le profil qui regarde ;
+     *  2. une délégation régionale voit les coopératives de sa délégation ;
+     *  3. un profil national voit le pays entier — aucune restriction ajoutée ;
+     *  4. tout le reste est un profil rattaché à une coopérative, borné à la sienne ;
+     *  5. et la dernière branche FERME.
+     *
+     * ⚠️ **CONSEIL EST UN PROFIL NATIONAL, PAS RÉGIONAL.** C'est le Conseil du
+     * Café-Cacao : son périmètre est le pays. Il est testé ici par son `type`, et
+     * non par `isAdmin()/isDeveloper()/isPanelysAgent()`, car AUCUNE de ces trois
+     * aides ne le couvre — c'est ce qui l'a déjà fait tomber dans la branche
+     * « coopérative » ailleurs dans ce service, avec un écran vide à la clé.
+     *
+     * ⚠️ LA DERNIÈRE BRANCHE FERME, ET C'EST DÉLIBÉRÉ. Un cloisonnement qui échoue
+     * ne doit jamais s'ouvrir « par défaut » : mieux vaut un zéro, qu'on remarque
+     * en le recoupant, qu'un montant national servi à un gérant de coopérative.
+     *
+     * @param \Illuminate\Database\Query\Builder $query déjà jointe à « users »
+     */
+    private function bornerLesDepotsVenteAuPerimetre($query, User $user, $sessionAgribusinessId): void
+    {
+        if (! empty($sessionAgribusinessId)) {
+            $query->where('users.agribusiness_id', '=', $sessionAgribusinessId);
+
+            return;
+        }
+
+        if ($user->type === 'DELEGATION') {
+            if (empty($user->delegation_id)) {
+                $query->whereRaw('1 = 0');
+
+                return;
+            }
+
+            $query->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                ->where('agribusinesses.delegation_id', '=', $user->delegation_id);
+
+            return;
+        }
+
+        $national = $user->isAdmin()
+            || $user->isDeveloper()
+            || $user->isPanelysAgent()
+            || in_array($user->type, ['CONSEIL', 'AUTRES'], true);
+
+        if ($national) {
+            // C'est ici que se joue la correction demandée : la somme porte sur
+            // TOUTES les coopératives, sans filtre supplémentaire.
+            return;
+        }
+
+        if (! empty($user->agribusiness_id)) {
+            $query->where('users.agribusiness_id', '=', $user->agribusiness_id);
+
+            return;
+        }
+
+        $query->whereRaw('1 = 0');
     }
 
     /**

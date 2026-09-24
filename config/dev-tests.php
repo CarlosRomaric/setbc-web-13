@@ -971,6 +971,79 @@ return [
                     ],
                 ],
 
+                'tableau-bord-depot-vente-non-regle' => [
+                    'name' => "Tableau de bord — Dépôt-vente (Non réglé) compte tout le pays",
+                    'file' => 'tests/Feature/Dashboard/DepotVenteNonRegleTest.php',
+                    'filter' => 'DepotVenteNonRegleTest',
+                    'type' => 'feature',
+                    'count' => 12,
+                    'what' => "La troisième ligne de la carte « Montants (FCFA) ». Un profil national "
+                        . "additionne les dépôts-vente non réglés de TOUTES les coopératives ; une "
+                        . "coopérative reste bornée à la sienne, une délégation à sa délégation, et "
+                        . "une coopérative consultée l'emporte sur tout. Plus : un achat PAYE n'est "
+                        . "pas compté, un achat sans dépôt-vente non plus, un achat portant "
+                        . "PLUSIEURS dépôts-vente ne compte qu'une fois, une campagne close est "
+                        . "exclue, et un zéro réel se distingue d'une erreur.",
+                    'why' => "La carte affichait 0 pour tout profil national, et ce 0 était écrit EN "
+                        . "DUR : la méthode exigeait une coopérative et sortait avant d'exécuter la "
+                        . "moindre requête. Les deux autres lignes de la même carte, « Espèces » et "
+                        . "« Push », affichaient bien les montants du pays.",
+                    'guards' => [
+                        "\U0001F534 LE ZÉRO N'ÉTAIT PAS UNE MESURE. « if (! \$agribusinessId) return '0' » "
+                            . "sortait avant toute requête, et viewedAgribusinessId() ne rend une valeur "
+                            . "que si l'utilisateur EST rattaché à une coopérative ou en CONSULTE une. "
+                            . "Un zéro entouré de deux montants réels ne se lit pas comme un défaut : il "
+                            . "se lit comme une information. C'est ce qui l'a rendu durable.",
+                        "⚠️ LA DÉFINITION EST CELLE DE L'ÉCRAN DES ACHATS, et c'est un choix : un achat "
+                            . "est un dépôt-vente non réglé quand il porte une ligne dans « depotventes » "
+                            . "ET que « purchases.status » vaut IMPAYE, NULL ou vide. C'est mot pour mot "
+                            . "la règle de backend/purchase/origin.blade.php, qui affiche alors « PAIEMENT "
+                            . "NON EFFECTUÉ » + « DEPOT VENTE ». Le tableau de bord doit totaliser ce que "
+                            . "cette liste montre, sinon les deux écrans se contredisent.",
+                        "⚠️ « depotventes.status » N'EST PAS LE MARQUEUR RETENU ICI, bien qu'il existe et "
+                            . "serve ailleurs (liste des dépôts-vente à régler, carte POIDS voisine, "
+                            . "relance par courriel). Les deux marqueurs sont écrits ENSEMBLE au règlement "
+                            . "— PaiementDepotVente pose status = 1 puis purchase->status = 'PAYE' — mais "
+                            . "en DEUX écritures sans transaction : ils peuvent donc diverger. Cette carte "
+                            . "étant une carte de MONTANTS, à côté d'Espèces et Push, c'est le statut du "
+                            . "PAIEMENT qui y fait foi.",
+                        "\U0001F534 LES MONTANTS ÉTAIENT MULTIPLIÉS. Un achat peut porter PLUSIEURS lignes "
+                            . "dans « depotventes » — deux achats en comptent 5 et 7 rien qu'en base de "
+                            . "développement — et l'ancienne requête JOIGNAIT la table : le montant de "
+                            . "l'achat aux sept lignes était compté SEPT FOIS. Le dépôt-vente est "
+                            . "désormais un whereExists, qui répond oui ou non sans dupliquer de ligne. "
+                            . "Le zéro national masquait ce défaut ; les profils coopérative, eux, "
+                            . "lisaient déjà un total gonflé.",
+                        "\U0001F534 LE GROUPE DE « OU » EST OBLIGATOIREMENT IMBRIQUÉ. Les trois conditions "
+                            . "de statut sont reliées par OR ; posées à plat, elles sortiraient du "
+                            . "cloisonnement, car AND lie plus fort que OR en SQL — « coopérative = X AND "
+                            . "statut = IMPAYE OR statut IS NULL » rendrait les achats NULL de TOUTES les "
+                            . "coopératives. C'est la fuite classique de ce projet. Le test la met en "
+                            . "scène au lieu de lire la requête.",
+                        "⚠️ **CONSEIL EST UN PROFIL NATIONAL, PAS RÉGIONAL**, et AUCUNE des aides "
+                            . "isAdmin() / isDeveloper() / isPanelysAgent() ne le couvre : il est donc "
+                            . "testé par son `type`. C'est ce qui l'a déjà fait tomber dans la branche "
+                            . "« coopérative » ailleurs dans StatsService, avec un écran vide à la clé.",
+                        "⚠️ ÉLARGIR LA VUE NATIONALE NE DOIT PAS ÉLARGIR LES AUTRES. C'est le risque "
+                            . "propre à cette correction : en retirant l'exigence de coopérative, on "
+                            . "touche au seul endroit qui bornait la requête. Trois tests gardent le "
+                            . "cloisonnement (coopérative, délégation, coopérative consultée) et un "
+                            . "quatrième vérifie que la dernière branche FERME.",
+                        "⚠️ UNE ERREUR NE REND PLUS « 0 » MAIS UN TIRET. L'ancien catch journalisait puis "
+                            . "rendait '0' : une panne et une absence de dépôt-vente s'affichaient à "
+                            . "l'identique. Le catch attrape désormais \\Throwable et non \\Exception — une "
+                            . "\\Error passait à travers et remontait en 500 sur l'appel AJAX.",
+                        "⚠️ UN ZÉRO RÉEL RESTE UN ZÉRO : sum() rend 0 et non null quand aucune ligne ne "
+                            . "répond. Sans ce test, un futur « ?: '—' » posé par prudence afficherait "
+                            . "une erreur là où zéro est la bonne réponse.",
+                        "⚠️ PIÈGE DE FABRIQUE : « status » N'EST PAS DANS \$fillable DE Depotvente. Le "
+                            . "passer à create() ne lève rien, Eloquent l'écarte en silence et la colonne "
+                            . "prend son défaut '0' — un test voulant poser '1' serait vert en ne "
+                            . "mesurant plus rien. Le montage l'affecte après coup. « farmer_id » et "
+                            . "« due_date » sont par ailleurs obligatoires en base, sans défaut.",
+                    ],
+                ],
+
                 'farmer-search' => [
                     'name' => 'Recherche de producteurs — cloisonnement et volumétrie',
                     'file' => 'tests/Feature/Farmer/FarmerTableSearchTest.php',
