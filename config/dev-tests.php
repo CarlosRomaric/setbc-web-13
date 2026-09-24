@@ -911,6 +911,139 @@ return [
                     ],
                 ],
 
+                'kpi-poids-et-fraicheur' => [
+                    'name' => "Statistiques KPI — un poids réel, et des chiffres du jour",
+                    'file' => 'tests/Feature/Api/MobileStatisticsPoidsEtFraicheurTest.php',
+                    'filter' => 'MobileStatisticsPoidsEtFraicheurTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "Le poids rendu par l'API est la somme de purchase_items.weight et non "
+                        . "un montant divisé par un prix ; une période sans achat rend zéro et non "
+                        . "null ; aucun onglet ne se met en cache plus de 300 secondes ; et la vue "
+                        . "affiche la DATE du cache en signalant une entrée écrite un autre jour.",
+                    'why' => "Deux défauts constatés sur des captures de production, tous deux "
+                        . "invisibles à l'usage : la carte « Cacao Trace » affichait 11 429 T quand "
+                        . "le tableau de bord en annonçait 48 621, et l'onglet « Campagne "
+                        . "principale » servait depuis sept jours des chiffres du 14 septembre.",
+                    'guards' => [
+                        "\U0001F534 LA CARTE « CACAO TRACE » NE LISAIT AUCUN POIDS. Elle divisait un "
+                            . "MONTANT par 2 800 FCFA/kg, prix écrit en dur dans le JavaScript de la vue. "
+                            . "Vérifiable sur la capture : 32 001 360 376 ÷ 2 800 ÷ 1 000 = 11 429,06, "
+                            . "exactement la valeur affichée. La carte devenait fausse dès que le prix "
+                            . "campagne s'écartait de 2 800, et elle était structurellement fausse pour "
+                            . "le café.",
+                        "⚠️ LE DÉCOR DU TEST N'EST PAS À 2 800 FCFA/kg, ET C'EST TOUT SON INTÉRÊT. À ce "
+                            . "prix-là, l'ancien calcul et le nouveau donneraient le même nombre et le "
+                            . "test passerait au vert sur le code défectueux. Il vend donc 1 000 kg à "
+                            . "5 000 FCFA/kg et vérifie que le poids rendu n'est PAS le montant divisé.",
+                        "\U0001F534 L'ONGLET « CAMPAGNE PRINCIPALE » ÉTAIT CACHÉ 15 552 000 s, SOIT SIX "
+                            . "MOIS, contre 300 s pour tous les autres. Ce n'était pas un écran lent, "
+                            . "c'était un écran qui MENTAIT : une durée de vie longue parie sur un "
+                            . "mécanisme extérieur (KpiStatisticsWarmer) qui maintient l'entrée à jour ; "
+                            . "quand ce pari est perdu, elle affiche des chiffres périmés comme s'ils "
+                            . "étaient du jour.",
+                        "⚠️ NE PAS RÉTABLIR L'EXCEPTION « POUR SOULAGER LA BASE ». Le calcul de cet "
+                            . "onglet est long, et c'est précisément le travail du rafraîchissement de "
+                            . "fond de le refaire avant expiration. S'il ne tourne pas, le bon symptôme "
+                            . "est la lenteur, pas le mensonge.",
+                        "\U0001F534 L'HORODATAGE N'IMPRIMAIT QUE L'HEURE (toLocaleTimeString). Un cache "
+                            . "vieux d'une minute et un cache vieux d'une semaine s'affichaient à "
+                            . "l'identique — « Mis en cache à 14:05:34 » dans les deux cas. C'est ce qui "
+                            . "a rendu le gel indétectable pendant sept jours.",
+                        "⚠️ DEUX TESTS LISENT LE FICHIER DE VUE plutôt qu'un résultat, faute de pouvoir "
+                            . "exécuter le JavaScript ici. C'est assumé : le défaut vivait dans une ligne "
+                            . "de script que rien côté PHP n'atteignait, et c'est exactement ce qui l'a "
+                            . "rendu durable.",
+                        "⚠️ L'ANCIENNE EXPRESSION N'EST RECOPIÉE NULLE PART DANS LA VUE, commentaires "
+                            . "compris : le test cherche sa trace dans le fichier, la citer le rendrait "
+                            . "rouge à jamais. Le commentaire de la vue le dit sur place.",
+                        "🔴 PIÈGE RENCONTRÉ ICI : LA SUITE AFFICHAIT « 6 passed » PUIS MOURAIT EN "
+                            . "FATAL, CODE DE SORTIE 255. Les observateurs d'achat recalculent le hash via "
+                            . "register_shutdown_function(), donc à l'EXTINCTION DE PHP — après tous les "
+                            . "tests, après le rollback et après la destruction du conteneur, où "
+                            . "Purchase::find() n'a plus de connexion à résoudre. D'où le trait "
+                            . "NeutralizesShutdownObservers. Du rouge INVISIBLE : toujours vérifier le vrai "
+                            . "code de sortie, jamais seulement l'affichage.",
+                        "⚠️ CE QUI N'EST PAS CORRIGÉ ICI : la route KPI n'est toujours pas "
+                            . "authentifiée, elle n'applique donc ni spéculation ni périmètre de rôle. "
+                            . "Les écarts restants entre les deux écrans viennent de là — voir le "
+                            . "rapport d'analyse.",
+                    ],
+                ],
+
+                'tableau-bord-depot-vente-non-regle' => [
+                    'name' => "Tableau de bord — Dépôt-vente (Non réglé) compte tout le pays",
+                    'file' => 'tests/Feature/Dashboard/DepotVenteNonRegleTest.php',
+                    'filter' => 'DepotVenteNonRegleTest',
+                    'type' => 'feature',
+                    'count' => 12,
+                    'what' => "La troisième ligne de la carte « Montants (FCFA) ». Un profil national "
+                        . "additionne les dépôts-vente non réglés de TOUTES les coopératives ; une "
+                        . "coopérative reste bornée à la sienne, une délégation à sa délégation, et "
+                        . "une coopérative consultée l'emporte sur tout. Plus : un achat PAYE n'est "
+                        . "pas compté, un achat sans dépôt-vente non plus, un achat portant "
+                        . "PLUSIEURS dépôts-vente ne compte qu'une fois, une campagne close est "
+                        . "exclue, et un zéro réel se distingue d'une erreur.",
+                    'why' => "La carte affichait 0 pour tout profil national, et ce 0 était écrit EN "
+                        . "DUR : la méthode exigeait une coopérative et sortait avant d'exécuter la "
+                        . "moindre requête. Les deux autres lignes de la même carte, « Espèces » et "
+                        . "« Push », affichaient bien les montants du pays.",
+                    'guards' => [
+                        "\U0001F534 LE ZÉRO N'ÉTAIT PAS UNE MESURE. « if (! \$agribusinessId) return '0' » "
+                            . "sortait avant toute requête, et viewedAgribusinessId() ne rend une valeur "
+                            . "que si l'utilisateur EST rattaché à une coopérative ou en CONSULTE une. "
+                            . "Un zéro entouré de deux montants réels ne se lit pas comme un défaut : il "
+                            . "se lit comme une information. C'est ce qui l'a rendu durable.",
+                        "⚠️ LA DÉFINITION EST CELLE DE L'ÉCRAN DES ACHATS, et c'est un choix : un achat "
+                            . "est un dépôt-vente non réglé quand il porte une ligne dans « depotventes » "
+                            . "ET que « purchases.status » vaut IMPAYE, NULL ou vide. C'est mot pour mot "
+                            . "la règle de backend/purchase/origin.blade.php, qui affiche alors « PAIEMENT "
+                            . "NON EFFECTUÉ » + « DEPOT VENTE ». Le tableau de bord doit totaliser ce que "
+                            . "cette liste montre, sinon les deux écrans se contredisent.",
+                        "⚠️ « depotventes.status » N'EST PAS LE MARQUEUR RETENU ICI, bien qu'il existe et "
+                            . "serve ailleurs (liste des dépôts-vente à régler, carte POIDS voisine, "
+                            . "relance par courriel). Les deux marqueurs sont écrits ENSEMBLE au règlement "
+                            . "— PaiementDepotVente pose status = 1 puis purchase->status = 'PAYE' — mais "
+                            . "en DEUX écritures sans transaction : ils peuvent donc diverger. Cette carte "
+                            . "étant une carte de MONTANTS, à côté d'Espèces et Push, c'est le statut du "
+                            . "PAIEMENT qui y fait foi.",
+                        "\U0001F534 LES MONTANTS ÉTAIENT MULTIPLIÉS. Un achat peut porter PLUSIEURS lignes "
+                            . "dans « depotventes » — deux achats en comptent 5 et 7 rien qu'en base de "
+                            . "développement — et l'ancienne requête JOIGNAIT la table : le montant de "
+                            . "l'achat aux sept lignes était compté SEPT FOIS. Le dépôt-vente est "
+                            . "désormais un whereExists, qui répond oui ou non sans dupliquer de ligne. "
+                            . "Le zéro national masquait ce défaut ; les profils coopérative, eux, "
+                            . "lisaient déjà un total gonflé.",
+                        "\U0001F534 LE GROUPE DE « OU » EST OBLIGATOIREMENT IMBRIQUÉ. Les trois conditions "
+                            . "de statut sont reliées par OR ; posées à plat, elles sortiraient du "
+                            . "cloisonnement, car AND lie plus fort que OR en SQL — « coopérative = X AND "
+                            . "statut = IMPAYE OR statut IS NULL » rendrait les achats NULL de TOUTES les "
+                            . "coopératives. C'est la fuite classique de ce projet. Le test la met en "
+                            . "scène au lieu de lire la requête.",
+                        "⚠️ **CONSEIL EST UN PROFIL NATIONAL, PAS RÉGIONAL**, et AUCUNE des aides "
+                            . "isAdmin() / isDeveloper() / isPanelysAgent() ne le couvre : il est donc "
+                            . "testé par son `type`. C'est ce qui l'a déjà fait tomber dans la branche "
+                            . "« coopérative » ailleurs dans StatsService, avec un écran vide à la clé.",
+                        "⚠️ ÉLARGIR LA VUE NATIONALE NE DOIT PAS ÉLARGIR LES AUTRES. C'est le risque "
+                            . "propre à cette correction : en retirant l'exigence de coopérative, on "
+                            . "touche au seul endroit qui bornait la requête. Trois tests gardent le "
+                            . "cloisonnement (coopérative, délégation, coopérative consultée) et un "
+                            . "quatrième vérifie que la dernière branche FERME.",
+                        "⚠️ UNE ERREUR NE REND PLUS « 0 » MAIS UN TIRET. L'ancien catch journalisait puis "
+                            . "rendait '0' : une panne et une absence de dépôt-vente s'affichaient à "
+                            . "l'identique. Le catch attrape désormais \\Throwable et non \\Exception — une "
+                            . "\\Error passait à travers et remontait en 500 sur l'appel AJAX.",
+                        "⚠️ UN ZÉRO RÉEL RESTE UN ZÉRO : sum() rend 0 et non null quand aucune ligne ne "
+                            . "répond. Sans ce test, un futur « ?: '—' » posé par prudence afficherait "
+                            . "une erreur là où zéro est la bonne réponse.",
+                        "⚠️ PIÈGE DE FABRIQUE : « status » N'EST PAS DANS \$fillable DE Depotvente. Le "
+                            . "passer à create() ne lève rien, Eloquent l'écarte en silence et la colonne "
+                            . "prend son défaut '0' — un test voulant poser '1' serait vert en ne "
+                            . "mesurant plus rien. Le montage l'affecte après coup. « farmer_id » et "
+                            . "« due_date » sont par ailleurs obligatoires en base, sans défaut.",
+                    ],
+                ],
+
                 'farmer-search' => [
                     'name' => 'Recherche de producteurs — cloisonnement et volumétrie',
                     'file' => 'tests/Feature/Farmer/FarmerTableSearchTest.php',

@@ -248,8 +248,32 @@ class MobileStatisticsController extends Controller
             'top_total_rechargement_delegations' => $this->getTopTotalRechargementDelegations($startDate, $endDate, $delegationId, $cooperativeCodes)
         ];
 
-        // Cache duration: 6 months for campaign_start, 5 minutes for others
-        $cacheDuration = $cacheDuration ?? ($period === 'campaign_start' ? 15552000 : 300);
+        /**
+         * ====================================================================
+         *  LA DURÉE DE VIE DU CACHE — 300 s POUR TOUS LES ONGLETS
+         * ====================================================================
+         *
+         * 🐞 « campaign_start » recevait 15 552 000 s, SOIT SIX MOIS, quand tous
+         * les autres onglets avaient 300 s. Constaté en production : deux
+         * captures prises le 21 septembre, et l'écran annonçait la période
+         * 01/09 – 14/09. La borne de fin de cet onglet étant « aujourd'hui
+         * 23:59:59 », calculée à l'exécution, une fin au 14/09 ne pouvait venir
+         * que d'une chose — la réponse avait été calculée sept jours plus tôt et
+         * resservie telle quelle, bornes comprises.
+         *
+         * ⚠️ CE N'ÉTAIT PAS UN ÉCRAN LENT, C'ÉTAIT UN ÉCRAN QUI MENTAIT. Une
+         * durée de vie longue parie sur un mécanisme extérieur qui maintient
+         * l'entrée à jour — ici KpiStatisticsWarmer. Quand ce pari est perdu, six
+         * mois ne coûtent pas un temps de chargement : ils affichent des chiffres
+         * périmés comme s'ils étaient du jour. À 300 s, la même panne ne coûte
+         * qu'une attente.
+         *
+         * ⚠️ NE PAS RÉTABLIR L'EXCEPTION « POUR SOULAGER LA BASE ». Le calcul de
+         * cet onglet est long, c'est vrai — c'est précisément le travail du
+         * rafraîchissement de fond, qui réécrit l'entrée avant qu'elle n'expire.
+         * S'il ne tourne pas, le bon symptôme est la lenteur, pas le mensonge.
+         */
+        $cacheDuration = $cacheDuration ?? 300;
         $cachedData = [
             'data' => $data,
             'cached_at' => Carbon::now()->format('Y-m-d H:i:s')
@@ -284,8 +308,12 @@ class MobileStatisticsController extends Controller
         }
 
         // La période suit la campagne en cours : une nouvelle campagne prend
-        // une nouvelle clé au lieu de resservir les chiffres de l'ancienne
-        // (ce cache dure 6 mois quand il est calculé à la demande).
+        // une nouvelle clé au lieu de resservir les chiffres de l'ancienne.
+        //
+        // ⚠️ CETTE CLÉ NE PROTÈGE PAS DU VIEILLISSEMENT À L'INTÉRIEUR D'UNE
+        // CAMPAGNE : la date de DÉBUT ne bouge pas de la saison. C'est la durée
+        // de vie qui s'en charge — voir computeAndCache(), et le défaut qu'elle
+        // documente.
         if ($period === 'campaign_start') {
             $key .= '_' . CurrentCampaign::startDate()->format('Y-m-d');
         }
@@ -709,7 +737,36 @@ class MobileStatisticsController extends Controller
             }
         }
 
-        $totalAmount = $totalAmountQuery->sum('purchase_items.amount');
+        /**
+         * ====================================================================
+         *  LE MONTANT **ET** LE POIDS, EN UN SEUL PASSAGE
+         * ====================================================================
+         *
+         * 🐞 LA CARTE « CACAO TRACE » N'A JAMAIS LU DE POIDS. Elle affichait des
+         * tonnes obtenues en divisant ce montant par 2 800 FCFA/kg, un prix écrit
+         * EN DUR dans le JavaScript de la vue. Vérifiable sur les captures de
+         * production : 32 001 360 376 ÷ 2 800 ÷ 1 000 = 11 429,06 — exactement le
+         * nombre affiché.
+         *
+         * Cette carte devenait donc fausse dès que le prix campagne s'écartait de
+         * 2 800, et elle était structurellement fausse pour le café. Le poids est
+         * pourtant là, dans la colonne d'à côté de la table déjà jointe.
+         *
+         * ⚠️ UNE SEULE REQUÊTE POUR LES DEUX. Sommer le poids dans un second
+         * appel doublerait un balayage qui porte, sur la campagne entière, sur
+         * des millions de lignes — pour une valeur que la première requête a déjà
+         * sous la main.
+         *
+         * `?: 0` reproduit le retour de Builder::sum() quand aucune ligne ne
+         * répond : sans lui, une période vide rendrait null au lieu de zéro.
+         */
+        $totaux = $totalAmountQuery->toBase()
+            ->selectRaw('SUM(purchase_items.amount) as total_amount')
+            ->selectRaw('SUM(purchase_items.weight) as total_weight')
+            ->first();
+
+        $totalAmount = $totaux->total_amount ?: 0;
+        $totalWeightKg = $totaux->total_weight ?: 0;
 
         // Push et espèces portent sur les mêmes achats : une seule requête.
         // `?: 0` reproduit le retour de Builder::sum() quand il n'y a aucune ligne.
@@ -781,6 +838,11 @@ class MobileStatisticsController extends Controller
 
         return [
             'total_amount' => $totalAmount,
+            // ⚠️ DES KILOS, PAS DES TONNES. La conversion est faite à l'affichage,
+            // comme pour tous les autres poids de cette API : renvoyer des tonnes
+            // ici obligerait chaque consommateur à deviner laquelle des deux
+            // unités il reçoit.
+            'total_weight_kg' => $totalWeightKg,
             'push_amount' => $pushAmount,
             'cash_amount' => $cashAmount,
             'depot_vente_amount' => $depotVenteAmount,
