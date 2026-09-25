@@ -22,6 +22,57 @@ class StatsController extends Controller
         $this->year_id = $this->year->id;
     }
 
+    /**
+     * ============================================================================
+     *  LA CAMPAGNE À IMPOSER AUX CARTES FINANCIÈRES — ET « null » SUR « TOUT »
+     * ============================================================================
+     *
+     * Les cartes « Montant total acheté », « Espèces » et « Push » acceptent
+     * DEUX réponses, et les deux sont utiles :
+     *
+     *   - un identifiant de campagne : on se borne à celle-là ;
+     *   - `null` : le service prend alors TOUTES les campagnes en cours, tous
+     *     produits confondus (voir StatsService::campagnesDuTableauDeBord()).
+     *
+     * ----------------------------------------------------------------------------
+     *  🐞 CE QUE CE PETIT AIGUILLAGE RÉPARE
+     * ----------------------------------------------------------------------------
+     *
+     * En QA comme en production, il y a TOUJOURS exactement DEUX campagnes en
+     * cours : une cacao et une café. Jamais deux du même produit.
+     *
+     * Quand l'utilisateur choisit « Tout » dans le filtre produit,
+     * DashboardController::dashboard_speculation() cherche la campagne en cours
+     * du produit « tout » — qui n'existe pas — et range donc `year_id = 0` en
+     * session. GetSelectedYear, lui, traduit ce zéro par « la campagne CACAO ».
+     *
+     * Résultat : « Tout » n'affichait que le cacao. Le café disparaissait des
+     * trois cartes SANS LE MOINDRE SIGNE — le montant lu restait un vrai total
+     * cacao, plausible, simplement incomplet. C'est le pire genre d'erreur : un
+     * chiffre faux qui a l'air juste.
+     *
+     * ⚠️ NE PAS « CORRIGER » PLUTÔT GetSelectedYear : cette action est appelée
+     * depuis une vingtaine d'endroits (modèles, tables Livewire, stocks) qui
+     * attendent tous un objet Year et feraient une erreur fatale sur `null`. La
+     * décision « aucune campagne imposée » se prend donc ICI, au seul endroit
+     * qui sait de quelle carte il s'agit.
+     *
+     * @return mixed L'identifiant de la campagne, ou null pour « toutes celles
+     *               en cours ».
+     */
+    private function campagneDesCartesFinancieres()
+    {
+        $speculationId = session()->get('speculation_id', 'tout');
+
+        // `null` compte comme « Tout » : la session n'a pas toujours été écrite,
+        // et un produit non choisi ne doit surtout pas se refermer sur le cacao.
+        if (is_null($speculationId) || $speculationId === 'tout') {
+            return null;
+        }
+
+        return $this->year_id;
+    }
+
     public function calculateTotalnumberBags(Request $request)
     {
         $this->year = (new GetSelectedYear())->run();
@@ -370,7 +421,7 @@ class StatsController extends Controller
             auth()->user(),
             session()->get('agribusiness_id'),
             session()->get('speculation_id', 'tout'),
-            $this->year_id
+            $this->campagneDesCartesFinancieres()
         );
 
         return response()->json(['result' => format_amount($amountPaidOnCard)]);
@@ -387,7 +438,7 @@ class StatsController extends Controller
             auth()->user(),
             session()->get('agribusiness_id'),
             session()->get('speculation_id', 'tout'),
-            $this->year_id
+            $this->campagneDesCartesFinancieres()
         );
 
         return response()->json(['result' => format_amount($amountPaidInCash)]);
@@ -471,7 +522,7 @@ class StatsController extends Controller
                 auth()->user(),
                 session()->get('agribusiness_id'),
                 session()->get('speculation_id', 'tout'),
-                $this->year_id
+                $this->campagneDesCartesFinancieres()
             ),
         ]);
     }

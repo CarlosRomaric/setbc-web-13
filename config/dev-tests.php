@@ -981,10 +981,11 @@ return [
                         . "campagne sélectionnée, comme « Montant total acheté » ; sans campagne "
                         . "imposée, les deux couvrent le même ensemble. Plus le cloisonnement, et "
                         . "le fait qu'une part ne dépasse jamais son tout.",
-                    'why' => "Pour un profil sans coopérative, « Espèces » sommait TOUTES les "
-                        . "campagnes actives de la spéculation pendant que le total se bornait à la "
-                        . "campagne sélectionnée. Deux campagnes cacao coexistent en production — la "
-                        . "principale et l'intermédiaire.",
+                    'why' => "Pour un profil sans coopérative, « Espèces » se bornait à "
+                        . "« years.state = 1 » SANS reprendre le filtre produit : elle ajoutait donc "
+                        . "le café au cacao pendant que le total se bornait à la campagne "
+                        . "sélectionnée. En QA comme en production, il y a toujours exactement deux "
+                        . "campagnes en cours — une cacao, une café.",
                     'guards' => [
                         "\U0001F534 UNE LIGNE QUI DÉPASSAIT LE TOTAL DONT ELLE EST UNE PART. Observé en "
                             . "QA : 4 556 500 FCFA d'espèces sous un total acheté de 2 325 600 FCFA. Rien "
@@ -1007,6 +1008,54 @@ return [
                             . "correspond à aucune ligne en SQL. Le Conseil lisait 0 FCFA sur une carte "
                             . "censée porter le pays. Le cloisonnement passe désormais par "
                             . "limiterAuPerimetre(), écrit une seule fois.",
+                    ],
+                ],
+
+                'tableau-bord-filtre-tout-deux-speculations' => [
+                    'name' => "Tableau de bord — « Tout » couvre le cacao ET le café",
+                    'file' => 'tests/Feature/Dashboard/FiltreToutCouvreLesDeuxSpeculationsTest.php',
+                    'filter' => 'FiltreToutCouvreLesDeuxSpeculationsTest',
+                    'type' => 'feature',
+                    'count' => 7,
+                    'what' => "Quand le filtre produit vaut « Tout » — ou qu'aucun produit n'a "
+                        . "encore été choisi — les trois cartes financières (« Montant total "
+                        . "acheté », « Espèces », « Push ») additionnent les DEUX campagnes en "
+                        . "cours. Et, symétriquement, un produit choisi reste borné à ce produit : "
+                        . "la correction ne doit rien élargir au cas nominal.",
+                    'why' => "En QA comme en production, il y a TOUJOURS exactement deux campagnes "
+                        . "en cours : une cacao et une café. Sur « Tout », le sélecteur ne trouve "
+                        . "aucune campagne correspondante et range « year_id = 0 » en session ; "
+                        . "GetSelectedYear traduit ce zéro par « la campagne CACAO ». Les trois "
+                        . "cartes ne montraient donc que le cacao.",
+                    'guards' => [
+                        "\U0001F534 LE CAFÉ DISPARAISSAIT SANS LE MOINDRE SIGNE. Le montant affiché "
+                            . "restait un vrai total cacao, parfaitement plausible — simplement "
+                            . "incomplet. Un chiffre faux qui a l'air juste ne se découvre que par "
+                            . "hasard : aucune alerte, aucun zéro, aucun écart visible à l'écran.",
+                        "⚠️ CE TEST PASSE PAR LE CONTRÔLEUR, ET C'EST DÉLIBÉRÉ. Le défaut n'est pas "
+                            . "dans StatsService, qui sait déjà couvrir toutes les campagnes en cours "
+                            . "quand on ne lui impose rien : c'est le contrôleur qui lui imposait une "
+                            . "campagne, toujours. Un test écrit au niveau du service serait resté VERT "
+                            . "pendant que l'écran montrait un chiffre amputé.",
+                        "⚠️ NE PAS « CORRIGER » PLUTÔT GetSelectedYear. Cette action est appelée "
+                            . "depuis une vingtaine d'endroits (modèles, tables Livewire, stocks) qui "
+                            . "attendent tous un objet Year et feraient une erreur fatale sur null. La "
+                            . "décision « aucune campagne imposée » se prend dans "
+                            . "StatsController::campagneDesCartesFinancieres(), au seul endroit qui "
+                            . "sait de quelle carte il s'agit.",
+                        "⚠️ LA CORRECTION FAIT AUGMENTER LES MONTANTS LUS SUR « TOUT », du montant du "
+                            . "café. C'est attendu, et il faut le dire avant la mise en QA : sinon la "
+                            . "correction sera prise pour une anomalie.",
+                        "🐞 TROUVÉ EN ÉCRIVANT CE TEST : « session()->get('year_id') == 0 » dans "
+                            . "GetSelectedYear compare un identifiant UUID à l'entier zéro. En PHP 8 "
+                            . "c'est faux, donc sans effet ; en PHP 7 la comparaison « 'abc' == 0 » "
+                            . "valait VRAI, et TOUTE campagne aurait été remplacée par le cacao. Le "
+                            . "projet annonce encore PHP 7.3 en compatibilité — à surveiller.",
+                        "⚠️ « Push » A ÉTÉ RÉÉCRIT au passage : ses quatre requêtes en SQL brut ne "
+                            . "disaient pas la même chose selon le profil — un administrateur de "
+                            . "coopérative sur « Tout » obtenait les deux campagnes, un profil national "
+                            . "une seule. Il suit désormais la forme de purchasedAmount() et le "
+                            . "cloisonnement de limiterAuPerimetre().",
                     ],
                 ],
 

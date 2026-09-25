@@ -1738,126 +1738,67 @@ class StatsService
     }
 
     /**
-     * Montant total crédité sur les cartes des délégués (amount_push) pour les
-     * achats PAYÉS (status = 'PAYE'), selon le profil de l'utilisateur :
-     *  - admin coopérative : achats des DÉLÉGUÉS (users.type = 'delegue') de la
-     *    coop ; spéculation ciblée => la campagne active de cette spéculation ;
-     *    'tout' => toutes les campagnes actives (years.state = 1) ;
-     *  - CONSEIL ou coop consultée (session agribusiness_id) : achats de cette
-     *    coop sur la campagne sélectionnée, filtre spéculation optionnel ;
-     *  - profil global : tous les achats PAYÉS de la campagne sélectionnée.
+     * ============================================================================
+     *  LE MONTANT RÉGLÉ VIA « PUSH », EN FCFA — LA DEUXIÈME LIGNE DE LA CARTE
+     * ============================================================================
+     *
+     * Somme des `purchases.amount_push` des achats PAYÉS. C'est le pendant de
+     * « Espèces » : les deux montrent COMMENT l'achat a été réglé, quand
+     * « Montant total acheté » montre CE QUI a été acheté.
+     *
+     * ----------------------------------------------------------------------------
+     *  🐞 CE QUE CETTE RÉÉCRITURE RÉPARE
+     * ----------------------------------------------------------------------------
+     *
+     * La méthode était une cascade de quatre requêtes en SQL brut, chacune avec
+     * sa propre idée de la période — et elles ne disaient pas la même chose :
+     *
+     *   - un administrateur de coopérative sur « Tout » obtenait TOUTES les
+     *     campagnes actives (`y.state = 1`), donc le cacao ET le café ;
+     *   - un profil national sur « Tout » obtenait `purchases.year_id = ?`, une
+     *     campagne UNIQUE — et comme le tableau de bord retombe alors sur la
+     *     campagne cacao, LE CAFÉ MANQUAIT, sans le moindre signe.
+     *
+     * Deux profils, deux périmètres, sur la même carte et le même filtre. La
+     * forme ci-dessous est celle de purchasedAmount() et de cashPaidAmount() :
+     * une campagne imposée, ou toutes celles en cours, puis UN seul
+     * cloisonnement écrit une seule fois.
+     *
+     * ⚠️ LE FILTRE « users.type = delegue » EST CONSERVÉ POUR LES SEULS
+     * ADMINISTRATEURS DE COOPÉRATIVE, comme sur « Espèces », et pour la même
+     * raison : le retirer ferait AUGMENTER le montant lu par chaque coopérative
+     * du jour au lendemain. C'est une décision métier, pas un effet de bord
+     * d'une correction de période.
      *
      * @param mixed $sessionAgribusinessId Coop consultée en session (ou null).
      * @param mixed $speculationId         Id de spéculation ou 'tout'.
-     * @param mixed $selectedYearId        Campagne sélectionnée (this->year_id).
+     * @param mixed $selectedYearId        Campagne imposée, ou null pour toutes
+     *                                     les campagnes en cours.
      * @return int|float Somme brute des amount_push (0 si aucun).
      */
     public function delegateCardPaidAmount(User $user, $sessionAgribusinessId, $speculationId, $selectedYearId)
     {
-        if ($user->isAgribusinessAdmin() || $user->isAgribusinessAdminSupervieur()) {
-            $agribusinessId = $user->agribusiness->id;
-            $type = 'delegue';
+        $campagnes = $selectedYearId ? [$selectedYearId] : $this->campagnesDuTableauDeBord($speculationId);
 
-            if ($speculationId !== 'tout') {
-                $yearId = Year::enCours()->where('speculation_id', $speculationId)->get()->first()->id;
-
-                $query = "
-                    SELECT SUM(p.amount_push) AS TotalAmount
-                    FROM purchases p
-                    WHERE p.user_id IN (
-                        SELECT u.id
-                        FROM users u
-                        WHERE u.agribusiness_id = ? AND u.type = ?
-                    )
-                    AND status='PAYE'
-                    AND year_id = ?
-                ";
-
-                $params = [$agribusinessId, $type, $yearId];
-            } else {
-                // SQL Server-safe : JOIN sur years plutôt qu'un IN (limite de 2100 paramètres)
-                $query = "
-                    SELECT SUM(p.amount_push) AS TotalAmount
-                    FROM purchases p
-                    INNER JOIN years y ON p.year_id = y.id
-                    WHERE p.user_id IN (
-                        SELECT u.id
-                        FROM users u
-                        WHERE u.agribusiness_id = ? AND u.type = ?
-                    )
-                    AND status='PAYE'
-                    AND y.state = 1
-                ";
-
-                $params = [$agribusinessId, $type];
-            }
-
-            $result = DB::select($query, $params);
-        } else {
-            /**
-             * ============================================================================
-             *  🐞 LE CONSEIL LISAIT 0 FCFA SUR CETTE CARTE
-             * ============================================================================
-             *
-             * La condition était « $user->type == "CONSEIL" || $sessionAgribusinessId ».
-             * Elle envoyait donc le Conseil dans la branche « une coopérative
-             * précise » — avec « users.agribusiness_id = ? » et, pour paramètre,
-             * un identifiant NUL.
-             *
-             * En SQL, « = NULL » ne correspond à AUCUNE ligne. La somme valait
-             * donc zéro, sans erreur ni message. Et le cas se produisait
-             * SYSTÉMATIQUEMENT sur le tableau de bord, puisque celui-ci efface
-             * « agribusinesses_id » de la session pour les profils nationaux
-             * (DashboardController::__invoke).
-             *
-             * ⚠️ Le Conseil consultant UNE coopérative précise (session
-             * renseignée) passe toujours par cette branche : c'est le
-             * « $sessionAgribusinessId » qui commande, pas le type de profil. Le
-             * Conseil SANS coopérative consultée tombe désormais dans la branche
-             * nationale, juste en dessous — qui est son vrai périmètre.
-             */
-            if (!is_null($sessionAgribusinessId)) {
-                $params = [$selectedYearId, $sessionAgribusinessId];
-                $speculationCondition = '';
-
-                if ($speculationId !== 'tout') {
-                    $speculationCondition = 'AND years.speculation_id = ?';
-                    $params[] = $speculationId;
-                }
-
-                $result = DB::select("
-                    SELECT SUM(purchases.amount_push) as TotalAmount
-                    FROM purchases
-                    JOIN users ON purchases.user_id = users.id
-                    JOIN years ON purchases.year_id = years.id
-                    WHERE purchases.year_id = ?
-                    AND users.agribusiness_id = ?
-                    AND status = 'PAYE'
-
-                    $speculationCondition
-                ", $params);
-            } else {
-                $params = [$selectedYearId];
-                $speculationCondition = '';
-
-                if ($speculationId !== 'tout') {
-                    $speculationCondition = 'AND years.speculation_id = ?';
-                    $params[] = $speculationId;
-                }
-
-                $result = DB::select("
-                    SELECT SUM(purchases.amount_push) as TotalAmount
-                    FROM purchases
-                    JOIN years ON purchases.year_id = years.id
-                    WHERE purchases.year_id = ?
-                    AND status = 'PAYE'
-
-                    $speculationCondition
-                ", $params);
-            }
+        if (empty($campagnes)) {
+            return 0;
         }
 
-        return $result[0]->TotalAmount ?? 0;
+        $query = DB::table('purchases')
+            ->join('users', 'users.id', '=', 'purchases.user_id')
+            ->whereIn('purchases.year_id', $campagnes)
+            // ⚠️ « PAYE » et non « tout ce qui porte un amount_push » : un achat
+            // dont le paiement a échoué garde son montant en base, et le compter
+            // ferait apparaître comme réglé de l'argent qui n'est jamais parti.
+            ->where('purchases.status', '=', 'PAYE');
+
+        if ($user->isAgribusinessAdmin() || $user->isAgribusinessAdminSupervieur()) {
+            $query->where('users.type', '=', 'delegue');
+        }
+
+        $this->limiterAuPerimetre($query, $user, $sessionAgribusinessId);
+
+        return $query->sum('purchases.amount_push');
     }
 
     /**
