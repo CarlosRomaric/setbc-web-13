@@ -1924,17 +1924,50 @@ class StatsService
     }
 
     /**
-     * Montant total payé en ESPÈCES (purchases.cash_amount) selon le profil :
-     *  - admin coopérative : achats des DÉLÉGUÉS (users.type = 'delegue') de la
-     *    coop ; spéculation ciblée => campagne active de la spéculation,
-     *    'tout' => toutes les campagnes actives (years.state = 1) ;
-     *  - coop consultée (session agribusiness_id) : achats de cette coop sur la
-     *    campagne sélectionnée, filtre spéculation optionnel ;
-     *  - DELEGATION : achats des coops de la délégation (PAS de filtre type),
-     *    campagne(s) active(s) ; 0 si aucune campagne active pour la spéculation ;
-     *  - CONSEIL (sans coop consultée) : achats de la coop en session (null =>
-     *    aucun résultat), campagne sélectionnée ;
-     *  - autres profils : agrégat de toutes les campagnes actives.
+     * ============================================================================
+     *  MONTANT RÉGLÉ EN ESPÈCES — MÊME FLUX QUE « MONTANT TOTAL ACHETÉ »
+     * ============================================================================
+     *
+     * Ligne « Espèces » de la carte « Montants (FCFA) ».
+     *
+     * ----------------------------------------------------------------------------
+     *  🐞 ELLE NE PARLAIT PAS DE LA MÊME PÉRIODE QUE LES CARTES VOISINES
+     * ----------------------------------------------------------------------------
+     *
+     * Pour un profil sans coopérative, l'ancienne version sommait TOUTES les
+     * campagnes actives de la spéculation (`years.state = 1`), pendant que
+     * « Montant total acheté » et « Push » se bornaient à la campagne
+     * SÉLECTIONNÉE. Deux campagnes cacao peuvent être actives en même temps — la
+     * principale et l'intermédiaire — et l'écart devenait alors spectaculaire :
+     * observé en QA, 4 556 500 FCFA d'espèces sous un total acheté de
+     * 2 325 600 FCFA. Une ligne qui dépasse le total dont elle est censée être
+     * une part.
+     *
+     * Elle suit désormais exactement la même résolution de campagnes que
+     * purchasedAmount() : la campagne sélectionnée si l'écran en impose une,
+     * sinon les campagnes du tableau de bord pour la spéculation choisie — et
+     * toutes les campagnes en cours sur « Tout ».
+     *
+     * ----------------------------------------------------------------------------
+     *  ⚠️ CE QUE CETTE RÉÉCRITURE CHANGE POUR LES PROFILS COOPÉRATIVE
+     * ----------------------------------------------------------------------------
+     *
+     * L'ancienne cascade comptait, pour un administrateur de coopérative, les
+     * seuls achats des DÉLÉGUÉS (`users.type = 'delegue'`). « Montant total
+     * acheté », lui, ne filtre pas le type d'acheteur. Les deux cartes ne
+     * pouvaient donc pas se comparer, et c'est un des écarts relevés dans
+     * l'analyse du tableau de bord.
+     *
+     * ⚠️ CE FILTRE EST CONSERVÉ, et la correction de période ne le touche pas.
+     * Le retirer ferait augmenter le montant lu par chaque coopérative du jour au
+     * lendemain : c'est une décision métier, distincte de celle qu'on applique
+     * ici. Tant qu'il est là, « Espèces » n'est pas une part du total affiché
+     * au-dessus pour ces profils — c'est le dernier écart connu de cette carte.
+     *
+     * ⚠️ LE CLOISONNEMENT EST CELUI DE limiterAuPerimetre(), écrit une seule
+     * fois — celui-là même qu'utilise « Montant total acheté ». Les branches
+     * « CONSEIL » recopiées à la main comparaient un identifiant de coopérative à
+     * NULL et rendaient 0 sans rien signaler ; elles disparaissent avec le reste.
      *
      * @param mixed $sessionAgribusinessId Coop consultée en session (ou null).
      * @param mixed $speculationId         Id de spéculation ou 'tout'.
@@ -1943,150 +1976,36 @@ class StatsService
      */
     public function cashPaidAmount(User $user, $sessionAgribusinessId, $speculationId, $selectedYearId)
     {
-        if ($user->isAgribusinessAdmin() || $user->isAgribusinessAdminSupervieur()) {
-            $agribusinessId = $user->agribusiness->id;
-            $type = 'delegue';
+        $campagnes = $selectedYearId ? [$selectedYearId] : $this->campagnesDuTableauDeBord($speculationId);
 
-            if ($speculationId !== 'tout') {
-                $yearId = Year::enCours()->where('speculation_id', $speculationId)->get()->first()->id;
-
-                $query = "
-                    SELECT SUM(p.cash_amount) AS TotalCashAmount
-                    FROM purchases p
-                    WHERE p.user_id IN (
-                        SELECT u.id
-                        FROM users u
-                        WHERE u.agribusiness_id = ? AND u.type = ?
-                    )
-                    AND year_id = ?
-                ";
-
-                $params = [$agribusinessId, $type, $yearId];
-            } else {
-                // SQL Server-safe : JOIN sur years plutôt qu'un IN (limite de 2100 paramètres)
-                $query = "
-                    SELECT SUM(p.cash_amount) AS TotalCashAmount
-                    FROM purchases p
-                    INNER JOIN years y ON p.year_id = y.id
-                    WHERE p.user_id IN (
-                        SELECT u.id
-                        FROM users u
-                        WHERE u.agribusiness_id = ? AND u.type = ?
-                    )
-                    AND y.state = 1
-                ";
-
-                $params = [$agribusinessId, $type];
-            }
-
-            $result = DB::select($query, $params);
-        } elseif (!is_null($sessionAgribusinessId)) {
-            // Utilisateurs (CONSEIL ou DELEGATION) consultant une coop précise.
-            $params = [$selectedYearId, $sessionAgribusinessId];
-            $speculationCondition = '';
-
-            if ($speculationId !== 'tout') {
-                $speculationCondition = 'AND years.speculation_id = ?';
-                $params[] = $speculationId;
-            }
-
-            $result = DB::select("
-                SELECT SUM(purchases.cash_amount) as TotalCashAmount
-                FROM purchases
-                JOIN users ON purchases.user_id = users.id
-                JOIN years ON purchases.year_id = years.id
-                WHERE purchases.year_id = ?
-                AND users.agribusiness_id = ?
-                $speculationCondition
-            ", $params);
-        } elseif ($user->type == 'DELEGATION') {
-            // Agrégat au niveau de la délégation, filtré par delegation_id.
-            if ($speculationId !== 'tout') {
-                $activeYear = Year::enCours()->where('speculation_id', $speculationId)->first();
-                if (!$activeYear) {
-                    return 0;
-                }
-
-                $result = DB::select("
-                    SELECT SUM(purchases.cash_amount) as TotalCashAmount
-                    FROM purchases
-                    JOIN users ON purchases.user_id = users.id
-                    JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
-                    JOIN years ON purchases.year_id = years.id
-                    WHERE agribusinesses.delegation_id = ?
-                    AND years.speculation_id = ?
-                    AND years.state = 1
-                ", [$user->delegation_id, $speculationId]);
-            } else {
-                $result = DB::select("
-                    SELECT SUM(purchases.cash_amount) as TotalCashAmount
-                    FROM purchases
-                    JOIN users ON purchases.user_id = users.id
-                    JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
-                    JOIN years ON purchases.year_id = years.id
-                    WHERE agribusinesses.delegation_id = ?
-                    AND years.state = 1
-                ", [$user->delegation_id]);
-            }
-        } else {
-            if ($user->type == "CONSEIL") {
-                /**
-                 * ============================================================================
-                 *  🐞 MÊME DÉFAUT QUE SUR LA CARTE « MONTANT RÉGLÉ SUR CARTE »
-                 * ============================================================================
-                 *
-                 * Cette branche comparait « users.agribusiness_id = ? » à un
-                 * identifiant NUL — le tableau de bord effaçant la coopérative de
-                 * la session pour les profils nationaux. En SQL, « = NULL » ne
-                 * correspond à AUCUNE ligne : le Conseil lisait donc 0 FCFA sur
-                 * une carte censée porter le montant réglé en espèces de tout le
-                 * pays.
-                 *
-                 * ⚠️ Le périmètre du Conseil est NATIONAL : on ne joint plus
-                 * « users » du tout, et on borne à la campagne sélectionnée —
-                 * exactement comme la carte « Montant réglé sur carte », pour que
-                 * les deux moitiés d'un même total soient comparables.
-                 */
-                $params = [$selectedYearId];
-                $speculationCondition = '';
-
-                if ($speculationId !== 'tout') {
-                    $speculationCondition = 'AND years.speculation_id = ?';
-                    $params[] = $speculationId;
-                }
-
-                $result = DB::select("
-                    SELECT SUM(purchases.cash_amount) as TotalCashAmount
-                    FROM purchases
-                    JOIN years ON purchases.year_id = years.id
-                    WHERE purchases.year_id = ?
-                    $speculationCondition
-                ", $params);
-            } else {
-                // Profils sans coop : agrégat de toutes les campagnes actives.
-                $params = [];
-                $speculationCondition = '';
-
-                if ($speculationId !== 'tout') {
-                    // Campagne(s) active(s) de la spéculation ciblée.
-                    $speculationCondition = 'AND years.speculation_id = ? AND years.state = 1';
-                    $params[] = $speculationId;
-                } else {
-                    // 'tout' : agrégat sur toutes les campagnes actives.
-                    $speculationCondition = 'AND years.state = 1';
-                }
-
-                $result = DB::select("
-                    SELECT SUM(purchases.cash_amount) as TotalCashAmount
-                    FROM purchases
-                    JOIN years ON purchases.year_id = years.id
-                    WHERE 1=1
-                    $speculationCondition
-                ", $params);
-            }
+        if (empty($campagnes)) {
+            return 0;
         }
 
-        return $result[0]->TotalCashAmount ?? 0;
+        $query = DB::table('purchases')
+            ->join('users', 'users.id', '=', 'purchases.user_id')
+            ->whereIn('purchases.year_id', $campagnes);
+
+        /**
+         * ⚠️ LE FILTRE SUR LE TYPE D'ACHETEUR EST CONSERVÉ POUR LES SEULS
+         * ADMINISTRATEURS DE COOPÉRATIVE, ET CE N'EST PAS UN OUBLI.
+         *
+         * Il ne comptait chez eux que les achats des DÉLÉGUÉS. « Montant total
+         * acheté », lui, n'a jamais filtré le type : pour ces profils, la ligne
+         * « Espèces » n'est donc pas une part du total affiché au-dessus.
+         *
+         * ⚠️ NE PAS « HARMONISER » SANS DÉCISION. Retirer ce filtre ferait
+         * AUGMENTER le montant lu par chaque coopérative, du jour au lendemain, et
+         * c'est un changement métier — pas un effet de bord d'une correction de
+         * période. CashPaidStatsTest le documente comme voulu.
+         */
+        if ($user->isAgribusinessAdmin() || $user->isAgribusinessAdminSupervieur()) {
+            $query->where('users.type', '=', 'delegue');
+        }
+
+        $this->limiterAuPerimetre($query, $user, $sessionAgribusinessId);
+
+        return $query->sum('purchases.cash_amount');
     }
 
     // ========================================================================

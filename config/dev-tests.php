@@ -971,6 +971,45 @@ return [
                     ],
                 ],
 
+                'tableau-bord-especes-campagnes' => [
+                    'name' => "Tableau de bord — Espèces suit les campagnes de la spéculation",
+                    'file' => 'tests/Feature/Dashboard/EspecesSuitLesCampagnesTest.php',
+                    'filter' => 'EspecesSuitLesCampagnesTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "La ligne « Espèces » de la carte « Montants (FCFA) » se borne à la "
+                        . "campagne sélectionnée, comme « Montant total acheté » ; sans campagne "
+                        . "imposée, les deux couvrent le même ensemble. Plus le cloisonnement, et "
+                        . "le fait qu'une part ne dépasse jamais son tout.",
+                    'why' => "Pour un profil sans coopérative, « Espèces » sommait TOUTES les "
+                        . "campagnes actives de la spéculation pendant que le total se bornait à la "
+                        . "campagne sélectionnée. Deux campagnes cacao coexistent en production — la "
+                        . "principale et l'intermédiaire.",
+                    'guards' => [
+                        "\U0001F534 UNE LIGNE QUI DÉPASSAIT LE TOTAL DONT ELLE EST UNE PART. Observé en "
+                            . "QA : 4 556 500 FCFA d'espèces sous un total acheté de 2 325 600 FCFA. Rien "
+                            . "ne le signalait — les deux nombres sont plausibles pris séparément, il faut "
+                            . "les rapprocher pour voir que l'un déborde l'autre.",
+                        "⚠️ LE FILTRE « users.type = delegue » EST CONSERVÉ POUR LES SEULS "
+                            . "ADMINISTRATEURS DE COOPÉRATIVE. Le retirer ferait AUGMENTER le montant lu "
+                            . "par chaque coopérative du jour au lendemain : c'est une décision métier, "
+                            . "distincte de la correction de période appliquée ici, et CashPaidStatsTest "
+                            . "le documente comme voulu. Tant qu'il est là, « Espèces » n'est pas une "
+                            . "part du total pour ces profils — dernier écart connu de cette carte.",
+                        "⚠️ CES TESTS NE PRÉTENDENT PAS que la carte s'additionne au total acheté. Elle "
+                            . "ne le peut pas : le total contient aussi les impayés SANS dépôt-vente — des "
+                            . "ventes directes en attente — que la carte n'affiche pas, par choix "
+                            . "explicite. Ce qui est figé est plus modeste : mêmes achats, mêmes "
+                            . "campagnes, même cloisonnement.",
+                        "⚠️ LES BRANCHES « CONSEIL » RECOPIÉES À LA MAIN comparaient "
+                            . "« users.agribusiness_id » à un identifiant NUL — le tableau de bord effaçant "
+                            . "la coopérative de session pour les profils nationaux — et « = NULL » ne "
+                            . "correspond à aucune ligne en SQL. Le Conseil lisait 0 FCFA sur une carte "
+                            . "censée porter le pays. Le cloisonnement passe désormais par "
+                            . "limiterAuPerimetre(), écrit une seule fois.",
+                    ],
+                ],
+
                 'tableau-bord-depot-vente-non-regle' => [
                     'name' => "Tableau de bord — Dépôt-vente (Non réglé) compte tout le pays",
                     'file' => 'tests/Feature/Dashboard/DepotVenteNonRegleTest.php',
