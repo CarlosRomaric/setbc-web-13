@@ -1384,10 +1384,30 @@ class StatsService
 
     /**
      * ============================================================================
-     *  MONTANT DES DÉPÔTS-VENTE NON RÉGLÉS, SUR LA CAMPAGNE EN COURS
+     *  MONTANT DES DÉPÔTS-VENTE NON RÉGLÉS, TOUTES CAMPAGNES CONFONDUES
      * ============================================================================
      *
      * Carte « Montants (FCFA) » du tableau de bord, troisième ligne.
+     *
+     * ----------------------------------------------------------------------------
+     *  ⚠️ TOUTES LES CAMPAGNES, ET NON LA SEULE CAMPAGNE EN COURS
+     * ----------------------------------------------------------------------------
+     *
+     * Un dépôt-vente non réglé reste dû quand la campagne se ferme. Le borner à
+     * `years.state = 1` faisait donc disparaître de l'écran une dette qui existe
+     * toujours — et le montant retombait à zéro à chaque ouverture de campagne,
+     * sans que rien n'ait été payé.
+     *
+     * C'est la seule carte du tableau de bord dans ce cas, et c'est assumé : les
+     * autres répondent à « combien sur cette campagne ? », celle-ci à « combien
+     * reste-t-il dû ? ».
+     *
+     * ⚠️ CONSÉQUENCE SUR L'ÉGALITÉ DES CARTES. « Montant total acheté » porte sur
+     * la campagne sélectionnée ; cette carte porte sur toutes. La somme
+     * Espèces + Push + Dépôt-vente ne peut donc pas égaler le total acheté — et
+     * elle ne l'égalait déjà pas, pour d'autres raisons encore (voir la note de
+     * `cashPaidAmount()` et le quatrième cas manquant : les impayés SANS
+     * dépôt-vente).
      *
      * ----------------------------------------------------------------------------
      *  🐞 CE QU'ELLE AFFICHAIT AVANT : ZÉRO, POUR TOUT LE MONDE OU PRESQUE
@@ -1468,12 +1488,25 @@ class StatsService
              * `whereExists` répond « cet achat a-t-il un dépôt-vente ? » par oui ou
              * non, sans dupliquer une seule ligne.
              */
+            /**
+             * ⚠️ NI « users » NI « years » NE SONT JOINTES D'OFFICE.
+             *
+             * La demande est explicite : cette requête ne doit pas alourdir
+             * l'affichage du back-office. Or elle porte désormais sur TOUTES les
+             * campagnes, donc sur tout l'historique — chaque jointure inutile y
+             * coûte un balayage de plus.
+             *
+             *   - « users » n'est jointe que si le périmètre l'exige : un profil
+             *     national n'en a aucun besoin, et c'est lui qui regarde le total
+             *     du pays (voir bornerLesDepotsVenteAuPerimetre()) ;
+             *   - « years » n'est jointe que si une spéculation est choisie. Sur
+             *     « Tout », il n'y a rien à filtrer.
+             *
+             * Le prédicat le plus sélectif reste l'EXISTS sur « depotventes » :
+             * les dépôts-vente sont une petite minorité des achats.
+             */
             $query = DB::table('purchase_items')
                 ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
-                ->join('users', 'purchases.user_id', '=', 'users.id')
-                ->join('years', 'purchases.year_id', '=', 'years.id')
-                // `years.state` est un integer : on lie bien un entier.
-                ->where('years.state', '=', 1)
                 ->whereExists(function ($q) {
                     $q->select(DB::raw(1))
                         ->from('depotventes')
@@ -1495,8 +1528,19 @@ class StatsService
                     ->orWhere('purchases.status', '=', '');
             });
 
-            if ($speculationId !== 'tout') {
-                $query->where('years.speculation_id', '=', $speculationId);
+            /**
+             * La carte suit le sélecteur de produit : une spéculation choisie
+             * borne à ses campagnes, « Tout » ne borne rien.
+             *
+             * ⚠️ UNE JOINTURE, PAS UN « IN » SUR DES IDENTIFIANTS. Toutes les
+             * campagnes d'une spéculation, cela fait une liste qui grandit chaque
+             * année ; « years » est une table minuscule, et la joindre laisse le
+             * moteur choisir son plan au lieu de lui imposer des centaines de
+             * paramètres liés — la limite de 2 100 de SQL Server n'est jamais loin.
+             */
+            if ($speculationId !== 'tout' && ! is_null($speculationId)) {
+                $query->join('years', 'purchases.year_id', '=', 'years.id')
+                    ->where('years.speculation_id', '=', $speculationId);
             }
 
             $this->bornerLesDepotsVenteAuPerimetre($query, $user, $sessionAgribusinessId);
@@ -1541,12 +1585,18 @@ class StatsService
      * ne doit jamais s'ouvrir « par défaut » : mieux vaut un zéro, qu'on remarque
      * en le recoupant, qu'un montant national servi à un gérant de coopérative.
      *
-     * @param \Illuminate\Database\Query\Builder $query déjà jointe à « users »
+     * ⚠️ C'EST CETTE MÉTHODE QUI JOINT « users », ET SEULEMENT QUAND ELLE EN A
+     * BESOIN. L'appelant ne la joint pas : un profil national n'a aucun périmètre
+     * à poser, et la requête porte sur tout l'historique — une jointure de trop y
+     * coûte un balayage complet pour rien.
+     *
+     * @param \Illuminate\Database\Query\Builder $query jointe à « purchases »
      */
     private function bornerLesDepotsVenteAuPerimetre($query, User $user, $sessionAgribusinessId): void
     {
         if (! empty($sessionAgribusinessId)) {
-            $query->where('users.agribusiness_id', '=', $sessionAgribusinessId);
+            $query->join('users', 'purchases.user_id', '=', 'users.id')
+                ->where('users.agribusiness_id', '=', $sessionAgribusinessId);
 
             return;
         }
@@ -1558,7 +1608,8 @@ class StatsService
                 return;
             }
 
-            $query->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+            $query->join('users', 'purchases.user_id', '=', 'users.id')
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
                 ->where('agribusinesses.delegation_id', '=', $user->delegation_id);
 
             return;
@@ -1570,13 +1621,14 @@ class StatsService
             || in_array($user->type, ['CONSEIL', 'AUTRES'], true);
 
         if ($national) {
-            // C'est ici que se joue la correction demandée : la somme porte sur
-            // TOUTES les coopératives, sans filtre supplémentaire.
+            // La somme porte sur TOUTES les coopératives, sans filtre — et sans
+            // jointure : c'est le cas le plus fréquent et le plus lourd.
             return;
         }
 
         if (! empty($user->agribusiness_id)) {
-            $query->where('users.agribusiness_id', '=', $user->agribusiness_id);
+            $query->join('users', 'purchases.user_id', '=', 'users.id')
+                ->where('users.agribusiness_id', '=', $user->agribusiness_id);
 
             return;
         }

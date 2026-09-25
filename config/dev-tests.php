@@ -976,14 +976,16 @@ return [
                     'file' => 'tests/Feature/Dashboard/DepotVenteNonRegleTest.php',
                     'filter' => 'DepotVenteNonRegleTest',
                     'type' => 'feature',
-                    'count' => 12,
+                    'count' => 15,
                     'what' => "La troisième ligne de la carte « Montants (FCFA) ». Un profil national "
                         . "additionne les dépôts-vente non réglés de TOUTES les coopératives ; une "
                         . "coopérative reste bornée à la sienne, une délégation à sa délégation, et "
                         . "une coopérative consultée l'emporte sur tout. Plus : un achat PAYE n'est "
                         . "pas compté, un achat sans dépôt-vente non plus, un achat portant "
-                        . "PLUSIEURS dépôts-vente ne compte qu'une fois, une campagne close est "
-                        . "exclue, et un zéro réel se distingue d'une erreur.",
+                        . "PLUSIEURS dépôts-vente ne compte qu'une fois, et un zéro réel se "
+                        . "distingue d'une erreur. La carte porte sur TOUTES les campagnes de la "
+                        . "spéculation choisie — « Tout » additionnant les deux — et sa requête ne "
+                        . "joint ni « users » ni « years » pour un profil national.",
                     'why' => "La carte affichait 0 pour tout profil national, et ce 0 était écrit EN "
                         . "DUR : la méthode exigeait une coopérative et sortait avant d'exécuter la "
                         . "moindre requête. Les deux autres lignes de la même carte, « Espèces » et "
@@ -994,6 +996,34 @@ return [
                             . "que si l'utilisateur EST rattaché à une coopérative ou en CONSULTE une. "
                             . "Un zéro entouré de deux montants réels ne se lit pas comme un défaut : il "
                             . "se lit comme une information. C'est ce qui l'a rendu durable.",
+                        "\U0001F534 TOUTES LES CAMPAGNES, ET NON LA SEULE CAMPAGNE EN COURS. Un dépôt-vente "
+                            . "non réglé reste dû quand la campagne se ferme : le borner à "
+                            . "« years.state = 1 » faisait disparaître de l'écran une dette bien réelle, "
+                            . "et remettait le montant à zéro à chaque ouverture de campagne sans que "
+                            . "rien n'ait été payé. C'est la seule carte du tableau de bord dans ce cas, "
+                            . "et c'est assumé : les autres répondent à « combien sur cette campagne ? », "
+                            . "celle-ci à « combien reste-t-il dû ? ».",
+                        "\U0001F534 LA SOMME DES TROIS LIGNES N'ÉGALE PAS « MONTANT TOTAL ACHETÉ », et aucun "
+                            . "de ces tests ne le prétend. Trois raisons cumulées, mesurées sur la base de "
+                            . "développement : (1) cette carte porte sur toutes les campagnes quand le "
+                            . "total porte sur la campagne sélectionnée ; (2) il manque une quatrième "
+                            . "ligne, les impayés SANS dépôt-vente — 6 779 244 FCFA là où les impayés "
+                            . "avec dépôt-vente pèsent 1 571 445 ; (3) « purchases.cash_amount » et "
+                            . "« amount_push » ne se réconcilient pas avec « purchase_items.amount » : "
+                            . "leur somme vaut 7 912 952 quand les achats marqués PAYE n'en totalisent "
+                            . "que 4 095 699. Ne pas « faire tomber » l'égalité en bricolant une des "
+                            . "lignes.",
+                        "⚠️ LA RAPIDITÉ EST UNE PROPRIÉTÉ TESTÉE, pas une intention. La requête ne joint "
+                            . "« users » que si le périmètre l'exige — un profil national n'en a aucun "
+                            . "besoin — et « years » que si une spéculation est choisie. Un test lit la "
+                            . "requête émise pour figer cela : sur tout l'historique, une jointure "
+                            . "inutile coûte un balayage complet.",
+                        "\U0001F534 « depotventes » N'AVAIT AUCUN INDEX hors sa clé primaire : la migration "
+                            . "de création déclare « purchase_id » sans clé étrangère, donc sans index "
+                            . "implicite. Or toutes les questions posées à cette table partent de "
+                            . "« purchase_id ». L'index a été ajouté "
+                            . "(idx_depotventes_purchase_id) ; avec lui, le plan part de « depotventes » "
+                            . "et remonte par index jusqu'à la clé primaire des achats, sans balayage.",
                         "⚠️ LA DÉFINITION EST CELLE DE L'ÉCRAN DES ACHATS, et c'est un choix : un achat "
                             . "est un dépôt-vente non réglé quand il porte une ligne dans « depotventes » "
                             . "ET que « purchases.status » vaut IMPAYE, NULL ou vide. C'est mot pour mot "
