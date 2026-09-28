@@ -2852,7 +2852,7 @@ return [
                     'file' => 'tests/Feature/Purchase/CorrigerPartEspecesTest.php',
                     'filter' => 'CorrigerPartEspecesTest',
                     'type' => 'feature',
-                    'count' => 7,
+                    'count' => 10,
                     'what' => "La commande « achats:corriger-part-especes », qui remet d'aplomb la part "
                         . "espèces des achats abîmés par une relance de paiement.",
                     'why' => "La relance enregistrait la part espèces telle que le mobile l'envoyait, or "
@@ -2875,6 +2875,25 @@ return [
                             . "savait simplement pas.",
                         "Le total peut venir des pesées quand la colonne n'est pas renseignée, comme le "
                             . "fait le contrôleur.",
+                        "\U0001F534 LA COMMANDE INTERROGEAIT LA BASE UNE FOIS PAR ACHAT. Elle parcourait "
+                            . "les achats avec « cursor() » tout en demandant « with('purchaseItems') » — "
+                            . "or cursor() ANNULE le chargement anticipé : 21 requêtes pour 20 achats, "
+                            . "mesuré. Invisible en développement, rédhibitoire sur le parc de production, "
+                            . "où cela fait une requête par achat existant. Passée en « lazyById(500) » : "
+                            . "8 requêtes pour 178 achats. Le test interdit le retour de cette croissance.",
+                        "⚠️ L'AFFICHAGE EST PLAFONNÉ, ET IL ANNONCE CE QU'IL NE MONTRE PAS. En "
+                            . "production, « signalés » peut se compter en milliers : tout imprimer "
+                            . "chasserait le récapitulatif hors de l'historique du terminal. Un plafond "
+                            . "SILENCIEUX serait pire que pas de plafond — on croirait avoir tout vu — "
+                            . "d'où le test sur la ligne « … et N autres ».",
+                        "⚠️ LE CSV EST ÉCRIT MÊME EN SIMULATION, et c'est tout son intérêt : on étudie "
+                            . "ce qui SERAIT corrigé avant d'autoriser la moindre écriture. Le test fige "
+                            . "aussi le point-virgule et le BOM, sans lesquels Excel en configuration "
+                            . "française ouvre le fichier en une seule colonne — et personne ne l'exploite.",
+                        "🐞 TROUVÉ EN ÉCRIVANT CES TESTS : « artisan('cmd --csv=' . chemin) » "
+                            . "perdait l'option sur un chemin Windows, dont les antislashs sont lus comme "
+                            . "des échappements. Le fichier n'était écrit nulle part, SANS ERREUR. D'où la "
+                            . "forme tableau, Artisan::call('cmd', ['--csv' => chemin]).",
                     ],
                 ],
             ],

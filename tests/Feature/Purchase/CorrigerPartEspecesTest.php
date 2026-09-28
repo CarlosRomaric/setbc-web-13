@@ -4,6 +4,7 @@ namespace Tests\Feature\Purchase;
 
 use App\Models\Purchase;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -181,5 +182,132 @@ class CorrigerPartEspecesTest extends TestCase
         $this->artisan('achats:corriger-part-especes --appliquer');
 
         $this->assertEquals(2000, (int) $achat->fresh()->cash_amount);
+    }
+
+    // ========================================================================
+    //  CE QU'IL FAUT POUR PASSER SUR LE PARC DE PRODUCTION
+    // ========================================================================
+
+    /**
+     * ========================================================================
+     *  🐞 LA COMMANDE NE DOIT PLUS INTERROGER LA BASE UNE FOIS PAR ACHAT
+     * ========================================================================
+     *
+     * Elle parcourait les achats avec « cursor() » tout en demandant
+     * « with('purchaseItems') ». Or cursor() ANNULE le chargement anticipé :
+     * chaque achat déclenchait sa propre requête pour aller chercher ses pesées.
+     * Mesuré avant correction : 21 requêtes pour 20 achats.
+     *
+     * ⚠️ CE DÉFAUT EST INVISIBLE EN DÉVELOPPEMENT. Sur quelques centaines de
+     * lignes, personne ne le remarque. Sur le parc de production, cela fait une
+     * requête par achat existant : la reprise n'aurait pas abouti, et aurait
+     * occupé la base pendant tout ce temps.
+     *
+     * Le test fixe la propriété au lieu de la confier à la bonne volonté : si
+     * quelqu'un remet un cursor(), le nombre de requêtes explose et ce test
+     * rougit.
+     */
+    public function test_le_parcours_ne_fait_pas_une_requete_par_achat(): void
+    {
+        foreach (range(1, 12) as $i) {
+            $this->achat([
+                'total_amount_purchase' => 4000,
+                'amount_push' => 2000,
+                'cash_amount' => 2000,
+            ]);
+        }
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $this->artisan('achats:corriger-part-especes')->assertExitCode(0);
+
+        $requetes = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        // Le seuil est volontairement LÂCHE : on ne fige pas un nombre exact,
+        // qui casserait au moindre ajout légitime. On interdit seulement la
+        // croissance « une requête par achat » — la seule chose qui rende la
+        // commande inutilisable en production.
+        $this->assertLessThan(
+            12,
+            $requetes,
+            "La commande a emis {$requetes} requetes pour 12 achats : le chargement "
+            . "anticipe est de nouveau annule (cursor() ?), et la reprise ne passera "
+            . "pas sur le parc de production."
+        );
+    }
+
+    /**
+     * Le détail complet part dans un fichier, MÊME EN SIMULATION.
+     *
+     * C'est tout l'intérêt : on veut étudier ce qui SERAIT corrigé avant
+     * d'autoriser la moindre écriture.
+     */
+    public function test_le_csv_est_ecrit_en_simulation_et_contient_les_deux_categories(): void
+    {
+        $this->achat([
+            'total_amount_purchase' => 4000,
+            'amount_push' => 2000,
+            'cash_amount' => 4000,      // la signature du defaut -> CORRIGEABLE
+        ]);
+
+        $this->achat([
+            'total_amount_purchase' => 5000,
+            'amount_push' => 1000,
+            'cash_amount' => 3000,      // un ecart d'une autre nature -> A EXAMINER
+        ]);
+
+        $chemin = storage_path('app/reprise-part-especes-test.csv');
+        @unlink($chemin);
+
+        // ⚠️ LA FORME TABLEAU, ET NON LA CHAINE. Un chemin Windows contient des
+        // antislashs, que l'analyse de la ligne de commande interprete comme des
+        // echappements : l'option arrivait deformee et le fichier n'etait ecrit
+        // nulle part, sans la moindre erreur.
+        $code = Artisan::call('achats:corriger-part-especes', ['--csv' => $chemin]);
+
+        $this->assertSame(0, $code);
+
+        $this->assertFileExists($chemin, "Le CSV doit etre ecrit meme sans --appliquer.");
+
+        $contenu = file_get_contents($chemin);
+
+        $this->assertStringContainsString('CORRIGEABLE', $contenu);
+        $this->assertStringContainsString('A EXAMINER', $contenu);
+
+        // Le point-virgule et le BOM : sans eux, Excel en configuration francaise
+        // ouvre le fichier en une seule colonne et personne ne l'exploite.
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $contenu);
+        $this->assertStringContainsString(';', $contenu);
+
+        @unlink($chemin);
+    }
+
+    /**
+     * L'affichage est plafonné, et il annonce ce qu'il ne montre pas.
+     *
+     * ⚠️ Un plafond SILENCIEUX serait pire que pas de plafond : on croirait
+     * avoir tout vu. La ligne « … et N autres » est donc la partie qui compte.
+     */
+    public function test_l_affichage_est_plafonne_et_annonce_le_reste(): void
+    {
+        foreach (range(1, 4) as $i) {
+            $this->achat([
+                'total_amount_purchase' => 5000,
+                'amount_push' => 1000,
+                'cash_amount' => 3000,  // ecart -> signale
+            ]);
+        }
+
+        $code = Artisan::call('achats:corriger-part-especes', ['--max-lignes' => 2]);
+
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString(
+            'autres',
+            Artisan::output(),
+            "Le plafond doit annoncer ce qu'il ne montre pas : un plafond SILENCIEUX "
+            . "ferait croire qu'on a tout vu."
+        );
     }
 }
