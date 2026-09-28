@@ -79,7 +79,10 @@ class DepotVenteNonRegleTest extends TestCase
     use DatabaseTransactions, NeutralizesShutdownObservers;
 
     private Speculation $cacao;
+    private Speculation $cafe;
     private Year $campagne;
+    private Year $campagnePassee;
+    private Year $campagneCafe;
     private Delegation $nord;
     private Delegation $sud;
 
@@ -93,7 +96,12 @@ class DepotVenteNonRegleTest extends TestCase
         $this->neutralizeShutdownObservers();
 
         $this->cacao = Speculation::factory()->cacao()->create();
+        $this->cafe = Speculation::factory()->create(['speculation_name' => 'Cafe']);
+
         $this->campagne = Year::factory()->current()->forSpeculation($this->cacao)->create();
+        // ⚠️ Une campagne CLOSE : elle doit compter, désormais.
+        $this->campagnePassee = Year::factory()->past()->forSpeculation($this->cacao)->create();
+        $this->campagneCafe = Year::factory()->current()->forSpeculation($this->cafe)->create();
 
         $this->nord = Delegation::factory()->create(['delegation_name' => 'NORD']);
         $this->sud = Delegation::factory()->create(['delegation_name' => 'SUD']);
@@ -167,6 +175,30 @@ class DepotVenteNonRegleTest extends TestCase
         ]);
     }
 
+    /** Le même achat, mais rattaché à une campagne précise. */
+    private function depotVenteSurCampagne(Agribusiness $coop, float $montant, Year $campagne): Purchase
+    {
+        $delegue = User::factory()->create(['type' => 'DELEGUE', 'agribusiness_id' => $coop->id]);
+        $producteur = Farmer::factory()->create();
+
+        $achat = Purchase::factory()
+            ->forFarmer($producteur)
+            ->byUser($delegue)
+            ->forYear($campagne)
+            ->create(['status' => null]);
+
+        PurchaseItem::create([
+            'purchase_id' => $achat->id,
+            'code' => 'C' . uniqid(),
+            'weight' => 100,
+            'amount' => $montant,
+        ]);
+
+        $this->poserLeDepotVente($achat, $coop, $producteur);
+
+        return $achat;
+    }
+
     private function montant(User $user, $coopConsultee = null): string
     {
         return (new StatsService())->unpaidDepotVenteAmount(
@@ -174,6 +206,12 @@ class DepotVenteNonRegleTest extends TestCase
             $coopConsultee,
             (string) $this->cacao->id
         );
+    }
+
+    /** Le sélecteur de produit sur « Tout ». */
+    private function montantToutesSpeculations(User $user, $coopConsultee = null): string
+    {
+        return (new StatsService())->unpaidDepotVenteAmount($user->fresh(), $coopConsultee, 'tout');
     }
 
     /** Convertit « 1 234 567 » en nombre, pour comparer des sommes. */
@@ -425,36 +463,105 @@ class DepotVenteNonRegleTest extends TestCase
     }
 
     /**
-     * ⚠️ LA CAMPAGNE CLOSE NE COMPTE PAS : la carte porte sur la campagne en
-     * cours (`years.state = 1`), comme les deux lignes au-dessus d'elle.
+     * 🔴 UNE CAMPAGNE CLOSE COMPTE AUSSI — C'EST LE SENS MÊME DE LA CARTE.
+     *
+     * Un dépôt-vente non réglé reste dû quand la campagne se ferme. Le borner à
+     * `years.state = 1` faisait disparaître de l'écran une dette bien réelle, et
+     * remettait le montant à zéro à chaque ouverture de campagne sans que rien
+     * n'ait été payé.
+     *
+     * ⚠️ C'est la seule carte du tableau de bord dans ce cas, et c'est assumé :
+     * les autres répondent à « combien sur cette campagne ? », celle-ci à
+     * « combien reste-t-il dû ? ».
      *
      * @test
      */
-    public function un_depot_vente_d_une_campagne_close_n_est_pas_compte(): void
+    public function un_depot_vente_d_une_campagne_close_est_compte_aussi(): void
     {
         $coop = $this->cooperative($this->nord);
-        $this->depotVente($coop, 300000);
 
-        // Le même montage, mais sur une campagne passée.
-        $ancienne = Year::factory()->past()->forSpeculation($this->cacao)->create();
-        $delegue = User::factory()->create(['type' => 'DELEGUE', 'agribusiness_id' => $coop->id]);
-        $producteur = Farmer::factory()->create();
-        $achat = Purchase::factory()
-            ->forFarmer($producteur)
-            ->byUser($delegue)
-            ->forYear($ancienne)
-            ->create();
-        PurchaseItem::create([
-            'purchase_id' => $achat->id,
-            'code' => 'C' . uniqid(),
-            'weight' => 100,
-            'amount' => 777777,
-        ]);
-        $this->poserLeDepotVente($achat, $coop, $producteur, '0');
+        $this->depotVente($coop, 300000);
+        $this->depotVenteSurCampagne($coop, 700000, $this->campagnePassee);
 
         $this->assertSame(
-            300000.0,
-            $this->enNombre($this->montant(User::factory()->create(['type' => 'CONSEIL'])))
+            1000000.0,
+            $this->enNombre($this->montant(User::factory()->create(['type' => 'CONSEIL']))),
+            "Une dette d'une campagne close reste due : elle doit etre comptee."
         );
+    }
+
+    // ------------------------------------------------------------------------
+    // LE SÉLECTEUR DE PRODUIT
+    // ------------------------------------------------------------------------
+
+    /**
+     * ⚠️ LA CARTE SUIT LE SÉLECTEUR DE PRODUIT, sur toutes les campagnes de la
+     * spéculation choisie.
+     *
+     * @test
+     */
+    public function une_speculation_choisie_borne_a_ses_campagnes(): void
+    {
+        $coop = $this->cooperative($this->nord);
+
+        $this->depotVente($coop, 300000);                                   // cacao, en cours
+        $this->depotVenteSurCampagne($coop, 200000, $this->campagnePassee); // cacao, close
+        $this->depotVenteSurCampagne($coop, 999999, $this->campagneCafe);   // café
+
+        $conseil = User::factory()->create(['type' => 'CONSEIL']);
+
+        $this->assertSame(
+            500000.0,
+            $this->enNombre($this->montant($conseil)),
+            'Le cacao ne doit pas emporter les depots-vente du cafe.'
+        );
+    }
+
+    /** @test */
+    public function le_choix_tout_additionne_les_deux_speculations(): void
+    {
+        $coop = $this->cooperative($this->nord);
+
+        $this->depotVente($coop, 300000);
+        $this->depotVenteSurCampagne($coop, 200000, $this->campagneCafe);
+
+        $conseil = User::factory()->create(['type' => 'CONSEIL']);
+
+        $this->assertSame(
+            500000.0,
+            $this->enNombre($this->montantToutesSpeculations($conseil)),
+            "« Tout » doit additionner le cacao ET le cafe."
+        );
+    }
+
+    /**
+     * ⚠️ SUR « TOUT », NI « years » NI « users » NE SONT JOINTES pour un profil
+     * national : la requête porte sur tout l'historique, et chaque jointure
+     * inutile y coûte un balayage de plus. Ce test lit la requête émise, seul
+     * moyen de figer une propriété de performance.
+     *
+     * @test
+     */
+    public function la_requete_nationale_ne_joint_que_le_strict_necessaire(): void
+    {
+        $this->depotVente($this->cooperative($this->nord), 100000);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->montantToutesSpeculations(User::factory()->create(['type' => 'CONSEIL']));
+        $requetes = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $somme = collect($requetes)->first(fn ($r) => str_contains($r['query'], 'depotventes'));
+
+        $this->assertNotNull($somme, 'Aucune requete sur depotventes : le test ne prouverait rien.');
+
+        foreach (['"users"', '`users`', ' users ', '"years"', '`years`', ' years '] as $jointure) {
+            $this->assertStringNotContainsString(
+                $jointure,
+                $somme['query'],
+                "La requete nationale « Tout » ne doit joindre ni users ni years."
+            );
+        }
     }
 }

@@ -971,19 +971,109 @@ return [
                     ],
                 ],
 
+                'tableau-bord-especes-campagnes' => [
+                    'name' => "Tableau de bord — Espèces suit les campagnes de la spéculation",
+                    'file' => 'tests/Feature/Dashboard/EspecesSuitLesCampagnesTest.php',
+                    'filter' => 'EspecesSuitLesCampagnesTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "La ligne « Espèces » de la carte « Montants (FCFA) » se borne à la "
+                        . "campagne sélectionnée, comme « Montant total acheté » ; sans campagne "
+                        . "imposée, les deux couvrent le même ensemble. Plus le cloisonnement, et "
+                        . "le fait qu'une part ne dépasse jamais son tout.",
+                    'why' => "Pour un profil sans coopérative, « Espèces » se bornait à "
+                        . "« years.state = 1 » SANS reprendre le filtre produit : elle ajoutait donc "
+                        . "le café au cacao pendant que le total se bornait à la campagne "
+                        . "sélectionnée. En QA comme en production, il y a toujours exactement deux "
+                        . "campagnes en cours — une cacao, une café.",
+                    'guards' => [
+                        "\U0001F534 UNE LIGNE QUI DÉPASSAIT LE TOTAL DONT ELLE EST UNE PART. Observé en "
+                            . "QA : 4 556 500 FCFA d'espèces sous un total acheté de 2 325 600 FCFA. Rien "
+                            . "ne le signalait — les deux nombres sont plausibles pris séparément, il faut "
+                            . "les rapprocher pour voir que l'un déborde l'autre.",
+                        "⚠️ LE FILTRE « users.type = delegue » EST CONSERVÉ POUR LES SEULS "
+                            . "ADMINISTRATEURS DE COOPÉRATIVE. Le retirer ferait AUGMENTER le montant lu "
+                            . "par chaque coopérative du jour au lendemain : c'est une décision métier, "
+                            . "distincte de la correction de période appliquée ici, et CashPaidStatsTest "
+                            . "le documente comme voulu. Tant qu'il est là, « Espèces » n'est pas une "
+                            . "part du total pour ces profils — dernier écart connu de cette carte.",
+                        "⚠️ CES TESTS NE PRÉTENDENT PAS que la carte s'additionne au total acheté. Elle "
+                            . "ne le peut pas : le total contient aussi les impayés SANS dépôt-vente — des "
+                            . "ventes directes en attente — que la carte n'affiche pas, par choix "
+                            . "explicite. Ce qui est figé est plus modeste : mêmes achats, mêmes "
+                            . "campagnes, même cloisonnement.",
+                        "⚠️ LES BRANCHES « CONSEIL » RECOPIÉES À LA MAIN comparaient "
+                            . "« users.agribusiness_id » à un identifiant NUL — le tableau de bord effaçant "
+                            . "la coopérative de session pour les profils nationaux — et « = NULL » ne "
+                            . "correspond à aucune ligne en SQL. Le Conseil lisait 0 FCFA sur une carte "
+                            . "censée porter le pays. Le cloisonnement passe désormais par "
+                            . "limiterAuPerimetre(), écrit une seule fois.",
+                    ],
+                ],
+
+                'tableau-bord-filtre-tout-deux-speculations' => [
+                    'name' => "Tableau de bord — « Tout » couvre le cacao ET le café",
+                    'file' => 'tests/Feature/Dashboard/FiltreToutCouvreLesDeuxSpeculationsTest.php',
+                    'filter' => 'FiltreToutCouvreLesDeuxSpeculationsTest',
+                    'type' => 'feature',
+                    'count' => 7,
+                    'what' => "Quand le filtre produit vaut « Tout » — ou qu'aucun produit n'a "
+                        . "encore été choisi — les trois cartes financières (« Montant total "
+                        . "acheté », « Espèces », « Push ») additionnent les DEUX campagnes en "
+                        . "cours. Et, symétriquement, un produit choisi reste borné à ce produit : "
+                        . "la correction ne doit rien élargir au cas nominal.",
+                    'why' => "En QA comme en production, il y a TOUJOURS exactement deux campagnes "
+                        . "en cours : une cacao et une café. Sur « Tout », le sélecteur ne trouve "
+                        . "aucune campagne correspondante et range « year_id = 0 » en session ; "
+                        . "GetSelectedYear traduit ce zéro par « la campagne CACAO ». Les trois "
+                        . "cartes ne montraient donc que le cacao.",
+                    'guards' => [
+                        "\U0001F534 LE CAFÉ DISPARAISSAIT SANS LE MOINDRE SIGNE. Le montant affiché "
+                            . "restait un vrai total cacao, parfaitement plausible — simplement "
+                            . "incomplet. Un chiffre faux qui a l'air juste ne se découvre que par "
+                            . "hasard : aucune alerte, aucun zéro, aucun écart visible à l'écran.",
+                        "⚠️ CE TEST PASSE PAR LE CONTRÔLEUR, ET C'EST DÉLIBÉRÉ. Le défaut n'est pas "
+                            . "dans StatsService, qui sait déjà couvrir toutes les campagnes en cours "
+                            . "quand on ne lui impose rien : c'est le contrôleur qui lui imposait une "
+                            . "campagne, toujours. Un test écrit au niveau du service serait resté VERT "
+                            . "pendant que l'écran montrait un chiffre amputé.",
+                        "⚠️ NE PAS « CORRIGER » PLUTÔT GetSelectedYear. Cette action est appelée "
+                            . "depuis une vingtaine d'endroits (modèles, tables Livewire, stocks) qui "
+                            . "attendent tous un objet Year et feraient une erreur fatale sur null. La "
+                            . "décision « aucune campagne imposée » se prend dans "
+                            . "StatsController::campagneDesCartesFinancieres(), au seul endroit qui "
+                            . "sait de quelle carte il s'agit.",
+                        "⚠️ LA CORRECTION FAIT AUGMENTER LES MONTANTS LUS SUR « TOUT », du montant du "
+                            . "café. C'est attendu, et il faut le dire avant la mise en QA : sinon la "
+                            . "correction sera prise pour une anomalie.",
+                        "🐞 TROUVÉ EN ÉCRIVANT CE TEST : « session()->get('year_id') == 0 » dans "
+                            . "GetSelectedYear compare un identifiant UUID à l'entier zéro. En PHP 8 "
+                            . "c'est faux, donc sans effet ; en PHP 7 la comparaison « 'abc' == 0 » "
+                            . "valait VRAI, et TOUTE campagne aurait été remplacée par le cacao. Le "
+                            . "projet annonce encore PHP 7.3 en compatibilité — à surveiller.",
+                        "⚠️ « Push » A ÉTÉ RÉÉCRIT au passage : ses quatre requêtes en SQL brut ne "
+                            . "disaient pas la même chose selon le profil — un administrateur de "
+                            . "coopérative sur « Tout » obtenait les deux campagnes, un profil national "
+                            . "une seule. Il suit désormais la forme de purchasedAmount() et le "
+                            . "cloisonnement de limiterAuPerimetre().",
+                    ],
+                ],
+
                 'tableau-bord-depot-vente-non-regle' => [
                     'name' => "Tableau de bord — Dépôt-vente (Non réglé) compte tout le pays",
                     'file' => 'tests/Feature/Dashboard/DepotVenteNonRegleTest.php',
                     'filter' => 'DepotVenteNonRegleTest',
                     'type' => 'feature',
-                    'count' => 12,
+                    'count' => 15,
                     'what' => "La troisième ligne de la carte « Montants (FCFA) ». Un profil national "
                         . "additionne les dépôts-vente non réglés de TOUTES les coopératives ; une "
                         . "coopérative reste bornée à la sienne, une délégation à sa délégation, et "
                         . "une coopérative consultée l'emporte sur tout. Plus : un achat PAYE n'est "
                         . "pas compté, un achat sans dépôt-vente non plus, un achat portant "
-                        . "PLUSIEURS dépôts-vente ne compte qu'une fois, une campagne close est "
-                        . "exclue, et un zéro réel se distingue d'une erreur.",
+                        . "PLUSIEURS dépôts-vente ne compte qu'une fois, et un zéro réel se "
+                        . "distingue d'une erreur. La carte porte sur TOUTES les campagnes de la "
+                        . "spéculation choisie — « Tout » additionnant les deux — et sa requête ne "
+                        . "joint ni « users » ni « years » pour un profil national.",
                     'why' => "La carte affichait 0 pour tout profil national, et ce 0 était écrit EN "
                         . "DUR : la méthode exigeait une coopérative et sortait avant d'exécuter la "
                         . "moindre requête. Les deux autres lignes de la même carte, « Espèces » et "
@@ -994,6 +1084,34 @@ return [
                             . "que si l'utilisateur EST rattaché à une coopérative ou en CONSULTE une. "
                             . "Un zéro entouré de deux montants réels ne se lit pas comme un défaut : il "
                             . "se lit comme une information. C'est ce qui l'a rendu durable.",
+                        "\U0001F534 TOUTES LES CAMPAGNES, ET NON LA SEULE CAMPAGNE EN COURS. Un dépôt-vente "
+                            . "non réglé reste dû quand la campagne se ferme : le borner à "
+                            . "« years.state = 1 » faisait disparaître de l'écran une dette bien réelle, "
+                            . "et remettait le montant à zéro à chaque ouverture de campagne sans que "
+                            . "rien n'ait été payé. C'est la seule carte du tableau de bord dans ce cas, "
+                            . "et c'est assumé : les autres répondent à « combien sur cette campagne ? », "
+                            . "celle-ci à « combien reste-t-il dû ? ».",
+                        "\U0001F534 LA SOMME DES TROIS LIGNES N'ÉGALE PAS « MONTANT TOTAL ACHETÉ », et aucun "
+                            . "de ces tests ne le prétend. Trois raisons cumulées, mesurées sur la base de "
+                            . "développement : (1) cette carte porte sur toutes les campagnes quand le "
+                            . "total porte sur la campagne sélectionnée ; (2) il manque une quatrième "
+                            . "ligne, les impayés SANS dépôt-vente — 6 779 244 FCFA là où les impayés "
+                            . "avec dépôt-vente pèsent 1 571 445 ; (3) « purchases.cash_amount » et "
+                            . "« amount_push » ne se réconcilient pas avec « purchase_items.amount » : "
+                            . "leur somme vaut 7 912 952 quand les achats marqués PAYE n'en totalisent "
+                            . "que 4 095 699. Ne pas « faire tomber » l'égalité en bricolant une des "
+                            . "lignes.",
+                        "⚠️ LA RAPIDITÉ EST UNE PROPRIÉTÉ TESTÉE, pas une intention. La requête ne joint "
+                            . "« users » que si le périmètre l'exige — un profil national n'en a aucun "
+                            . "besoin — et « years » que si une spéculation est choisie. Un test lit la "
+                            . "requête émise pour figer cela : sur tout l'historique, une jointure "
+                            . "inutile coûte un balayage complet.",
+                        "\U0001F534 « depotventes » N'AVAIT AUCUN INDEX hors sa clé primaire : la migration "
+                            . "de création déclare « purchase_id » sans clé étrangère, donc sans index "
+                            . "implicite. Or toutes les questions posées à cette table partent de "
+                            . "« purchase_id ». L'index a été ajouté "
+                            . "(idx_depotventes_purchase_id) ; avec lui, le plan part de « depotventes » "
+                            . "et remonte par index jusqu'à la clé primaire des achats, sans balayage.",
                         "⚠️ LA DÉFINITION EST CELLE DE L'ÉCRAN DES ACHATS, et c'est un choix : un achat "
                             . "est un dépôt-vente non réglé quand il porte une ligne dans « depotventes » "
                             . "ET que « purchases.status » vaut IMPAYE, NULL ou vide. C'est mot pour mot "
