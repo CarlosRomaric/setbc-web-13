@@ -310,4 +310,121 @@ class CorrigerPartEspecesTest extends TestCase
             . "ferait croire qu'on a tout vu."
         );
     }
+
+    // ========================================================================
+    //  LA RÈGLE MÉTIER : LA SOMME DES PARTS VAUT LE TOTAL, OU ZÉRO
+    // ========================================================================
+
+    /**
+     * ========================================================================
+     *  🐞 UN DÉPÔT-VENTE EN ATTENTE ÉTAIT COMPTÉ COMME UNE ANOMALIE
+     * ========================================================================
+     *
+     * Il n'existe que QUATRE façons de régler un achat : tout sur la carte,
+     * tout en espèces, un mélange des deux — et le dépôt-vente, où les DEUX
+     * parts valent zéro tant que la coopérative n'a pas payé le producteur.
+     *
+     * Ce quatrième cas a bien deux parts nulles face à un total non nul. Ça
+     * ressemble à un désaccord entre les deux écritures ; ce n'en est pas un.
+     * C'est l'état NORMAL d'un achat que personne n'a encore réglé.
+     *
+     * ⚠️ CE N'ÉTAIT PAS UN DÉTAIL D'AFFICHAGE. Mesuré sur la base de
+     * développement : 19 des 20 achats à somme nulle sont des dépôts-vente en
+     * attente. La liste « à examiner » — celle qu'un humain doit éplucher ligne
+     * à ligne avant d'autoriser une écriture en production — était donc remplie
+     * de lignes saines. Une liste d'alertes majoritairement fausse finit par ne
+     * plus être lue, et c'est ainsi qu'on rate la vraie.
+     */
+    public function test_un_depot_vente_en_attente_n_est_pas_signale(): void
+    {
+        $achat = $this->achat([
+            'total_amount_purchase' => 4000,
+            'amount_push' => 0,
+            'cash_amount' => 0,
+        ]);
+
+        $this->depotVente($achat, reglé: false);
+
+        $code = Artisan::call('achats:corriger-part-especes');
+        $sortie = Artisan::output();
+
+        $this->assertSame(0, $code);
+        $this->assertStringNotContainsString(
+            $achat->reference,
+            $sortie,
+            "Un depot-vente en attente a bien ses deux parts a zero : c'est l'etat "
+            . "NORMAL d'un achat non regle, pas un ecart a examiner."
+        );
+    }
+
+    /**
+     * Le pendant du test précédent — et c'est lui qui donne sa valeur à l'autre.
+     *
+     * ⚠️ SANS CE CAS, ON POURRAIT IGNORER TOUTE SOMME NULLE et les deux tests
+     * resteraient verts. Un achat réglé nulle part, que personne n'attend, ne
+     * s'explique par aucun des quatre cas : il doit rester signalé.
+     */
+    public function test_une_somme_nulle_sans_depot_vente_reste_signalee(): void
+    {
+        $achat = $this->achat([
+            'total_amount_purchase' => 4000,
+            'amount_push' => 0,
+            'cash_amount' => 0,
+        ]);
+
+        $code = Artisan::call('achats:corriger-part-especes', ['--max-lignes' => 0]);
+        $sortie = Artisan::output();
+
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString(
+            $achat->reference,
+            $sortie,
+            "Un achat regle nulle part et sans depot-vente n'entre dans aucun des "
+            . "quatre cas de la regle metier : il doit etre signale."
+        );
+    }
+
+    /** Un dépôt-vente DÉJÀ RÉGLÉ ne justifie plus deux parts nulles. */
+    public function test_un_depot_vente_regle_ne_justifie_plus_deux_parts_nulles(): void
+    {
+        $achat = $this->achat([
+            'total_amount_purchase' => 4000,
+            'amount_push' => 0,
+            'cash_amount' => 0,
+        ]);
+
+        $this->depotVente($achat, reglé: true);
+
+        $code = Artisan::call('achats:corriger-part-especes', ['--max-lignes' => 0]);
+        $sortie = Artisan::output();
+
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString(
+            $achat->reference,
+            $sortie,
+            "Le depot-vente est solde : l'argent aurait du etre inscrit quelque part."
+        );
+    }
+
+    /** Un dépôt-vente attaché à l'achat, réglé ou non. */
+    private function depotVente(Purchase $achat, bool $reglé): \App\Models\Depotvente
+    {
+        $depotvente = \App\Models\Depotvente::create([
+            'purchase_id' => $achat->id,
+            'agribusiness_id' => \App\Models\Agribusiness::factory()->create()->id,
+            'farmer_id' => $achat->farmer_id,
+            // Obligatoire en base, sans defaut : c'est l'echeance de reglement.
+            'due_date' => now()->addDays(30)->format('Y-m-d'),
+        ]);
+
+        // ⚠️ « status » N'EST PAS DANS LE « fillable » DE Depotvente : le passer a
+        // create() le fait SILENCIEUSEMENT IGNORER, et la ligne retombe sur son
+        // defaut '0'. Le test croyait alors monter un depot-vente regle, et
+        // mesurait en realite un depot-vente en attente. D'ou l'ecriture directe.
+        \Illuminate\Support\Facades\DB::table('depotventes')
+            ->where('id', $depotvente->id)
+            ->update(['status' => $reglé ? '1' : '0']);
+
+        return $depotvente->fresh();
+    }
 }

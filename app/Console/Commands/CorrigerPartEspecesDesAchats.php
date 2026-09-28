@@ -28,6 +28,22 @@ use Illuminate\Support\Facades\Log;
  * total. Cette commande répare les lignes déjà écrites.
  *
  * ----------------------------------------------------------------------------
+ *  LA RÈGLE MÉTIER, ÉCRITE UNE FOIS POUR TOUTES
+ * ----------------------------------------------------------------------------
+ *
+ * `cash_amount` et `amount_push` ne dérivent pas librement : ils disent PAR QUEL
+ * MOYEN le producteur a été réglé, et il n'y a que quatre cas.
+ *
+ *   tout carte      cash_amount = 0         amount_push = le total
+ *   tout espèces    cash_amount = le total  amount_push = 0
+ *   mixte           les deux, dont la somme fait le total
+ *   dépôt-vente     LES DEUX À ZÉRO, tant que la coopérative n'a pas réglé
+ *
+ * Autrement dit : LA SOMME DES DEUX PARTS VAUT LE TOTAL, OU ZÉRO. Jamais autre
+ * chose. C'est cette invariante que la commande vérifie, et c'est elle qu'il faut
+ * garder en tête en lisant le reste.
+ *
+ * ----------------------------------------------------------------------------
  *   ON NE RÉPARE QUE LA SIGNATURE EXACTE DU DÉFAUT
  * ----------------------------------------------------------------------------
  *
@@ -71,6 +87,7 @@ class CorrigerPartEspecesDesAchats extends Command
         $corriges = 0;
         $signales = 0;
         $examines = 0;
+        $enAttente = 0;
 
         $lignesCorrigees = [];
         $lignesSignalees = [];
@@ -90,6 +107,42 @@ class CorrigerPartEspecesDesAchats extends Command
 
             // Les parts tombent juste : rien à faire.
             if ($partVersee + $partEspeces === $total) {
+                continue;
+            }
+
+            /**
+             * ====================================================================
+             *  UN DÉPÔT-VENTE EN ATTENTE N'EST PAS UNE ANOMALIE
+             * ====================================================================
+             *
+             * La règle métier ne connaît que QUATRE façons de régler un achat, et
+             * la somme des deux parts ne peut donc valoir que le total, ou zéro :
+             *
+             *   tout carte      cash_amount = 0        amount_push = total
+             *   tout espèces    cash_amount = total    amount_push = 0
+             *   mixte           les deux, qui font le total
+             *   dépôt-vente     LES DEUX À ZÉRO, tant que la coopérative n'a pas
+             *                   réglé le producteur
+             *
+             * 🐞 LE QUATRIÈME CAS ÉTAIT COMPTÉ COMME UN ÉCART. Un dépôt-vente en
+             * attente a bien deux parts nulles face à un total non nul — ce qui
+             * ressemble à un désaccord, et n'en est pas un : c'est l'état NORMAL
+             * d'un achat que personne n'a encore payé.
+             *
+             * ⚠️ CE N'ÉTAIT PAS UN DÉTAIL D'AFFICHAGE. Mesuré ici : 19 des 20
+             * achats à somme nulle sont des dépôts-vente en attente. La liste
+             * « à examiner » — celle qu'un humain doit éplucher ligne à ligne —
+             * était donc remplie de lignes parfaitement saines. Une liste d'alertes
+             * majoritairement fausse finit par n'être plus lue du tout, et c'est
+             * ainsi qu'on rate la vraie.
+             *
+             * ⚠️ La somme nulle SANS dépôt-vente, elle, reste signalée : un achat
+             * réglé nulle part et que personne n'attend ne s'explique par aucun des
+             * quatre cas.
+             */
+            if ($partVersee + $partEspeces === 0 && $this->attendUnReglement($achat)) {
+                $enAttente++;
+
                 continue;
             }
 
@@ -154,9 +207,10 @@ class CorrigerPartEspecesDesAchats extends Command
         $this->ecrireLeCsv($enTeteCorriges, $lignesCorrigees, $enTeteSignales, $lignesSignalees);
 
         $this->newLine();
-        $this->line("Achats examines : {$examines}");
-        $this->line("Corriges        : {$corriges}");
-        $this->line("Signales        : {$signales}");
+        $this->line("Achats examines      : {$examines}");
+        $this->line("Corriges             : {$corriges}");
+        $this->line("Signales             : {$signales}");
+        $this->line("Depots-vente en attente (normal, ignores) : {$enAttente}");
 
         /**
          * ⚠️ LE MONTANT EN JEU, ET NON SEULEMENT LE NOMBRE DE LIGNES.
@@ -289,7 +343,11 @@ class CorrigerPartEspecesDesAchats extends Command
      */
     private function achatsAExaminer(int $limite): iterable
     {
-        $requete = Purchase::query()->with('purchaseItems');
+        // ⚠️ « depotventes » EST CHARGÉE ICI, AVEC LES PESÉES. Sans elle,
+        // attendUnReglement() referait une requête par achat — exactement le
+        // défaut que lazyById() vient de supprimer, réintroduit par la porte de
+        // derrière.
+        $requete = Purchase::query()->with('purchaseItems', 'depotventes');
 
         if ($limite > 0) {
             return $requete->orderByDesc('created_at')->limit($limite)->get();
@@ -299,6 +357,25 @@ class CorrigerPartEspecesDesAchats extends Command
         // et non en centaines de milliers, assez petit pour que le paquet et ses
         // pesées tiennent sans effort en mémoire.
         return $requete->lazyById(500);
+    }
+
+    /**
+     * L'achat est-il un dépôt-vente dont la coopérative ne s'est pas acquittée ?
+     *
+     * ⚠️ « depotventes.status » EST UNE COLONNE TEXTE dont la valeur par défaut
+     * est '0'. On compare donc à la chaîne '1', et tout ce qui n'est pas '1'
+     * compte comme non réglé — c'est le sens prudent : devant un statut
+     * inattendu, mieux vaut considérer que le producteur attend son argent que
+     * d'affirmer qu'il a été payé. Purchase::depotVenteNonRegle() applique
+     * exactement la même règle pour la liste des achats.
+     */
+    private function attendUnReglement(Purchase $achat): bool
+    {
+        // On lit la RELATION DÉJÀ CHARGÉE, jamais « depotventes()->exists() » :
+        // cette dernière repart en base à chaque appel.
+        return $achat->depotventes->contains(function ($depotvente) {
+            return (string) $depotvente->status !== '1';
+        });
     }
 
     /** Le total de l'achat : la colonne si elle est renseignée, sinon les pesées. */

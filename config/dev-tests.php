@@ -2852,7 +2852,7 @@ return [
                     'file' => 'tests/Feature/Purchase/CorrigerPartEspecesTest.php',
                     'filter' => 'CorrigerPartEspecesTest',
                     'type' => 'feature',
-                    'count' => 10,
+                    'count' => 13,
                     'what' => "La commande « achats:corriger-part-especes », qui remet d'aplomb la part "
                         . "espèces des achats abîmés par une relance de paiement.",
                     'why' => "La relance enregistrait la part espèces telle que le mobile l'envoyait, or "
@@ -2890,6 +2890,24 @@ return [
                             . "ce qui SERAIT corrigé avant d'autoriser la moindre écriture. Le test fige "
                             . "aussi le point-virgule et le BOM, sans lesquels Excel en configuration "
                             . "française ouvre le fichier en une seule colonne — et personne ne l'exploite.",
+                        "🔴 UN DÉPÔT-VENTE EN ATTENTE ÉTAIT COMPTÉ COMME UNE ANOMALIE. La règle "
+                            . "métier ne connaît que quatre règlements : tout carte, tout espèces, mixte, "
+                            . "et dépôt-vente — où LES DEUX PARTS VALENT ZÉRO tant que la coopérative n'a "
+                            . "pas payé. La somme des parts vaut donc le total OU zéro, jamais autre chose. "
+                            . "Le quatrième cas ressemblait à un désaccord : mesuré, 19 des 20 achats à "
+                            . "somme nulle sont des dépôts-vente sains. La liste « à examiner » — celle "
+                            . "qu'un humain épluche avant d'autoriser une écriture en production — en était "
+                            . "remplie. Une liste d'alertes majoritairement fausse finit par ne plus être "
+                            . "lue, et c'est ainsi qu'on rate la vraie.",
+                        "⚠️ LES TROIS CAS SONT TESTÉS ENSEMBLE, et c'est ce qui donne sa valeur au "
+                            . "premier : dépôt-vente en attente (ignoré), somme nulle SANS dépôt-vente "
+                            . "(signalée), dépôt-vente déjà réglé (signalé). Sans les deux derniers, on "
+                            . "pourrait ignorer TOUTE somme nulle et les tests resteraient verts.",
+                        "🐞 TROUVÉ EN ÉCRIVANT CES TESTS : « status » n'est pas dans le « fillable » "
+                            . "de Depotvente. Le passer à create() le fait SILENCIEUSEMENT IGNORER et la "
+                            . "ligne retombe sur son défaut '0' : le test croyait monter un dépôt-vente "
+                            . "réglé et mesurait un dépôt-vente en attente. D'où l'écriture directe en base "
+                            . "dans le montage.",
                         "🐞 TROUVÉ EN ÉCRIVANT CES TESTS : « artisan('cmd --csv=' . chemin) » "
                             . "perdait l'option sur un chemin Windows, dont les antislashs sont lus comme "
                             . "des échappements. Le fichier n'était écrit nulle part, SANS ERREUR. D'où la "
