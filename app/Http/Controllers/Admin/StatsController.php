@@ -511,9 +511,11 @@ class StatsController extends Controller
     /**
      * Le montant total acheté, en FCFA, sur la campagne sélectionnée.
      *
-     * C'est la valeur de référence des trois autres cartes financières : les
-     * montants réglés en espèces et via Push en montrent la répartition, et le
-     * dépôt-vente ce qui reste dû.
+     * ⚠️ C'EST, PAR DÉFINITION, « ESPÈCES » + « PUSH » — les deux lignes
+     * affichées juste en dessous (règle du 30/09/2026). Ce qui n'est pas encore
+     * réglé n'y entre pas : cela se lit sur la ligne « Dépôt-vente (Non réglé) »,
+     * qui, elle, couvre TOUTES les campagnes de la spéculation, parce qu'une
+     * dette ne s'éteint pas quand la campagne se ferme.
      */
     public function calculateTotalPurchaseAmount()
     {

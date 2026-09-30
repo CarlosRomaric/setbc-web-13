@@ -1059,6 +1059,45 @@ return [
                     ],
                 ],
 
+                'tableau-bord-total-achete-especes-plus-push' => [
+                    'name' => "Tableau de bord — « Montant total acheté » = Espèces + Push",
+                    'file' => 'tests/Feature/Dashboard/MontantTotalAcheteEstEspecesPlusPushTest.php',
+                    'filter' => 'MontantTotalAcheteEstEspecesPlusPushTest',
+                    'type' => 'feature',
+                    'count' => 7,
+                    'what' => "La carte « Montant total acheté » vaut EXACTEMENT la somme des deux "
+                        . "lignes affichées sous elle : les achats réglés en espèces et par Push, "
+                        . "sur la campagne en cours de la spéculation choisie — « Tout » "
+                        . "additionnant les deux spéculations. Les achats non réglés n'y entrent "
+                        . "pas. Le test fige aussi la règle INVERSE de la ligne « Dépôt-vente "
+                        . "(Non réglé) », qui, elle, couvre toutes les campagnes.",
+                    'why' => "Règle métier posée le 30/09/2026. La carte sommait "
+                        . "« purchase_items.amount » SANS AUCUN FILTRE DE STATUT : elle contenait "
+                        . "donc aussi ce qui restait dû, dépôts-vente ET impayés ordinaires. Cette "
+                        . "dernière catégorie n'était portée par AUCUNE ligne de l'écran, d'où "
+                        . "l'égalité impossible que tout le monde refaisait de tête : "
+                        . "« Espèces + Push + Dépôt-vente ≠ Montant total acheté ».",
+                    'guards' => [
+                        "⚠️ C'EST UN CHANGEMENT DE DÉFINITION, PAS UNE CORRECTION DE BUG. Le montant "
+                            . "affiché va BAISSER en QA comme en production, de tout ce qui n'est pas "
+                            . "encore réglé. Il faut le dire avant la mise en recette, sinon la "
+                            . "correction sera prise pour une anomalie.",
+                        "⚠️ LE TOTAL APPELLE LES DEUX MÉTHODES, IL NE RECOPIE PAS LEURS REQUÊTES. "
+                            . "C'est ce qui garantit l'égalité à l'écran : toute divergence future — "
+                            . "un filtre de profil, une règle de statut — s'applique aux trois cartes "
+                            . "d'un coup, au lieu de rouvrir l'écart qu'on referme ici.",
+                        "⚠️ LA LIGNE « DÉPÔT-VENTE » NE SUIT PAS LA MÊME RÈGLE, ET C'EST VOULU. Une "
+                            . "dette ne s'éteint pas quand la campagne se ferme : elle couvre toutes "
+                            . "les campagnes de la spéculation. C'est la seule ligne de la carte dans "
+                            . "ce cas, et c'est pour cela qu'elle est figée ici, à côté du total.",
+                        "⚠️ LE TEST UTILISE UN PROFIL « CONSEIL », PAS « DEVELOPER ». Les deux voient "
+                            . "le pays entier et prennent le même chemin, mais le profil développeur "
+                            . "se reconnaît par un RÔLE, donc par des lignes de permissions qui vivent "
+                            . "en base et diffèrent d'un environnement à l'autre — un test qui s'y "
+                            . "appuierait serait vert ou rouge selon la machine.",
+                    ],
+                ],
+
                 'tableau-bord-depot-vente-non-regle' => [
                     'name' => "Tableau de bord — Dépôt-vente (Non réglé) compte tout le pays",
                     'file' => 'tests/Feature/Dashboard/DepotVenteNonRegleTest.php',
