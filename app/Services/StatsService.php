@@ -2146,38 +2146,52 @@ class StatsService
 
     /**
      * ============================================================================
-     *  LE MONTANT TOTAL ACHETÉ, EN FCFA
+     *  LE MONTANT TOTAL ACHETÉ, EN FCFA — ESPÈCES + PUSH, ET RIEN D'AUTRE
      * ============================================================================
      *
-     * ⚠️ **C'EST `purchase_items.amount` QUI FAIT FOI, ET NON
-     * `cash_amount + amount_push`.** Les deux devraient coïncider, et ne
-     * coïncident pas toujours : le règlement se réécrit après coup (paiement
-     * d'un dépôt-vente, reprise d'un paiement échoué), alors que le montant des
-     * sacs, lui, est posé à l'achat et n'est plus touché.
+     * ⚠️ **CETTE CARTE EST, PAR DÉFINITION, LA SOMME DES DEUX LIGNES AFFICHÉES
+     * SOUS ELLE.** Règle métier posée le 30/09/2026 : « Montant total acheté »
+     * vaut « Espèces » + « Push », sur la campagne en cours de la spéculation
+     * choisie — « Tout » additionnant les deux spéculations. LES ACHATS NON
+     * RÉGLÉS N'Y ENTRENT PAS.
      *
-     * C'est donc la valeur de référence : « ce qui a été acheté », dont les
-     * cartes « espèces » et « push » montrent la répartition du RÈGLEMENT. Les
-     * deux ne s'additionnent pas nécessairement au centime près, et c'est normal
-     * — il reste ce qui n'est pas encore réglé.
+     * ----------------------------------------------------------------------------
+     *  CE QUE CELA CHANGE, ET POURQUOI C'EST VOULU
+     * ----------------------------------------------------------------------------
      *
-     * @return int|float
+     * La carte sommait auparavant `purchase_items.amount` SANS AUCUN FILTRE DE
+     * STATUT : elle contenait donc aussi ce qui restait dû — les dépôts-vente
+     * non réglés ET les impayés ordinaires. D'où l'égalité impossible relevée
+     * dans le rapport d'analyse (« Espèces + Push + Dépôt-vente ≠ total »), la
+     * différence étant une quatrième catégorie que la carte n'affichait nulle
+     * part. En ramenant le total au règlement, cette catégorie fantôme
+     * disparaît de l'écran : ce qui reste dû se lit sur la ligne
+     * « Dépôt-vente (Non réglé) », et nulle part ailleurs.
+     *
+     * ⚠️ **ON NE RECOPIE PAS LES DEUX REQUÊTES ICI : ON APPELLE LES MÉTHODES.**
+     * C'est ce qui garantit l'égalité à l'écran. Toute divergence future — un
+     * filtre de profil, une règle de statut — s'applique alors aux trois cartes
+     * d'un coup, au lieu de rouvrir l'écart qu'on referme ici. En particulier,
+     * le filtre `users.type = 'delegue'` propre aux administrateurs de
+     * coopérative est hérité des deux méthodes, donc identique en haut et en
+     * bas de la carte.
+     *
+     * ⚠️ Le cloisonnement et la résolution de campagne ne sont pas non plus
+     * refaits ici : ils vivent dans les deux méthodes appelées. Ajouter une
+     * borne supplémentaire à ce niveau la ferait diverger silencieusement.
+     *
+     * @param mixed $sessionAgribusinessId Coop consultée en session (ou null).
+     * @param mixed $speculationId         Id de spéculation ou 'tout'.
+     * @param mixed $selectedYearId        Campagne imposée, ou null pour toutes
+     *                                     les campagnes en cours.
+     * @return int|float Espèces + Push (0 si aucune campagne ne correspond).
      */
     public function purchasedAmount(User $user, $sessionAgribusinessId, $speculationId, $selectedYearId)
     {
-        $campagnes = $selectedYearId ? [$selectedYearId] : $this->campagnesDuTableauDeBord($speculationId);
+        $especes = $this->cashPaidAmount($user, $sessionAgribusinessId, $speculationId, $selectedYearId);
+        $push = $this->delegateCardPaidAmount($user, $sessionAgribusinessId, $speculationId, $selectedYearId);
 
-        if (empty($campagnes)) {
-            return 0;
-        }
-
-        $query = DB::table('purchase_items')
-            ->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')
-            ->join('users', 'users.id', '=', 'purchases.user_id')
-            ->whereIn('purchases.year_id', $campagnes);
-
-        $this->limiterAuPerimetre($query, $user, $sessionAgribusinessId);
-
-        return $query->sum('purchase_items.amount');
+        return $especes + $push;
     }
 
     /**
