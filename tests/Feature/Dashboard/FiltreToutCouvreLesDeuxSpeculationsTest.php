@@ -226,11 +226,11 @@ class FiltreToutCouvreLesDeuxSpeculationsTest extends TestCase
         $this->assertSame(
             $total,
             $especes + $push,
-            "Ici — et SEULEMENT ici — les trois se recoupent, parce que le montage ne "
-            . "contient que des achats PAYÉS dont le règlement a été écrit à la main. "
-            . "⚠️ Ce n'est pas une propriété du tableau de bord réel : en production, le "
-            . "total contient aussi les impayés, et cash_amount ne se réconcilie pas avec "
-            . "purchase_items.amount. Ce que ce test mesure, c'est le PÉRIMÈTRE commun."
+            "Total = Espèces + Push est désormais la DÉFINITION de la carte (règle du "
+            . "30/09/2026), et non plus une coïncidence du montage. Ce que ce test mesure "
+            . "ici reste le PÉRIMÈTRE commun : si l'égalité tombe sur « Tout » alors qu'elle "
+            . "tient ailleurs, c'est que les trois cartes ne résolvent pas les campagnes de "
+            . "la même façon. Voir MontantTotalAcheteEstEspecesPlusPushTest pour la règle."
         );
     }
 
