@@ -601,6 +601,17 @@
         Route::post('/developer/chargement-duplicate-remover/check', [\App\Http\Controllers\ChargementDuplicateRemoverController::class, 'checkDuplicates'])->name('developer.chargement.duplicates.check');
         Route::post('/developer/chargement-duplicate-remover/remove', [\App\Http\Controllers\ChargementDuplicateRemoverController::class, 'removeDuplicates'])->name('developer.chargement.duplicates.remove');
 
+        // Retrait de scellés : retirer des sacs d'un chargement, ou les supprimer
+        // de leur achat (demandes récurrentes du support). Chaque action vérifie
+        // le Gate « viewDeveloper » dans le contrôleur.
+        Route::get('/developer/retrait-scelles', [\App\Http\Controllers\RetraitScellesController::class, 'index'])->name('developer.retrait-scelles');
+        Route::get('/developer/retrait-scelles/chargements', [\App\Http\Controllers\RetraitScellesController::class, 'chargements'])->name('developer.retrait-scelles.chargements');
+        Route::get('/developer/retrait-scelles/chargements/{chargement}/scelles', [\App\Http\Controllers\RetraitScellesController::class, 'scelles'])->name('developer.retrait-scelles.scelles');
+        Route::get('/developer/retrait-scelles/modele', [\App\Http\Controllers\RetraitScellesController::class, 'modele'])->name('developer.retrait-scelles.modele');
+        Route::post('/developer/retrait-scelles/fichier', [\App\Http\Controllers\RetraitScellesController::class, 'fichier'])->name('developer.retrait-scelles.fichier');
+        Route::post('/developer/retrait-scelles/analyser', [\App\Http\Controllers\RetraitScellesController::class, 'analyser'])->name('developer.retrait-scelles.analyser');
+        Route::post('/developer/retrait-scelles/executer', [\App\Http\Controllers\RetraitScellesController::class, 'executer'])->name('developer.retrait-scelles.executer');
+
         // Duplicate Sealed Chargement Items Analyzer
         Route::get('/developer/sealed-duplicates', [\App\Http\Controllers\DuplicateSealedChargementController::class, 'index'])->name('developer.sealed-duplicates');
         Route::get('/developer/sealed-duplicates/data', [\App\Http\Controllers\DuplicateSealedChargementController::class, 'getDuplicates'])->name('developer.sealed-duplicates.data');
