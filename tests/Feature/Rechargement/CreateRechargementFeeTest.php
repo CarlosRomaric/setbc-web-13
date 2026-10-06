@@ -67,7 +67,16 @@ class CreateRechargementFeeTest extends TestCase
     {
         Http::fake([
             '*/api/users/signin' => Http::response(['access_token' => 'jeton-de-test', 'expires_in' => 3600]),
-            '*calculateFeesByAccount*' => Http::response(['object' => ['fees' => $frais]]),
+            // ⚠️ LE « feesCode » FAIT PARTIE DE LA RÉPONSE, IL N'EST PAS DÉCORATIF.
+            // Quand la passerelle calcule réellement un barème, elle rend TOUJOURS
+            // un code avec lui — et c'est ce code, et non « fees », qui dit si la
+            // demande atteindra Panelys (voir ReponseBaremeTest). Un faux sans code
+            // décrit une réponse qui n'existe pas, et ferait passer pour exploitable
+            // un barème que la production refuse.
+            '*calculateFeesByAccount*' => Http::response([
+                'status' => false,
+                'object' => ['feesCode' => '4729161586', 'fees' => $frais],
+            ]),
             '*getSoldOfVirtualAccount*' => Http::response(['object' => [['number' => '0123456789', 'balance' => 1000000]]]),
             '*' => Http::response(['object' => []]),
         ]);

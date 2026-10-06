@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Rechargement;
 
 use App\Http\Clients\PushClient;
 use App\Models\Delegation;
+use App\Services\Rechargement\ReponseBareme;
 use App\Models\Rechargement;
 use Livewire\WithFileUploads;
 use Aws\S3\Exception\S3Exception;
@@ -29,6 +30,20 @@ class CreateRechargement extends ModalComponent
     public $banks;
     public $banque;
     public $loading = false;
+
+    /**
+     * Le code de barème rendu par le dernier calcul de frais.
+     *
+     * ⚠️ DÉCLARÉE, ET CE N'EST PAS DU ZÈLE. Écrire dans une propriété Livewire
+     * qui n'existe pas ne lève rien en PHP : elle est créée à la volée,
+     * sérialisée vers le navigateur, et fait échouer la requête SUIVANTE avec
+     * « PropertyNotFoundException ». Ce défaut a déjà atteint la QA sur ce même
+     * composant.
+     *
+     * Null signifie « la passerelle n'a rendu aucun code » — et c'est
+     * précisément le cas où la demande n'atteindra pas Panelys.
+     */
+    public $feesCode = null;
 
 
 
@@ -62,31 +77,33 @@ class CreateRechargement extends ModalComponent
     public function fee()
     {
         $amount = str_replace(' ', '', $this->rechargement->amount);
-        $fee = $this->user->fee($amount, $this->number);
+        $bareme = ReponseBareme::depuis($this->user->fee($amount, $this->number));
 
-        if (isset($fee->object)) {
-            $this->fee = format_amount($fee->object->fees);
-            $this->amount = format_amount($amount + $fee->object->fees);
+        if ($bareme->estExploitable()) {
+            $this->feesCode = $bareme->feesCode();
+            $this->fee = format_amount($bareme->frais());
+            $this->amount = format_amount($amount + $bareme->frais());
 
             return;
         }
 
-        $this->appliquerFraisNuls('fee', $amount, $fee);
+        $this->appliquerFraisNuls('fee', $amount, $bareme);
     }
 
     public function feeInverse()
     {
         $amount = str_replace(' ', '', $this->amount);
-        $fee = $this->user->feeInverse($amount, $this->number);
+        $bareme = ReponseBareme::depuis($this->user->feeInverse($amount, $this->number));
 
-        if (isset($fee->object)) {
-            $this->fee = format_amount($fee->object->fees);
-            $this->rechargement->amount = format_amount($amount - $fee->object->fees);
+        if ($bareme->estExploitable()) {
+            $this->feesCode = $bareme->feesCode();
+            $this->fee = format_amount($bareme->frais());
+            $this->rechargement->amount = format_amount($amount - $bareme->frais());
 
             return;
         }
 
-        $this->appliquerFraisNuls('feeInverse', $amount, $fee);
+        $this->appliquerFraisNuls('feeInverse', $amount, $bareme);
     }
 
     /**
@@ -117,14 +134,21 @@ class CreateRechargement extends ModalComponent
      * par le log du client HTTP — il ne se passait RIEN. Ni valeur, ni trace,
      * ni message.
      */
-    private function appliquerFraisNuls(string $appel, $montant, $reponse): void
+    private function appliquerFraisNuls(string $appel, $montant, ReponseBareme $bareme): void
     {
         \Log::warning('CreateRechargement::' . $appel . ' — barème indisponible, frais retenus à 0', [
             'user_id' => optional($this->user)->id,
             'accountNumber' => $this->number,
             'montant' => $montant,
-            'reponse' => $reponse,
+            'reponse' => $bareme->contenu(),
         ]);
+
+        // ⚠️ ON EFFACE LE CODE DE BARÈME, ON NE LE LAISSE PAS TRAÎNER.
+        // Un code resté d'un calcul PRÉCÉDENT ferait croire, à l'enregistrement,
+        // que la demande va aboutir alors que le dernier calcul a échoué. Le
+        // montant saisi change à chaque frappe : le code doit suivre le dernier
+        // calcul, pas le meilleur.
+        $this->feesCode = null;
 
         $this->fee = format_amount(0);
         $this->amount = format_amount($montant);
@@ -265,6 +289,15 @@ class CreateRechargement extends ModalComponent
         $amount = str_replace(' ', '', $this->amount);
 
 
+        // ⚠️ $rib EST INITIALISÉ AVANT LA BOUCLE, ET C'EST NÉCESSAIRE.
+        // Il n'était défini qu'À L'INTÉRIEUR du « if ». Quand aucune banque de
+        // la liste ne correspondait — liste vide parce que la passerelle n'a pas
+        // répondu, ou banque renommée chez Panelys — la variable n'existait pas
+        // du tout. Le heredoc ci-dessous l'interpolait quand même : PHP émettait
+        // un avertissement et écrivait une chaîne vide. La demande partait donc
+        // avec un « libelle » vide, sans que rien ne le signale.
+        $rib = '';
+
         $bankAppro = $this->rechargement->bank;
         foreach ($this->banks as $bank) {
             if ($bank['name'] == $this->rechargement->bank) {
@@ -289,13 +322,63 @@ class CreateRechargement extends ModalComponent
 
         $query = $this->user->RechargementS3AwsPanelys($data);
 
-        $this->alert('success', 'Demande envoyé avec succès.', [
-            'position' => 'top-end',
-            'timer' => 3000,
-            'toast' => true,
-            'text' => '',
-            'width' => '300',
-        ]);
+        // ====================================================================
+        //  CE QUI EST RÉELLEMENT PARTI EST ÉCRIT EN BASE
+        // ====================================================================
+        //
+        // Avant, le retour de l'appel n'était JAMAIS consulté : la variable
+        // $query était affectée puis abandonnée, et l'alerte de succès
+        // s'affichait quoi qu'il arrive. Une demande jamais transmise et une
+        // demande transmise portaient la même ligne, le même « PENDING », et le
+        // même message rassurant. Personne ne pouvait savoir laquelle relancer.
+        //
+        // ⚠️ POURQUOI LE CRITÈRE EST LE BARÈME ET NON LA RÉPONSE DE PUSH.
+        // On sait, par constat de production, qu'une demande n'arrive chez
+        // Panelys que si le calcul des frais a rendu un code de barème réel. On
+        // ne sait PAS, en revanche, à quoi ressemble une réponse RÉUSSIE de
+        // doCoopProvision — son contrat n'est documenté nulle part de notre
+        // côté. Plutôt que d'inventer un critère sur l'appel qui engage de
+        // l'argent, on s'appuie sur ce qui est établi et on CONSERVE la réponse
+        // brute. Le jour où Panelys précise ce contrat, la correction tient en
+        // une ligne, et l'historique sera déjà là pour la vérifier.
+        $transmise = ! is_null($this->feesCode);
+
+        $this->rechargement->push_fees_code = $this->feesCode;
+        $this->rechargement->push_transmitted = $transmise;
+        $this->rechargement->push_response = json_encode($query);
+        $this->rechargement->push_attempts = 1;
+        $this->rechargement->push_last_attempt_at = now();
+        $this->rechargement->save();
+
+        if (! $transmise) {
+            \Log::warning('CreateRechargement::save — demande non transmise à PUSH', [
+                'rechargement_id' => $this->rechargement->id,
+                'reference' => $this->rechargement->reference,
+                'user_id' => optional($this->user)->id,
+                'reponse_push' => $query,
+            ]);
+
+            // ⚠️ ON NE DIT PLUS « ENVOYÉ AVEC SUCCÈS » QUAND RIEN N'EST PARTI.
+            // La demande est bien ENREGISTRÉE — la pièce jointe, le montant et
+            // la banque sont conservés, rien n'est à ressaisir — mais elle n'a
+            // pas atteint Panelys. Le message le dit tel quel : c'est la seule
+            // façon pour l'utilisateur de savoir qu'il a quelque chose à faire.
+            $this->alert('warning', "Demande enregistrée, mais non transmise.", [
+                'position' => 'top-end',
+                'timer' => 8000,
+                'toast' => true,
+                'text' => "Relancez-la depuis l'historique des rechargements.",
+                'width' => '400',
+            ]);
+        } else {
+            $this->alert('success', 'Demande envoyé avec succès.', [
+                'position' => 'top-end',
+                'timer' => 3000,
+                'toast' => true,
+                'text' => '',
+                'width' => '300',
+            ]);
+        }
 
         $this->reset();
         $this->closeModal();

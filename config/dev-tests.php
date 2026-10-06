@@ -3338,6 +3338,62 @@ return [
                             . "passer le test finirait par diverger de la vraie.",
                     ],
                 ],
+                'rechargement-bareme-predicat' => [
+                    'name' => 'Barème PUSH — la demande va-t-elle arriver ?',
+                    'file' => 'tests/Unit/Rechargement/ReponseBaremeTest.php',
+                    'filter' => 'ReponseBaremeTest',
+                    'type' => 'unit',
+                    'count' => 10,
+                    'what' => "Le prédicat qui décide du sort d'une demande de rechargement : lire la réponse "
+                        . "de calculateFeesByAccount et dire si la demande atteindra Panelys. Les trois "
+                        . "formes de réponse relevées en PRODUCTION sont reproduites telles quelles.",
+                    'why' => "Une demande n'arrive chez Panelys que si le calcul des frais a rendu un code de "
+                        . "barème réel. Avant ce prédicat, rien dans SNT ne distinguait une demande qui "
+                        . "allait aboutir d'une demande qui n'allait pas aboutir — ni à l'écran, ni en base. "
+                        . "C'est l'angle mort qui a rendu l'incident de la coopérative invisible.",
+                    'guards' => [
+                        "⚠️ « status » VAUT TOUJOURS false, Y COMPRIS QUAND LA DEMANDE ABOUTIT. Ce champ ne "
+                            . "distingue rien : tout code qui le lirait comme un drapeau de succès se "
+                            . "tromperait dans 100 % des cas. Il est posé en dur dans les faux pour que "
+                            . "personne ne soit tenté de s'en servir en croyant qu'il varie.",
+                        "⚠️ « fees: 0 » EST UNE VALEUR VALIDE, pas une absence : aucun frais n'est "
+                            . "applicable au rechargement par banque, zéro est le barème NOMINAL. Un "
+                            . "prédicat écrit « if (\$fees) » rejetterait exactement le cas qui fonctionne.",
+                        "⚠️ « feesCode » ARRIVE PARFOIS COMME LA CHAÎNE \"null\", pas comme le null JSON. "
+                            . "Quatre caractères qui traversent is_null() ET empty() sans encombre. C'est "
+                            . "ce qui rendait le cas en échec indiscernable du cas qui marche.",
+                        "Un code présent sans frais, ou des frais sans code, ne suffisent pas : les trois "
+                            . "conditions sont nécessaires, aucune ne suffit.",
+                        "Une passerelle injoignable (réponse nulle) doit rendre « non exploitable », jamais "
+                            . "lever une erreur : un diagnostic ne doit pas ajouter une panne à la panne.",
+                    ],
+                ],
+                'rechargement-code-bareme' => [
+                    'name' => 'Code de barème — il suit le dernier calcul',
+                    'file' => 'tests/Feature/Rechargement/CreateRechargementFeesCodeTest.php',
+                    'filter' => 'CreateRechargementFeesCodeTest',
+                    'type' => 'feature',
+                    'count' => 5,
+                    'what' => "Le composant retient le code de barème rendu par la passerelle, et l'efface "
+                        . "quand le calcul suivant échoue. C'est ce code qui est enregistré à la "
+                        . "soumission et qui décidera de l'affichage du bouton « Relancer la demande ».",
+                    'why' => "Le montant se recalcule à CHAQUE frappe. Si un code obtenu à 100 000 F "
+                        . "survivait à un calcul raté à 4 000 000 F, la demande serait enregistrée comme "
+                        . "« transmise » alors qu'elle ne partirait jamais — et le bouton de relance ne "
+                        . "s'afficherait pas. Le code doit suivre le DERNIER calcul, pas le meilleur.",
+                    'guards' => [
+                        "⚠️ LE CAS DE LA DÉGRADATION EST LE PLUS IMPORTANT du fichier : un calcul réussi "
+                            . "suivi d'un calcul raté. C'est le seul qui protège contre un code périmé.",
+                        "⚠️ Http::fake() N'ÉCRASE PAS LES SIMULATIONS DÉJÀ POSÉES, il les complète. Un "
+                            . "second appel ne remplace donc pas la réponse du premier, qui continue de "
+                            . "l'emporter. Faire varier la passerelle au fil des frappes exige UNE seule "
+                            . "simulation qui débite une liste — le piège a coûté un test faux.",
+                        "Les deux cas en échec (« feesCode » à \"null\", et « object » nul) sont vérifiés "
+                            . "séparément : ils produisent le même écran mais pas la même ligne en base.",
+                        "Un barème inexploitable ne doit PAS bloquer le montant : la demande s'enregistre, "
+                            . "elle ne part simplement pas. Rien n'est à ressaisir pour l'utilisateur.",
+                    ],
+                ],
             ],
         ],
 
