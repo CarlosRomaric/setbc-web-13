@@ -3428,6 +3428,44 @@ return [
                             . "relancer dans l'historique.",
                     ],
                 ],
+                'rechargement-relance' => [
+                    'name' => 'Relancer une demande — sans jamais l\'envoyer deux fois',
+                    'file' => 'tests/Feature/Rechargement/RelancerRechargementTest.php',
+                    'filter' => 'RelancerRechargementTest',
+                    'type' => 'feature',
+                    'count' => 10,
+                    'what' => "Le bouton « Relancer la demande » représente à Panelys une demande qui n'y est "
+                        . "jamais arrivée. Le test fige les trois interdits de cette opération, et vérifie "
+                        . "que la charge utile rejouée est bien celle de la soumission d'origine.",
+                    'why' => "La relance approvisionne le compte d'une coopérative : elle touche à de "
+                        . "l'argent. Une erreur ici ne se voit pas à l'écran, elle se voit sur un solde.",
+                    'guards' => [
+                        "⚠️ INTERDIT N° 1 — UNE DEMANDE DÉJÀ TRANSMISE NE SE REJOUE PAS : ce serait un "
+                            . "second approvisionnement du même montant. Le contrôle est fait DANS le "
+                            . "service, pas seulement à l'affichage : un onglet laissé ouvert montre un "
+                            . "état périmé, et une méthode Livewire publique est appelable depuis la "
+                            . "console du navigateur.",
+                        "⚠️ INTERDIT N° 2 — LA RÉFÉRENCE NE CHANGE JAMAIS. C'est le « refpartner » chez "
+                            . "Panelys, donc leur seul moyen de reconnaître un doublon si nous envoyions "
+                            . "deux fois. En tirer une nouvelle à chaque relance transformerait une "
+                            . "protection en compteur : dix clics, dix approvisionnements possibles.",
+                        "⚠️ INTERDIT N° 3 — ON N'ENVOIE PAS DANS LE VIDE. Le barème est recalculé AVANT de "
+                            . "rejouer : sans code de barème exploitable, la demande n'arriverait pas, et "
+                            . "l'utilisateur cliquerait sans fin sans que rien ne change. La tentative est "
+                            . "comptée quand même — dix relances sans succès sont un signal en soi.",
+                        "⚠️ TOUT L'HISTORIQUE EST PROTÉGÉ PAR « push_last_attempt_at ». La colonne "
+                            . "« push_transmitted » a pour défaut 0 et le passé n'a jamais été renseigné : "
+                            . "sans cette règle, une demande d'il y a six mois, parfaitement traitée, "
+                            . "afficherait le bouton et servirait la coopérative une seconde fois.",
+                        "Le montant rejoué est « supply_amount » (le dépôt), pas « amount ». Les deux sont "
+                            . "égaux depuis que les frais sont nuls — s'appuyer sur cette égalité serait "
+                            . "s'appuyer sur une coïncidence.",
+                        "Le DTO rejoué porte les MÊMES champs que la soumission, « origin » compris. "
+                            . "Rejouer avec une charge utile différente, ce n'est pas rejouer : c'est "
+                            . "envoyer autre chose sous la même référence. L'action Nova existante en "
+                            . "donne l'exemple à ne pas suivre.",
+                    ],
+                ],
             ],
         ],
 
