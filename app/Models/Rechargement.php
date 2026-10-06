@@ -6,6 +6,24 @@ namespace App\Models;
 class Rechargement extends Model
 {
 
+    /**
+     * ⚠️ LES DEUX DATES DU PARENT SONT REPRISES ICI, ET IL LE FAUT.
+     * Déclarer $casts dans un modèle enfant REMPLACE celui du parent, il ne le
+     * complète pas. Les omettre ferait silencieusement perdre le transtypage de
+     * created_at et updated_at pour les seuls rechargements.
+     *
+     * « push_transmitted » est transtypé parce que le moteur décide de ce qu'il
+     * rend : un entier sous MySQL, une chaîne sous SQL Server pour une colonne
+     * « bit ». Or c'est ce champ qui décide de l'affichage d'un bouton qui
+     * approvisionne une coopérative — il ne peut pas dépendre du moteur.
+     */
+    protected $casts = [
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+        'push_transmitted' => 'boolean',
+        'push_last_attempt_at' => 'datetime',
+    ];
+
 	public function user()
     {
     	return $this->belongsTo(User::class);

@@ -3466,6 +3466,36 @@ return [
                             . "donne l'exemple à ne pas suivre.",
                     ],
                 ],
+                'rechargement-bouton-relance' => [
+                    'name' => 'Bouton « Relancer » — quand il s\'affiche, quand il part',
+                    'file' => 'tests/Feature/Rechargement/BoutonRelanceTest.php',
+                    'filter' => 'BoutonRelanceTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "Le parcours complet, du clic jusqu'au rendu suivant : le bouton apparaît sur "
+                        . "une demande dont on sait qu'elle n'est pas partie, et il DISPARAÎT dès qu'elle "
+                        . "est transmise. Ce que les tests du service ne peuvent pas vérifier.",
+                    'why' => "Le service a beau marquer la demande comme transmise, c'est la ligne du tableau "
+                        . "qui décide de ce que l'utilisateur voit. Entre les deux il y a un nouveau rendu "
+                        . "et une nouvelle requête — autant d'occasions pour le bouton de rester affiché.",
+                    'guards' => [
+                        "⚠️ UN BOUTON QUI SURVIT À SON USAGE EST PIRE QU'UN BOUTON ABSENT : il invite à "
+                            . "cliquer une seconde fois sur une demande déjà partie. Le service refuserait, "
+                            . "mais l'utilisateur ne saurait plus où il en est — a-t-elle été envoyée ? deux "
+                            . "fois ? Le doute sur un approvisionnement est un incident à lui seul.",
+                        "⚠️ LE REVERS EST TESTÉ AUSSI : une relance qui N'A PAS abouti doit LAISSER le "
+                            . "bouton. Un bouton qui disparaîtrait dès le premier clic, quel qu'en soit le "
+                            . "résultat, priverait l'utilisateur du seul moyen de réessayer quand la "
+                            . "passerelle était simplement indisponible.",
+                        "⚠️ UNE MÉTHODE LIVEWIRE PUBLIQUE EST APPELABLE DEPUIS LA CONSOLE DU NAVIGATEUR. "
+                            . "Rien n'empêche d'invoquer « relancer » avec l'identifiant d'une demande "
+                            . "d'une AUTRE coopérative : le filtre sur l'agribusiness est la barrière qui "
+                            . "empêche d'approvisionner le compte de quelqu'un d'autre. Un test lui est "
+                            . "consacré.",
+                        "Les demandes ANTÉRIEURES à la fonctionnalité n'affichent aucun bouton, bien que "
+                            . "leur colonne « push_transmitted » vaille 0 par simple effet du défaut.",
+                    ],
+                ],
             ],
         ],
 
