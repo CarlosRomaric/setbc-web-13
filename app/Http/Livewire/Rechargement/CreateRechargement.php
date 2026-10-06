@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Rechargement;
 
 use App\Http\Clients\PushClient;
 use App\Models\Delegation;
+use App\Services\Rechargement\AlerteRechargementNonTransmis;
 use App\Services\Rechargement\ReponseBareme;
 use App\Models\Rechargement;
 use Livewire\WithFileUploads;
@@ -357,6 +358,12 @@ class CreateRechargement extends ModalComponent
                 'user_id' => optional($this->user)->id,
                 'reponse_push' => $query,
             ]);
+
+            // ⚠️ L'ALERTE PART AVANT LE MESSAGE À L'ÉCRAN, ET C'EST L'ORDRE QUI
+            // COMPTE. Le bandeau disparaît au bout de quelques secondes et la
+            // fenêtre se referme ; l'email est la seule trace qui subsiste chez
+            // le demandeur. S'il ne devait en rester qu'un, c'est lui.
+            app(AlerteRechargementNonTransmis::class)->envoyer($this->rechargement);
 
             // ⚠️ ON NE DIT PLUS « ENVOYÉ AVEC SUCCÈS » QUAND RIEN N'EST PARTI.
             // La demande est bien ENREGISTRÉE — la pièce jointe, le montant et

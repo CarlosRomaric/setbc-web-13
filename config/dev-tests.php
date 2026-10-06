@@ -3394,6 +3394,40 @@ return [
                             . "elle ne part simplement pas. Rien n'est à ressaisir pour l'utilisateur.",
                     ],
                 ],
+                'rechargement-alerte-non-transmis' => [
+                    'name' => 'Alerte « demande non transmise » — qui est prévenu',
+                    'file' => 'tests/Feature/Rechargement/AlerteRechargementNonTransmisTest.php',
+                    'filter' => 'AlerteRechargementNonTransmisTest',
+                    'type' => 'feature',
+                    'count' => 7,
+                    'what' => "Quand une demande de rechargement n'atteint pas PUSH, un email part vers celui "
+                        . "qui l'a faite — en pratique le responsable de la coopérative, profil "
+                        . "COOPERATIVE. Le test fige la cascade des destinataires et le contenu du message.",
+                    'why' => "Une demande non transmise ne se voit NULLE PART une fois la fenêtre fermée : le "
+                        . "bandeau a disparu, et la ligne ressemble à toutes les autres. Cet email est le "
+                        . "seul lien entre l'incident et la personne qui peut y remédier. S'il se trompe de "
+                        . "destinataire ou ne part pas, la demande dort et l'argent n'arrive jamais.",
+                    'guards' => [
+                        "⚠️ LA CASCADE N'EST PAS UN CUMUL : le demandeur, à défaut SEULEMENT les "
+                            . "responsables de la coopérative, à défaut SEULEMENT l'adresse de la "
+                            . "coopérative. Un rechargement est une opération financière — élargir la "
+                            . "diffusion parce qu'une adresse manque reviendrait à communiquer un montant à "
+                            . "des gens qui n'ont pas à le connaître. Un test est dédié à ce seul point.",
+                        "⚠️ « COOPERATIVE-SUPERVISEUR » FAIT PARTIE DES PROFILS RESPONSABLES. C'est celui "
+                            . "des coopératives à plusieurs responsables : l'oublier priverait d'alerte les "
+                            . "structures les plus grosses, donc celles dont les rechargements pèsent le plus.",
+                        "⚠️ UNE ADRESSE MALFORMÉE EST ÉCARTÉE AVANT LE TRANSPORT. La colonne « email » est "
+                            . "saisie à la main depuis l'administration. Passée telle quelle, une adresse "
+                            . "invalide lève une exception qui emporte TOUS les destinataires du même "
+                            . "envoi, y compris ceux dont l'adresse était bonne.",
+                        "Aucune adresse nulle part : rien n'est envoyé et RIEN NE CASSE. L'envoi a lieu "
+                            . "après l'enregistrement — une exception qui remonterait afficherait une "
+                            . "erreur pour une demande pourtant bien enregistrée, que l'utilisateur "
+                            . "ressaisirait, créant le doublon qu'on cherche à éviter.",
+                        "Le message porte la RÉFÉRENCE : c'est elle qui permet de retrouver la demande à "
+                            . "relancer dans l'historique.",
+                    ],
+                ],
             ],
         ],
 
