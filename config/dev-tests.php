@@ -3338,6 +3338,164 @@ return [
                             . "passer le test finirait par diverger de la vraie.",
                     ],
                 ],
+                'rechargement-bareme-predicat' => [
+                    'name' => 'Barème PUSH — la demande va-t-elle arriver ?',
+                    'file' => 'tests/Unit/Rechargement/ReponseBaremeTest.php',
+                    'filter' => 'ReponseBaremeTest',
+                    'type' => 'unit',
+                    'count' => 10,
+                    'what' => "Le prédicat qui décide du sort d'une demande de rechargement : lire la réponse "
+                        . "de calculateFeesByAccount et dire si la demande atteindra Panelys. Les trois "
+                        . "formes de réponse relevées en PRODUCTION sont reproduites telles quelles.",
+                    'why' => "Une demande n'arrive chez Panelys que si le calcul des frais a rendu un code de "
+                        . "barème réel. Avant ce prédicat, rien dans SNT ne distinguait une demande qui "
+                        . "allait aboutir d'une demande qui n'allait pas aboutir — ni à l'écran, ni en base. "
+                        . "C'est l'angle mort qui a rendu l'incident de la coopérative invisible.",
+                    'guards' => [
+                        "⚠️ « status » VAUT TOUJOURS false, Y COMPRIS QUAND LA DEMANDE ABOUTIT. Ce champ ne "
+                            . "distingue rien : tout code qui le lirait comme un drapeau de succès se "
+                            . "tromperait dans 100 % des cas. Il est posé en dur dans les faux pour que "
+                            . "personne ne soit tenté de s'en servir en croyant qu'il varie.",
+                        "⚠️ « fees: 0 » EST UNE VALEUR VALIDE, pas une absence : aucun frais n'est "
+                            . "applicable au rechargement par banque, zéro est le barème NOMINAL. Un "
+                            . "prédicat écrit « if (\$fees) » rejetterait exactement le cas qui fonctionne.",
+                        "⚠️ « feesCode » ARRIVE PARFOIS COMME LA CHAÎNE \"null\", pas comme le null JSON. "
+                            . "Quatre caractères qui traversent is_null() ET empty() sans encombre. C'est "
+                            . "ce qui rendait le cas en échec indiscernable du cas qui marche.",
+                        "Un code présent sans frais, ou des frais sans code, ne suffisent pas : les trois "
+                            . "conditions sont nécessaires, aucune ne suffit.",
+                        "Une passerelle injoignable (réponse nulle) doit rendre « non exploitable », jamais "
+                            . "lever une erreur : un diagnostic ne doit pas ajouter une panne à la panne.",
+                    ],
+                ],
+                'rechargement-code-bareme' => [
+                    'name' => 'Code de barème — il suit le dernier calcul',
+                    'file' => 'tests/Feature/Rechargement/CreateRechargementFeesCodeTest.php',
+                    'filter' => 'CreateRechargementFeesCodeTest',
+                    'type' => 'feature',
+                    'count' => 5,
+                    'what' => "Le composant retient le code de barème rendu par la passerelle, et l'efface "
+                        . "quand le calcul suivant échoue. C'est ce code qui est enregistré à la "
+                        . "soumission et qui décidera de l'affichage du bouton « Relancer la demande ».",
+                    'why' => "Le montant se recalcule à CHAQUE frappe. Si un code obtenu à 100 000 F "
+                        . "survivait à un calcul raté à 4 000 000 F, la demande serait enregistrée comme "
+                        . "« transmise » alors qu'elle ne partirait jamais — et le bouton de relance ne "
+                        . "s'afficherait pas. Le code doit suivre le DERNIER calcul, pas le meilleur.",
+                    'guards' => [
+                        "⚠️ LE CAS DE LA DÉGRADATION EST LE PLUS IMPORTANT du fichier : un calcul réussi "
+                            . "suivi d'un calcul raté. C'est le seul qui protège contre un code périmé.",
+                        "⚠️ Http::fake() N'ÉCRASE PAS LES SIMULATIONS DÉJÀ POSÉES, il les complète. Un "
+                            . "second appel ne remplace donc pas la réponse du premier, qui continue de "
+                            . "l'emporter. Faire varier la passerelle au fil des frappes exige UNE seule "
+                            . "simulation qui débite une liste — le piège a coûté un test faux.",
+                        "Les deux cas en échec (« feesCode » à \"null\", et « object » nul) sont vérifiés "
+                            . "séparément : ils produisent le même écran mais pas la même ligne en base.",
+                        "Un barème inexploitable ne doit PAS bloquer le montant : la demande s'enregistre, "
+                            . "elle ne part simplement pas. Rien n'est à ressaisir pour l'utilisateur.",
+                    ],
+                ],
+                'rechargement-alerte-non-transmis' => [
+                    'name' => 'Alerte « demande non transmise » — qui est prévenu',
+                    'file' => 'tests/Feature/Rechargement/AlerteRechargementNonTransmisTest.php',
+                    'filter' => 'AlerteRechargementNonTransmisTest',
+                    'type' => 'feature',
+                    'count' => 7,
+                    'what' => "Quand une demande de rechargement n'atteint pas PUSH, un email part vers celui "
+                        . "qui l'a faite — en pratique le responsable de la coopérative, profil "
+                        . "COOPERATIVE. Le test fige la cascade des destinataires et le contenu du message.",
+                    'why' => "Une demande non transmise ne se voit NULLE PART une fois la fenêtre fermée : le "
+                        . "bandeau a disparu, et la ligne ressemble à toutes les autres. Cet email est le "
+                        . "seul lien entre l'incident et la personne qui peut y remédier. S'il se trompe de "
+                        . "destinataire ou ne part pas, la demande dort et l'argent n'arrive jamais.",
+                    'guards' => [
+                        "⚠️ LA CASCADE N'EST PAS UN CUMUL : le demandeur, à défaut SEULEMENT les "
+                            . "responsables de la coopérative, à défaut SEULEMENT l'adresse de la "
+                            . "coopérative. Un rechargement est une opération financière — élargir la "
+                            . "diffusion parce qu'une adresse manque reviendrait à communiquer un montant à "
+                            . "des gens qui n'ont pas à le connaître. Un test est dédié à ce seul point.",
+                        "⚠️ « COOPERATIVE-SUPERVISEUR » FAIT PARTIE DES PROFILS RESPONSABLES. C'est celui "
+                            . "des coopératives à plusieurs responsables : l'oublier priverait d'alerte les "
+                            . "structures les plus grosses, donc celles dont les rechargements pèsent le plus.",
+                        "⚠️ UNE ADRESSE MALFORMÉE EST ÉCARTÉE AVANT LE TRANSPORT. La colonne « email » est "
+                            . "saisie à la main depuis l'administration. Passée telle quelle, une adresse "
+                            . "invalide lève une exception qui emporte TOUS les destinataires du même "
+                            . "envoi, y compris ceux dont l'adresse était bonne.",
+                        "Aucune adresse nulle part : rien n'est envoyé et RIEN NE CASSE. L'envoi a lieu "
+                            . "après l'enregistrement — une exception qui remonterait afficherait une "
+                            . "erreur pour une demande pourtant bien enregistrée, que l'utilisateur "
+                            . "ressaisirait, créant le doublon qu'on cherche à éviter.",
+                        "Le message porte la RÉFÉRENCE : c'est elle qui permet de retrouver la demande à "
+                            . "relancer dans l'historique.",
+                    ],
+                ],
+                'rechargement-relance' => [
+                    'name' => 'Relancer une demande — sans jamais l\'envoyer deux fois',
+                    'file' => 'tests/Feature/Rechargement/RelancerRechargementTest.php',
+                    'filter' => 'RelancerRechargementTest',
+                    'type' => 'feature',
+                    'count' => 10,
+                    'what' => "Le bouton « Relancer la demande » représente à Panelys une demande qui n'y est "
+                        . "jamais arrivée. Le test fige les trois interdits de cette opération, et vérifie "
+                        . "que la charge utile rejouée est bien celle de la soumission d'origine.",
+                    'why' => "La relance approvisionne le compte d'une coopérative : elle touche à de "
+                        . "l'argent. Une erreur ici ne se voit pas à l'écran, elle se voit sur un solde.",
+                    'guards' => [
+                        "⚠️ INTERDIT N° 1 — UNE DEMANDE DÉJÀ TRANSMISE NE SE REJOUE PAS : ce serait un "
+                            . "second approvisionnement du même montant. Le contrôle est fait DANS le "
+                            . "service, pas seulement à l'affichage : un onglet laissé ouvert montre un "
+                            . "état périmé, et une méthode Livewire publique est appelable depuis la "
+                            . "console du navigateur.",
+                        "⚠️ INTERDIT N° 2 — LA RÉFÉRENCE NE CHANGE JAMAIS. C'est le « refpartner » chez "
+                            . "Panelys, donc leur seul moyen de reconnaître un doublon si nous envoyions "
+                            . "deux fois. En tirer une nouvelle à chaque relance transformerait une "
+                            . "protection en compteur : dix clics, dix approvisionnements possibles.",
+                        "⚠️ INTERDIT N° 3 — ON N'ENVOIE PAS DANS LE VIDE. Le barème est recalculé AVANT de "
+                            . "rejouer : sans code de barème exploitable, la demande n'arriverait pas, et "
+                            . "l'utilisateur cliquerait sans fin sans que rien ne change. La tentative est "
+                            . "comptée quand même — dix relances sans succès sont un signal en soi.",
+                        "⚠️ TOUT L'HISTORIQUE EST PROTÉGÉ PAR « push_last_attempt_at ». La colonne "
+                            . "« push_transmitted » a pour défaut 0 et le passé n'a jamais été renseigné : "
+                            . "sans cette règle, une demande d'il y a six mois, parfaitement traitée, "
+                            . "afficherait le bouton et servirait la coopérative une seconde fois.",
+                        "Le montant rejoué est « supply_amount » (le dépôt), pas « amount ». Les deux sont "
+                            . "égaux depuis que les frais sont nuls — s'appuyer sur cette égalité serait "
+                            . "s'appuyer sur une coïncidence.",
+                        "Le DTO rejoué porte les MÊMES champs que la soumission, « origin » compris. "
+                            . "Rejouer avec une charge utile différente, ce n'est pas rejouer : c'est "
+                            . "envoyer autre chose sous la même référence. L'action Nova existante en "
+                            . "donne l'exemple à ne pas suivre.",
+                    ],
+                ],
+                'rechargement-bouton-relance' => [
+                    'name' => 'Bouton « Relancer » — quand il s\'affiche, quand il part',
+                    'file' => 'tests/Feature/Rechargement/BoutonRelanceTest.php',
+                    'filter' => 'BoutonRelanceTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "Le parcours complet, du clic jusqu'au rendu suivant : le bouton apparaît sur "
+                        . "une demande dont on sait qu'elle n'est pas partie, et il DISPARAÎT dès qu'elle "
+                        . "est transmise. Ce que les tests du service ne peuvent pas vérifier.",
+                    'why' => "Le service a beau marquer la demande comme transmise, c'est la ligne du tableau "
+                        . "qui décide de ce que l'utilisateur voit. Entre les deux il y a un nouveau rendu "
+                        . "et une nouvelle requête — autant d'occasions pour le bouton de rester affiché.",
+                    'guards' => [
+                        "⚠️ UN BOUTON QUI SURVIT À SON USAGE EST PIRE QU'UN BOUTON ABSENT : il invite à "
+                            . "cliquer une seconde fois sur une demande déjà partie. Le service refuserait, "
+                            . "mais l'utilisateur ne saurait plus où il en est — a-t-elle été envoyée ? deux "
+                            . "fois ? Le doute sur un approvisionnement est un incident à lui seul.",
+                        "⚠️ LE REVERS EST TESTÉ AUSSI : une relance qui N'A PAS abouti doit LAISSER le "
+                            . "bouton. Un bouton qui disparaîtrait dès le premier clic, quel qu'en soit le "
+                            . "résultat, priverait l'utilisateur du seul moyen de réessayer quand la "
+                            . "passerelle était simplement indisponible.",
+                        "⚠️ UNE MÉTHODE LIVEWIRE PUBLIQUE EST APPELABLE DEPUIS LA CONSOLE DU NAVIGATEUR. "
+                            . "Rien n'empêche d'invoquer « relancer » avec l'identifiant d'une demande "
+                            . "d'une AUTRE coopérative : le filtre sur l'agribusiness est la barrière qui "
+                            . "empêche d'approvisionner le compte de quelqu'un d'autre. Un test lui est "
+                            . "consacré.",
+                        "Les demandes ANTÉRIEURES à la fonctionnalité n'affichent aucun bouton, bien que "
+                            . "leur colonne « push_transmitted » vaille 0 par simple effet du défaut.",
+                    ],
+                ],
             ],
         ],
 

@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Rechargement;
 
 use App\Models\Rechargement;
+use App\Services\Rechargement\RelancerRechargement;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -37,6 +38,95 @@ class RechargementTable extends DataTableComponent
     ];
 
     public array $bulkActions = [];
+
+    /**
+     * ========================================================================
+     *  REPRÉSENTER À PANELYS UNE DEMANDE QUI N'Y EST JAMAIS ARRIVÉE
+     * ========================================================================
+     *
+     * ⚠️ TOUT CE QUI EST VÉRIFIÉ ICI EST REVÉRIFIÉ CÔTÉ SERVICE.
+     * Une méthode Livewire publique est appelable depuis le navigateur : il
+     * suffit d'ouvrir la console pour l'invoquer avec l'identifiant de son
+     * choix. Les deux contrôles ci-dessous — la demande appartient bien à MA
+     * coopérative, et elle n'est pas déjà partie — ne sont donc pas des
+     * commodités d'affichage, ce sont les seules barrières entre un visiteur et
+     * l'approvisionnement d'une coopérative qui n'est pas la sienne.
+     *
+     * Le service revérifie de son côté qu'elle n'a pas été transmise entre
+     * temps, parce qu'entre l'affichage de la liste et le clic, l'état a pu
+     * changer.
+     */
+    public function relancer($rechargementId)
+    {
+        $demande = Rechargement::whereKey($rechargementId)
+            ->whereHas('user', function ($query) {
+                $query->where('agribusiness_id', '=', Auth::user()->agribusiness_id);
+            })
+            ->first();
+
+        if (is_null($demande) || ! $demande->peutEtreRelancee()) {
+            $this->alert('error', "Cette demande ne peut pas être relancée.", [
+                'position' => 'top-end',
+                'timer' => 5000,
+                'toast' => true,
+                'text' => "Actualisez la page : son état a peut-être changé.",
+                'width' => '400',
+            ]);
+
+            return;
+        }
+
+        $issue = app(RelancerRechargement::class)->relancer($demande);
+
+        // Le composant se redessine de lui-meme a la fin d'une action Livewire :
+        // la ligne relancee perd donc son bouton sans qu'on ait rien a emettre.
+        $this->annoncer($issue);
+    }
+
+    /**
+     * Dire à l'utilisateur ce qui vient de se passer, dans ses mots.
+     *
+     * ⚠️ « BARÈME INDISPONIBLE » N'EST PAS UN ÉCHEC DE SA PART, et le message
+     * doit le dire : la passerelle est momentanément muette, la demande est
+     * intacte, il n'y a rien à ressaisir et rien à corriger. Un message qui
+     * laisserait croire à une erreur de saisie le ferait recommencer une
+     * demande qui existe déjà.
+     */
+    private function annoncer(string $issue): void
+    {
+        $messages = [
+            RelancerRechargement::TRANSMISE => [
+                'success',
+                'Demande représentée au système de paiement.',
+                '',
+            ],
+            RelancerRechargement::BAREME_INDISPONIBLE => [
+                'warning',
+                'Le système de paiement est momentanément indisponible.',
+                "Votre demande est intacte. Réessayez dans quelques minutes.",
+            ],
+            RelancerRechargement::DEJA_TRANSMISE => [
+                'info',
+                'Cette demande est déjà partie.',
+                "Elle a été transmise entre temps : il n'y a rien à relancer.",
+            ],
+            RelancerRechargement::DEMANDEUR_INTROUVABLE => [
+                'error',
+                "Relance impossible : le compte de la coopérative est incomplet.",
+                'Contactez le support.',
+            ],
+        ];
+
+        [$niveau, $titre, $detail] = $messages[$issue];
+
+        $this->alert($niveau, $titre, [
+            'position' => 'top-end',
+            'timer' => 6000,
+            'toast' => true,
+            'text' => $detail,
+            'width' => '400',
+        ]);
+    }
 
 
 
