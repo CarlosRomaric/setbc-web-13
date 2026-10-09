@@ -160,7 +160,17 @@ class RegulariserUsernamePanelysCooperative extends Command
         // L'instantané précède TOUTE écriture : c'est lui qui rend l'opération
         // annulable sans restauration de base.
         if ($chemin = $this->option('instantane')) {
-            $this->ecrireInstantane($chemin, $aCorriger);
+            if (! $this->ecrireInstantane($chemin, $aCorriger)) {
+                // On s'arrête AVANT d'écrire. Demander --instantane et ne pas
+                // l'obtenir, c'est avoir demandé un filet : corriger quand même
+                // reviendrait à réécrire 82 numéros PUSH sans aucun moyen de
+                // revenir en arrière, en ayant annoncé le contraire.
+                $this->error("Instantane impossible a ecrire : " . $chemin);
+                $this->line('Aucun compte n a ete modifie. Verifiez que le dossier existe et est accessible en ecriture.');
+
+                return Command::FAILURE;
+            }
+
             $this->info('Instantane des valeurs avant modification : ' . $chemin);
         } else {
             $this->warn('Aucun --instantane : cette execution ne sera pas annulable ligne a ligne.');
@@ -368,10 +378,20 @@ class RegulariserUsernamePanelysCooperative extends Command
      *
      * Le fichier contient tout ce qu'il faut pour revenir en arrière compte par
      * compte, sans dump de base ni accès aux logs applicatifs.
+     *
+     * Renvoie false si le fichier n'a pas pu être ouvert — dossier inexistant,
+     * droits manquants, chemin sur un disque réseau coupé. L'appelant doit
+     * alors renoncer à écrire : un fopen() en échec ne lève pas d'exception, il
+     * renvoie false, et fputcsv(false, …) se contente d'un avertissement que
+     * personne ne lit dans une sortie de cron.
      */
-    private function ecrireInstantane(string $chemin, array $aCorriger): void
+    private function ecrireInstantane(string $chemin, array $aCorriger): bool
     {
-        $fichier = fopen($chemin, 'w');
+        $fichier = @fopen($chemin, 'w');
+
+        if ($fichier === false) {
+            return false;
+        }
 
         fputcsv($fichier, ['user_id', 'reference_cooperative', 'sigle', 'nom', 'username_panelys_avant', 'username_panelys_apres']);
 
@@ -387,6 +407,8 @@ class RegulariserUsernamePanelysCooperative extends Command
         }
 
         fclose($fichier);
+
+        return true;
     }
 
     /**
