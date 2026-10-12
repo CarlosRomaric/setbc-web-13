@@ -4,7 +4,7 @@
     ============================================================================
 
     Cette page ne décide rien : elle poste des options à la commande
-    users:regulariser-username-panelys-cooperative et affiche sa sortie BRUTE.
+    users:regulariser-username-panelys et affiche sa sortie BRUTE.
     Aucun chiffre n'est recalculé ici — celui qui lit l'écran voit exactement ce
     que verrait un développeur dans son terminal.
 
@@ -76,20 +76,45 @@
 
         <h2 class="mb-1">Identifiants Panelys partagés</h2>
         <p class="text-muted">
-            Remet <code>username_panelys</code> des comptes <strong>COOPERATIVE</strong> sur
-            <code>225</code> + le téléphone de leur coopérative. Cette valeur est le
-            <code>senderNumber</code> de chaque transfert PUSH : un compte qui porte celle d'une autre
-            coopérative fait débiter le mauvais compte.
+            Remet <code>username_panelys</code> sur sa valeur attendue. Cette valeur est le
+            <code>senderNumber</code> de chaque transfert PUSH : un compte qui porte celle de quelqu'un
+            d'autre fait débiter le mauvais compte.
         </p>
 
+        <div class="alert alert-info small mb-2">
+            <strong>La règle dépend du profil</strong>, parce que le compte PUSH n'appartient pas à la
+            même personne :
+            <ul class="mb-0 mt-1">
+                <li><strong>Coopérative</strong> — <code>225</code> + le téléphone de la
+                    <em>coopérative</em> : l'administrateur opère au nom de la structure.</li>
+                <li><strong>Délégué</strong> — <code>225</code> + le téléphone <em>du délégué</em> :
+                    il dispose de son propre compte PUSH.</li>
+            </ul>
+        </div>
+
         <div class="alert alert-secondary small">
-            <strong>Hors périmètre :</strong> les profils ADG, DELEGUE et MAGASINIER, dont la règle reste à
+            <strong>Hors périmètre :</strong> les profils ADG et MAGASINIER, dont la règle reste à
             établir, ainsi que <code>COOPERATIVE-SUPERVISEUR</code>, qui hérite légitimement du numéro de
             son administrateur. Sans « Appliquer », rien n'est écrit.
         </div>
 
         <form id="formulaire" class="row g-3 align-items-end">
-            <div class="col-md-4">
+            <div class="col-md-3">
+                <label class="form-label" for="profil">Profil</label>
+                <select class="form-select" id="profil">
+                    <option value="cooperative">Coopérative — 225 + tél. de la coopérative</option>
+                    <option value="delegue">Délégué — 225 + tél. du délégué</option>
+                </select>
+                <div class="form-text">Décide de la règle de calcul.</div>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label" for="valeur">Identifiant à cibler</label>
+                <input type="text" class="form-control" id="valeur" placeholder="ex. 0796000001">
+                <div class="form-text">Les deux formes sont acceptées (avec ou sans 225).</div>
+            </div>
+
+            <div class="col-md-3">
                 <label class="form-label" for="reference">Référence de coopérative</label>
                 <input type="text" class="form-control" id="reference" placeholder="toutes (ex. SC020134)">
                 <div class="form-text">Vide = toutes les coopératives.</div>
@@ -218,6 +243,8 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': jeton, 'Accept': 'application/json' },
             body: JSON.stringify({
+                profil: document.getElementById('profil').value,
+                valeur: document.getElementById('valeur').value || null,
                 reference: document.getElementById('reference').value || null,
                 limite: document.getElementById('limite').value || null,
                 seulement_doublons: document.getElementById('seulement_doublons').checked,

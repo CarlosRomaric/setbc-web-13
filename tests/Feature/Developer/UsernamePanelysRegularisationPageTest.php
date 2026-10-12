@@ -51,6 +51,29 @@ class UsernamePanelysRegularisationPageTest extends TestCase
         return [$user, $cooperative];
     }
 
+    /**
+     * Un délégué qui porte l'identifiant de la coopérative de test « Alyssa
+     * Bridges » au lieu du sien. C'est le cas du mail du 7 octobre : 11 des 107
+     * comptes concernés sont des délégués.
+     */
+    private function delegueACorriger(): array
+    {
+        $cooperative = Agribusiness::factory()->create([
+            'phone' => '0707000002',
+            'reference' => 'SCTEST' . mt_rand(1000, 9999),
+        ]);
+
+        $user = User::factory()->create([
+            'type' => 'DELEGUE',
+            'agribusiness_id' => $cooperative->id,
+            'phone' => '0501020304',
+            'username_panelys' => '2250796000001',
+            'is_active' => 1,
+        ]);
+
+        return [$user, $cooperative];
+    }
+
     private function developpeur(): User
     {
         $user = User::factory()->create(['is_active' => 1]);
@@ -100,6 +123,7 @@ class UsernamePanelysRegularisationPageTest extends TestCase
 
         $reponse = $this->actingAs($this->developpeur())
             ->postJson(route('developer.username-panelys.run'), [
+                'profil' => 'cooperative',
                 'reference' => $cooperative->reference,
                 'appliquer' => false,
             ]);
@@ -127,6 +151,7 @@ class UsernamePanelysRegularisationPageTest extends TestCase
 
         $this->actingAs($this->developpeur())
             ->postJson(route('developer.username-panelys.run'), [
+                'profil' => 'cooperative',
                 'reference' => $cooperative->reference,
                 'appliquer' => true,
                 'confirmation' => 'oui',
@@ -148,6 +173,7 @@ class UsernamePanelysRegularisationPageTest extends TestCase
 
         $reponse = $this->actingAs($this->developpeur())
             ->postJson(route('developer.username-panelys.run'), [
+                'profil' => 'cooperative',
                 'reference' => $cooperative->reference,
                 'appliquer' => true,
                 'confirmation' => 'REGULARISER',
@@ -185,5 +211,97 @@ class UsernamePanelysRegularisationPageTest extends TestCase
         $this->actingAs($this->developpeur())
             ->get(route('developer.username-panelys.instantane', 'inexistant.csv'))
             ->assertNotFound();
+    }
+
+    /** @test */
+    public function un_delegue_recoit_son_propre_telephone_et_non_celui_de_sa_cooperative(): void
+    {
+        [$delegue, $cooperative] = $this->delegueACorriger();
+
+        $reponse = $this->actingAs($this->developpeur())
+            ->postJson(route('developer.username-panelys.run'), [
+                'profil' => 'delegue',
+                'reference' => $cooperative->reference,
+                'appliquer' => true,
+                'confirmation' => 'REGULARISER',
+            ]);
+
+        $reponse->assertOk()->assertJsonPath('profil', 'delegue');
+
+        // C'EST LE CŒUR DE CE TEST : le délégué doit porter SON numéro, pas
+        // celui de sa coopérative. Les deux règles se ressemblent dans le code
+        // et sont opposées dans leurs effets — intervertir les deux mettrait
+        // onze délégués sur le compte de leur structure, sans que rien ne casse
+        // visiblement.
+        $this->assertSame('2250501020304', $delegue->fresh()->username_panelys);
+        $this->assertNotSame('2250707000002', $delegue->fresh()->username_panelys);
+
+        $instantane = $reponse->json('instantane');
+        $this->assertNotNull($instantane);
+        @unlink(storage_path('app/regularisation-push/' . $instantane['nom']));
+    }
+
+    /** @test */
+    public function le_profil_cooperative_ne_touche_pas_aux_delegues(): void
+    {
+        [$delegue, $cooperative] = $this->delegueACorriger();
+
+        $this->actingAs($this->developpeur())
+            ->postJson(route('developer.username-panelys.run'), [
+                'profil' => 'cooperative',
+                'reference' => $cooperative->reference,
+                'appliquer' => true,
+                'confirmation' => 'REGULARISER',
+            ])
+            ->assertOk();
+
+        $this->assertSame(
+            '2250796000001',
+            $delegue->fresh()->username_panelys,
+            "Un profil ne doit jamais ecrire sur les comptes d'un autre profil."
+        );
+    }
+
+    /** @test */
+    public function l_identifiant_cible_restreint_bien_le_traitement(): void
+    {
+        [$delegue, ] = $this->delegueACorriger();
+
+        // Un autre délégué, non conforme lui aussi, mais qui ne porte PAS
+        // l'identifiant visé : il doit rester intact.
+        $autre = User::factory()->create([
+            'type' => 'DELEGUE',
+            'phone' => '0601020304',
+            'username_panelys' => '2250999999999',
+            'is_active' => 1,
+        ]);
+
+        $this->actingAs($this->developpeur())
+            ->postJson(route('developer.username-panelys.run'), [
+                'profil' => 'delegue',
+                'valeur' => '0796000001', // forme non prefixee, comme dans le mail
+                'appliquer' => true,
+                'confirmation' => 'REGULARISER',
+            ])
+            ->assertOk();
+
+        $this->assertSame('2250501020304', $delegue->fresh()->username_panelys);
+        $this->assertSame('2250999999999', $autre->fresh()->username_panelys);
+    }
+
+    /** @test */
+    public function un_profil_inconnu_est_refuse_avant_tout_appel_a_la_commande(): void
+    {
+        [$delegue, ] = $this->delegueACorriger();
+
+        $this->actingAs($this->developpeur())
+            ->postJson(route('developer.username-panelys.run'), [
+                'profil' => 'adg',
+                'appliquer' => true,
+                'confirmation' => 'REGULARISER',
+            ])
+            ->assertStatus(422);
+
+        $this->assertSame('2250796000001', $delegue->fresh()->username_panelys);
     }
 }

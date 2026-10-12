@@ -522,10 +522,11 @@ return [
                     'file' => 'tests/Feature/Developer/UsernamePanelysRegularisationPageTest.php',
                     'filter' => 'UsernamePanelysRegularisationPageTest',
                     'type' => 'feature',
-                    'count' => 7,
+                    'count' => 11,
                     'what' => "La page /developer/username-panelys, qui lance la commande "
-                        . "users:regulariser-username-panelys-cooperative : qui y accède, ce que fait la "
-                        . "simulation, et ce qu'il faut pour écrire réellement.",
+                        . "users:regulariser-username-panelys : qui y accède, ce que fait la simulation, "
+                        . "ce qu'il faut pour écrire réellement, et surtout que CHAQUE PROFIL applique sa "
+                        . "propre règle de calcul.",
                     'why' => "Cet écran réécrit le numéro PUSH de comptes coopératives — la valeur envoyée "
                         . "en senderNumber à chaque transfert. Une régression ici ne casse rien visiblement : "
                         . "elle fait débiter le mauvais compte.",
@@ -541,6 +542,18 @@ return [
                         "Toute écriture produit un instantané CSV contenant la valeur d'AVANT — sans lui, "
                             . "l'écran promettrait un retour arrière qu'il n'a pas tendu.",
                         "Le téléchargement d'un instantané refuse un nom qui ne désigne pas un fichier du dossier.",
+                        "⚠️ DEUX RÈGLES OPPOSÉES QUI SE RESSEMBLENT DANS LE CODE : un compte COOPERATIVE "
+                            . "reçoit 225 + le téléphone de la COOPÉRATIVE (il opère au nom de la structure), "
+                            . "un DELEGUE reçoit 225 + SON PROPRE téléphone (il a son compte PUSH). Les "
+                            . "intervertir ne casse rien visiblement : ça met onze délégués sur le compte de "
+                            . "leur structure. Le test vérifie la valeur obtenue ET celle qu'il ne faut pas obtenir.",
+                        "Un profil n'écrit JAMAIS sur les comptes d'un autre profil : le profil coopérative "
+                            . "laisse les délégués intacts.",
+                        "L'option « identifiant à cibler » restreint réellement le traitement, et accepte les "
+                            . "deux formes du numéro (0796000001 comme 2250796000001) — un délégué non conforme "
+                            . "qui porte un autre identifiant n'est pas touché.",
+                        "Un profil inconnu (ADG, MAGASINIER) est refusé par la validation AVANT tout appel à "
+                            . "la commande : leur règle n'est pas établie, deviner serait écrire au hasard.",
                     ],
                 ],
 
