@@ -225,6 +225,18 @@
                 </div>
             </div>
 
+            <!-- Identifiants Panelys partagés -->
+            <div class="col-md-6 col-lg-4">
+                <div class="text-center developer-card">
+                    <i class="fas fa-fingerprint tool-icon"></i>
+                    <h3>Identifiants Panelys</h3>
+                    <p class="text-muted">Repérer les comptes COOPERATIVE dont le numéro PUSH appartient à une autre coopérative, et les régulariser</p>
+                    <a href="{{ route('developer.username-panelys') }}" class="btn btn-developer">
+                        Ouvrir
+                    </a>
+                </div>
+            </div>
+
             <!-- System Information -->
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">

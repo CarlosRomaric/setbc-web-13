@@ -517,6 +517,33 @@ return [
             'summary' => "Les briques critiques du cœur métier : campagnes, scellés (traçabilité du cacao), "
                 . "scoring des coopératives, et les points d'entrée utilisés par l'application mobile.",
             'tests' => [
+                'username-panelys-ecran' => [
+                    'name' => "Écran de régularisation des identifiants Panelys",
+                    'file' => 'tests/Feature/Developer/UsernamePanelysRegularisationPageTest.php',
+                    'filter' => 'UsernamePanelysRegularisationPageTest',
+                    'type' => 'feature',
+                    'count' => 7,
+                    'what' => "La page /developer/username-panelys, qui lance la commande "
+                        . "users:regulariser-username-panelys-cooperative : qui y accède, ce que fait la "
+                        . "simulation, et ce qu'il faut pour écrire réellement.",
+                    'why' => "Cet écran réécrit le numéro PUSH de comptes coopératives — la valeur envoyée "
+                        . "en senderNumber à chaque transfert. Une régression ici ne casse rien visiblement : "
+                        . "elle fait débiter le mauvais compte.",
+                    'guards' => [
+                        "Un compte sans le rôle « developer » reçoit un 403, et un visiteur non connecté est renvoyé à la connexion.",
+                        "La simulation (mode par défaut) ne modifie RIEN en base — vérifié sur la valeur du compte après appel.",
+                        "⚠️ LE CAS LE PLUS PIÉGEUX : Artisan::call() fabrique une entrée qui se déclare "
+                            . "INTERACTIVE. La question confirm() de la commande était donc posée, personne "
+                            . "n'y répondait, et l'écriture était annulée en silence. Le test l'a révélé ; "
+                            . "le contrôleur passe désormais --no-interaction explicitement.",
+                        "Aucune écriture ne passe sans la phrase « REGULARISER » recopiée à la main : c'est la "
+                            . "SEULE confirmation humaine du dispositif, celle de la console étant écartée.",
+                        "Toute écriture produit un instantané CSV contenant la valeur d'AVANT — sans lui, "
+                            . "l'écran promettrait un retour arrière qu'il n'a pas tendu.",
+                        "Le téléchargement d'un instantané refuse un nom qui ne désigne pas un fichier du dossier.",
+                    ],
+                ],
+
                 'campaign' => [
                     'name' => 'Campagne en cours',
                     'file' => 'tests/Feature/Campaign/CurrentCampaignTest.php',
