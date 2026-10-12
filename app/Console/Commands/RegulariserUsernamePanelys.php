@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * ============================================================================
- *  REMETTRE CHAQUE ADMIN DE COOPÉRATIVE SUR SON PROPRE NUMÉRO PUSH
+ *  REMETTRE CHAQUE COMPTE SUR SON PROPRE NUMÉRO PUSH
  * ============================================================================
  *
  * `users.username_panelys` est l'identifiant du compte PUSH (Panelys) depuis
@@ -22,35 +22,43 @@ use Illuminate\Support\Facades\Log;
  * ----------------------------------------------------------------------------
  *
  * 107 comptes portent la MÊME valeur, 0796000001, répartis sur 98 coopératives
- * distinctes — dont 82 administrateurs de 82 coopératives différentes. Ce
- * numéro est celui du PCA d'une coopérative de TEST (« Alyssa Bridges »)
- * présente en production. Et le cas n'est pas isolé : 277 identifiants Panelys
- * sont partagés par plusieurs comptes.
+ * distinctes : 82 COOPERATIVE, 12 ADG, 11 DELEGUE, 2 MAGASINIER et 1
+ * COOPERATIVE-SUPERVISEUR. Ce numéro est celui du PCA d'une coopérative de TEST
+ * (« Alyssa Bridges ») présente en production. Et le cas n'est pas isolé : 277
+ * identifiants Panelys sont partagés par plusieurs comptes.
  *
  * L'origine n'est pas dans les données SETBC : aucune des fiches d'inscription
  * concernées ne porte ce numéro. Elle est dans la requête reçue — le chemin
  * API `POST /api/v1/create-coop` (AgribusinessController::createAgribusiness)
  * écrit `$request->get('username')` tel quel, SANS la garde d'unicité que
  * UserController applique pour les délégués. L'action Nova ValidateCooperative
- * fait de même.
+ * fait de même, et ValidateDelegue recopie elle aussi un username reçu sans
+ * contrôle.
  *
  * ----------------------------------------------------------------------------
- *  CE QUE CETTE COMMANDE FAIT, ET CE QU'ELLE NE FAIT PAS
+ *  DEUX PROFILS, DEUX RÈGLES — ET C'EST TOUT L'ENJEU
  * ----------------------------------------------------------------------------
  *
- * Elle ne traite QUE les comptes de type COOPERATIVE, pour lesquels la valeur
- * attendue est connue sans ambiguïté : « 225 » suivi du téléphone de la
- * coopérative (`agribusinesses.phone`), qui est la forme préfixée employée
- * côté Panelys. Les autres profils (ADG, DELEGUE, MAGASINIER,
- * COOPERATIVE-SUPERVISEUR) ont leurs propres règles et viendront ensuite —
- * notamment les superviseurs, qui héritent LÉGITIMEMENT du numéro de leur
- * administrateur dans CreateUser::save() : les corriger ici serait une erreur.
+ * La valeur attendue ne se calcule PAS de la même façon selon le profil, parce
+ * que le compte PUSH n'appartient pas à la même personne :
  *
- * Elle ne ferme pas non plus le mécanisme : la garde d'unicité sur create-coop
- * et ValidateCooperative fait l'objet d'un correctif séparé. Sans cette garde,
- * de nouvelles coopératives validées par la passerelle Panelys continueront
- * d'arriver avec un identifiant partagé — cette commande est donc faite pour
- * être REJOUÉE.
+ *   --profil=cooperative : « 225 » + le téléphone de la COOPÉRATIVE
+ *                          (agribusinesses.phone). Le compte administrateur
+ *                          opère au nom de la structure, pas en son nom propre.
+ *
+ *   --profil=delegue     : « 225 » + le téléphone DU DÉLÉGUÉ (users.phone).
+ *                          Un délégué dispose de son propre compte PUSH : c'est
+ *                          sur lui que ses opérations doivent être débitées, et
+ *                          sa coopérative n'entre pas dans le calcul.
+ *
+ * Appliquer la règle des coopératives à un délégué mettrait onze délégués sur
+ * le compte de leur structure ; l'inverse mettrait quatre-vingt-deux
+ * administrateurs sur leur numéro personnel. Le profil est donc demandé
+ * explicitement, et la commande refuse tout ce qu'elle ne sait pas calculer.
+ *
+ * Les profils ADG et MAGASINIER restent hors périmètre : leur règle n'est pas
+ * établie, et COOPERATIVE-SUPERVISEUR est exclu volontairement — il hérite
+ * LÉGITIMEMENT du numéro de son administrateur dans CreateUser::save().
  *
  * ----------------------------------------------------------------------------
  *  POURQUOI LA SIMULATION EST LE MODE PAR DÉFAUT
@@ -63,16 +71,18 @@ use Illuminate\Support\Facades\Log;
  * `--instantane` écrit la valeur AVANT modification, ligne à ligne, pour que
  * l'opération reste annulable sans restauration de base.
  */
-class RegulariserUsernamePanelysCooperative extends Command
+class RegulariserUsernamePanelys extends Command
 {
-    protected $signature = 'users:regulariser-username-panelys-cooperative
+    protected $signature = 'users:regulariser-username-panelys
+                            {--profil=cooperative : cooperative (225+telephone de la coop) ou delegue (225+telephone du delegue)}
                             {--reference= : ne traiter que cette cooperative (agribusinesses.reference)}
+                            {--valeur= : ne traiter que les comptes portant CETTE valeur (ex. 0796000001)}
                             {--seulement-doublons : ne traiter que les comptes dont la valeur actuelle est partagee par plusieurs utilisateurs}
                             {--instantane= : fichier CSV ou ecrire la valeur AVANT modification}
                             {--limite=0 : ne corriger que les N premiers comptes (0 = tous)}
                             {--appliquer : ECRIRE REELLEMENT (sans ce drapeau, simulation)}';
 
-    protected $description = "Remet username_panelys des comptes COOPERATIVE sur 225 + telephone de leur cooperative";
+    protected $description = "Remet username_panelys sur 225 + le telephone de la cooperative (profil cooperative) ou du delegue (profil delegue)";
 
     /**
      * Les écritures partent par lots de cette taille : une requête par compte
@@ -81,35 +91,69 @@ class RegulariserUsernamePanelysCooperative extends Command
      */
     private const TAILLE_LOT = 500;
 
+    /**
+     * Les graphies de `users.type` acceptées pour chaque profil.
+     *
+     * Le type est comparé sur plusieurs graphies parce que la base en contient
+     * plusieurs : NotifyPOSRechargePhoneNumber interroge 'cooperative' en
+     * minuscules, le code de création écrit 'COOPERATIVE'. Selon la collation,
+     * MySQL confond les deux et SQL Server aussi, mais on ne parie pas sur la
+     * collation d'une colonne pour décider qui on modifie.
+     */
+    private const TYPES = [
+        'cooperative' => ['COOPERATIVE', 'cooperative', 'Cooperative'],
+        'delegue' => ['DELEGUE', 'delegue', 'Delegue'],
+    ];
+
     public function handle()
     {
-        $comptes = $this->comptesCooperative();
+        $profil = strtolower(trim((string) $this->option('profil')));
+
+        if (! isset(self::TYPES[$profil])) {
+            $this->error("Profil inconnu : « {$profil} ».");
+            $this->line('Valeurs acceptees : ' . implode(', ', array_keys(self::TYPES)) . '.');
+            $this->line("Chaque profil a sa propre regle de calcul : se tromper ici, c'est ecrire le numero d'une structure sur un compte personnel, ou l'inverse.");
+
+            return Command::FAILURE;
+        }
+
+        $comptes = $this->comptes($profil);
 
         if ($comptes->isEmpty()) {
-            $this->warn('Aucun compte COOPERATIVE trouve' . ($this->option('reference') ? ' pour cette reference.' : '.'));
+            $this->warn('Aucun compte ' . strtoupper($profil) . ' ne correspond aux criteres.');
 
             return Command::SUCCESS;
         }
 
-        // Le repérage des doublons se fait sur la base ENTIÈRE, même quand
-        // --reference restreint le traitement : savoir qu'une valeur est
-        // partagée suppose de regarder tous ceux qui la portent, y compris les
-        // comptes qu'on ne corrigera pas.
+        // Le repérage des doublons se fait sur la base ENTIÈRE, tous profils
+        // confondus, même quand --reference ou --valeur restreint le traitement :
+        // savoir qu'une valeur est partagée suppose de regarder tous ceux qui la
+        // portent, y compris les comptes qu'on ne corrigera pas.
         $partages = $this->valeursPartagees();
 
         $aCorriger = [];
         $conformes = 0;
         $ignores = [];
+        $horsPerimetre = [];
         $horsDoublons = 0;
 
         foreach ($comptes as $compte) {
-            $attendu = $this->valeurAttendue($compte->telephone_cooperative);
+            // Profil cooperative : un compte dont la coopérative est introuvable
+            // n'a pas de valeur de référence. Avant, la jointure interne le
+            // faisait disparaître du rapport sans un mot — or c'est précisément
+            // le genre de compte susceptible de porter un identifiant douteux.
+            if ($profil === 'cooperative' && $compte->reference_cooperative === null) {
+                $horsPerimetre[] = $compte;
+
+                continue;
+            }
+
+            $attendu = $this->valeurAttendue($profil, $compte);
 
             if ($attendu === null) {
-                // Sans téléphone de coopérative exploitable, on n'a aucune
-                // valeur de référence. Inventer ici (en retombant sur le
-                // téléphone du compte, par exemple) reviendrait à fabriquer un
-                // identifiant PUSH qui n'existe pas chez Panelys.
+                // Sans téléphone exploitable, on n'a aucune valeur de référence.
+                // Inventer ici reviendrait à fabriquer un identifiant PUSH qui
+                // n'existe pas chez Panelys.
                 $ignores[] = $compte;
 
                 continue;
@@ -142,7 +186,7 @@ class RegulariserUsernamePanelysCooperative extends Command
             $aCorriger = array_slice($aCorriger, 0, $limite);
         }
 
-        $this->afficherRapport($comptes->count(), $conformes, $aCorriger, $ignores, $horsDoublons, $partages);
+        $this->afficherRapport($profil, $comptes->count(), $conformes, $aCorriger, $ignores, $horsPerimetre, $horsDoublons, $partages);
 
         if (empty($aCorriger)) {
             $this->info('Rien a corriger.');
@@ -160,10 +204,10 @@ class RegulariserUsernamePanelysCooperative extends Command
         // L'instantané précède TOUTE écriture : c'est lui qui rend l'opération
         // annulable sans restauration de base.
         if ($chemin = $this->option('instantane')) {
-            if (! $this->ecrireInstantane($chemin, $aCorriger)) {
+            if (! $this->ecrireInstantane($chemin, $profil, $aCorriger)) {
                 // On s'arrête AVANT d'écrire. Demander --instantane et ne pas
                 // l'obtenir, c'est avoir demandé un filet : corriger quand même
-                // reviendrait à réécrire 82 numéros PUSH sans aucun moyen de
+                // reviendrait à réécrire des numéros PUSH sans aucun moyen de
                 // revenir en arrière, en ayant annoncé le contraire.
                 $this->error("Instantane impossible a ecrire : " . $chemin);
                 $this->line('Aucun compte n a ete modifie. Verifiez que le dossier existe et est accessible en ecriture.');
@@ -180,7 +224,7 @@ class RegulariserUsernamePanelysCooperative extends Command
         // renvoie sa valeur par defaut — false — et la commande s'annulerait a
         // chaque passage, silencieusement.
         if ($this->input->isInteractive()) {
-            if (! $this->confirm('Reecrire le numero PUSH de ' . count($aCorriger) . ' comptes COOPERATIVE ?', false)) {
+            if (! $this->confirm('Reecrire le numero PUSH de ' . count($aCorriger) . ' comptes ' . strtoupper($profil) . ' ?', false)) {
                 $this->warn('Annule.');
 
                 return Command::SUCCESS;
@@ -189,12 +233,15 @@ class RegulariserUsernamePanelysCooperative extends Command
 
         $this->ecrire($aCorriger);
 
-        Log::info('users:regulariser-username-panelys-cooperative', [
+        Log::info('users:regulariser-username-panelys', [
+            'profil' => $profil,
             'reference' => $this->option('reference'),
+            'valeur' => $this->option('valeur'),
             'seulement_doublons' => (bool) $this->option('seulement-doublons'),
             'comptes_examines' => $comptes->count(),
             'comptes_corriges' => count($aCorriger),
             'comptes_ignores' => count($ignores),
+            'comptes_hors_perimetre' => count($horsPerimetre),
             // De quoi reconstituer l'opération sans l'instantané : on borne la
             // trace, un log de 2 700 lignes n'est plus une trace.
             'corrections' => array_slice(array_map(function ($c) {
@@ -214,23 +261,20 @@ class RegulariserUsernamePanelysCooperative extends Command
     }
 
     /**
-     * Les comptes administrateurs de coopérative, avec le téléphone de leur
-     * coopérative.
+     * Les comptes du profil demandé, avec ce qu'il faut pour calculer et pour
+     * afficher.
      *
-     * Le type est comparé sur plusieurs graphies parce que la base en contient
-     * plusieurs : NotifyPOSRechargePhoneNumber interroge 'cooperative' en
-     * minuscules, le code de création écrit 'COOPERATIVE'. Selon la collation,
-     * MySQL confond les deux et SQL Server aussi, mais on ne parie pas sur la
-     * collation d'une colonne pour décider qui on modifie.
-     *
-     * COOPERATIVE-SUPERVISEUR est volontairement EXCLU : ces comptes héritent
-     * du numéro de leur administrateur, c'est le comportement attendu.
+     * La jointure sur les coopératives est un LEFT JOIN, pas un INNER JOIN :
+     * c'est ce qui permet de COMPTER les comptes dont la coopérative est
+     * introuvable au lieu de les faire disparaître du rapport. Pour le profil
+     * délégué, la coopérative n'est de toute façon qu'une information
+     * d'affichage — elle n'entre pas dans le calcul.
      */
-    private function comptesCooperative()
+    private function comptes(string $profil)
     {
         $requete = DB::table('users')
-            ->join('agribusinesses', 'agribusinesses.id', '=', 'users.agribusiness_id')
-            ->whereIn('users.type', ['COOPERATIVE', 'cooperative', 'Cooperative'])
+            ->leftJoin('agribusinesses', 'agribusinesses.id', '=', 'users.agribusiness_id')
+            ->whereIn('users.type', self::TYPES[$profil])
             ->select([
                 'users.id',
                 'users.username_panelys',
@@ -238,7 +282,6 @@ class RegulariserUsernamePanelysCooperative extends Command
                 'users.lastname',
                 'users.firstname',
                 'users.is_active',
-                'agribusinesses.id as agribusiness_id',
                 'agribusinesses.reference as reference_cooperative',
                 'agribusinesses.sigle',
                 'agribusinesses.phone as telephone_cooperative',
@@ -247,6 +290,19 @@ class RegulariserUsernamePanelysCooperative extends Command
 
         if ($reference = $this->option('reference')) {
             $requete->where('agribusinesses.reference', '=', trim($reference));
+        }
+
+        // --valeur accepte les deux formes du même numéro : celle du mail
+        // (0796000001) et la forme préfixée stockée en base (2250796000001).
+        if ($valeur = $this->option('valeur')) {
+            $chiffres = preg_replace('/\D+/', '', (string) $valeur);
+            $formes = array_values(array_unique(array_filter([
+                $chiffres,
+                '225' . $chiffres,
+                (strlen($chiffres) === 13 && strpos($chiffres, '225') === 0) ? substr($chiffres, 3) : null,
+            ])));
+
+            $requete->whereIn('users.username_panelys', $formes);
         }
 
         return $requete->get();
@@ -283,8 +339,22 @@ class RegulariserUsernamePanelysCooperative extends Command
     }
 
     /**
-     * La valeur attendue : « 225 » suivi du téléphone national de la
-     * coopérative, ou null si ce téléphone n'est pas exploitable.
+     * La valeur attendue selon le profil.
+     *
+     * C'est le seul endroit où la règle diffère, et il tient en deux lignes :
+     * la coopérative opère avec le numéro de la structure, le délégué avec le
+     * sien. Tout le reste de la commande est commun.
+     */
+    private function valeurAttendue(string $profil, $compte): ?string
+    {
+        $source = $profil === 'delegue' ? $compte->phone : $compte->telephone_cooperative;
+
+        return $this->formePrefixee($source);
+    }
+
+    /**
+     * « 225 » suivi du numéro national, ou null si le numéro n'est pas
+     * exploitable.
      *
      * Le téléphone stocké n'est pas normalisé en base : on y trouve des
      * espaces, des points, un « +225 » ou un « 225 » déjà en tête. On ramène
@@ -293,11 +363,11 @@ class RegulariserUsernamePanelysCooperative extends Command
      * Le contrôle de longueur n'est pas cosmétique : un numéro ivoirien compte
      * 10 chiffres depuis 2021. Écrire un identifiant PUSH plus court, c'est
      * remplacer un mauvais numéro par un numéro inexistant — on préfère
-     * signaler la coopérative et ne rien toucher.
+     * signaler le compte et ne rien toucher.
      */
-    private function valeurAttendue(?string $telephoneCooperative): ?string
+    private function formePrefixee(?string $telephone): ?string
     {
-        $chiffres = preg_replace('/\D+/', '', (string) $telephoneCooperative);
+        $chiffres = preg_replace('/\D+/', '', (string) $telephone);
 
         if ($chiffres === '') {
             return null;
@@ -318,18 +388,29 @@ class RegulariserUsernamePanelysCooperative extends Command
     }
 
     private function afficherRapport(
+        string $profil,
         int $examines,
         int $conformes,
         array $aCorriger,
         array $ignores,
+        array $horsPerimetre,
         int $horsDoublons,
         array $partages
     ): void {
+        $regle = $profil === 'delegue'
+            ? '225 + users.phone (telephone du delegue)'
+            : '225 + agribusinesses.phone (telephone de la cooperative)';
+
         $this->line('');
-        $this->info('Comptes COOPERATIVE examines : ' . $examines);
+        $this->info('Profil ' . strtoupper($profil) . ' — regle : ' . $regle);
+        $this->line('  Comptes examines            : ' . $examines);
         $this->line('  Deja conformes              : ' . $conformes);
         $this->line('  A CORRIGER                  : ' . count($aCorriger));
-        $this->line('  Ignores (telephone coop inexploitable) : ' . count($ignores));
+        $this->line('  Ignores (telephone inexploitable) : ' . count($ignores));
+
+        if (! empty($horsPerimetre)) {
+            $this->line('  Hors perimetre (cooperative introuvable) : ' . count($horsPerimetre));
+        }
 
         if ($horsDoublons > 0) {
             $this->line('  Ecartes par --seulement-doublons : ' . $horsDoublons);
@@ -341,11 +422,12 @@ class RegulariserUsernamePanelysCooperative extends Command
             $this->line('');
             $this->line('Corrections prevues (20 premieres) :');
             $this->table(
-                ['user_id', 'cooperative', 'actuel', 'comptes partageant', 'attendu'],
+                ['user_id', 'nom', 'cooperative', 'actuel', 'partage par', 'attendu'],
                 array_map(function ($c) {
                     return [
                         $c->id,
-                        $c->reference_cooperative . ' (' . $c->sigle . ')',
+                        trim($c->lastname . ' ' . $c->firstname),
+                        $c->reference_cooperative === null ? '(aucune)' : $c->reference_cooperative,
                         $c->username_panelys === null ? '(vide)' : $c->username_panelys,
                         $c->comptes_partageant,
                         $c->valeur_attendue,
@@ -360,15 +442,30 @@ class RegulariserUsernamePanelysCooperative extends Command
 
         if (! empty($ignores)) {
             $this->line('');
-            $this->warn('Cooperatives au telephone inexploitable (aucune action possible) :');
+            $this->warn('Comptes au telephone inexploitable (aucune action possible) :');
 
             foreach (array_slice($ignores, 0, 20) as $c) {
-                $this->line('  . user ' . $c->id . ' / ' . $c->reference_cooperative
-                    . ' : telephone coop = ' . ($c->telephone_cooperative === null ? '(vide)' : '"' . $c->telephone_cooperative . '"'));
+                $source = $profil === 'delegue' ? $c->phone : $c->telephone_cooperative;
+                $this->line('  . user ' . $c->id . ' / ' . ($c->reference_cooperative ?: 'sans cooperative')
+                    . ' : telephone = ' . ($source === null ? '(vide)' : '"' . $source . '"'));
             }
 
             if (count($ignores) > 20) {
                 $this->line('  . ... et ' . (count($ignores) - 20) . ' autres');
+            }
+        }
+
+        if (! empty($horsPerimetre)) {
+            $this->line('');
+            $this->warn('Comptes dont la cooperative est introuvable (a instruire a la main) :');
+
+            foreach (array_slice($horsPerimetre, 0, 10) as $c) {
+                $this->line('  . user ' . $c->id . ' : username_panelys = '
+                    . ($c->username_panelys === null ? '(vide)' : $c->username_panelys));
+            }
+
+            if (count($horsPerimetre) > 10) {
+                $this->line('  . ... et ' . (count($horsPerimetre) - 10) . ' autres');
             }
         }
     }
@@ -385,7 +482,7 @@ class RegulariserUsernamePanelysCooperative extends Command
      * renvoie false, et fputcsv(false, …) se contente d'un avertissement que
      * personne ne lit dans une sortie de cron.
      */
-    private function ecrireInstantane(string $chemin, array $aCorriger): bool
+    private function ecrireInstantane(string $chemin, string $profil, array $aCorriger): bool
     {
         $fichier = @fopen($chemin, 'w');
 
@@ -393,11 +490,12 @@ class RegulariserUsernamePanelysCooperative extends Command
             return false;
         }
 
-        fputcsv($fichier, ['user_id', 'reference_cooperative', 'sigle', 'nom', 'username_panelys_avant', 'username_panelys_apres']);
+        fputcsv($fichier, ['user_id', 'profil', 'reference_cooperative', 'sigle', 'nom', 'username_panelys_avant', 'username_panelys_apres']);
 
         foreach ($aCorriger as $c) {
             fputcsv($fichier, [
                 $c->id,
+                $profil,
                 $c->reference_cooperative,
                 $c->sigle,
                 trim($c->lastname . ' ' . $c->firstname),
@@ -415,8 +513,8 @@ class RegulariserUsernamePanelysCooperative extends Command
      * Les écritures sont regroupées par valeur attendue : deux comptes de la
      * MÊME coopérative attendent le même numéro, une seule requête suffit pour
      * les deux. Le tout dans une transaction — un passage interrompu au milieu
-     * laisserait une moitié des coopératives sur l'ancien numéro et l'autre sur
-     * le nouveau, sans trace de la frontière.
+     * laisserait une moitié des comptes sur l'ancien numéro et l'autre sur le
+     * nouveau, sans trace de la frontière.
      */
     private function ecrire(array $aCorriger): void
     {

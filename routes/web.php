@@ -569,7 +569,7 @@
         Route::post('/developer/tests/run', [\App\Http\Controllers\TestRunnerController::class, 'run'])->name('developer.tests.run');
 
         // Régularisation des identifiants Panelys partagés (lance la commande
-        // users:regulariser-username-panelys-cooperative et affiche sa sortie)
+        // users:regulariser-username-panelys et affiche sa sortie)
         Route::get('/developer/username-panelys', [\App\Http\Controllers\UsernamePanelysRegularisationController::class, 'index'])->name('developer.username-panelys');
         Route::post('/developer/username-panelys/run', [\App\Http\Controllers\UsernamePanelysRegularisationController::class, 'run'])->name('developer.username-panelys.run');
         Route::get('/developer/username-panelys/instantane/{nom}', [\App\Http\Controllers\UsernamePanelysRegularisationController::class, 'instantane'])->name('developer.username-panelys.instantane');

@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
  *  LANCER LA RÉGULARISATION DES IDENTIFIANTS PANELYS DEPUIS LE NAVIGATEUR
  * ============================================================================
  *
- * La commande `users:regulariser-username-panelys-cooperative` fait tout le
+ * La commande `users:regulariser-username-panelys` fait tout le
  * travail. Cet écran ne fait que l'appeler et montrer sa sortie : aucune règle
  * métier n'est dupliquée ici, sans quoi l'écran et la ligne de commande
  * finiraient par ne plus dire la même chose.
@@ -87,7 +87,12 @@ class UsernamePanelysRegularisationController extends Controller
         $this->authorize('viewDeveloper');
 
         $donnees = $request->validate([
+            // Le profil décide de la RÈGLE DE CALCUL, pas seulement du filtre :
+            // coopérative = numéro de la structure, délégué = numéro personnel.
+            // Une valeur inattendue ne doit donc jamais atteindre la commande.
+            'profil' => 'required|in:cooperative,delegue',
             'reference' => 'nullable|string|max:50',
+            'valeur' => 'nullable|string|max:20',
             'seulement_doublons' => 'nullable|boolean',
             'limite' => 'nullable|integer|min:0|max:5000',
             'appliquer' => 'nullable|boolean',
@@ -103,10 +108,14 @@ class UsernamePanelysRegularisationController extends Controller
             ], 422);
         }
 
-        $options = [];
+        $options = ['--profil' => $donnees['profil']];
 
         if (! empty($donnees['reference'])) {
             $options['--reference'] = trim($donnees['reference']);
+        }
+
+        if (! empty($donnees['valeur'])) {
+            $options['--valeur'] = trim($donnees['valeur']);
         }
 
         if (! empty($donnees['seulement_doublons'])) {
@@ -144,7 +153,7 @@ class UsernamePanelysRegularisationController extends Controller
         @set_time_limit(300);
 
         try {
-            $code = Artisan::call('users:regulariser-username-panelys-cooperative', $options);
+            $code = Artisan::call('users:regulariser-username-panelys', $options);
             $sortie = Artisan::output();
         } catch (\Throwable $e) {
             Log::error('developer.username-panelys.run: echec', [
@@ -174,6 +183,7 @@ class UsernamePanelysRegularisationController extends Controller
         return response()->json([
             'success' => true,
             'applique' => $appliquer,
+            'profil' => $donnees['profil'],
             'code_sortie' => $code,
             'sortie' => $sortie,
             'instantane' => ($instantane && file_exists($instantane['chemin_absolu']))
