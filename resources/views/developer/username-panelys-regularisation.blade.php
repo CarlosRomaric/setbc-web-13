@@ -89,13 +89,16 @@
                     <em>coopérative</em> : l'administrateur opère au nom de la structure.</li>
                 <li><strong>Délégué</strong> — <code>225</code> + le téléphone <em>du délégué</em> :
                     il dispose de son propre compte PUSH.</li>
+                <li><strong>ADG et magasinier</strong> — <em>aucune valeur</em> : ces profils n'ont
+                    pas de compte de monnaie électronique rattaché au système, donc toute valeur
+                    présente est celle de quelqu'un d'autre. La colonne est vidée.</li>
             </ul>
         </div>
 
         <div class="alert alert-secondary small">
-            <strong>Hors périmètre :</strong> les profils ADG et MAGASINIER, dont la règle reste à
-            établir, ainsi que <code>COOPERATIVE-SUPERVISEUR</code>, qui hérite légitimement du numéro de
-            son administrateur. Sans « Appliquer », rien n'est écrit.
+            <strong>Hors périmètre :</strong> <code>COOPERATIVE-SUPERVISEUR</code>, qui hérite
+            légitimement du numéro de son administrateur — le corriger le couperait de son compte.
+            Sans « Appliquer », rien n'est écrit.
         </div>
 
         <form id="formulaire" class="row g-3 align-items-end">
@@ -104,6 +107,8 @@
                 <select class="form-select" id="profil">
                     <option value="cooperative">Coopérative — 225 + tél. de la coopérative</option>
                     <option value="delegue">Délégué — 225 + tél. du délégué</option>
+                    <option value="adg">ADG — aucune valeur</option>
+                    <option value="magasinier">Magasinier — aucune valeur</option>
                 </select>
                 <div class="form-text">Décide de la règle de calcul.</div>
             </div>

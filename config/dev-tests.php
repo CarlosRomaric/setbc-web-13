@@ -522,7 +522,7 @@ return [
                     'file' => 'tests/Feature/Developer/UsernamePanelysRegularisationPageTest.php',
                     'filter' => 'UsernamePanelysRegularisationPageTest',
                     'type' => 'feature',
-                    'count' => 11,
+                    'count' => 15,
                     'what' => "La page /developer/username-panelys, qui lance la commande "
                         . "users:regulariser-username-panelys : qui y accède, ce que fait la simulation, "
                         . "ce qu'il faut pour écrire réellement, et surtout que CHAQUE PROFIL applique sa "
@@ -552,8 +552,14 @@ return [
                         "L'option « identifiant à cibler » restreint réellement le traitement, et accepte les "
                             . "deux formes du numéro (0796000001 comme 2250796000001) — un délégué non conforme "
                             . "qui porte un autre identifiant n'est pas touché.",
-                        "Un profil inconnu (ADG, MAGASINIER) est refusé par la validation AVANT tout appel à "
-                            . "la commande : leur règle n'est pas établie, deviner serait écrire au hasard.",
+                        "Un profil sans règle établie (PISTEUR) est refusé par la validation AVANT tout appel "
+                            . "à la commande : deviner reviendrait à écrire au hasard.",
+                        "⚠️ UNE TROISIÈME RÈGLE, QUI N'ÉCRIT RIEN : ADG et MAGASINIER n'ont AUCUN compte de "
+                            . "monnaie électronique rattaché au système. Leur valeur attendue est donc l'ABSENCE "
+                            . "de valeur : la colonne est mise à NULL, jamais remplacée par un autre numéro. "
+                            . "Le test vérifie bien NULL et non la chaîne vide — les deux se comporteraient "
+                            . "différemment face aux whereNull du reste de l'application.",
+                        "Vider les ADG ne touche pas les délégués, qui eux ont un vrai compte PUSH.",
                     ],
                 ],
 
@@ -634,7 +640,7 @@ return [
                     'file' => 'tests/Feature/DelegueSave/DelegueSaveAgrementColumnTest.php',
                     'filter' => 'DelegueSaveAgrementColumnTest|DelegueSaveCccColumnsVisibilityTest',
                     'type' => 'feature',
-                    'count' => 11,
+                    'count' => 15,
                     'what' => "Les colonnes « Matricule cooperative » et « Agrement » de l'écran des "
                         . "demandes de creation de delegues. Verifie que le verdict d'agrement suit la "
                         . "regle du modele CCC, et que les trois situations restent distinctes.",
@@ -1632,7 +1638,7 @@ return [
                     'file' => 'tests/Feature/Agribusiness/AgribusinessFiltreDepartementTest.php',
                     'filter' => 'AgribusinessFiltreDepartementTest',
                     'type' => 'feature',
-                    'count' => 11,
+                    'count' => 15,
                     'what' => "Le critère « Département » du panneau de recherche propose une liste "
                         . "construite sur les départements réellement présents : sans doublon, triée, "
                         . "sans valeur vide, limitée aux coopératives préfixées SC, bornée au "
@@ -2557,7 +2563,7 @@ return [
                     'file' => 'tests/Feature/Purchase/YearPurchaseTableScopeTest.php',
                     'filter' => 'YearPurchaseTableScopeTest',
                     'type' => 'feature',
-                    'count' => 11,
+                    'count' => 15,
                     'what' => "L'écran d'historique d'une campagne PASSÉE : la campagne affichée profil "
                         . "par profil, l'indifférence à la spéculation de session, la recherche et les "
                         . "filtres qui ne doivent pas la faire perdre, et l'absence d'effet de bord sur "
@@ -3085,7 +3091,7 @@ return [
                     'file' => 'tests/Feature/Guide/ManageGuideQuestionsTest.php',
                     'filter' => 'ManageGuideQuestionsTest',
                     'type' => 'feature',
-                    'count' => 11,
+                    'count' => 15,
                     'what' => "L'écran où un gestionnaire ajoute/édite/publie/supprime les questions et choisit "
                         . "leurs publics. Sans la permission GUIDE GESTION, la page renvoie 403 ; avec elle, la "
                         . "porte s'ouvre. Une question sans public est refusée ; l'édition remplace les publics "
@@ -3552,7 +3558,7 @@ return [
                     'file' => 'tests/Feature/Purchase/PurchaseEvolutionChartScopeTest.php',
                     'filter' => 'PurchaseEvolutionChartScopeTest',
                     'type' => 'feature',
-                    'count' => 11,
+                    'count' => 15,
                     'what' => "Cacao sélectionné → campagnes cacao ; café → café ; TOUT → les deux. Plus le "
                         . "cas où personne n'a encore touché au sélecteur, et celui d'un produit dont la "
                         . "campagne est close.",
