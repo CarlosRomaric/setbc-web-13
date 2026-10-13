@@ -74,7 +74,7 @@ use Illuminate\Support\Facades\Log;
 class RegulariserUsernamePanelys extends Command
 {
     protected $signature = 'users:regulariser-username-panelys
-                            {--profil=cooperative : cooperative (225+telephone de la coop) ou delegue (225+telephone du delegue)}
+                            {--profil=cooperative : cooperative, delegue, adg ou magasinier (voir la table des regles)}
                             {--reference= : ne traiter que cette cooperative (agribusinesses.reference)}
                             {--valeur= : ne traiter que les comptes portant CETTE valeur (ex. 0796000001)}
                             {--seulement-doublons : ne traiter que les comptes dont la valeur actuelle est partagee par plusieurs utilisateurs}
@@ -82,7 +82,7 @@ class RegulariserUsernamePanelys extends Command
                             {--limite=0 : ne corriger que les N premiers comptes (0 = tous)}
                             {--appliquer : ECRIRE REELLEMENT (sans ce drapeau, simulation)}';
 
-    protected $description = "Remet username_panelys sur 225 + le telephone de la cooperative (profil cooperative) ou du delegue (profil delegue)";
+    protected $description = "Remet username_panelys sur sa valeur attendue : 225+telephone (cooperative, delegue) ou AUCUNE valeur (adg, magasinier)";
 
     /**
      * Les écritures partent par lots de cette taille : une requête par compte
@@ -103,6 +103,29 @@ class RegulariserUsernamePanelys extends Command
     private const TYPES = [
         'cooperative' => ['COOPERATIVE', 'cooperative', 'Cooperative'],
         'delegue' => ['DELEGUE', 'delegue', 'Delegue'],
+        'adg' => ['ADG', 'adg', 'Adg'],
+        'magasinier' => ['MAGASINIER', 'magasinier', 'Magasinier'],
+    ];
+
+    /**
+     * La règle de calcul de chaque profil.
+     *
+     *   telephone_cooperative : « 225 » + agribusinesses.phone
+     *   telephone_utilisateur : « 225 » + users.phone
+     *   aucune                : la colonne doit être VIDE
+     *
+     * Le troisième cas n'est pas une absence de règle, c'est une règle à part
+     * entière : un ADG et un magasinier n'ont AUCUN compte de monnaie
+     * électronique rattaché au système. Ils n'émettent donc jamais de transfert
+     * PUSH, et toute valeur dans cette colonne est forcément celle de quelqu'un
+     * d'autre — un identifiant hérité d'un chemin de création qui n'aurait pas
+     * dû l'écrire.
+     */
+    private const REGLES = [
+        'cooperative' => 'telephone_cooperative',
+        'delegue' => 'telephone_utilisateur',
+        'adg' => 'aucune',
+        'magasinier' => 'aucune',
     ];
 
     public function handle()
@@ -148,6 +171,32 @@ class RegulariserUsernamePanelys extends Command
                 continue;
             }
 
+            $actuel = trim((string) $compte->username_panelys);
+
+            // Profils SANS compte de monnaie electronique : la valeur attendue
+            // est l'absence de valeur. Aucun telephone n'entre dans le calcul,
+            // donc aucun compte ne peut etre « ignore faute de numero » — ce qui
+            // rend ce chemin plus simple ET plus sur que les deux autres.
+            if (self::REGLES[$profil] === 'aucune') {
+                if ($actuel === '') {
+                    $conformes++;
+
+                    continue;
+                }
+
+                if ($this->option('seulement-doublons') && ! isset($partages[$actuel])) {
+                    $horsDoublons++;
+
+                    continue;
+                }
+
+                $compte->valeur_attendue = null;
+                $compte->comptes_partageant = $partages[$actuel] ?? 1;
+                $aCorriger[] = $compte;
+
+                continue;
+            }
+
             $attendu = $this->valeurAttendue($profil, $compte);
 
             if ($attendu === null) {
@@ -158,8 +207,6 @@ class RegulariserUsernamePanelys extends Command
 
                 continue;
             }
-
-            $actuel = trim((string) $compte->username_panelys);
 
             if ($actuel === $attendu) {
                 $conformes++;
@@ -224,7 +271,11 @@ class RegulariserUsernamePanelys extends Command
         // renvoie sa valeur par defaut — false — et la commande s'annulerait a
         // chaque passage, silencieusement.
         if ($this->input->isInteractive()) {
-            if (! $this->confirm('Reecrire le numero PUSH de ' . count($aCorriger) . ' comptes ' . strtoupper($profil) . ' ?', false)) {
+            $action = self::REGLES[$profil] === 'aucune'
+                ? 'Vider le username_panelys de '
+                : 'Reecrire le numero PUSH de ';
+
+            if (! $this->confirm($action . count($aCorriger) . ' comptes ' . strtoupper($profil) . ' ?', false)) {
                 $this->warn('Annule.');
 
                 return Command::SUCCESS;
@@ -397,16 +448,23 @@ class RegulariserUsernamePanelys extends Command
         int $horsDoublons,
         array $partages
     ): void {
-        $regle = $profil === 'delegue'
-            ? '225 + users.phone (telephone du delegue)'
-            : '225 + agribusinesses.phone (telephone de la cooperative)';
+        $regles = [
+            'telephone_cooperative' => '225 + agribusinesses.phone (telephone de la cooperative)',
+            'telephone_utilisateur' => '225 + users.phone (telephone du delegue)',
+            'aucune' => 'AUCUNE valeur (pas de compte de monnaie electronique rattache)',
+        ];
+
+        $regle = $regles[self::REGLES[$profil]];
 
         $this->line('');
         $this->info('Profil ' . strtoupper($profil) . ' — regle : ' . $regle);
         $this->line('  Comptes examines            : ' . $examines);
         $this->line('  Deja conformes              : ' . $conformes);
         $this->line('  A CORRIGER                  : ' . count($aCorriger));
-        $this->line('  Ignores (telephone inexploitable) : ' . count($ignores));
+
+        if (self::REGLES[$profil] !== 'aucune') {
+            $this->line('  Ignores (telephone inexploitable) : ' . count($ignores));
+        }
 
         if (! empty($horsPerimetre)) {
             $this->line('  Hors perimetre (cooperative introuvable) : ' . count($horsPerimetre));
@@ -430,7 +488,7 @@ class RegulariserUsernamePanelys extends Command
                         $c->reference_cooperative === null ? '(aucune)' : $c->reference_cooperative,
                         $c->username_panelys === null ? '(vide)' : $c->username_panelys,
                         $c->comptes_partageant,
-                        $c->valeur_attendue,
+                        $c->valeur_attendue === null ? '(aucune)' : $c->valeur_attendue,
                     ];
                 }, array_slice($aCorriger, 0, 20))
             );
@@ -521,14 +579,18 @@ class RegulariserUsernamePanelys extends Command
         $parValeur = [];
 
         foreach ($aCorriger as $c) {
-            $parValeur[$c->valeur_attendue][] = $c->id;
+            // Une cle de tableau PHP ne peut pas valoir null : les comptes a
+            // vider sont groupes sous la chaine vide, et c'est NULL qui part en
+            // base. La distinction compte — une chaine vide se comparerait mal
+            // aux `whereNull` du reste de l'application.
+            $parValeur[$c->valeur_attendue === null ? '' : $c->valeur_attendue][] = $c->id;
         }
 
         DB::transaction(function () use ($parValeur) {
             foreach ($parValeur as $valeur => $identifiants) {
                 foreach (array_chunk($identifiants, self::TAILLE_LOT) as $lot) {
                     DB::table('users')->whereIn('id', $lot)->update([
-                        'username_panelys' => (string) $valeur,
+                        'username_panelys' => $valeur === '' ? null : (string) $valeur,
                         'updated_at' => now(),
                     ]);
                 }

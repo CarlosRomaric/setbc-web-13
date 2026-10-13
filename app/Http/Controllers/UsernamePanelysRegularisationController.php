@@ -88,9 +88,11 @@ class UsernamePanelysRegularisationController extends Controller
 
         $donnees = $request->validate([
             // Le profil décide de la RÈGLE DE CALCUL, pas seulement du filtre :
-            // coopérative = numéro de la structure, délégué = numéro personnel.
-            // Une valeur inattendue ne doit donc jamais atteindre la commande.
-            'profil' => 'required|in:cooperative,delegue',
+            // coopérative = numéro de la structure, délégué = numéro personnel,
+            // ADG et magasinier = AUCUNE valeur, faute de compte de monnaie
+            // électronique. Une valeur inattendue ne doit jamais atteindre la
+            // commande.
+            'profil' => 'required|in:cooperative,delegue,adg,magasinier',
             'reference' => 'nullable|string|max:50',
             'valeur' => 'nullable|string|max:20',
             'seulement_doublons' => 'nullable|boolean',

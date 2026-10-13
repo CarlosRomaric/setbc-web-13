@@ -74,6 +74,27 @@ class UsernamePanelysRegularisationPageTest extends TestCase
         return [$user, $cooperative];
     }
 
+    /**
+     * Un ADG ou un magasinier portant un identifiant PUSH. Ces profils n'ont
+     * AUCUN compte de monnaie electronique rattache au systeme : toute valeur
+     * ici appartient forcement a quelqu'un d'autre.
+     */
+    private function compteSansComptePush(string $type): User
+    {
+        $cooperative = Agribusiness::factory()->create([
+            'phone' => '0707000003',
+            'reference' => 'SCTEST' . mt_rand(1000, 9999),
+        ]);
+
+        return User::factory()->create([
+            'type' => $type,
+            'agribusiness_id' => $cooperative->id,
+            'phone' => '0601020305',
+            'username_panelys' => '2250796000001',
+            'is_active' => 1,
+        ]);
+    }
+
     private function developpeur(): User
     {
         $user = User::factory()->create(['is_active' => 1]);
@@ -296,12 +317,97 @@ class UsernamePanelysRegularisationPageTest extends TestCase
 
         $this->actingAs($this->developpeur())
             ->postJson(route('developer.username-panelys.run'), [
-                'profil' => 'adg',
+                // PISTEUR existe en base mais n'a pas de regle etablie : c'est
+                // exactement le cas que la validation doit arreter. (ADG et
+                // MAGASINIER ont depuis recu la leur : aucune valeur.)
+                'profil' => 'pisteur',
                 'appliquer' => true,
                 'confirmation' => 'REGULARISER',
             ])
             ->assertStatus(422);
 
         $this->assertSame('2250796000001', $delegue->fresh()->username_panelys);
+    }
+
+    /** @test */
+    public function un_adg_voit_son_identifiant_vide_et_non_remplace(): void
+    {
+        $adg = $this->compteSansComptePush('ADG');
+
+        $reponse = $this->actingAs($this->developpeur())
+            ->postJson(route('developer.username-panelys.run'), [
+                'profil' => 'adg',
+                'valeur' => '0796000001',
+                'appliquer' => true,
+                'confirmation' => 'REGULARISER',
+            ]);
+
+        $reponse->assertOk()->assertJsonPath('profil', 'adg');
+
+        // LE POINT DE CE TEST : la colonne doit valoir NULL, pas une chaine
+        // vide et surtout pas un autre numero. Un ADG n'a pas de compte PUSH ;
+        // lui en attribuer un, meme le sien, serait inventer un compte qui
+        // n'existe pas chez Panelys.
+        $apres = $adg->fresh()->username_panelys;
+        $this->assertNull($apres, "L'identifiant d'un ADG doit etre vide, pas remplace.");
+    }
+
+    /** @test */
+    public function un_magasinier_suit_la_meme_regle_que_l_adg(): void
+    {
+        $magasinier = $this->compteSansComptePush('MAGASINIER');
+
+        $this->actingAs($this->developpeur())
+            ->postJson(route('developer.username-panelys.run'), [
+                'profil' => 'magasinier',
+                'valeur' => '0796000001',
+                'appliquer' => true,
+                'confirmation' => 'REGULARISER',
+            ])
+            ->assertOk();
+
+        $this->assertNull($magasinier->fresh()->username_panelys);
+    }
+
+    /** @test */
+    public function le_profil_adg_ne_vide_pas_les_comptes_des_autres_profils(): void
+    {
+        [$delegue, ] = $this->delegueACorriger();
+        $adg = $this->compteSansComptePush('ADG');
+
+        $this->actingAs($this->developpeur())
+            ->postJson(route('developer.username-panelys.run'), [
+                'profil' => 'adg',
+                'appliquer' => true,
+                'confirmation' => 'REGULARISER',
+            ])
+            ->assertOk();
+
+        $this->assertNull($adg->fresh()->username_panelys);
+        $this->assertSame(
+            '2250796000001',
+            $delegue->fresh()->username_panelys,
+            "Vider les ADG ne doit pas toucher un delegue, qui lui a bien un compte PUSH."
+        );
+    }
+
+    /** @test */
+    public function un_adg_deja_vide_est_compte_conforme(): void
+    {
+        $adg = User::factory()->create([
+            'type' => 'ADG',
+            'username_panelys' => null,
+            'is_active' => 1,
+        ]);
+
+        $reponse = $this->actingAs($this->developpeur())
+            ->postJson(route('developer.username-panelys.run'), [
+                'profil' => 'adg',
+                'appliquer' => false,
+            ]);
+
+        $reponse->assertOk();
+        $this->assertStringContainsString('AUCUNE valeur', $reponse->json('sortie'));
+        $this->assertNull($adg->fresh()->username_panelys);
     }
 }
