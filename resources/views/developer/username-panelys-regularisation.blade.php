@@ -24,10 +24,24 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 
     <style>
+        /* ------------------------------------------------------------------
+           Jetons de couleur : une seule source pour toute la page, de facon a
+           ce qu'un changement de teinte ne se fasse pas a douze endroits.
+           ------------------------------------------------------------------ */
+        :root {
+            --encre: #1b2034;
+            --encre-douce: #5a6480;
+            --bordure: #e3e7f0;
+            --fond-doux: #f6f8fc;
+            --accent: #4a5bd4;
+            --danger: #c2334d;
+        }
+
         body {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             min-height: 100vh;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--encre);
         }
 
         .navbar { background: rgba(0, 0, 0, 0.3); }
@@ -35,30 +49,176 @@
 
         .main-card {
             background: #fff;
-            border-radius: 15px;
-            padding: 30px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            border-radius: 16px;
+            box-shadow: 0 12px 36px rgba(16, 20, 40, 0.22);
+            overflow: hidden;
+        }
+
+        .carte-entete {
+            padding: 28px 32px 22px;
+            border-bottom: 1px solid var(--bordure);
+        }
+
+        .carte-entete h1 {
+            font-size: 1.5rem;
+            font-weight: 650;
+            margin: 0 0 6px;
+        }
+
+        .carte-corps { padding: 26px 32px 32px; }
+
+        .section-titre {
+            font-size: .75rem;
+            font-weight: 700;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: var(--encre-douce);
+            margin-bottom: 14px;
+        }
+
+        /* ------------------------------------------------------------------
+           L'ALIGNEMENT DES CHAMPS
+           Chaque champ est une colonne de trois etages de hauteur FIXE :
+           etiquette, controle, aide. Sans ces hauteurs, une aide de deux lignes
+           decalait son voisin vers le bas et la rangee partait en escalier.
+           ------------------------------------------------------------------ */
+        .champ { display: flex; flex-direction: column; }
+
+        .champ > label {
+            font-size: .82rem;
+            font-weight: 600;
+            color: var(--encre);
+            margin-bottom: 6px;
+            min-height: 20px;
+        }
+
+        .champ .form-control,
+        .champ .form-select {
+            height: 44px;
+            border-color: var(--bordure);
+            border-radius: 9px;
+            font-size: .9rem;
+        }
+
+        .champ .form-control:focus,
+        .champ .form-select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(74, 91, 212, .14);
+        }
+
+        .champ .aide {
+            font-size: .76rem;
+            color: var(--encre-douce);
+            margin-top: 6px;
+            min-height: 32px;
+            line-height: 1.35;
+        }
+
+        .panneau-parametres {
+            background: var(--fond-doux);
+            border: 1px solid var(--bordure);
+            border-radius: 12px;
+            padding: 22px 22px 14px;
+        }
+
+        .ligne-option {
+            border-top: 1px solid var(--bordure);
+            margin-top: 6px;
+            padding-top: 16px;
+        }
+
+        .form-switch .form-check-input { width: 2.4em; height: 1.2em; margin-top: .15em; }
+        .form-switch .form-check-input:checked { background-color: var(--accent); border-color: var(--accent); }
+
+        .barre-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .btn-principal {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+            font-weight: 600;
+            height: 44px;
+            padding: 0 22px;
+            border-radius: 9px;
+        }
+
+        .btn-principal:hover { background: #3c4cba; border-color: #3c4cba; color: #fff; }
+
+        .btn-ecriture {
+            height: 44px;
+            padding: 0 22px;
+            border-radius: 9px;
+            font-weight: 600;
+            color: var(--danger);
+            border: 1px solid var(--danger);
+            background: #fff;
+        }
+
+        .btn-ecriture:hover { background: var(--danger); color: #fff; }
+
+        .pastille-etat {
+            font-size: .82rem;
+            color: var(--encre-douce);
+            margin-left: auto;
+        }
+
+        .zone-ecriture {
+            border: 1px solid #f0c36d;
+            background: #fffaef;
+            border-radius: 12px;
+            padding: 18px 20px;
+            margin-top: 16px;
+        }
+
+        /* ------------------------------------------------------------------
+           La console garde sa barre d'entete : le code de sortie doit etre lu
+           AVEC la sortie, pas a l'autre bout de la page.
+           ------------------------------------------------------------------ */
+        .console-cadre {
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #10131c;
+        }
+
+        .console-entete {
+            background: #10131c;
+            color: #9aa3bd;
+            font-size: .78rem;
+            padding: 9px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
 
         .console {
             background: #1a1d29;
             color: #e6e6e6;
-            padding: 20px;
-            border-radius: 10px;
-            font-family: 'Courier New', monospace;
-            font-size: 13px;
+            padding: 18px;
+            margin: 0;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 12.5px;
+            line-height: 1.5;
             min-height: 280px;
             max-height: 560px;
             overflow: auto;
             white-space: pre;
         }
 
-        .zone-ecriture {
-            border: 1px solid #f0c36d;
-            background: #fff9e6;
-            border-radius: 10px;
-            padding: 16px;
+        .table-instantanes th {
+            font-size: .72rem;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            color: var(--encre-douce);
+            border-bottom-color: var(--bordure);
         }
+
+        .table-instantanes td { border-bottom-color: var(--bordure); font-size: .88rem; }
     </style>
 </head>
 <body>
@@ -71,148 +231,198 @@
     </div>
 </nav>
 
-<div class="container py-4">
+<div class="container py-4" style="max-width: 1080px;">
     <div class="main-card">
 
-        <h2 class="mb-1">Identifiants Panelys partagés</h2>
-        <p class="text-muted">
-            Remet <code>username_panelys</code> sur sa valeur attendue. Cette valeur est le
-            <code>senderNumber</code> de chaque transfert PUSH : un compte qui porte celle de quelqu'un
-            d'autre fait débiter le mauvais compte.
-        </p>
+        <div class="carte-entete">
+            <h1>Identifiants Panelys partagés</h1>
+            <p class="text-muted mb-3" style="max-width: 72ch;">
+                Remet <code>username_panelys</code> sur sa valeur attendue. Cette valeur est le
+                <code>senderNumber</code> de chaque transfert PUSH : un compte qui porte celle de
+                quelqu'un d'autre fait débiter le mauvais compte.
+            </p>
 
-        <div class="alert alert-info small mb-2">
-            <strong>La règle dépend du profil</strong>, parce que le compte PUSH n'appartient pas à la
-            même personne :
-            <ul class="mb-0 mt-1">
-                <li><strong>Coopérative</strong> — <code>225</code> + le téléphone de la
-                    <em>coopérative</em> : l'administrateur opère au nom de la structure.</li>
-                <li><strong>Délégué</strong> — <code>225</code> + le téléphone <em>du délégué</em> :
-                    il dispose de son propre compte PUSH.</li>
-                <li><strong>ADG et magasinier</strong> — <em>aucune valeur</em> : ces profils n'ont
-                    pas de compte de monnaie électronique rattaché au système, donc toute valeur
-                    présente est celle de quelqu'un d'autre. La colonne est vidée.</li>
-            </ul>
-        </div>
-
-        <div class="alert alert-secondary small">
-            <strong>Hors périmètre :</strong> <code>COOPERATIVE-SUPERVISEUR</code>, qui hérite
-            légitimement du numéro de son administrateur — le corriger le couperait de son compte.
-            Sans « Appliquer », rien n'est écrit.
-        </div>
-
-        <form id="formulaire" class="row g-3 align-items-end">
-            <div class="col-md-3">
-                <label class="form-label" for="profil">Profil</label>
-                <select class="form-select" id="profil">
-                    <option value="cooperative">Coopérative — 225 + tél. de la coopérative</option>
-                    <option value="delegue">Délégué — 225 + tél. du délégué</option>
-                    <option value="adg">ADG — aucune valeur</option>
-                    <option value="magasinier">Magasinier — aucune valeur</option>
-                </select>
-                <div class="form-text">Décide de la règle de calcul.</div>
-            </div>
-
-            <div class="col-md-3">
-                <label class="form-label" for="valeur">Identifiant à cibler</label>
-                <input type="text" class="form-control" id="valeur" placeholder="ex. 0796000001">
-                <div class="form-text">Les deux formes sont acceptées (avec ou sans 225).</div>
-            </div>
-
-            <div class="col-md-3">
-                <label class="form-label" for="reference">Référence de coopérative</label>
-                <input type="text" class="form-control" id="reference" placeholder="toutes (ex. SC020134)">
-                <div class="form-text">Vide = toutes les coopératives.</div>
-            </div>
-
-            <div class="col-md-3">
-                <label class="form-label" for="limite">Limite de comptes</label>
-                <input type="number" class="form-control" id="limite" min="0" max="5000" placeholder="0 = aucune">
-                <div class="form-text">Pour un premier passage borné.</div>
-            </div>
-
-            <div class="col-md-5">
-                <div class="form-check">
-                    <input class="form-check-input" type="checkbox" id="seulement_doublons" checked>
-                    <label class="form-check-label" for="seulement_doublons">
-                        Uniquement les numéros partagés par plusieurs comptes
-                    </label>
-                </div>
-                <div class="form-text">
-                    Décoché, la commande corrige aussi les comptes simplement non conformes.
-                </div>
-            </div>
-
-            <div class="col-12">
-                <button type="button" class="btn btn-primary" id="btn-simuler">
-                    <i class="fas fa-eye me-1"></i> Simuler
-                </button>
-                <button type="button" class="btn btn-outline-danger ms-2" id="btn-ouvrir-ecriture">
-                    <i class="fas fa-pen me-1"></i> Appliquer…
-                </button>
-                <span class="ms-3 text-muted small" id="etat"></span>
-            </div>
-
-            <div class="col-12 d-none" id="zone-ecriture-conteneur">
-                <div class="zone-ecriture">
-                    <p class="mb-2">
-                        <i class="fas fa-triangle-exclamation text-warning me-1"></i>
-                        L'écriture modifie le numéro PUSH des comptes listés par la simulation.
-                        Un instantané CSV des valeurs d'avant est produit automatiquement et proposé au
-                        téléchargement : c'est le seul moyen de revenir en arrière ligne à ligne.
-                    </p>
-                    <label class="form-label" for="confirmation">
-                        Recopiez <code>{{ $phraseDeConfirmation }}</code> pour autoriser l'écriture
-                    </label>
+            <div class="row g-3">
+                <div class="col-md-4">
                     <div class="d-flex gap-2">
-                        <input type="text" class="form-control" id="confirmation" autocomplete="off"
-                               placeholder="{{ $phraseDeConfirmation }}" style="max-width: 260px;">
-                        <button type="button" class="btn btn-danger" id="btn-appliquer">
-                            <i class="fas fa-database me-1"></i> Écrire réellement
-                        </button>
+                        <i class="fas fa-building-columns mt-1" style="color: var(--accent);"></i>
+                        <div>
+                            <div class="fw-semibold small">Coopérative</div>
+                            <div class="small text-muted"><code>225</code> + téléphone de la coopérative :
+                                l'administrateur opère au nom de la structure.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="d-flex gap-2">
+                        <i class="fas fa-user-tie mt-1" style="color: var(--accent);"></i>
+                        <div>
+                            <div class="fw-semibold small">Délégué</div>
+                            <div class="small text-muted"><code>225</code> + son propre téléphone :
+                                il dispose de son compte PUSH.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="d-flex gap-2">
+                        <i class="fas fa-ban mt-1" style="color: var(--encre-douce);"></i>
+                        <div>
+                            <div class="fw-semibold small">ADG et magasinier</div>
+                            <div class="small text-muted">Aucune valeur : pas de compte de monnaie
+                                électronique rattaché. La colonne est vidée.</div>
+                        </div>
                     </div>
                 </div>
             </div>
-        </form>
 
-        <hr class="my-4">
-
-        <div class="d-flex justify-content-between align-items-center mb-2">
-            <h5 class="mb-0">Sortie de la commande</h5>
-            <span id="code-sortie" class="small text-muted"></span>
-        </div>
-        <div class="console" id="console">Lancez une simulation pour voir le rapport.</div>
-
-        <div id="lien-instantane" class="mt-3 d-none">
-            <a class="btn btn-sm btn-success" id="lien-instantane-a" href="#">
-                <i class="fas fa-download me-1"></i> Télécharger l'instantané de cette exécution
-            </a>
+            <div class="small text-muted mt-3 pt-3" style="border-top: 1px solid var(--bordure);">
+                <i class="fas fa-circle-info me-1"></i>
+                <strong>Hors périmètre :</strong> <code>COOPERATIVE-SUPERVISEUR</code>, qui hérite
+                légitimement du numéro de son administrateur — le corriger le couperait de son compte.
+                Sans « Appliquer », rien n'est écrit.
+            </div>
         </div>
 
-        @if (! empty($instantanes))
-            <hr class="my-4">
-            <h5>Instantanés précédents</h5>
-            <table class="table table-sm align-middle">
-                <thead>
-                    <tr><th>Fichier</th><th>Date</th><th>Taille</th><th></th></tr>
-                </thead>
-                <tbody>
-                @foreach ($instantanes as $i)
-                    <tr>
-                        <td><code>{{ $i['nom'] }}</code></td>
-                        <td>{{ $i['date'] }}</td>
-                        <td>{{ number_format($i['taille'] / 1024, 1, ',', ' ') }} Ko</td>
-                        <td class="text-end">
-                            <a class="btn btn-sm btn-outline-secondary" href="{{ $i['url'] }}">
-                                <i class="fas fa-download"></i>
-                            </a>
-                        </td>
-                    </tr>
-                @endforeach
-                </tbody>
-            </table>
-        @endif
+        <div class="carte-corps">
 
+            <form id="formulaire">
+                <div class="section-titre">Paramètres d'exécution</div>
+
+                <div class="panneau-parametres">
+                    <div class="row g-3">
+                        <div class="col-lg-3 col-md-6">
+                            <div class="champ">
+                                <label for="profil">Profil</label>
+                                <select class="form-select" id="profil">
+                                    <option value="cooperative">Coopérative</option>
+                                    <option value="delegue">Délégué</option>
+                                    <option value="adg">ADG</option>
+                                    <option value="magasinier">Magasinier</option>
+                                </select>
+                                <div class="aide">Décide de la règle de calcul appliquée.</div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-3 col-md-6">
+                            <div class="champ">
+                                <label for="valeur">Identifiant à cibler</label>
+                                <input type="text" class="form-control" id="valeur" placeholder="0796000001">
+                                <div class="aide">Avec ou sans le préfixe 225. Vide = tous.</div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-3 col-md-6">
+                            <div class="champ">
+                                <label for="reference">Référence de coopérative</label>
+                                <input type="text" class="form-control" id="reference" placeholder="SC020134">
+                                <div class="aide">Vide = toutes les coopératives.</div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-3 col-md-6">
+                            <div class="champ">
+                                <label for="limite">Limite de comptes</label>
+                                <input type="number" class="form-control" id="limite" min="0" max="5000" placeholder="0">
+                                <div class="aide">0 = aucune limite. Utile au premier passage.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ligne-option">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="seulement_doublons" checked>
+                            <label class="form-check-label small fw-semibold" for="seulement_doublons">
+                                Uniquement les numéros partagés par plusieurs comptes
+                            </label>
+                        </div>
+                        <div class="small text-muted ms-5 ps-1">
+                            Décoché, la commande corrige aussi les comptes simplement non conformes.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="barre-actions">
+                    <button type="button" class="btn btn-principal" id="btn-simuler">
+                        <i class="fas fa-eye me-2"></i>Simuler
+                    </button>
+                    <button type="button" class="btn btn-ecriture" id="btn-ouvrir-ecriture">
+                        <i class="fas fa-pen me-2"></i>Appliquer…
+                    </button>
+                    <span class="pastille-etat" id="etat"></span>
+                </div>
+
+                <div class="d-none" id="zone-ecriture-conteneur">
+                    <div class="zone-ecriture">
+                        <div class="d-flex gap-2 mb-3">
+                            <i class="fas fa-triangle-exclamation mt-1" style="color: #d69016;"></i>
+                            <div class="small">
+                                L'écriture modifie le <code>username_panelys</code> des comptes listés par
+                                la simulation. Un instantané CSV des valeurs d'avant est produit
+                                automatiquement et proposé au téléchargement : c'est le seul moyen de
+                                revenir en arrière ligne à ligne.
+                            </div>
+                        </div>
+
+                        <div class="champ" style="max-width: 460px;">
+                            <label for="confirmation">
+                                Recopiez <code>{{ $phraseDeConfirmation }}</code> pour autoriser l'écriture
+                            </label>
+                            <div class="d-flex gap-2">
+                                <input type="text" class="form-control" id="confirmation" autocomplete="off"
+                                       placeholder="{{ $phraseDeConfirmation }}">
+                                <button type="button" class="btn btn-danger" id="btn-appliquer"
+                                        style="height: 44px; border-radius: 9px; white-space: nowrap; font-weight: 600;">
+                                    <i class="fas fa-database me-2"></i>Écrire
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
+                <div class="section-titre mb-0">Sortie de la commande</div>
+                <span id="code-sortie" class="small text-muted"></span>
+            </div>
+
+            <div class="console-cadre">
+                <div class="console-entete">
+                    <i class="fas fa-terminal"></i>
+                    <span>users:regulariser-username-panelys</span>
+                </div>
+                <div class="console" id="console">Lancez une simulation pour voir le rapport.</div>
+            </div>
+
+            <div id="lien-instantane" class="mt-3 d-none">
+                <a class="btn btn-sm btn-success" id="lien-instantane-a" href="#">
+                    <i class="fas fa-download me-2"></i>Télécharger l'instantané de cette exécution
+                </a>
+            </div>
+
+            @if (! empty($instantanes))
+                <div class="section-titre mt-4">Instantanés précédents</div>
+                <table class="table table-sm align-middle table-instantanes">
+                    <thead>
+                        <tr><th>Fichier</th><th>Date</th><th class="text-end">Taille</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                    @foreach ($instantanes as $i)
+                        <tr>
+                            <td><code>{{ $i['nom'] }}</code></td>
+                            <td class="text-muted">{{ $i['date'] }}</td>
+                            <td class="text-end text-muted">{{ number_format($i['taille'] / 1024, 1, ',', ' ') }} Ko</td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-secondary" href="{{ $i['url'] }}">
+                                    <i class="fas fa-download"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+            @endif
+
+        </div>
     </div>
 </div>
 
