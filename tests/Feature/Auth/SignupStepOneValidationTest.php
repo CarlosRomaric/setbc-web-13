@@ -47,6 +47,16 @@ class SignupStepOneValidationTest extends TestCase
     {
         parent::setUp();
 
+        // Le formulaire d'inscription est fermé : les POST signup-step-* renvoient
+        // le refus d'indisponibilité sans jamais atteindre le contrôleur (voir
+        // InscriptionFermeeTest).
+        //
+        // Ces tests passent par HTTP : ils ne peuvent donc plus s'exécuter. La
+        // logique qu'ils couvrent est INTACTE dans CooperativeSignupController ;
+        // elle est seulement devenue inatteignable. Retirer ce skip le jour où
+        // l'inscription rouvre : la couverture doit revenir avec elle.
+        $this->markTestSkipped("Formulaire d'inscription fermé : ces routes ne servent plus le formulaire.");
+
         $this->drafts = new ArraySignupDraftRepository();
         $this->app->instance(SignupDraftRepository::class, $this->drafts);
 

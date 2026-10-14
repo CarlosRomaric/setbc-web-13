@@ -111,6 +111,29 @@ class DelegueSaveCccColumnsVisibilityTest extends TestCase
     }
 
     /**
+     * Panne de production du 07/10/2026 : « delegue_saves.* » figurait DEUX FOIS
+     * dans le SELECT — une fois posé par Laravel au premier addSelect d'une
+     * sous-requête, une fois à la main. MySQL tolère le doublon ; SQL Server
+     * juge alors « ORDER BY created_at » ambigu et refuse la requête (erreur
+     * 209). La liste était inaccessible aux administrateurs.
+     */
+    public function test_la_table_n_est_selectionnee_qu_une_fois(): void
+    {
+        $admin = $this->utilisateurAvecRole('ADMINISTRATEUR');
+
+        config(['ccc.campagne' => 2026]);
+        $this->actingAs($admin);
+
+        $sql = (new DelegueSaveTable())->query()->toSql();
+
+        $this->assertSame(
+            1,
+            preg_match_all('/`delegue_saves`\.\*/', $sql),
+            "« delegue_saves.* » en double rend ORDER BY created_at ambigu sur SQL Server :\n" . $sql
+        );
+    }
+
+    /**
      * Sans campagne configurée, les colonnes restent affichées — le modèle
      * l'annonce ligne par ligne — mais aucune sous-requête n'est attachée :
      * comparer cam_code à null ne ramènerait jamais rien.

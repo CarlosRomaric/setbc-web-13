@@ -94,8 +94,8 @@ class FarmerPreRegisterExcelJob implements ShouldQueue
                     'Prénom' =>  $row->firstname,
                     'Date de naissance' => $row->birthday ? date('d/m/Y', strtotime($row->birthday)) : 'N/A',
                     'Lieu de naissance' => $row->birth_place ?? 'N/A',
-                    'Téléphone' => implode(' ', str_split($row->phone, 2)) ?? 'N/A',
-                    'Téléphone Secondaire' => implode(' ', str_split($row->other_phone, 2)) ?? 'N/A',
+                    'Téléphone' => $this->telephone($row->phone),
+                    'Téléphone Secondaire' => $this->telephone($row->other_phone),
                     'Email' => $row->email,
                     'Lieu de résidence' => $row->residence ?? 'N/A',
                     'Delegation Regionale' => $row->agribusiness->delegation->delegation_name ?? 'N/A',
@@ -111,8 +111,8 @@ class FarmerPreRegisterExcelJob implements ShouldQueue
                     'Prénom' =>  $row->firstname,
                     'Date de naissance' => $row->birthday ? date('d/m/Y', strtotime($row->birthday)) : 'N/A',
                     'Lieu de naissance' => $row->birth_place ?? 'N/A',
-                    'Téléphone' => implode(' ', str_split($row->phone, 2)) ?? 'N/A',
-                    'Téléphone Secondaire' => implode(' ', str_split($row->other_phone, 2)) ?? 'N/A',
+                    'Téléphone' => $this->telephone($row->phone),
+                    'Téléphone Secondaire' => $this->telephone($row->other_phone),
                     'Email' => $row->email,
                     'Lieu de résidence' => $row->residence ?? 'N/A',
                     'Delegation Regionale' => $row->agribusiness->delegation->delegation_name ?? 'N/A',
@@ -133,6 +133,23 @@ class FarmerPreRegisterExcelJob implements ShouldQueue
                     'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 ]);
         });
+    }
+
+    /**
+     * « 0709902004 » -> « 07 09 90 20 04 », ou « N/A » s'il n'y a pas de numéro.
+     *
+     * ⚠️ La colonne est souvent NULL : `other_phone` n'est pas obligatoire, et
+     * `phone` non plus sur un pré-enregistré. L'ancienne écriture passait ce null
+     * directement à str_split(), ce qui déclenche une dépréciation sur PHP 8.1 —
+     * bruyante dans les journaux, et convertie en exception par certains
+     * gestionnaires d'erreurs. Le « ?? 'N/A' » qui suivait ne servait à rien :
+     * implode() ne rend jamais null, il rendait la chaîne vide.
+     */
+    private function telephone($numero): string
+    {
+        $numero = trim((string) $numero);
+
+        return $numero === '' ? 'N/A' : implode(' ', str_split($numero, 2));
     }
 
     public function query(): Builder

@@ -61,7 +61,11 @@ class Kernel extends ConsoleKernel
         // New: Incremental updates every 10 minutes - 95% faster!
         // Only processes cooperatives with transactions in last 10 minutes
         // Appends new items to existing files instead of full rewrite
+        // ⚠️ Interrupteur : ZIP_PURCHASES_INCREMENTAL=false le suspend sans
+        // redéploiement (voir config/zip_purchases.php). Coupé une première fois
+        // le 24/09/2026 : ses lectures bloquaient l'enregistrement des achats.
         $schedule->command('zip:purchasesAll --recent-only --minutes=10 --incremental')
+            ->when(fn () => config('zip_purchases.incremental_enabled'))
             ->withoutOverlapping(5) // Prevent overlapping with 5-min timeout
             ->everyTenMinutes()
             ->runInBackground();

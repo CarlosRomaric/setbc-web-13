@@ -78,15 +78,16 @@
 
 
     // Route::post('sign-up', [LoginController::class, 'sign_up'])->name('backend.auth.sign-up');
-    // Formulaire d'inscription des coopératives OUVERT. Pour le fermer à nouveau
-    // (coopératives intégrées depuis le SIDORE), remplacer ces deux routes par
-    // les deux lignes commentées : elles renvoient vers la page d'indisponibilité.
-    // Les GET /inscription et /inscription_ plus bas doivent être fermés en même
-    // temps, sinon le formulaire s'affiche mais son envoi est refusé.
-    Route::post('signup-step-1', [CooperativeSignupController::class, 'signUpFormCoopStepOne'])->name('backend.auth.signup-step-1');
-    Route::post('signup-step-2', [CooperativeSignupController::class, 'signUpFormCoopStepTwo'])->name('backend.auth.signup-step-2');
-    // Route::post('signup-step-1', [CooperativeSignupController::class, 'inscriptionIndisponiblePost'])->name('backend.auth.signup-step-1');
-    // Route::post('signup-step-2', [CooperativeSignupController::class, 'inscriptionIndisponiblePost'])->name('backend.auth.signup-step-2');
+    // Formulaire d'inscription des coopératives FERMÉ : les nouvelles coopératives
+    // passent par leur demande d'agrément auprès du Conseil du Café-Cacao. Les deux
+    // POST renvoient le refus JSON que les vues signup-step-* savent lire. Pour
+    // rouvrir, remplacer ces deux routes par les deux lignes commentées, EN MÊME
+    // TEMPS que les GET /inscription et /inscription_ plus bas : fermer les pages
+    // sans les POST ne ferme rien, il suffit de reproduire la requête AJAX.
+    Route::post('signup-step-1', [CooperativeSignupController::class, 'inscriptionIndisponiblePost'])->name('backend.auth.signup-step-1');
+    Route::post('signup-step-2', [CooperativeSignupController::class, 'inscriptionIndisponiblePost'])->name('backend.auth.signup-step-2');
+    // Route::post('signup-step-1', [CooperativeSignupController::class, 'signUpFormCoopStepOne'])->name('backend.auth.signup-step-1');
+    // Route::post('signup-step-2', [CooperativeSignupController::class, 'signUpFormCoopStepTwo'])->name('backend.auth.signup-step-2');
 
     Route::get('/calculate-purchase-weight/{month}/{year}', [PurchaseController::class, 'calculatePurchaseWeight']);
     Route::get('/calculate-impacted-farmers', [StatsController::class, 'countImpactedFarmers']);
@@ -102,13 +103,13 @@
             Route::get('/forget', [PasswordController::class, 'showForgetForm'])->name('auth.showForgetForm');
 
             // Route::get('/sign-up', [LoginController::class, 'showSignUpForm'])->name('auth.showSignUpForm');
-            // Entrées du formulaire d'inscription, ouvertes comme les POST plus haut.
-            // Pour fermer : utiliser les deux redirections commentées, en même temps
-            // que les POST.
-            Route::get('/inscription', [CooperativeSignupController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
-            Route::get('/inscription_', [CooperativeSignupController::class, 'showSignUpFormCoopStepTwo'])->name('auth.showSignUpFormCoop-2');
-            // Route::redirect('/inscription', '/inscription-indisponible')->name('auth.showSignUpFormCoop-1');
-            // Route::redirect('/inscription_', '/inscription-indisponible')->name('auth.showSignUpFormCoop-2');
+            // Entrées du formulaire d'inscription, fermées comme les POST plus haut :
+            // elles renvoient vers la page d'indisponibilité. Pour rouvrir : utiliser
+            // les deux routes commentées, en même temps que les POST.
+            Route::redirect('/inscription', '/inscription-indisponible')->name('auth.showSignUpFormCoop-1');
+            Route::redirect('/inscription_', '/inscription-indisponible')->name('auth.showSignUpFormCoop-2');
+            // Route::get('/inscription', [CooperativeSignupController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
+            // Route::get('/inscription_', [CooperativeSignupController::class, 'showSignUpFormCoopStepTwo'])->name('auth.showSignUpFormCoop-2');
             Route::get('/inscription-indisponible', [CooperativeSignupController::class, 'inscriptionIndisponible'])->name('auth.signup-unavailable');
             Route::post('/check-matricule', [CooperativeSignupController::class, 'checkMatricule'])->name('auth.checkMatricule');
             Route::post('login', [LoginController::class, 'login'])->name('auth.login');
@@ -605,6 +606,17 @@
         Route::get('/developer/chargement-duplicate-remover', [\App\Http\Controllers\ChargementDuplicateRemoverController::class, 'index'])->name('developer.chargement.duplicates');
         Route::post('/developer/chargement-duplicate-remover/check', [\App\Http\Controllers\ChargementDuplicateRemoverController::class, 'checkDuplicates'])->name('developer.chargement.duplicates.check');
         Route::post('/developer/chargement-duplicate-remover/remove', [\App\Http\Controllers\ChargementDuplicateRemoverController::class, 'removeDuplicates'])->name('developer.chargement.duplicates.remove');
+
+        // Retrait de scellés : retirer des sacs d'un chargement, ou les supprimer
+        // de leur achat (demandes récurrentes du support). Chaque action vérifie
+        // le Gate « viewDeveloper » dans le contrôleur.
+        Route::get('/developer/retrait-scelles', [\App\Http\Controllers\RetraitScellesController::class, 'index'])->name('developer.retrait-scelles');
+        Route::get('/developer/retrait-scelles/chargements', [\App\Http\Controllers\RetraitScellesController::class, 'chargements'])->name('developer.retrait-scelles.chargements');
+        Route::get('/developer/retrait-scelles/chargements/{chargement}/scelles', [\App\Http\Controllers\RetraitScellesController::class, 'scelles'])->name('developer.retrait-scelles.scelles');
+        Route::get('/developer/retrait-scelles/modele', [\App\Http\Controllers\RetraitScellesController::class, 'modele'])->name('developer.retrait-scelles.modele');
+        Route::post('/developer/retrait-scelles/fichier', [\App\Http\Controllers\RetraitScellesController::class, 'fichier'])->name('developer.retrait-scelles.fichier');
+        Route::post('/developer/retrait-scelles/analyser', [\App\Http\Controllers\RetraitScellesController::class, 'analyser'])->name('developer.retrait-scelles.analyser');
+        Route::post('/developer/retrait-scelles/executer', [\App\Http\Controllers\RetraitScellesController::class, 'executer'])->name('developer.retrait-scelles.executer');
 
         // Duplicate Sealed Chargement Items Analyzer
         Route::get('/developer/sealed-duplicates', [\App\Http\Controllers\DuplicateSealedChargementController::class, 'index'])->name('developer.sealed-duplicates');

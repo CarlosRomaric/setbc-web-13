@@ -380,8 +380,19 @@ class DelegueSaveTable extends DataTableComponent
             ]);
         }
 
-        // addSelect efface le « select * » implicite : sans cette ligne, la liste
-        // ne ramenerait plus que les deux alias.
-        return $requete->addSelect('delegue_saves.*');
+        // ⚠️ NE PAS AJOUTER « delegue_saves.* » ICI.
+        //
+        // Laravel le pose lui-meme des le premier addSelect d'une sous-requete
+        // (Query\Builder::addSelect, quand la liste des colonnes est encore
+        // vide). L'ajouter une seconde fois a mis la production en panne le
+        // 07/10/2026 : « delegue_saves.* » figurait DEUX FOIS dans le SELECT, et
+        // SQL Server refuse alors « ORDER BY created_at » — la colonne existe en
+        // double dans le resultat, il la juge ambigue (SQLSTATE 42000, erreur
+        // 209). MySQL, lui, tolere le doublon : le defaut etait invisible en
+        // local, et les tests sur MySQL ne le voyaient pas davantage.
+        //
+        // DelegueSaveCccColumnsVisibilityTest verifie que la table n'est
+        // selectionnee qu'une fois.
+        return $requete;
     }
 }

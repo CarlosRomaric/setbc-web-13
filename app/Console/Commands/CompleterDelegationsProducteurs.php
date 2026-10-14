@@ -1,0 +1,290 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\Delegation;
+use App\Models\Departement;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * Attribue une délégation régionale aux producteurs qui n'en ont pas.
+ *
+ * farmers.delegation est une chaîne libre, pas une clé étrangère : rien n'empêche
+ * un chemin de création d'y laisser NULL ou '' (FarmerKoCreate lisait une colonne
+ * inexistante, l'API de synchro écrivait '' quand la DR de la coopérative ne se
+ * résolvait pas). Cette commande rattrape l'existant ; les chemins fautifs sont
+ * corrigés par ailleurs.
+ *
+ * La DR se déduit dans cet ordre, la première règle qui répond l'emporte :
+ *
+ *   1. le département du producteur (farmers.departement -> departements ->
+ *      delegations), la donnée la plus fiable : c'est sur elle que zip:farmer
+ *      construit les listes des terminaux ;
+ *   2. les deux premiers chiffres du matricule CCC (11 chiffres), qui codent
+ *      la DR émettrice de la carte ('15' vaut '10', comme dans les imports) ;
+ *   3. la DR de la coopérative de rattachement.
+ *
+ * Quand les règles 1 et 2 répondent toutes les deux mais se contredisent, le
+ * producteur est signalé et laissé tel quel : ce n'est pas à un script de
+ * trancher entre la carte et le département.
+ *
+ * Rien n'est écrit sans --appliquer ; chaque application laisse un CSV des
+ * valeurs d'avant dans storage/app/relocalisations.
+ */
+class CompleterDelegationsProducteurs extends Command
+{
+    protected $signature = 'farmers:completer-delegations
+                            {--appliquer : ECRIRE EN BASE (sans ce drapeau, simulation)}
+                            {--hors-referentiel : traiter aussi les DR qui ne sont pas dans le referentiel (fautes, departements pris pour des DR)}
+                            {--matricule=* : se limiter a ces matricules}';
+
+    protected $description = 'Attribue une delegation regionale aux producteurs qui n en ont pas';
+
+    /** @var array<string,string> clé normalisée du nom de DR => nom officiel */
+    private $delegationsParNom = [];
+
+    /** @var array<string,string> identifier ('01'..'13') => nom officiel */
+    private $delegationsParCode = [];
+
+    /** @var array<string,string> uuid de la DR => nom officiel */
+    private $delegationsParId = [];
+
+    /** @var array<string,string> clé normalisée du département => nom de DR (départements sans ambiguïté seulement) */
+    private $drParDepartement = [];
+
+    /** @var array<string,string|null> id de coopérative => nom de DR */
+    private $drParCooperative = [];
+
+    public function handle()
+    {
+        $this->chargerReferentiels();
+
+        $changements = [];
+        $anomalies = [];
+        $irresolubles = [];
+        $parRegle = ['departement' => 0, 'matricule' => 0, 'cooperative' => 0];
+        $lus = 0;
+
+        $this->candidats()->chunkById(2000, function ($producteurs) use (&$changements, &$anomalies, &$irresolubles, &$parRegle, &$lus) {
+            foreach ($producteurs as $p) {
+                $lus++;
+                $resolution = $this->resoudre($p);
+
+                if ($resolution['anomalie']) {
+                    $anomalies[] = [$p->identifier, $resolution['anomalie']];
+                    continue;
+                }
+                if (!$resolution['delegation']) {
+                    $irresolubles[] = $p;
+                    continue;
+                }
+                if (trim((string) $p->delegation) === $resolution['delegation']) {
+                    continue;
+                }
+
+                $parRegle[$resolution['regle']]++;
+                $changements[] = [
+                    'id' => $p->id,
+                    'identifier' => $p->identifier,
+                    'avant' => $p->delegation,
+                    'apres' => $resolution['delegation'],
+                    'regle' => $resolution['regle'],
+                ];
+            }
+        }, 'id');
+
+        $this->afficher($changements, $anomalies, $irresolubles, $parRegle, $lus);
+
+        if (!$this->option('appliquer')) {
+            $this->comment('Simulation : rien n a ete ecrit. Relancer avec --appliquer.');
+            return 0;
+        }
+        if (!$changements) {
+            return 0;
+        }
+
+        $sauvegarde = $this->sauvegarder($changements);
+        $this->info("Valeurs d'avant sauvegardees dans {$sauvegarde}");
+
+        foreach (array_chunk($changements, 500) as $lot) {
+            DB::transaction(function () use ($lot) {
+                foreach ($lot as $c) {
+                    DB::table('farmers')
+                        ->where('id', $c['id'])
+                        ->update(['delegation' => $c['apres'], 'updated_at' => now()]);
+                }
+            });
+        }
+
+        $this->info(count($changements) . ' producteurs mis a jour.');
+
+        return 0;
+    }
+
+    private function chargerReferentiels(): void
+    {
+        foreach (Delegation::all() as $d) {
+            $this->delegationsParNom[$this->cle($d->delegation_name)] = $d->delegation_name;
+            $this->delegationsParCode[trim((string) $d->identifier)] = $d->delegation_name;
+            $this->delegationsParId[(string) $d->id] = $d->delegation_name;
+        }
+
+        // Un même nom de département peut exister en plusieurs lignes (DUEKOUE) :
+        // on ne le retient que si toutes pointent vers la même DR.
+        $drs = [];
+        foreach (Departement::all() as $dep) {
+            $dr = $this->delegationsParCode[trim((string) $dep->delegation_id)] ?? null;
+            if ($dr) {
+                $drs[$this->cle($dep->name)][$dr] = true;
+            }
+        }
+        foreach ($drs as $cle => $noms) {
+            if (count($noms) === 1) {
+                $this->drParDepartement[$cle] = array_key_first($noms);
+            }
+        }
+
+        foreach (DB::table('agribusinesses')->select('id', 'delegation_id')->get() as $a) {
+            $this->drParCooperative[trim((string) $a->id)] = $this->delegationsParId[trim((string) $a->delegation_id)] ?? null;
+        }
+    }
+
+    private function candidats()
+    {
+        $requete = DB::table('farmers')
+            ->select('id', 'identifier', 'delegation', 'departement', 'agribusiness_id');
+
+        if ($matricules = $this->option('matricule')) {
+            return $requete->whereIn('identifier', $matricules);
+        }
+
+        if ($this->option('hors-referentiel')) {
+            return $requete->where(function ($q) {
+                $q->whereNull('delegation')->orWhereNotIn('delegation', array_values($this->delegationsParNom));
+            });
+        }
+
+        return $requete->where(function ($q) {
+            $q->whereNull('delegation')->orWhereRaw("LTRIM(RTRIM(delegation)) = ''");
+        });
+    }
+
+    /**
+     * @return array{delegation: ?string, regle: ?string, anomalie: ?string}
+     */
+    private function resoudre(object $p): array
+    {
+        $actuelle = $this->delegationsParNom[$this->cle((string) $p->delegation)] ?? null;
+        if ($actuelle && !$this->option('hors-referentiel')) {
+            // Déjà une DR du référentiel (à la casse près) : ne rien toucher.
+            return ['delegation' => $actuelle, 'regle' => null, 'anomalie' => null];
+        }
+
+        $parDepartement = $this->drParDepartement[$this->cle((string) $p->departement)] ?? null;
+        $parMatricule = $this->parMatricule((string) $p->identifier);
+
+        if ($parDepartement && $parMatricule && $parDepartement !== $parMatricule) {
+            return [
+                'delegation' => null,
+                'regle' => null,
+                'anomalie' => "departement {$p->departement} => {$parDepartement}, matricule => {$parMatricule}",
+            ];
+        }
+        if ($parDepartement) {
+            return ['delegation' => $parDepartement, 'regle' => 'departement', 'anomalie' => null];
+        }
+        if ($parMatricule) {
+            return ['delegation' => $parMatricule, 'regle' => 'matricule', 'anomalie' => null];
+        }
+
+        $parCooperative = $this->drParCooperative[trim((string) $p->agribusiness_id)] ?? null;
+        if ($parCooperative) {
+            return ['delegation' => $parCooperative, 'regle' => 'cooperative', 'anomalie' => null];
+        }
+
+        return ['delegation' => $actuelle, 'regle' => null, 'anomalie' => null];
+    }
+
+    /** Matricule CCC : 11 chiffres dont les deux premiers codent la DR émettrice. */
+    private function parMatricule(string $matricule): ?string
+    {
+        $matricule = trim($matricule);
+        if (!preg_match('/^\d{11}$/', $matricule)) {
+            return null;
+        }
+        $code = substr($matricule, 0, 2);
+        if ($code === '15') {
+            $code = '10';
+        }
+
+        return $this->delegationsParCode[$code] ?? null;
+    }
+
+    private function afficher(array $changements, array $anomalies, array $irresolubles, array $parRegle, int $lus): void
+    {
+        if ($changements) {
+            $apercu = array_slice($changements, 0, 50);
+            $this->table(
+                ['Matricule', 'Delegation', 'Regle'],
+                array_map(function ($c) {
+                    return [$c['identifier'], '[' . $c['avant'] . '] -> ' . $c['apres'], $c['regle']];
+                }, $apercu)
+            );
+            if (count($changements) > count($apercu)) {
+                $this->line('... (' . (count($changements) - count($apercu)) . ' autres, voir le CSV de sauvegarde)');
+            }
+        }
+
+        if ($anomalies) {
+            $this->warn('Contradictions (non modifies) :');
+            $this->table(['Matricule', 'Motif'], array_slice($anomalies, 0, 50));
+        }
+
+        if ($irresolubles) {
+            $this->warn('Irresolubles (ni departement, ni matricule CCC, ni cooperative rattachee) :');
+            $this->table(
+                ['Matricule', 'Departement', 'Cooperative'],
+                array_map(function ($p) {
+                    return [$p->identifier, $p->departement, trim((string) $p->agribusiness_id)];
+                }, array_slice($irresolubles, 0, 50))
+            );
+        }
+
+        $this->info(sprintf(
+            '%d producteurs examines | %d a modifier (departement %d, matricule %d, cooperative %d) | %d contradictions | %d irresolubles',
+            $lus,
+            count($changements),
+            $parRegle['departement'],
+            $parRegle['matricule'],
+            $parRegle['cooperative'],
+            count($anomalies),
+            count($irresolubles)
+        ));
+    }
+
+    /** « San Pedro », « SAN-PEDRO » et « SAN  PEDRO » donnent la même clé. */
+    private function cle(string $valeur): string
+    {
+        return preg_replace('/[^A-Z0-9]+/', '', Str::upper(Str::ascii($valeur)));
+    }
+
+    private function sauvegarder(array $changements): string
+    {
+        $dossier = storage_path('app/relocalisations');
+        if (!is_dir($dossier)) {
+            mkdir($dossier, 0755, true);
+        }
+
+        $chemin = $dossier . '/delegations_' . date('Ymd_His') . '_' . substr(uniqid(), -5) . '.csv';
+        $csv = fopen($chemin, 'w');
+        fputcsv($csv, ['id', 'identifier', 'delegation_avant', 'delegation_apres', 'regle']);
+        foreach ($changements as $c) {
+            fputcsv($csv, [trim((string) $c['id']), $c['identifier'], $c['avant'], $c['apres'], $c['regle']]);
+        }
+        fclose($csv);
+
+        return $chemin;
+    }
+}

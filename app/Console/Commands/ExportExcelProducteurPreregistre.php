@@ -68,10 +68,17 @@ class ExportExcelProducteurPreregistre extends Command
             ->whereBetween('created_at', [$starting_date, $ending_date])
             ->get();
 
-        // Define the CSV file path with date range
-        $startFormatted = date('Y-m-d', strtotime($starting_date));
-        $endFormatted = date('Y-m-d', strtotime($ending_date));
-        $csvFilePath = storage_path("producteurs_preregistres_{$startFormatted}_to_{$endFormatted}.csv");
+        // Fichier temporaire au nom unique, supprime apres l'envoi du mail.
+        //
+        // ⚠️ Ne pas revenir a un nom fixe dans storage/. L'ancien chemin
+        // (storage/producteurs_preregistres_<debut>_to_<fin>.csv) n'etait jamais
+        // supprime : un lancement manuel en setbc.ci laissait un fichier en 644
+        // que le worker (www-data) ne pouvait plus ecraser pour la meme periode —
+        // "fopen(...): Failed to open stream: Permission non accordee". Et les
+        // CSV, pleins de noms et de telephones de producteurs, s'accumulaient.
+        // tempnam() cree le fichier en 0600 au nom de l'utilisateur courant ; le
+        // nom joint au mail est fixe plus bas par setFilename(), pas par ce chemin.
+        $csvFilePath = tempnam(sys_get_temp_dir(), 'producteurs_preregistres_');
 
         // Open the file for writing
         $file = fopen($csvFilePath, 'w');
@@ -158,22 +165,26 @@ class ExportExcelProducteurPreregistre extends Command
         // Send email - use default email if not provided
         $recipients = $email ? [$email] : ['e.botcheme@push-ci.com'];
         
-        Mail::send([], [], function ($message) use ($csvFilePath, $recipients, $starting_date, $ending_date, $farmers) {
-            $message->to($recipients)
-                ->subject('SETBC | Export Producteurs Pré-enregistrés (' . date('d/m/Y', strtotime($starting_date)) . ' - ' . date('d/m/Y', strtotime($ending_date)) . ')')
-                ->setBody(
-                    '<p>Bonjour,</p>
-                    <p>Veuillez trouver ci-joint le rapport des producteurs pré-enregistrés (KYC = -2) pour la période du ' . 
-                    date('d/m/Y', strtotime($starting_date)) . ' au ' . date('d/m/Y', strtotime($ending_date)) . '.</p>
-                    <p>Nombre total de producteurs : <strong>' . $farmers->count() . '</strong></p>
-                    <p>Cordialement,<br>SETBC</p>',
-                    'text/html'
-                )
-                ->attach(\Swift_Attachment::fromPath($csvFilePath)
-                    ->setFilename('producteurs_preregistres_' . date('Y-m-d', strtotime($starting_date)) . '_' . date('Y-m-d', strtotime($ending_date)) . '.csv')
-                    ->setContentType('text/csv')
-                );
-        });
+        try {
+            Mail::send([], [], function ($message) use ($csvFilePath, $recipients, $starting_date, $ending_date, $farmers) {
+                $message->to($recipients)
+                    ->subject('SETBC | Export Producteurs Pré-enregistrés (' . date('d/m/Y', strtotime($starting_date)) . ' - ' . date('d/m/Y', strtotime($ending_date)) . ')')
+                    ->setBody(
+                        '<p>Bonjour,</p>
+                        <p>Veuillez trouver ci-joint le rapport des producteurs pré-enregistrés (KYC = -2) pour la période du ' . 
+                        date('d/m/Y', strtotime($starting_date)) . ' au ' . date('d/m/Y', strtotime($ending_date)) . '.</p>
+                        <p>Nombre total de producteurs : <strong>' . $farmers->count() . '</strong></p>
+                        <p>Cordialement,<br>SETBC</p>',
+                        'text/html'
+                    )
+                    ->attach(\Swift_Attachment::fromPath($csvFilePath)
+                        ->setFilename('producteurs_preregistres_' . date('Y-m-d', strtotime($starting_date)) . '_' . date('Y-m-d', strtotime($ending_date)) . '.csv')
+                        ->setContentType('text/csv')
+                    );
+            });
+        } finally {
+            @unlink($csvFilePath);
+        }
 
         $this->info("Email sent to: " . implode(', ', $recipients));
 
