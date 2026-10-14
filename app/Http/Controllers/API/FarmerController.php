@@ -209,6 +209,16 @@ class FarmerController extends Controller
         $existingPhoneNumbers = $this->getAllExistingPhoneNumbers($farmers);
         $delegation = Delegation::where('id', $user->agribusiness->delegation_id)->first();
 
+        // La DR se lit ici, jamais dans farmers.delegation : sans elle on refusait déjà (agribusiness sans
+        // delegation_id), on refuse de même quand l'id ne correspond à aucune DR du référentiel, plutôt
+        // que d'écrire une DR vide sur chaque producteur synchronisé.
+        if (!$delegation) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'La cooperative de l utilisateur n est rattachee a aucune delegation regionale',
+            ], 400);
+        }
+
         DB::beginTransaction();
 
         try {
@@ -315,7 +325,7 @@ class FarmerController extends Controller
                         'residence' => $farmerData['residence'],
                         'sub_prefecture' => $farmerData['sub_prefecture'] ?? null,
                         'departement' => $user->departement,
-                        'delegation' => $delegation?->delegation_name ?? '',
+                        'delegation' => $delegation->delegation_name,
                         'agribusiness_id' => $user->agribusiness_id,
                         'birth_place' => $farmerData['birth_place'],
                         'birthday' => $farmerData['birthday'],
@@ -346,7 +356,7 @@ class FarmerController extends Controller
                         'birthday' => $farmerData['birthday'],
                         'birth_place' => $farmerData['birth_place'],
                         'departement' => $user->departement,
-                        'delegation' => $delegation?->delegation_name ?? '',
+                        'delegation' => $delegation->delegation_name,
                         'agribusiness_id' => $user->agribusiness_id,
                         'kyc' => "-2",
                         'created_at' => now(),

@@ -381,6 +381,18 @@
                 </div>
             </div>
 
+            <!-- Retrait de scellés -->
+            <div class="col-md-6 col-lg-4">
+                <div class="text-center developer-card">
+                    <i class="fas fa-box-open tool-icon"></i>
+                    <h3>Retrait de scellés</h3>
+                    <p class="text-muted">Retirer des scellés d'un chargement ou les supprimer de leur achat, par sélection ou fichier Excel</p>
+                    <a href="{{ route('developer.retrait-scelles') }}" class="btn btn-developer">
+                        Retirer des scellés
+                    </a>
+                </div>
+            </div>
+
             <!-- Chargement Item Migration -->
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">
@@ -542,6 +554,9 @@
                     </a>
                     <a href="{{ route('developer.duplicate.items') }}" class="quick-link" target="_self">
                         <i class="fas fa-barcode"></i> Vérificateur d'articles d'achat en double
+                    </a>
+                    <a href="{{ route('developer.retrait-scelles') }}" class="quick-link" target="_self">
+                        <i class="fas fa-box-open"></i> Retrait de scellés
                     </a>
                     <a href="{{ route('developer.sealed-duplicates') }}" class="quick-link" target="_self">
                         <i class="fas fa-clone"></i> Analyseur de doublons scellés

@@ -30,6 +30,9 @@ class FarmerSyncJob implements ShouldQueue
     {
         $existingPhoneNumbers = $this->getAllExistingPhoneNumbers();
         $delegation = Delegation::where('id', $this->user->agribusiness->delegation_id)->first();
+        if (!$delegation) {
+            throw new \RuntimeException("Cooperative {$this->user->agribusiness_id} sans delegation regionale : synchronisation refusee");
+        }
 
         DB::transaction(function () use ($existingPhoneNumbers, $delegation) {
             $newFarmers = [];
@@ -160,7 +163,7 @@ class FarmerSyncJob implements ShouldQueue
             'other_phone' => $farmerData['other_phone'] ?? null,
             'residence' => $farmerData['residence'],
             'departement' => $this->user->departement,
-            'delegation' => $delegation?->delegation_name ?? '',
+            'delegation' => $delegation->delegation_name,
             'agribusiness_id' => $this->user->agribusiness_id,
             'birth_place' => $farmerData['birth_place'],
             'birthday' => $farmerData['birthday'],
@@ -196,7 +199,7 @@ class FarmerSyncJob implements ShouldQueue
             'birthday' => $farmerData['birthday'],
             'birth_place' => $farmerData['birth_place'],
             'departement' => $this->user->departement,
-            'delegation' => $delegation?->delegation_name ?? '',
+            'delegation' => $delegation->delegation_name,
             'agribusiness_id' => $this->user->agribusiness_id,
             'kyc' => "-2",
             'created_at' => now(),

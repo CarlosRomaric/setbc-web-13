@@ -35,7 +35,7 @@ final class FarmerKoUpdateExistPhone
             'older_phone' => remove_telephone_code($request->get('older_phone')),
             'sub_prefecture' => $request->get('sub_prefecture'),
             'residence' => $request->get('residence'),
-            'delegation' => $delegation ? $delegation->name : null,
+            'delegation' => $delegation ? $delegation->delegation_name : null,
             'departement' => $departement ? $departement->name : null,
             'type' => 'DOUBLON',
         ]);

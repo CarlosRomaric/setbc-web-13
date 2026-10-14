@@ -1247,23 +1247,33 @@ class StatsService
     }
 
     /**
-     * Poids chargé de la coopérative sur la campagne en cours.
+     * Poids chargé de la coopérative à retrancher du stock réel.
      *
-     * Deux restrictions, qui doivent rester identiques à celles du terme « achats »
-     * de actualStockTons() puisque les deux se soustraient l'une l'autre :
+     * Ce terme se soustrait au terme « achats » de actualStockTons() : il doit
+     * donc couvrir EXACTEMENT les mêmes sacs, ni plus ni moins. Deux règles :
      *
-     *  - CAMPAGNE : `years.state = 1`, via la campagne portée par le chargement.
-     *    Sans elle, on retrancherait des achats de la campagne en cours des
-     *    chargements d'exercices précédents, et le stock deviendrait négatif à
-     *    chaque ouverture de campagne.
+     *  - CAMPAGNE DE L'ACHAT, pas du chargement. Un scellé chargé compte s'il a
+     *    été ACHETÉ sur la campagne en cours (`years.state = 1` lue via
+     *    purchases.year_id). Le chemin est celui du module chargement :
+     *    chargement_items.sealed_id → sealeds.code → purchase_items.code.
+     *    Filtrer sur la campagne du chargement (chargements.year_id) était faux :
+     *    le premier camion d'une campagne emporte le reliquat de la précédente,
+     *    et ce reliquat venait se retrancher d'achats qui ne le contenaient pas.
+     *    Le stock tombait à 0 (masqué par le `max(0, …)`) alors que le magasin
+     *    était plein — cas SC080983, 26,7 T de 2025-2026 chargées le 11/09/2026.
      *  - STATUT : seuls les « Terminé ». Un chargement « Démarré », « En attente »
      *    ou « En pause » n'est pas parti, sa marchandise est encore au magasin.
      *
-     * Le filtre spéculation porte sur `years.speculation_id`, et non plus sur
-     * `chargements.speculation_id` : maintenant que la table `years` est jointe,
-     * les deux termes du stock réel se lisent sur la même colonne. Les deux valeurs
-     * coïncident en base (aucune divergence constatée), le changement est neutre
-     * mais rend l'égalité des périmètres vérifiable.
+     * L'achat d'origine est cherché avec les mêmes restrictions que le terme
+     * « achats » (délégué de la même coopérative, campagne active, spéculation)
+     * pour que les deux périmètres coïncident. La recherche est un EXISTS et non
+     * une jointure : purchase_items.code n'est pas unique (plus de 21 000 codes
+     * portés par plusieurs lignes en prod), une jointure compterait un sac
+     * plusieurs fois.
+     *
+     * Une ligne de chargement sans scellé rattaché (sealed_id nul) ne peut pas
+     * être datée et n'est pas retranchée ; en prod, toutes les lignes des
+     * chargements de la campagne en cours portent un scellé.
      *
      * Résolution « variante A » : la coopérative sélectionnée en session si présente,
      * sinon celle de l'utilisateur.
@@ -1273,7 +1283,7 @@ class StatsService
         $agribusinessId = !is_null($sessionAgribusinessId) ? $sessionAgribusinessId : $user->agribusiness_id;
 
         $speculationCondition = '';
-        $params = [$agribusinessId];
+        $params = [$agribusinessId, $agribusinessId];
 
         if ($speculationId !== 'tout') {
             $speculationCondition = 'AND years.speculation_id = ?';
@@ -1285,11 +1295,21 @@ class StatsService
             FROM chargement_items
             JOIN chargements ON chargement_items.chargement_id = chargements.id
             JOIN users ON chargements.user_id = users.id
-            JOIN years ON chargements.year_id = years.id
+            JOIN sealeds ON sealeds.id = chargement_items.sealed_id
             WHERE users.agribusiness_id = ?
-            AND years.state = 1
             AND chargements.status = 'Terminé'
-            $speculationCondition
+            AND EXISTS (
+                SELECT 1
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN users acheteurs ON purchases.user_id = acheteurs.id
+                JOIN years ON years.id = purchases.year_id
+                WHERE purchase_items.code = sealeds.code
+                AND acheteurs.agribusiness_id = ?
+                AND acheteurs.type = 'delegue'
+                AND years.state = 1
+                $speculationCondition
+            )
         ", $params);
 
         return $result[0]->TotalWeight ?? 0;
@@ -1298,14 +1318,16 @@ class StatsService
     /**
      * Stock réel (tonnes, formaté) : poids acheté − poids chargé, borné à 0.
      *
-     * Les DEUX termes portent sur la CAMPAGNE EN COURS (`years.state = 1`) et sur la
-     * spéculation sélectionnée, comme les autres cartes de stock du tableau de bord.
-     * Auparavant cette carte cumulait tout l'historique : à l'ouverture d'une nouvelle
-     * campagne elle continuait d'afficher les chiffres des exercices précédents au
-     * lieu de repartir de zéro.
+     * Les DEUX termes portent sur les ACHATS DE LA CAMPAGNE EN COURS (`years.state = 1`
+     * lue sur purchases.year_id) et sur la spéculation sélectionnée : les sacs achetés
+     * cette campagne, moins ceux de ces mêmes sacs qui sont partis en chargement
+     * « Terminé ». Auparavant cette carte cumulait tout l'historique : à l'ouverture
+     * d'une nouvelle campagne elle continuait d'afficher les chiffres des exercices
+     * précédents au lieu de repartir de zéro.
      *
      * Attention si l'on touche à l'un des deux termes : ils doivent rester filtrés à
-     * l'identique. Une campagne présente d'un côté et absente de l'autre produit une
+     * l'identique, et la campagne se lit sur l'ACHAT des deux côtés (voir
+     * totalStockLoadingWeight()). Un sac compté d'un seul côté produit une
      * soustraction entre deux périmètres différents, donc un stock faux — et le
      * `max(0, ...)` final le masquerait en affichant simplement 0.
      *
