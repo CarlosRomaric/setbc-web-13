@@ -59,9 +59,14 @@ class SftpCccDocumentFetcher implements CccDocumentFetcher
     /**
      * Toutes les pièces du dépôt portent cette extension.
      *
-     * Le Conseil convertit ce qu'il reçoit : un « PIECE PCA.pdf » enregistré en
-     * base se retrouve « PIECE PCA.jpeg » sur le serveur. Vérifié sur les 24 693
-     * fichiers du dépôt — il n'y en a pas un seul d'une autre extension.
+     * ⚠️ NON PAS parce que le Conseil convertirait ce qu'il reçoit — c'est ce
+     * qu'on a d'abord cru. Vérifié le 2026-10-07 sur 35 423 fichiers et les
+     * pièces de 142 coopératives : la copie qui alimente le dépôt ne prend QUE
+     * les fichiers déjà en « .jpeg ». Les « .jpg », « .png » et « .pdf »
+     * enregistrés en base n'y sont jamais, sous aucun nom (0 sur 304 « .jpg »).
+     * La demande d'étendre la copie à ces extensions a été faite au Conseil ce
+     * jour-là. La variante « .jpeg » essayée en second reste utile : elle ne
+     * coûte qu'un stat et rattrapera une conversion si elle apparaît un jour.
      */
     private const EXTENSION_DU_DEPOT = 'jpeg';
 

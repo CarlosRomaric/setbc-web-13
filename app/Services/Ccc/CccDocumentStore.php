@@ -119,13 +119,27 @@ class CccDocumentStore
      */
     public function rangerObligatoire(?string $cheminCcc, string $dossier, string $regle, string $champ): string
     {
+        // Trois motifs distincts pour trois situations que la mise au point doit
+        // pouvoir séparer — constaté en production le 2026-10-05, où un SFTP
+        // injoignable s'est fait passer pendant un mois pour « 56 pièces
+        // introuvables » :
+        //
+        //   - document_absent        : le Conseil n'a rien enregistré (ou un
+        //                              bouchon comme « ##### ») — à lui de compléter ;
+        //   - documents_indisponibles: le dépôt ne répond pas — on retente à
+        //                              l'heure suivante, rien à demander à personne ;
+        //   - document_introuvable   : le dépôt répond mais n'a pas ce fichier.
+        if ($this->cheminVide($cheminCcc)) {
+            throw new CccIneligibleException("document_absent:{$champ}");
+        }
+
         $document = $this->fetcher->recuperer($cheminCcc);
 
         if ($document === null) {
             throw new CccIneligibleException(
-                trim((string) $cheminCcc) === ''
-                    ? "document_absent:{$champ}"
-                    : "document_introuvable:{$champ}"
+                $this->fetcher->estDisponible()
+                    ? "document_introuvable:{$champ}"
+                    : "documents_indisponibles:{$champ}"
             );
         }
 
@@ -158,6 +172,18 @@ class CccDocumentStore
         $this->ecrits[] = $chemin;
 
         return $chemin;
+    }
+
+    /**
+     * Un chemin qui ne désigne aucun fichier.
+     *
+     * Le Conseil remplit parfois la colonne avec un bouchon (« ##### ») plutôt
+     * que de la laisser vide. Sans ce garde, on irait demander « ##### » au dépôt
+     * et on compterait une pièce « introuvable » là où il n'y a rien à trouver.
+     */
+    private function cheminVide(?string $cheminCcc): bool
+    {
+        return preg_match('/[A-Za-z0-9]/', (string) $cheminCcc) !== 1;
     }
 
     /**

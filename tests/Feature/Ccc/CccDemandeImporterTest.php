@@ -331,7 +331,7 @@ class CccDemandeImporterTest extends TestCase
         $resultat = $this->importer();
 
         $this->assertSame([], $resultat['creees']);
-        $this->assertSame(1, $resultat['motifs']['document_introuvable']);
+        $this->assertSame(1, $resultat['motifs']['documents_indisponibles']);
         $this->assertSame(CccAgrementState::ETAT_CANDIDAT, CccAgrementState::first()->etat);
 
         // Le partage revient : la coopérative est reprise sans intervention.
