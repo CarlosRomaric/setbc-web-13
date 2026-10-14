@@ -185,8 +185,8 @@ class ProcessFarmerSync implements ShouldQueue
             if ($delegationKey == 15) {
                 $delegationKey = 10;
             }
-            $farmer->delegation = $delegations[$delegationKey];
-            $farmer->departement = $delegations[$delegationKey];
+            $farmer->delegation = $delegations[$delegationKey] ?? null;
+            $farmer->departement = $delegations[$delegationKey] ?? null;
 
             if (!is_null($rowObject->customer_group_id)) {
                 $farmer->kyc = $rowObject->customer_group_id == 1 ? 1 : 0;
