@@ -5,6 +5,7 @@ namespace App\Nova;
 use Illuminate\Http\Request;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\HasMany;
+use Laravel\Nova\Fields\HasOne;
 use Laravel\Nova\Fields\BelongsToMany;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Text;
@@ -123,6 +124,24 @@ class Farmer extends Resource
                     . ($operator ? ' <span style="color: #666;">(' . e($operator) . ')</span>' : '');
             })->asHtml(),
 
+            // Le même producteur peut avoir une fiche pré-enregistrée (kyc '-2')
+            // ET une fiche carte (kyc '0'/'1') au même numéro. Les compteurs sont
+            // préchargés par indexQuery() / detailQuery().
+            Text::make('Pré-enregistrement', function () {
+                if ($this->hasCard()) {
+                    return $this->pre_registration_count
+                        ? "<span style='color: #d97706; font-weight: 600;'>Oui</span>"
+                        : "<span style='color: #999;'>Non</span>";
+                }
+                if ($this->isPreRegistered()) {
+                    return $this->card_farmer_count
+                        ? "<span style='color: green; font-weight: 600;'>Carte trouvée</span>"
+                        : "<span style='color: #999;'>Sans carte</span>";
+                }
+
+                return null;
+            })->asHtml()->exceptOnForms(),
+
             Text::make('Sub Prefecture')->sortable()->nullable(),
 
             Text::make('Birthday')
@@ -152,6 +171,9 @@ class Farmer extends Resource
                 ->sortable(),
             HasMany::make('Purchase'),
 
+            HasOne::make('Fiche pré-enregistrée', 'preRegistration', Farmer::class),
+            HasOne::make('Fiche carte', 'cardFarmer', Farmer::class),
+
             // Le parcours de paiement Mobile Money, de bout en bout : les numéros
             // qu'il a désignés, la preuve qu'il les a confirmés, et l'argent qui en
             // est parti.
@@ -170,7 +192,13 @@ class Farmer extends Resource
      */
     public static function indexQuery(NovaRequest $request, $query)
     {
-        return $query->with('activeMobileMoneyNumber');
+        return $query->with('activeMobileMoneyNumber')
+            ->withCount(['preRegistration', 'cardFarmer']);
+    }
+
+    public static function detailQuery(NovaRequest $request, $query)
+    {
+        return $query->withCount(['preRegistration', 'cardFarmer']);
     }
 
     /**
@@ -192,7 +220,9 @@ class Farmer extends Resource
      */
     public function filters(Request $request)
     {
-        return [];
+        return [
+            new Filters\FarmerPreRegistrationLink,
+        ];
     }
 
     /**

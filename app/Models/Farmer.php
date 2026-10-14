@@ -133,6 +133,49 @@ class Farmer extends Model
     }
 
     /**
+     * ========================================================================
+     *  PRÉ-ENREGISTREMENT <-> CARTE : LE MÊME PRODUCTEUR, DEUX FICHES
+     * ========================================================================
+     *
+     * Un producteur pré-enregistré depuis le mobile (kyc '-2') qui reçoit ensuite
+     * sa carte se retrouve avec une seconde fiche (kyc '0' ou '1'), réinjectée par
+     * PUSH. Les deux fiches restent distinctes — on ne les fusionne pas — et le
+     * seul lien entre elles est le numéro de téléphone (un numéro vide ne lie rien).
+     *
+     * ⚠️ kyc est du TEXTE en prod : toujours le comparer en chaîne.
+     * ⚠️ Pas d'orderBy ici : withCount()/whereHas() en font des sous-requêtes, où
+     * SQL Server refuse un ORDER BY sans TOP. Trier à l'appel quand il le faut.
+     */
+    public const KYC_PRE_ENREGISTRE = '-2';
+    public const KYC_CARTE = ['0', '1'];
+
+    /** Sur une fiche carte : la fiche pré-enregistrée du même producteur. */
+    public function preRegistration()
+    {
+        return $this->hasOne(Farmer::class, 'phone', 'phone')
+            ->where('kyc', '=', self::KYC_PRE_ENREGISTRE)
+            ->where('phone', '<>', '');
+    }
+
+    /** Sur une fiche pré-enregistrée : la fiche carte du même producteur. */
+    public function cardFarmer()
+    {
+        return $this->hasOne(Farmer::class, 'phone', 'phone')
+            ->whereIn('kyc', self::KYC_CARTE)
+            ->where('phone', '<>', '');
+    }
+
+    public function isPreRegistered(): bool
+    {
+        return (string) $this->kyc === self::KYC_PRE_ENREGISTRE;
+    }
+
+    public function hasCard(): bool
+    {
+        return in_array((string) $this->kyc, self::KYC_CARTE, true);
+    }
+
+    /**
      * Tous les numéros Mobile Money que ce producteur a désignés — actifs comme
      * anciens. L'historique complet vit ici depuis le retrait de la colonne
      * phone_mobile_money.

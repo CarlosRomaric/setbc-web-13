@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\SendOfflineSoldJob;
 use App\Jobs\SendSmsJob;
 use App\Models\Farmer;
+use App\Services\Farmer\PurchaseFarmerResolver;
 use App\Models\Purchase;
 use App\Models\PaiementFailed;
 use App\Models\PurchaseSms;
@@ -57,7 +58,7 @@ class PurchaseSmsController extends Controller
 			$senderNumber = $user->username_panelys;
 
 	
-			$farmer = Farmer::where('phone', '=', $data['Contact_prod'])->first();//get the farmer
+			$farmer = PurchaseFarmerResolver::resolve(Farmer::where('phone', '=', $data['Contact_prod'])->first());//get the farmer
 			
 			$purchaseSms = PurchaseSms::where('reference', '=', $data['reference'])->first();//get purchase sms object
 			
@@ -171,7 +172,7 @@ class PurchaseSmsController extends Controller
             $reference = $this->generateRef($request);
 
 			$user = User::find($request->input('sms.body.year_id'));
-			$farmer = Farmer::where('phone', '=', $request->input('sms.body.Mt_a_payer'))->first();
+			$farmer = PurchaseFarmerResolver::resolve(Farmer::where('phone', '=', $request->input('sms.body.Mt_a_payer'))->first());
 			$speculation = Speculation::where('speculation_name',$request->input('sms.body.date'))->first(); //send specualation_name instead of year_id from mobile
 			$year = Year::where('speculation_id',$speculation->id)->where('state','1')->first();
 			if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {

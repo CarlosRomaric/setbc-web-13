@@ -7,6 +7,7 @@ use Exception;
 use Carbon\Carbon;
 use App\Models\Year;
 use App\Models\Farmer;
+use App\Services\Farmer\PurchaseFarmerResolver;
 use App\Models\FarmerMobileMoneyNumber;
 use App\Models\Sealed;
 use App\Jobs\SendSmsJob;
@@ -226,6 +227,10 @@ class PurchaseController extends Controller
         $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
         $farmer = Farmer::where('phone', '=', $request->get('phone'))->orWhere('id', $request->get('farmer_id'))->first();
 
+        // Fiche pré-enregistrée doublée d'une fiche carte (même téléphone) :
+        // l'achat va à la fiche carte.
+        $farmer = PurchaseFarmerResolver::resolve($farmer);
+
         if (is_null($farmer)) {
             return response()->json([
                 'success' => false,
@@ -288,7 +293,12 @@ class PurchaseController extends Controller
         $depositAmount = null;
 
         if ($isMobileMoney) {
-            $activeNumber = $farmer->activeMobileMoneyNumber;
+            // Le numéro a pu être confirmé (OTP) sur la fiche pré-enregistrée
+            // avant l'arrivée de la carte : c'est le même producteur, même
+            // téléphone. ⚠️ Passer par la relation, pas par la fiche reçue : la
+            // recherche « phone OR id » peut tomber directement sur la carte.
+            $activeNumber = $farmer->activeMobileMoneyNumber
+                ?? ($farmer->hasCard() ? optional($farmer->preRegistration)->activeMobileMoneyNumber : null);
 
             // Pas de numéro actif = pas de destination confirmée. On refuse plutôt
             // que de laisser passer un achat « Mobile Money » qui n'irait nulle part.
@@ -808,6 +818,8 @@ class PurchaseController extends Controller
                 'message' => 'Ce producteur n\'existe pas',
             ]);
         }
+
+        $farmer = PurchaseFarmerResolver::resolve($farmer);
 
         // If farmer not found by phone or ID, check Redis for synced farmer
         if (!$farmer && $request->get('farmer_id')) {

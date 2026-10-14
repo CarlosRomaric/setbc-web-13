@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\MobileMoney\SendOtpRequest;
 use App\Http\Requests\MobileMoney\VerifyOtpRequest;
 use App\Models\Farmer;
+use App\Services\Farmer\PurchaseFarmerResolver;
 use App\Models\OtpVerification;
 use App\Services\MobileMoney\MobileMoneyPhoneTakenException;
 use App\Services\MobileMoney\OtpResult;
@@ -187,10 +188,12 @@ class MobileMoneyOtpController extends Controller
      * Retrouve le producteur par son numéro de téléphone.
      *
      * Pourquoi le numéro et non le matricule ? Parce que l'équipe mobile a demandé
-     * à ne plus transporter le matricule dans ces deux appels. Le numéro fait un
-     * identifiant sûr : farmers.phone porte une contrainte d'UNICITÉ au niveau du
-     * schéma (create_farmers_table), deux producteurs ne peuvent donc pas le
-     * partager et « first() » ne peut pas tomber sur le mauvais.
+     * à ne plus transporter le matricule dans ces deux appels.
+     *
+     * ⚠️ farmers.phone n'est PAS unique en prod (l'index n'est pas appliqué). En
+     * particulier, un producteur pré-enregistré (kyc '-2') peut avoir une fiche
+     * carte au même numéro : on confirme alors le numéro sur la fiche carte, celle
+     * que retiendra l'achat (voir PurchaseFarmerResolver).
      *
      * ⚠️ Le numéro reçu est déjà normalisé par prepareForValidation(). Ne cherchez
      * jamais avec la saisie brute : « +2250500000000 » ne correspond à aucune ligne
@@ -198,7 +201,7 @@ class MobileMoneyOtpController extends Controller
      */
     private function findFarmer(string $phone): ?Farmer
     {
-        return Farmer::query()->where('phone', '=', $phone)->first();
+        return PurchaseFarmerResolver::resolve(Farmer::query()->where('phone', '=', $phone)->first());
     }
 
     /**

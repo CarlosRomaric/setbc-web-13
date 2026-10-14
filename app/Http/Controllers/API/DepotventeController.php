@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\Farmer;
+use App\Services\Farmer\PurchaseFarmerResolver;
 use App\Models\Year;
 use App\Models\Speculation;
 
@@ -55,7 +56,7 @@ class DepotventeController extends Controller
         $reference = $this->generateRef();
 
         $user = $request->user();
-        $farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
+        $farmer = PurchaseFarmerResolver::resolve(Farmer::where('id', '=', $request->get('farmer_id'))->first());
 
         $speculation = Speculation::where('speculation_name', $request->get('year_id'))->first(); //send specualation_name instead of year_id from mobile
         $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
@@ -80,7 +81,7 @@ class DepotventeController extends Controller
 
         $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->get('id')], [
             'reference' => $reference,
-            'farmer_id' => $request->get('farmer_id'),
+            'farmer_id' => optional($farmer)->id ?? $request->get('farmer_id'),
             'user_id' => $user->id,
             'amount_push' => $amountPush,
             'latitude' => $request->get('latitude'),
@@ -158,7 +159,9 @@ class DepotventeController extends Controller
 
         $speculation = Speculation::where('speculation_name', $speculation_name)->first(); //send specualation_name instead of year_id from mobile
         $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
-        $farmer = Farmer::where('id', '=', $request->get('farmer_id'))->orWhere('identifier', '=', $request->get('farmer_id'))->first();
+        $farmer = PurchaseFarmerResolver::resolve(
+            Farmer::where('id', '=', $request->get('farmer_id'))->orWhere('identifier', '=', $request->get('farmer_id'))->first()
+        );
 
         // if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
         // 	return response()->json([
