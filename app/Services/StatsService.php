@@ -711,8 +711,11 @@ class StatsService
         $query = DB::table('purchase_items')
             ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
             ->whereIn('purchases.year_id', $activeYears)
-            ->where('purchases.created_at', '>=', $this->borne(date('Y-m-d'), '00:00:00'))
-            ->where('purchases.created_at', '<', $this->borne(date('Y-m-d', strtotime('+1 day')), '00:00:00'));
+            // now() et non date() : now() suit l'horloge de Laravel, que les tests
+            // peuvent figer (Carbon::setTestNow / travelTo). date() lit l'horloge
+            // du système et rend tout test à une date précise impossible.
+            ->where('purchases.created_at', '>=', $this->borne(now()->toDateString(), '00:00:00'))
+            ->where('purchases.created_at', '<', $this->borne(now()->addDay()->toDateString(), '00:00:00'));
 
         // ⚠️ « users » n'est joint QUE si le profil a un périmètre à restreindre.
         // Pour un profil national, aucun filtre ne s'applique : la jointure ne
@@ -755,8 +758,12 @@ class StatsService
         // MONTH(created_at) = ? » : appliquer une fonction à la colonne empêche la
         // base d'utiliser l'index sur created_at et l'oblige à examiner TOUS les
         // achats des campagnes en cours, ligne par ligne.
-        $debutDuMois = $this->borne(date('Y-m-01'), '00:00:00');
-        $debutDuMoisSuivant = $this->borne(date('Y-m-01', strtotime('first day of next month')), '00:00:00');
+        // now() et non date(), pour la même raison que la carte du jour : les
+        // tests peuvent figer l'horloge de Laravel, pas celle du système.
+        // addMonthNoOverflow() : partant d'un 1er du mois, le mois suivant ne peut
+        // pas « déborder » (le 31 janvier + 1 mois ne devient pas le 3 mars).
+        $debutDuMois = $this->borne(now()->startOfMonth()->toDateString(), '00:00:00');
+        $debutDuMoisSuivant = $this->borne(now()->startOfMonth()->addMonthNoOverflow()->toDateString(), '00:00:00');
         $total_purchases_weight_month = 0;
 
         // Résolution des campagnes actives ciblées.

@@ -480,7 +480,7 @@ return [
                     // viser que des noms de CLASSES, pas un répertoire.
                     'path' => 'tests/Feature/Stats',
                     'type' => 'feature',
-                    'count' => 70,
+                    'count' => 71,
                     'what' => "Comptages d'achats, poids (jour / mois / campagne / tonnes), sacs, cash payé, "
                         . "paiements en attente et échoués, dépôt-vente, cartes délégués, taux d'achat "
                         . "attendu, producteurs impactés, coopératives actives, stock et chargements.",
@@ -497,10 +497,11 @@ return [
                 ],
                 'dashboard-poids-jour-mois-performance' => [
                     'name' => 'Poids du jour et du mois : une seule requête, des bornes indexables',
-                    'file' => 'tests/Feature/Stats/PurchaseWeightDayStatsTest.php',
+                    // Deux fichiers : le filtre lance les deux classes.
+                    'file' => 'tests/Feature/Stats/PurchaseWeightDayStatsTest.php + PurchaseWeightMonthStatsTest.php',
                     'filter' => 'PurchaseWeightDayStatsTest|PurchaseWeightMonthStatsTest',
                     'type' => 'feature',
-                    'count' => 12,
+                    'count' => 13,
                     'what' => "Les cards « Poids du jour » et « Total acheté du mois » rendent les mêmes "
                         . "chiffres qu'avant pour chaque profil (admin, délégation, coopérative, CONSEIL, "
                         . "AUTRES), avec un nombre de requêtes qui ne dépend plus du nombre d'achats.",
@@ -526,6 +527,9 @@ return [
                             . "filtre sur les seuls achats des délégués : un test fige cette décision métier.",
                         "Le profil n'est examiné qu'UNE fois par card : chaque test de rôle est une requête "
                             . "sur la table des rôles, et le double examen en coûtait six au lieu de trois.",
+                        "L'horloge est FIGÉE (15/03/2026 10:00) dans les deux fichiers : plus d'échec au "
+                            . "passage de minuit ou d'un mois à l'autre. Les bornes jour et mois du service "
+                            . "lisent now() et non date() : avec date(), 9 de ces tests échouent.",
                         "Le périmètre DELEGATION est vérifié avec une coopérative d'une autre délégation "
                             . "en bruit : la réécriture en SQL ne doit pas élargir le périmètre.",
                         "Bornes du mois exactes : le tout premier instant du mois est compté, la "
