@@ -22,8 +22,9 @@ use Tests\TestCase;
  *
  * Règle figée : somme des poids (purchase_items.weight, grammes) des achats créés
  * AUJOURD'HUI sur la/les campagne(s) active(s), restituée en /1000 après cast (int).
- * Périmètre : admin/dev/panelys => global ; DELEGATION => sa délégation ;
- * autres (coopérative) => tous les utilisateurs de sa coopérative.
+ * Périmètre : profils NATIONAUX (admin, dev, panelys, CONSEIL, AUTRES) => tout le
+ * pays ; DELEGATION => sa délégation ; autres (coopérative) => tous les
+ * utilisateurs de sa coopérative.
  */
 class PurchaseWeightDayStatsTest extends TestCase
 {
@@ -184,6 +185,30 @@ class PurchaseWeightDayStatsTest extends TestCase
             // (int) 8000 / 1000 = 8.0, les deux coopératives confondues.
             $this->assertEquals(8.0, $data['result'], "Périmètre incorrect pour le profil $type");
         }
+    }
+
+    /**
+     * Pour un profil NATIONAL, la requête ne joint PAS « users » : aucun filtre de
+     * périmètre ne s'y applique, la jointure ne serait qu'un coût sur le plus gros
+     * agrégat du tableau de bord. Si quelqu'un la remet d'office, ce test casse.
+     */
+    public function test_profil_national_ne_joint_pas_la_table_users(): void
+    {
+        $cacao = Speculation::factory()->cacao()->create();
+        Year::factory()->current()->forSpeculation($cacao)->create();
+
+        $conseil = User::factory()->create(['type' => 'CONSEIL', 'agribusiness_id' => null]);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        (new StatsService())->totalPurchaseWeightDayTons($conseil, 'tout');
+        $requetes = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        // La dernière requête est le SUM sur purchase_items.
+        $somme = end($requetes)['query'];
+        $this->assertStringContainsString('purchase_items', $somme);
+        $this->assertDoesNotMatchRegularExpression('/join\s+[`"\[]?users/i', $somme);
     }
 
     /**

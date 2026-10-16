@@ -645,8 +645,10 @@ class StatsService
      * Poids des achats du JOUR (purchase_items.weight, grammes) sur la/les campagne(s)
      * active(s), restitué en /1000 après cast (int), pour la card « Poids du jour ».
      *
-     * Périmètre : admin/dev/panelys => global ; DELEGATION => sa délégation ;
-     * autres (coopérative) => tous les utilisateurs de sa coopérative.
+     * Périmètre (celui de limiterAuPerimetre(), sans filtre sur le type
+     * d'acheteur) : profils NATIONAUX (admin, dev, panelys, CONSEIL, AUTRES) =>
+     * tout le pays ; DELEGATION => sa délégation ; autres => tous les
+     * utilisateurs de sa coopérative, rien s'il n'en a pas.
      *
      * @param mixed $speculationId Id de spéculation, la chaîne 'tout', ou null.
      * @return int|float
@@ -708,14 +710,20 @@ class StatsService
          */
         $query = DB::table('purchase_items')
             ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
-            ->join('users', 'purchases.user_id', '=', 'users.id')
             ->whereIn('purchases.year_id', $activeYears)
             ->where('purchases.created_at', '>=', $this->borne(date('Y-m-d'), '00:00:00'))
             ->where('purchases.created_at', '<', $this->borne(date('Y-m-d', strtotime('+1 day')), '00:00:00'));
 
-        // Pas de coopérative de session : l'endpoint de cette carte n'en a jamais
-        // transmis, on garde ce comportement.
-        $this->limiterAuPerimetre($query, $user, null);
+        // ⚠️ « users » n'est joint QUE si le profil a un périmètre à restreindre.
+        // Pour un profil national, limiterAuPerimetre() n'ajoute aucun filtre : la
+        // jointure ne servirait à rien, sur le plus gros agrégat du tableau de bord.
+        if (! $this->voitToutLePays($user)) {
+            $query->join('users', 'purchases.user_id', '=', 'users.id');
+
+            // Pas de coopérative de session : l'endpoint de cette carte n'en a
+            // jamais transmis, on garde ce comportement.
+            $this->limiterAuPerimetre($query, $user, null);
+        }
 
         $total_purchases_weight_day = $query->sum('purchase_items.weight');
 
@@ -727,11 +735,12 @@ class StatsService
      * campagne(s) active(s), en tonnes arrondies à 3 décimales, pour la card
      * « Total acheté du mois ».
      *
-     * Périmètre : admin/dev/panelys => global ; DELEGATION => sa délégation ;
-     * autres (coopérative) => sa coopérative.
+     * Le mois est l'intervalle [1er du mois 00:00, 1er du mois suivant 00:00),
+     * bornes ISO 8601 qui laissent la base utiliser l'index sur created_at.
      *
-     * NB comportement conservé tel quel : la branche coopérative (else) exécute la
-     * requête mais n'affecte pas le total → renvoie 0. Chemin non exposé par le
+     * Périmètre : profils NATIONAUX (admin, dev, panelys, CONSEIL, AUTRES) =>
+     * tout le pays ; DELEGATION => les achats des délégués de sa délégation ;
+     * profils coopérative => 0, sans requête. Chemin non exposé par le
      * dashboard aux rôles coopérative (card masquée pour eux).
      *
      * @param mixed $speculationId Id de spéculation, la chaîne 'tout', ou null.
