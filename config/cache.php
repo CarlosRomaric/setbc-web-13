@@ -107,4 +107,17 @@ return [
 
     'prefix' => env('CACHE_PREFIX', Str::slug(env('APP_NAME', 'laravel'), '_').'_cache'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Durée de vie du cache des cartes du tableau de bord (secondes)
+    |--------------------------------------------------------------------------
+    |
+    | Utilisée par App\Http\Middleware\CacheStatsResponse : chaque carte du
+    | tableau de bord est gardée ce nombre de secondes, par utilisateur.
+    | 0 coupe le cache (STATS_CACHE_TTL=0 dans le .env), sans toucher au code.
+    |
+    */
+
+    'stats_ttl' => (int) env('STATS_CACHE_TTL', 60),
+
 ];
