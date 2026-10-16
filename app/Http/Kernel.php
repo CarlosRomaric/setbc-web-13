@@ -71,9 +71,7 @@ class Kernel extends HttpKernel
         'custom_rate_limiter_dv'=> \App\Http\Middleware\PreventSameRequestDepotVente::class,
         // Vérifie la signature HMAC des webhooks Push. Journalise sans rejeter tant que
         // producer-payout.webhook_verify est faux.
-        'push.webhook.signature' => \App\Http\Middleware\VerifyPushWebhookSignature::class,
-        // Garde 60 s, par utilisateur, la réponse de chaque carte du tableau de bord.
-        'stats.cache' => \App\Http\Middleware\CacheStatsResponse::class,
+        'push.webhook.signature' => \App\Http\Middleware\VerifyPushWebhookSignature::class
 
     ];
 

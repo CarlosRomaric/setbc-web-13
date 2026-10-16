@@ -165,45 +165,38 @@
             Route::get('/sealed/{sealedId}', [SealedActivityController::class, 'index'])->name('sealed.activities');
 
 
+            Route::get('/calculate-total-purchase-weight', [StatsController::class, 'calculateTotalPurchaseWeight']);
+            Route::get('/calculate-amount-depot-vente', [StatsController::class, 'calculateTotalDepositSaleAmount']);
+            Route::get('/calculate-stock-depot-vente', [StatsController::class, 'calculateTotalPurchaseWeightSaleDeposit']);
+            Route::get('/calculate-number-depot-vente', [StatsController::class, 'calculateTotalPurchaseSaleDeposit']);
+            Route::get('/calculate-actual-stock', [StatsController::class, 'calculateActualStock']);
+            Route::get('/calculate-amount-paiement-failed', [StatsController::class, 'paiementFailedTotalAmount']);
+            Route::get('/calculate-stock-paiement-failed', [StatsController::class, 'calculateTotalPaiementFailedWeight']);
+            Route::get('/calculate-number-bags', [StatsController::class, 'calculateTotalnumberBags']);
             Route::get('/diagnostic/shared-bag-codes', [StatsController::class, 'sharedBagCodes']);
+            Route::get('/calculate-number-bags-purchase-year-active', [StatsController::class, 'calculateTotalnumberBagsYearActive']);
+            Route::get('/calculate-number-bags-purchase-year-old/{yearId}', [StatsController::class, 'calculateTotalnumberBagsYearOld']);
+            Route::get('/calculate-total-purchases', [StatsController::class, 'calculateTotalPurchase']);
+            Route::get('/calculate-total-purchases-year-old/{yearId}', [StatsController::class, 'calculateTotalPurchaseYearOld']);
+            Route::get('/calculate-total-stock-loaded', [StatsController::class, 'calculateTotalStockLoaded']);
+            Route::get('/calculate-number-of-chargements', [StatsController::class, 'calculateNumberOfChargements']);
+            Route::get('/calculate-total-chargement-weight', [StatsController::class, 'calculateTotalChargementWeight']);
+            Route::get('/calculate-total-purchases-day', [StatsController::class, 'calculateTotalPurchaseWeightDay']);
+            Route::get('/calculate-total-purchases-month', [StatsController::class, 'calculateTotalPurchaseWeightMonth']);
+            Route::get('/calculate-achat-attendue', [StatsController::class, 'calculateAchatAttendue']);
+            Route::get('/calculate-cooperatives', [StatsController::class, 'countCooperatives']);
+            Route::get('/calculate-amount-paid-card', [StatsController::class, 'calculateTotalPurchaseDelegateCard']);
+            Route::get('/calculate-amount-paid-cash', [StatsController::class, 'calculateAmountPaidInCash']);
+            Route::get('/calculate-weight-offline', [StatsController::class, 'calculateWeightOfflinePurchases']);
+            Route::get('/calculate-total-pending-payment-amount', [StatsController::class, 'calculateTotalPendingPaymentAmount']);
+            Route::get('/calculate-total-unpaid-depot-vente-amount', [StatsController::class, 'calculateTotalUnpaidDepotVenteAmount']);
 
-            // Les cartes du tableau de bord (public/js/stats.js) : chaque réponse est
-            // gardée 60 s, par utilisateur, par App\Http\Middleware\CacheStatsResponse.
-            // ⚠️ Une nouvelle carte ajoutée ici hérite du cache : si son calcul lit
-            // une valeur de session absente de la clé du middleware, l'y ajouter.
-            Route::middleware('stats.cache')->group(function () {
-                Route::get('/calculate-total-purchase-weight', [StatsController::class, 'calculateTotalPurchaseWeight']);
-                Route::get('/calculate-amount-depot-vente', [StatsController::class, 'calculateTotalDepositSaleAmount']);
-                Route::get('/calculate-stock-depot-vente', [StatsController::class, 'calculateTotalPurchaseWeightSaleDeposit']);
-                Route::get('/calculate-number-depot-vente', [StatsController::class, 'calculateTotalPurchaseSaleDeposit']);
-                Route::get('/calculate-actual-stock', [StatsController::class, 'calculateActualStock']);
-                Route::get('/calculate-amount-paiement-failed', [StatsController::class, 'paiementFailedTotalAmount']);
-                Route::get('/calculate-stock-paiement-failed', [StatsController::class, 'calculateTotalPaiementFailedWeight']);
-                Route::get('/calculate-number-bags', [StatsController::class, 'calculateTotalnumberBags']);
-                Route::get('/calculate-number-bags-purchase-year-active', [StatsController::class, 'calculateTotalnumberBagsYearActive']);
-                Route::get('/calculate-number-bags-purchase-year-old/{yearId}', [StatsController::class, 'calculateTotalnumberBagsYearOld']);
-                Route::get('/calculate-total-purchases', [StatsController::class, 'calculateTotalPurchase']);
-                Route::get('/calculate-total-purchases-year-old/{yearId}', [StatsController::class, 'calculateTotalPurchaseYearOld']);
-                Route::get('/calculate-total-stock-loaded', [StatsController::class, 'calculateTotalStockLoaded']);
-                Route::get('/calculate-number-of-chargements', [StatsController::class, 'calculateNumberOfChargements']);
-                Route::get('/calculate-total-chargement-weight', [StatsController::class, 'calculateTotalChargementWeight']);
-                Route::get('/calculate-total-purchases-day', [StatsController::class, 'calculateTotalPurchaseWeightDay']);
-                Route::get('/calculate-total-purchases-month', [StatsController::class, 'calculateTotalPurchaseWeightMonth']);
-                Route::get('/calculate-achat-attendue', [StatsController::class, 'calculateAchatAttendue']);
-                Route::get('/calculate-cooperatives', [StatsController::class, 'countCooperatives']);
-                Route::get('/calculate-amount-paid-card', [StatsController::class, 'calculateTotalPurchaseDelegateCard']);
-                Route::get('/calculate-amount-paid-cash', [StatsController::class, 'calculateAmountPaidInCash']);
-                Route::get('/calculate-weight-offline', [StatsController::class, 'calculateWeightOfflinePurchases']);
-                Route::get('/calculate-total-pending-payment-amount', [StatsController::class, 'calculateTotalPendingPaymentAmount']);
-                Route::get('/calculate-total-unpaid-depot-vente-amount', [StatsController::class, 'calculateTotalUnpaidDepotVenteAmount']);
+            // Les indicateurs ajoutes au tableau de bord du Conseil.
+            Route::get('/calculate-total-chargement-day', [StatsController::class, 'calculateTotalChargementDay']);
+            Route::get('/calculate-total-chargement-month', [StatsController::class, 'calculateTotalChargementMonth']);
+            Route::get('/calculate-total-purchase-amount', [StatsController::class, 'calculateTotalPurchaseAmount']);
 
-                // Les indicateurs ajoutes au tableau de bord du Conseil.
-                Route::get('/calculate-total-chargement-day', [StatsController::class, 'calculateTotalChargementDay']);
-                Route::get('/calculate-total-chargement-month', [StatsController::class, 'calculateTotalChargementMonth']);
-                Route::get('/calculate-total-purchase-amount', [StatsController::class, 'calculateTotalPurchaseAmount']);
-
-                Route::get('/purchase-stats/{year}', [StatsController::class, 'getPurchaseStats']);
-            });
+            Route::get('/purchase-stats/{year}', [StatsController::class, 'getPurchaseStats']);
 
             Route::get('/calculate-total-purchase-weight-year/{year}', [YearController::class, 'calculateTotalPurchaseWeight']);
             Route::get('/calculate-amount-depot-vente-year/{year}', [YearController::class, 'calculateTotalDepositSaleAmount']);

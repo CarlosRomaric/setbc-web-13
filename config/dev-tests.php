@@ -154,35 +154,6 @@ return [
                     ],
                 ],
 
-                'dashboard-cartes-cache-60s' => [
-                    'name' => 'Tableau de bord — cache de 60 s des cartes, par utilisateur',
-                    'file' => 'tests/Feature/Dashboard/StatsResponseCacheTest.php',
-                    'filter' => 'StatsResponseCacheTest',
-                    'type' => 'feature',
-                    'count' => 8,
-                    'what' => "Chaque carte du tableau de bord (28 routes /calculate-* et /purchase-stats) "
-                        . "est gardée 60 s par utilisateur : la même demande, dans la même situation, ne "
-                        . "relance pas ses calculs en base.",
-                    'why' => "⚠️ LENTEUR DU TABLEAU DE BORD. Chaque ouverture lançait environ 28 demandes, "
-                        . "chacune refaisant ses agrégats en base. Revenir sur la page, la rafraîchir ou "
-                        . "l'ouvrir dans un second onglet refaisait tout, alors que les chiffres n'avaient "
-                        . "pas eu le temps de changer.",
-                    'guards' => [
-                        "⚠️ RÈGLE DE SÉCURITÉ : deux utilisateurs ne partagent JAMAIS une réponse. Le "
-                            . "périmètre dépend de l'utilisateur ; un cache partagé ferait voir les chiffres "
-                            . "d'une coopérative à une autre.",
-                        "La clé contient aussi les paramètres de l'adresse et les valeurs de session lues "
-                            . "par les calculs (produit, campagne, coopérative consultée) : changer de "
-                            . "produit dans le sélecteur refait bien le calcul.",
-                        "Une réponse en erreur n'est jamais gardée : une panne passagère ne reste pas "
-                            . "affichée une minute.",
-                        "Expiration vérifiée à la seconde (59 s : cache, 61 s : recalcul) ; "
-                            . "STATS_CACHE_TTL=0 coupe le cache sans toucher au code.",
-                        "Le cache est posé sur les 28 routes des cartes et pas ailleurs : la route de "
-                            . "diagnostic des codes partagés montre toujours l'état réel de la base.",
-                    ],
-                ],
-
                 'signup-echec-brouillon-etape-1' => [
                     'name' => "Inscription — pas de passage à l'étape 2 sans brouillon",
                     'file' => 'tests/Feature/Auth/EchecBrouillonEtapeUnTest.php',
