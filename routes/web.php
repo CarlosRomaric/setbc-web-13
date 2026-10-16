@@ -165,10 +165,30 @@
             Route::get('/sealed/{sealedId}', [SealedActivityController::class, 'index'])->name('sealed.activities');
 
 
+            // ================================================================
+            //  LES CARTES DU TABLEAU DE BORD (appelées par public/js/stats.js)
+            // ================================================================
+            //
+            // ⚠️ PAS DE CACHE SUR CES ROUTES — DÉCISION PRISE LE 16/10/2026.
+            // Un cache de 60 s par utilisateur a été écrit, testé, puis retiré
+            // (commit 439e6203). Raison : il pouvait afficher un chiffre vieux
+            // d'une minute SANS QUE RIEN À L'ÉCRAN NE LE SIGNALE — un achat tout
+            // juste saisi absent de « Poids du jour », un paiement pas encore
+            // compté. Et il n'accélérait que les ouvertures répétées, pas la
+            // première. Les gains de performance viennent des requêtes elles-mêmes
+            // (StatsService : un seul SUM, bornes de dates indexables).
+            //
+            // Avant de remettre un cache ici, il faut au minimum : une mention
+            // « mis à jour il y a X s » sur les cartes, un bouton « Actualiser »
+            // qui force le recalcul, et une mesure en QA qui prouve le besoin.
+            // Le code retiré se récupère en annulant le commit 439e6203.
+            //
+            // (La route /calculate-number-depot-vente a été supprimée le même
+            // jour : elle visait une méthode qui n'existe pas dans StatsController
+            // et répondait donc une erreur 500. Aucun écran ne l'appelait.)
             Route::get('/calculate-total-purchase-weight', [StatsController::class, 'calculateTotalPurchaseWeight']);
             Route::get('/calculate-amount-depot-vente', [StatsController::class, 'calculateTotalDepositSaleAmount']);
             Route::get('/calculate-stock-depot-vente', [StatsController::class, 'calculateTotalPurchaseWeightSaleDeposit']);
-            Route::get('/calculate-number-depot-vente', [StatsController::class, 'calculateTotalPurchaseSaleDeposit']);
             Route::get('/calculate-actual-stock', [StatsController::class, 'calculateActualStock']);
             Route::get('/calculate-amount-paiement-failed', [StatsController::class, 'paiementFailedTotalAmount']);
             Route::get('/calculate-stock-paiement-failed', [StatsController::class, 'calculateTotalPaiementFailedWeight']);
