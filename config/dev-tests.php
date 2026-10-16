@@ -480,7 +480,7 @@ return [
                     // viser que des noms de CLASSES, pas un répertoire.
                     'path' => 'tests/Feature/Stats',
                     'type' => 'feature',
-                    'count' => 68,
+                    'count' => 70,
                     'what' => "Comptages d'achats, poids (jour / mois / campagne / tonnes), sacs, cash payé, "
                         . "paiements en attente et échoués, dépôt-vente, cartes délégués, taux d'achat "
                         . "attendu, producteurs impactés, coopératives actives, stock et chargements.",
@@ -500,7 +500,7 @@ return [
                     'file' => 'tests/Feature/Stats/PurchaseWeightDayStatsTest.php',
                     'filter' => 'PurchaseWeightDayStatsTest|PurchaseWeightMonthStatsTest',
                     'type' => 'feature',
-                    'count' => 10,
+                    'count' => 12,
                     'what' => "Les cards « Poids du jour » et « Total acheté du mois » rendent les mêmes "
                         . "chiffres qu'avant pour chaque profil (admin, délégation, coopérative, CONSEIL, "
                         . "AUTRES), avec un nombre de requêtes qui ne dépend plus du nombre d'achats.",
@@ -521,6 +521,11 @@ return [
                         "Pour un profil national, la requête du jour ne joint PAS la table users : "
                             . "aucun filtre ne s'y applique, la jointure ne serait qu'un coût sur le plus "
                             . "gros agrégat du tableau de bord.",
+                        "Les deux cards passent par le même cloisonnement que les cartes financières "
+                            . "(limiterAuPerimetre). « Total acheté du mois » garde, pour une DELEGATION, le "
+                            . "filtre sur les seuls achats des délégués : un test fige cette décision métier.",
+                        "Le profil n'est examiné qu'UNE fois par card : chaque test de rôle est une requête "
+                            . "sur la table des rôles, et le double examen en coûtait six au lieu de trois.",
                         "Le périmètre DELEGATION est vérifié avec une coopérative d'une autre délégation "
                             . "en bruit : la réécriture en SQL ne doit pas élargir le périmètre.",
                         "Bornes du mois exactes : le tout premier instant du mois est compté, la "

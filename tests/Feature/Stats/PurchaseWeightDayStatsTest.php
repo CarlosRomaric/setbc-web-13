@@ -212,6 +212,41 @@ class PurchaseWeightDayStatsTest extends TestCase
     }
 
     /**
+     * Le profil n'est examiné qu'UNE fois par carte.
+     *
+     * Chaque test de rôle (isAdmin, isDeveloper, isPanelysAgent) est une requête
+     * sur la table des rôles : savoir si un profil « voit tout le pays » en coûte
+     * jusqu'à trois. Les cartes jour et mois faisaient ce test elles-mêmes, puis
+     * limiterAuPerimetre() le refaisait — six requêtes au lieu de trois. Pour un
+     * profil DELEGATION (qui passe par les trois tests), on attend donc au plus
+     * trois requêtes sur les rôles par carte.
+     */
+    public function test_les_cartes_jour_et_mois_n_examinent_le_profil_qu_une_fois(): void
+    {
+        $cacao = Speculation::factory()->cacao()->create();
+        Year::factory()->current()->forSpeculation($cacao)->create();
+
+        $delegation = Delegation::factory()->create();
+        $user = User::factory()->create([
+            'type' => 'DELEGATION',
+            'agribusiness_id' => null,
+            'delegation_id' => $delegation->id,
+        ]);
+
+        foreach (['totalPurchaseWeightDayTons', 'totalPurchaseWeightMonthTons'] as $carte) {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            (new StatsService())->{$carte}($user->fresh(), 'tout');
+            $requetesSurLesRoles = collect(DB::getQueryLog())
+                ->filter(fn ($q) => preg_match('/\broles\b/', $q['query']))
+                ->count();
+            DB::disableQueryLog();
+
+            $this->assertLessThanOrEqual(3, $requetesSurLesRoles, "Le profil est examiné plusieurs fois par $carte");
+        }
+    }
+
+    /**
      * Garde-fou de PERFORMANCE : le nombre de requêtes ne dépend plus du nombre
      * d'achats du jour, et cela pour CHAQUE branche de périmètre.
      *
