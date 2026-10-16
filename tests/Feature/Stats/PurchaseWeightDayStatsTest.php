@@ -4,11 +4,13 @@ namespace Tests\Feature\Stats;
 
 use App\Http\Controllers\Admin\StatsController;
 use App\Models\Agribusiness;
+use App\Models\Delegation;
 use App\Models\Purchase;
 use App\Models\Role;
 use App\Models\Speculation;
 use App\Models\User;
 use App\Models\Year;
+use App\Services\StatsService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -110,5 +112,86 @@ class PurchaseWeightDayStatsTest extends TestCase
 
         // (int) 7000 / 1000 = 7.0.
         $this->assertEquals(7.0, $data['result']);
+    }
+
+    /**
+     * DELEGATION : tous les achats du jour des coopératives de SA délégation,
+     * quel que soit le type d'acheteur. Une coopérative d'une autre délégation
+     * reste dehors.
+     */
+    public function test_delegation_somme_les_poids_du_jour_de_sa_delegation(): void
+    {
+        $cacao = Speculation::factory()->cacao()->create();
+        $current = Year::factory()->current()->forSpeculation($cacao)->create();
+
+        $delegation = Delegation::factory()->create();
+
+        // Deux coopératives de la délégation : 2500 + 1500 = 4000 g.
+        foreach ([2500, 1500] as $weight) {
+            $coop = Agribusiness::factory()->forDelegation($delegation)->create();
+            $delegue = User::factory()->coop($coop)->create(['type' => 'delegue']);
+            $achat = Purchase::factory()->byUser($delegue)->forYear($current)->create();
+            $this->addBag($achat->id, $weight);
+        }
+
+        // Bruit : coopérative d'une AUTRE délégation (exclue).
+        $autreCoop = Agribusiness::factory()->forDelegation(Delegation::factory()->create())->create();
+        $autreDelegue = User::factory()->coop($autreCoop)->create(['type' => 'delegue']);
+        $achatAutre = Purchase::factory()->byUser($autreDelegue)->forYear($current)->create();
+        $this->addBag($achatAutre->id, 8000);
+
+        $this->actingAs(User::factory()->create([
+            'type' => 'DELEGATION',
+            'agribusiness_id' => null,
+            'delegation_id' => $delegation->id,
+        ]));
+        session(['speculation_id' => 'tout']);
+
+        $data = (new StatsController())->calculateTotalPurchaseWeightDay()->getData(true);
+
+        // (int) 4000 / 1000 = 4.0.
+        $this->assertEquals(4.0, $data['result']);
+    }
+
+    /**
+     * Garde-fou de PERFORMANCE : le nombre de requêtes ne dépend plus du nombre
+     * d'achats du jour.
+     *
+     * L'ancienne version lançait une requête PAR ACHAT pour lire ses sacs (« N+1 ») :
+     * avec 15 achats, plus de 15 requêtes ; un jour de pleine campagne, des
+     * milliers. On compare donc 1 achat et 15 achats : le nombre de requêtes doit
+     * être identique. Si quelqu'un réintroduit une boucle PHP, ce test casse.
+     */
+    public function test_le_nombre_de_requetes_ne_depend_pas_du_nombre_d_achats(): void
+    {
+        $cacao = Speculation::factory()->cacao()->create();
+        $current = Year::factory()->current()->forSpeculation($cacao)->create();
+
+        $coop = Agribusiness::factory()->create();
+        $delegue = User::factory()->coop($coop)->create(['type' => 'delegue']);
+        $admin = $this->adminUser();
+
+        $compterLesRequetes = function () use ($admin): int {
+            $admin->refresh();
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            (new StatsService())->totalPurchaseWeightDayTons($admin, 'tout');
+            $nombre = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return $nombre;
+        };
+
+        $achat = Purchase::factory()->byUser($delegue)->forYear($current)->create();
+        $this->addBag($achat->id, 1000);
+        $avecUnAchat = $compterLesRequetes();
+
+        for ($i = 0; $i < 14; $i++) {
+            $achat = Purchase::factory()->byUser($delegue)->forYear($current)->create();
+            $this->addBag($achat->id, 1000);
+        }
+        $avecQuinzeAchats = $compterLesRequetes();
+
+        $this->assertSame($avecUnAchat, $avecQuinzeAchats);
     }
 }

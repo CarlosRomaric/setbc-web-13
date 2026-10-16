@@ -62,8 +62,10 @@ class DashboardController extends Controller
             session()->put('agribusiness_id',auth()->user()->agribusiness_id);
         }
 
-
-        sleep(1);
+        // ⚠️ Il y avait ici un « sleep(1) » (commit 26d8a464, juin 2024, sans
+        // explication) : CHAQUE ouverture du tableau de bord attendait une
+        // seconde pleine avant même de commencer à travailler. Retiré : rien
+        // dans cette méthode n'attend la fin d'un traitement en arrière-plan.
 
         if( Hash::check(auth()->user()->phone, auth()->user()->password)){
                 
@@ -93,6 +95,12 @@ class DashboardController extends Controller
                 'speculations' => Speculation::all(),
             ];
         }else{
+            // UN SEUL appel à Panelys pour les deux soldes. soldeDelegue() et
+            // agribusinessSolde() lisent la même réponse ; chacune la redemandait
+            // auparavant, soit deux appels HTTP externes en série avant que la
+            // page ne s'affiche.
+            $solde = auth()->user()->getSolde();
+
             return [
                 'total_purchase_weight_sale_deposit' => 0,
                 'total_purchase_weight' => 0,
@@ -104,8 +112,8 @@ class DashboardController extends Controller
                 'total_purchase_delegue' => 0,
                 'no_sync' => 0,
                 'paiement_failed_total_amount' => 0,
-                'solde_delegue' => $this->soldeDelegue(),
-                'agribusiness_solde' => $this->agribusinessSolde(),
+                'solde_delegue' => $this->soldeDelegue($solde),
+                'agribusiness_solde' => $this->agribusinessSolde($solde),
                 'achat_attendue' => 0,
                 'speculations' => 0,
                 'total_purchase_day_weight' => 0,
@@ -230,11 +238,8 @@ class DashboardController extends Controller
         }
     }
 
-    private function agribusinessSolde()
+    private function agribusinessSolde(?object $object_solde)
     {
-        $users = auth()->user();
-        $object_solde = $users->getSolde();
-
         if (!$object_solde) {
             return "Solde indisponible";
         }
@@ -250,11 +255,8 @@ class DashboardController extends Controller
     	return 0;
     }
 
-    private function soldeDelegue()
+    private function soldeDelegue(?object $object_solde)
     {
-        $users = auth()->user();
-        $object_solde = $users->getSolde();
-
         if (!$object_solde) {
             return 0;
         }
