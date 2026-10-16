@@ -30,6 +30,24 @@ class PurchaseWeightDayStatsTest extends TestCase
 {
     use DatabaseTransactions;
 
+    /**
+     * L'horloge est FIGÉE pour chaque test, à une date volontairement éloignée
+     * d'aujourd'hui.
+     *
+     * Sans cela, un test lancé vers minuit pouvait créer son achat « aujourd'hui »
+     * puis voir le service calculer ses bornes une fraction de seconde plus tard,
+     * déjà le lendemain : un échec sans aucun défaut dans le code. Figer à une
+     * date qui n'est PAS la date réelle prouve en plus que le service lit
+     * l'horloge de Laravel (now()) et non celle du système (date()) : s'il lisait
+     * date(), il chercherait les achats du vrai jour et n'en trouverait aucun.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->travelTo(Carbon::parse('2026-03-15 10:00:00'));
+    }
+
     private function addBag(string $purchaseId, float $weight): void
     {
         DB::table('purchase_items')->insert([
@@ -113,6 +131,43 @@ class PurchaseWeightDayStatsTest extends TestCase
 
         // (int) 7000 / 1000 = 7.0.
         $this->assertEquals(7.0, $data['result']);
+    }
+
+    /**
+     * Les bornes du jour sont un intervalle [aujourd'hui 00:00, demain 00:00).
+     *
+     * Le tout premier instant du jour et sa dernière seconde sont comptés ; la
+     * dernière seconde de la veille et le premier instant du lendemain ne le sont
+     * pas. Ce test n'est possible que parce que l'horloge est figée (setUp).
+     */
+    public function test_les_bornes_du_jour_sont_exactes(): void
+    {
+        $cacao = Speculation::factory()->cacao()->create();
+        $current = Year::factory()->current()->forSpeculation($cacao)->create();
+
+        $coop = Agribusiness::factory()->create();
+        $delegue = User::factory()->coop($coop)->create(['type' => 'delegue']);
+
+        $achats = [
+            // [instant de l'achat, poids en grammes]
+            [now()->startOfDay(), 1000],                    // compté
+            [now()->endOfDay()->startOfSecond(), 2000],     // compté (23:59:59)
+            [now()->startOfDay()->subSecond(), 40000],      // veille : exclu
+            [now()->addDay()->startOfDay(), 80000],         // lendemain : exclu
+        ];
+
+        foreach ($achats as [$instant, $poids]) {
+            $achat = Purchase::factory()->byUser($delegue)->forYear($current)->create(['created_at' => $instant]);
+            $this->addBag($achat->id, $poids);
+        }
+
+        $this->actingAs($this->adminUser());
+        session(['speculation_id' => 'tout']);
+
+        $data = (new StatsController())->calculateTotalPurchaseWeightDay()->getData(true);
+
+        // (1000 + 2000) / 1000 = 3.0 : ni la veille, ni le lendemain.
+        $this->assertEquals(3.0, $data['result']);
     }
 
     /**

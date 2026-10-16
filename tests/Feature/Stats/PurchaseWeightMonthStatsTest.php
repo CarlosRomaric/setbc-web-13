@@ -39,6 +39,19 @@ class PurchaseWeightMonthStatsTest extends TestCase
 {
     use DatabaseTransactions;
 
+    /**
+     * L'horloge est FIGÉE pour chaque test, à une date volontairement éloignée
+     * d'aujourd'hui (même raison que PurchaseWeightDayStatsTest) : plus d'échec
+     * au passage d'un mois à l'autre, et la preuve que le service lit now() et
+     * non date().
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->travelTo(Carbon::parse('2026-03-15 10:00:00'));
+    }
+
     private function addBag(string $purchaseId, float $weight): void
     {
         DB::table('purchase_items')->insert([
