@@ -480,7 +480,7 @@ return [
                     // viser que des noms de CLASSES, pas un répertoire.
                     'path' => 'tests/Feature/Stats',
                     'type' => 'feature',
-                    'count' => 61,
+                    'count' => 67,
                     'what' => "Comptages d'achats, poids (jour / mois / campagne / tonnes), sacs, cash payé, "
                         . "paiements en attente et échoués, dépôt-vente, cartes délégués, taux d'achat "
                         . "attendu, producteurs impactés, coopératives actives, stock et chargements.",
@@ -493,6 +493,37 @@ return [
                         "La card « Stock réel » cumulait tout l'historique : à l'ouverture d'une campagne elle continuait d'afficher les chiffres des exercices précédents au lieu de repartir de zéro. Ses deux termes portent désormais sur la campagne en cours, comme les autres cards de stock.",
                         "Troisième bug corrigé : la card « Total acheté du mois » affichait 0 en permanence aux profils nationaux CONSEIL et AUTRES. Ils tombaient dans une branche qui exécute sa requête sans jamais en affecter le résultat ; ils ont désormais le périmètre global, comme ADMIN.",
                         "Valide aussi que la fonction SQL ROW_NUMBER() se comporte comme attendu.",
+                    ],
+                ],
+                'dashboard-poids-jour-mois-performance' => [
+                    'name' => 'Poids du jour et du mois : une seule requête, des bornes indexables',
+                    'file' => 'tests/Feature/Stats/PurchaseWeightDayStatsTest.php',
+                    'filter' => 'PurchaseWeightDayStatsTest|PurchaseWeightMonthStatsTest',
+                    'type' => 'feature',
+                    'count' => 9,
+                    'what' => "Les cards « Poids du jour » et « Total acheté du mois » rendent les mêmes "
+                        . "chiffres qu'avant pour chaque profil (admin, délégation, coopérative, CONSEIL, "
+                        . "AUTRES), avec un nombre de requêtes qui ne dépend plus du nombre d'achats.",
+                    'why' => "⚠️ LENTEUR DU TABLEAU DE BORD. « Poids du jour » chargeait en mémoire tous "
+                        . "les achats du jour puis lançait une requête PAR ACHAT pour lire ses sacs : des "
+                        . "milliers de requêtes un jour de pleine campagne, à chaque ouverture de la page. "
+                        . "« Total acheté du mois » filtrait avec YEAR()/MONTH() sur created_at, ce qui "
+                        . "empêche la base d'utiliser l'index et l'oblige à lire tous les achats de la "
+                        . "campagne.",
+                    'guards' => [
+                        "Garde-fou de performance : le test compare 1 achat et 15 achats, pour CHAQUE "
+                            . "branche (admin, DELEGATION, coopérative) — le nombre de requêtes doit être "
+                            . "IDENTIQUE. Réintroduire une boucle PHP dans n'importe laquelle le fait casser.",
+                        "🐞 CONSEIL et AUTRES (profils nationaux, sans coopérative) faisaient planter la "
+                            . "carte « Poids du jour » : erreur 500, la carte lisait l'identifiant d'une "
+                            . "coopérative qu'ils n'ont pas. Ils lisent désormais le total national, via "
+                            . "limiterAuPerimetre() — le même cloisonnement que les cartes financières.",
+                        "Le périmètre DELEGATION est vérifié avec une coopérative d'une autre délégation "
+                            . "en bruit : la réécriture en SQL ne doit pas élargir le périmètre.",
+                        "Bornes du mois exactes : le tout premier instant du mois est compté, la "
+                            . "dernière seconde du mois précédent ne l'est pas. Les bornes sont en ISO 8601 "
+                            . "avec « T », seul format lu pareil par SQL Server (QA/PROD) quelle que soit la "
+                            . "langue de la session.",
                     ],
                 ],
                 'cooperatives-actives' => [

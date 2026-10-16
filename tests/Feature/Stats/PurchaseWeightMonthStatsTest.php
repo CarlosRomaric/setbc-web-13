@@ -78,7 +78,7 @@ class PurchaseWeightMonthStatsTest extends TestCase
         $this->addBag($achatMois->id, 6000);
         $this->addBag($achatMois->id, 1000);
 
-        // Bruit : achat d'un autre mois/année (exclu par le filtre YEAR/MONTH).
+        // Bruit : achat d'un autre mois/année (exclu par les bornes du mois).
         $achatVieux = Purchase::factory()->byUser($delegue)->forYear($current)->create(['created_at' => Carbon::create(2020, 1, 15)]);
         $this->addBag($achatVieux->id, 9999);
 
@@ -120,6 +120,41 @@ class PurchaseWeightMonthStatsTest extends TestCase
             // (5000 + 3000) / 1000 = 8.0 tonnes, les deux coopératives confondues.
             $this->assertEquals(8.0, $data['result'], "Périmètre incorrect pour le profil $type");
         }
+    }
+
+    /**
+     * Les bornes du mois sont un intervalle [1er du mois 00:00, 1er du mois suivant).
+     *
+     * Elles ont remplacé « YEAR(created_at) = ? AND MONTH(created_at) = ? », qui
+     * empêchait la base d'utiliser l'index sur created_at. Ce test vérifie que le
+     * nouveau découpage tombe EXACTEMENT au même endroit : le tout premier instant
+     * du mois est compté, la dernière seconde du mois précédent ne l'est pas.
+     */
+    public function test_les_bornes_du_mois_sont_exactes(): void
+    {
+        $cacao = Speculation::factory()->cacao()->create();
+        $current = Year::factory()->current()->forSpeculation($cacao)->create();
+
+        $coop = Agribusiness::factory()->create();
+        $delegue = User::factory()->coop($coop)->create(['type' => 'delegue']);
+
+        // Premier instant du mois : compté.
+        $achatPremierInstant = Purchase::factory()->byUser($delegue)->forYear($current)
+            ->create(['created_at' => now()->startOfMonth()]);
+        $this->addBag($achatPremierInstant->id, 4000);
+
+        // Dernière seconde du mois précédent : exclue.
+        $achatVeille = Purchase::factory()->byUser($delegue)->forYear($current)
+            ->create(['created_at' => now()->startOfMonth()->subSecond()]);
+        $this->addBag($achatVeille->id, 9000);
+
+        $this->actingAs($this->adminUser());
+        session(['speculation_id' => 'tout']);
+
+        $data = (new StatsController())->calculateTotalPurchaseWeightMonth()->getData(true);
+
+        // 4000 / 1000 = 4.0 tonnes ; les 9000 g de la veille restent dehors.
+        $this->assertEquals(4.0, $data['result']);
     }
 
     public function test_branche_cooperative_renvoie_zero_chemin_non_expose(): void

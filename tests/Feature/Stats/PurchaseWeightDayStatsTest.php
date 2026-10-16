@@ -4,11 +4,13 @@ namespace Tests\Feature\Stats;
 
 use App\Http\Controllers\Admin\StatsController;
 use App\Models\Agribusiness;
+use App\Models\Delegation;
 use App\Models\Purchase;
 use App\Models\Role;
 use App\Models\Speculation;
 use App\Models\User;
 use App\Models\Year;
+use App\Services\StatsService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -110,5 +112,143 @@ class PurchaseWeightDayStatsTest extends TestCase
 
         // (int) 7000 / 1000 = 7.0.
         $this->assertEquals(7.0, $data['result']);
+    }
+
+    /**
+     * DELEGATION : tous les achats du jour des coopératives de SA délégation,
+     * quel que soit le type d'acheteur. Une coopérative d'une autre délégation
+     * reste dehors.
+     */
+    public function test_delegation_somme_les_poids_du_jour_de_sa_delegation(): void
+    {
+        $cacao = Speculation::factory()->cacao()->create();
+        $current = Year::factory()->current()->forSpeculation($cacao)->create();
+
+        $delegation = Delegation::factory()->create();
+
+        // Deux coopératives de la délégation : 2500 + 1500 = 4000 g.
+        foreach ([2500, 1500] as $weight) {
+            $coop = Agribusiness::factory()->forDelegation($delegation)->create();
+            $delegue = User::factory()->coop($coop)->create(['type' => 'delegue']);
+            $achat = Purchase::factory()->byUser($delegue)->forYear($current)->create();
+            $this->addBag($achat->id, $weight);
+        }
+
+        // Bruit : coopérative d'une AUTRE délégation (exclue).
+        $autreCoop = Agribusiness::factory()->forDelegation(Delegation::factory()->create())->create();
+        $autreDelegue = User::factory()->coop($autreCoop)->create(['type' => 'delegue']);
+        $achatAutre = Purchase::factory()->byUser($autreDelegue)->forYear($current)->create();
+        $this->addBag($achatAutre->id, 8000);
+
+        $this->actingAs(User::factory()->create([
+            'type' => 'DELEGATION',
+            'agribusiness_id' => null,
+            'delegation_id' => $delegation->id,
+        ]));
+        session(['speculation_id' => 'tout']);
+
+        $data = (new StatsController())->calculateTotalPurchaseWeightDay()->getData(true);
+
+        // (int) 4000 / 1000 = 4.0.
+        $this->assertEquals(4.0, $data['result']);
+    }
+
+    /**
+     * CONSEIL et AUTRES sont des profils NATIONAUX, sans coopérative : ils voient
+     * le poids du jour de tout le pays.
+     *
+     * 🐞 Avant, ils tombaient dans la branche « coopérative » qui lisait
+     * `$user->agribusiness->id` sur null : erreur 500, carte en chargement sans
+     * fin. Les achats sont semés sur DEUX coopératives : si le périmètre retombait
+     * sur une seule, le test lirait 5.0 au lieu de 8.0.
+     */
+    public function test_conseil_et_autres_ont_le_perimetre_global(): void
+    {
+        $cacao = Speculation::factory()->cacao()->create();
+        $current = Year::factory()->current()->forSpeculation($cacao)->create();
+
+        foreach ([5000, 3000] as $weight) {
+            $coop = Agribusiness::factory()->create();
+            $delegue = User::factory()->coop($coop)->create(['type' => 'delegue']);
+            $achat = Purchase::factory()->byUser($delegue)->forYear($current)->create();
+            $this->addBag($achat->id, $weight);
+        }
+
+        session(['speculation_id' => 'tout']);
+
+        foreach (['CONSEIL', 'AUTRES'] as $type) {
+            $this->actingAs(User::factory()->create(['type' => $type, 'agribusiness_id' => null]));
+
+            $data = (new StatsController())->calculateTotalPurchaseWeightDay()->getData(true);
+
+            // (int) 8000 / 1000 = 8.0, les deux coopératives confondues.
+            $this->assertEquals(8.0, $data['result'], "Périmètre incorrect pour le profil $type");
+        }
+    }
+
+    /**
+     * Garde-fou de PERFORMANCE : le nombre de requêtes ne dépend plus du nombre
+     * d'achats du jour, et cela pour CHAQUE branche de périmètre.
+     *
+     * L'ancienne version lançait une requête PAR ACHAT pour lire ses sacs (« N+1 »),
+     * et les branches DELEGATION et coopérative bouclaient en plus sur chaque
+     * coopérative et chaque utilisateur. Avec 15 achats, plus de 15 requêtes ; un
+     * jour de pleine campagne, des milliers. On compare donc 1 achat et 15 achats,
+     * profil par profil : le nombre de requêtes doit être identique. Si quelqu'un
+     * réintroduit une boucle PHP dans n'importe quelle branche, ce test casse.
+     */
+    public function test_le_nombre_de_requetes_ne_depend_pas_du_nombre_d_achats(): void
+    {
+        $cacao = Speculation::factory()->cacao()->create();
+        $current = Year::factory()->current()->forSpeculation($cacao)->create();
+
+        // Une coopérative rattachée à une délégation : les trois profils voient
+        // les mêmes achats, chacun par sa propre branche de périmètre.
+        $delegation = Delegation::factory()->create();
+        $coop = Agribusiness::factory()->forDelegation($delegation)->create();
+        $delegue = User::factory()->coop($coop)->create(['type' => 'delegue']);
+
+        $profils = [
+            'admin' => $this->adminUser(),
+            'DELEGATION' => User::factory()->create([
+                'type' => 'DELEGATION',
+                'agribusiness_id' => null,
+                'delegation_id' => $delegation->id,
+            ]),
+            'coopérative' => User::factory()->coop($coop)->create(['type' => 'COOPERATIVE']),
+        ];
+
+        $compterLesRequetes = function (User $user): int {
+            // fresh() et non refresh() : refresh() recharge, HORS comptage, les
+            // relations déjà chargées au passage précédent ; le second passage
+            // compterait alors moins de requêtes que le premier pour une raison
+            // qui n'a rien à voir avec le nombre d'achats.
+            $user = $user->fresh();
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            (new StatsService())->totalPurchaseWeightDayTons($user, 'tout');
+            $nombre = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return $nombre;
+        };
+
+        $achat = Purchase::factory()->byUser($delegue)->forYear($current)->create();
+        $this->addBag($achat->id, 1000);
+        $avecUnAchat = array_map($compterLesRequetes, $profils);
+
+        for ($i = 0; $i < 14; $i++) {
+            $achat = Purchase::factory()->byUser($delegue)->forYear($current)->create();
+            $this->addBag($achat->id, 1000);
+        }
+        $avecQuinzeAchats = array_map($compterLesRequetes, $profils);
+
+        foreach ($profils as $profil => $user) {
+            $this->assertSame(
+                $avecUnAchat[$profil],
+                $avecQuinzeAchats[$profil],
+                "Le nombre de requêtes grandit avec les achats pour le profil $profil"
+            );
+        }
     }
 }
