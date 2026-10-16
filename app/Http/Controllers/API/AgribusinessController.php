@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Services\Sealed\SealedFormatPolicy;
 use App\Http\Controllers\Controller;
 use App\Models\Agribusiness;
 use App\Models\User;
@@ -287,6 +288,11 @@ class AgribusinessController extends Controller
 		}
 
 		$createdCount = 0;
+
+		// Vérifier toutes les plages avant la première attribution.
+		foreach ($request->sealeds as $range) {
+			app(SealedFormatPolicy::class)->assertRange($range['from'], $range['to'], $agribusiness);
+		}
 		$skippedCount = 0;
 		$errors = [];
 		$userId = $request->user()->id;
@@ -489,6 +495,16 @@ class AgribusinessController extends Controller
 			->join('sealeds as s', 'ags.sealed_id', '=', 's.id')
 			->where('ags.agribusiness_id', $agribusiness->id)
 			->select('s.code', 's.statut');
+
+        $formats = app(SealedFormatPolicy::class)->allowedFormats($agribusiness);
+        $query->whereIn('s.id', Sealed::select('id')->where(function ($visible) use ($formats) {
+            $visible->where(function ($legacy) {
+                    $legacy->withoutAdditionalFormats();
+                })
+                ->orWhere(function ($additional) use ($formats) {
+                    $additional->additionalFormats($formats);
+                });
+        }));
 
 		// Add search filter if provided
 		if (!empty($search)) {

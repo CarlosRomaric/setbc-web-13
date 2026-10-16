@@ -2,6 +2,8 @@
 
 namespace App\Http\Livewire\Sealeds;
 
+use App\Services\Sealed\SealedFormatPolicy;
+
 use App\Models\Agribusiness;
 use App\Models\AgribusinessDelegationMapping;
 use App\Models\AgribusinessSealedRange;
@@ -296,14 +298,14 @@ class CooperativesList extends Component
                 if (strpos($start, '.') !== false) {
                     $start = explode('.', $start)[0];
                 }
-                $rangeItem['start_range'] = str_pad($start, 14, '0', STR_PAD_LEFT);
+                $rangeItem['start_range'] = (SealedFormatPolicy::isNewFormat($start) ? $start : str_pad($start, 14, '0', STR_PAD_LEFT));
 
                 // Pad end_range
                 $end = (string)$rangeItem['end_range'];
                 if (strpos($end, '.') !== false) {
                     $end = explode('.', $end)[0];
                 }
-                $rangeItem['end_range'] = str_pad($end, 14, '0', STR_PAD_LEFT);
+                $rangeItem['end_range'] = (SealedFormatPolicy::isNewFormat($end) ? $end : str_pad($end, 14, '0', STR_PAD_LEFT));
             }
         }
 
@@ -345,10 +347,10 @@ class CooperativesList extends Component
 
             // If no delegation found, extract from sealed range, then from reference
             if (!$delegation) {
-                // The first 2 digits of the sealed range are the delegation code, whatever the reference format
+                // Les codes historiques commencent par la délégation ; les codes supplémentaire par l’année.
                 // (SC111583 has ranges starting with 05 = BONGOUANOU, not 11 = SAN-PEDRO)
                 $firstRange = $ranges[0]['start_range'] ?? null;
-                $identifier = $firstRange ? substr((string)$firstRange, 0, 2) : null;
+                $identifier = $firstRange && ! SealedFormatPolicy::isNewFormat((string) $firstRange) ? substr((string)$firstRange, 0, 2) : null;
 
                 // Fallback for SC format: SC + 2-digit delegation code (e.g., SC01, SC07)
                 if (!isset($this->delegationMapping_codes[$identifier]) && stripos($reference, 'SC') === 0) {

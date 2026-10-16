@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Sealed\SealedFormatPolicy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Str;
@@ -30,6 +31,15 @@ class AgribusinessSealed extends Model
     protected static function boot()
     {
         parent::boot();
+
+        static::saving(function ($assignment) {
+            $sealed = $assignment->sealed;
+            if ($sealed) {
+                app(SealedFormatPolicy::class)->assertCodes(
+                    [(string) $sealed->code], $assignment->agribusiness
+                );
+            }
+        });
 
         static::creating(function ($model) {
             if (empty($model->id)) {

@@ -65,9 +65,16 @@ class ReportAutoCreatedSealeds extends Command
             ->whereNotNull('auto_created_at')
             ->get(['code', 'auto_created_at'])
             ->groupBy(function ($sealed) {
-                $debut = intdiv((int) substr($sealed->code, 6) - 1, 100) * 100 + 1;
+                $prefixLength = 6;
+                foreach (\App\Services\Sealed\SealedFormatPolicy::definitions() as $format) {
+                    if (\App\Services\Sealed\SealedFormatPolicy::matches($sealed->code, $format)) {
+                        $prefixLength = $format['prefix_length'];
+                        break;
+                    }
+                }
+                $debut = intdiv((int) substr($sealed->code, $prefixLength) - 1, 100) * 100 + 1;
 
-                return substr($sealed->code, 0, 6) . '|' . $debut;
+                return substr($sealed->code, 0, $prefixLength) . '|' . $debut;
             });
 
         $maxParPrefixe = [];
@@ -87,8 +94,8 @@ class ReportAutoCreatedSealeds extends Command
             $carnets[] = [
                 'prefixe' => $prefixe,
                 'debut' => $debut,
-                'premier_code' => $prefixe . str_pad($debut, 8, '0', STR_PAD_LEFT),
-                'dernier_code' => $prefixe . str_pad($debut + 99, 8, '0', STR_PAD_LEFT),
+                'premier_code' => $prefixe . str_pad($debut, strlen($scelles->first()->code) - strlen($prefixe), '0', STR_PAD_LEFT),
+                'dernier_code' => $prefixe . str_pad($debut + 99, strlen($scelles->first()->code) - strlen($prefixe), '0', STR_PAD_LEFT),
                 'nb' => $scelles->count(),
                 'premier' => (string) $dates->first(),
                 'dernier' => (string) $dates->last(),
@@ -109,6 +116,16 @@ class ReportAutoCreatedSealeds extends Command
      */
     private function sequenceOfficielleMax(string $prefixe): ?int
     {
+        $max = null;
+        foreach (\App\Services\Sealed\SealedFormatPolicy::ranges() as $range) {
+            if (substr($range['to'], 0, strlen($prefixe)) === $prefixe) {
+                $max = max($max ?? 0, (int) substr($range['to'], strlen($prefixe)));
+            }
+        }
+        if ($max !== null) {
+            return $max;
+        }
+
         $code = Sealed::where('code', '>=', $prefixe . '00000000')
             ->where('code', '<=', $prefixe . '99999999')
             ->where(function ($query) {

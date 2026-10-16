@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Services\Sealed\SealedFormatPolicy;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -45,6 +46,8 @@ class StoreChargementJob implements ShouldQueue
     {
         sleep(15);
         $request = $this->request;
+        $user = \App\Models\User::findOrFail($request['user_id']);
+        app(SealedFormatPolicy::class)->assertItems($request['items'], $user->agribusiness);
         $items = $this->request['items'];
         $itemsCollection = collect($items);
         $sortedItems = $itemsCollection->sortBy('code');
@@ -125,7 +128,7 @@ class StoreChargementJob implements ShouldQueue
             // base. Un seul manquant faisait échouer tout le chargement.
             $sealedUsage = app(SealedUsage::class);
             foreach (array_diff(array_unique($itemCodes), $sealedItems->keys()->all()) as $missingCode) {
-                $createdSealed = $sealedUsage->findOrCreateForPurchasedCode((string) $missingCode);
+                $createdSealed = $sealedUsage->findOrCreateForPurchasedCode((string) $missingCode, $user->agribusiness);
                 if ($createdSealed) {
                     $sealedItems[$missingCode] = $createdSealed;
                 }

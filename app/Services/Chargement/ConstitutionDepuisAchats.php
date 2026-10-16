@@ -2,6 +2,7 @@
 
 namespace App\Services\Chargement;
 
+use App\Services\Sealed\SealedFormatPolicy;
 use App\Models\Certification;
 use App\Models\Chargement;
 use App\Models\ChargementItem;
@@ -268,6 +269,8 @@ class ConstitutionDepuisAchats
      */
     private function verifierLesSacs(User $gestionnaire, $speculationId, array $codes): array
     {
+        app(SealedFormatPolicy::class)->assertCodes($codes, $gestionnaire->agribusiness);
+
         $etat = (new SacsChargeables((string) $gestionnaire->agribusiness_id, (string) $speculationId))->etatDesCodes($codes);
         $nonRecreables = array_flip($this->sealedUsage->absentsNonConformes($codes));
 
@@ -339,7 +342,7 @@ class ConstitutionDepuisAchats
      */
     private function chargerLesSacs(Chargement $chargement, string $storageId, User $gestionnaire, array $sacs): void
     {
-        $scelles = $this->scelles(array_map('strval', array_keys($sacs)));
+        $scelles = $this->scelles(array_map('strval', array_keys($sacs)), $gestionnaire);
 
         $introuvables = array_diff_key($sacs, $scelles);
         if (! empty($introuvables)) {
@@ -372,7 +375,7 @@ class ConstitutionDepuisAchats
     }
 
     /** @return array<string, Sealed> code => scellé */
-    private function scelles(array $codes): array
+    private function scelles(array $codes, User $gestionnaire): array
     {
         $scelles = [];
 
@@ -384,7 +387,7 @@ class ConstitutionDepuisAchats
 
         foreach ($codes as $code) {
             if (! isset($scelles[$code])) {
-                $cree = $this->sealedUsage->findOrCreateForPurchasedCode($code);
+                $cree = $this->sealedUsage->findOrCreateForPurchasedCode($code, $gestionnaire->agribusiness);
 
                 if ($cree) {
                     $scelles[$code] = $cree;
