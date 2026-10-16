@@ -4,6 +4,7 @@ namespace Tests\Feature\Stats;
 
 use App\Http\Controllers\Admin\StatsController;
 use App\Models\Agribusiness;
+use App\Models\Delegation;
 use App\Models\Purchase;
 use App\Models\Role;
 use App\Models\Speculation;
@@ -155,6 +156,54 @@ class PurchaseWeightMonthStatsTest extends TestCase
 
         // 4000 / 1000 = 4.0 tonnes ; les 9000 g de la veille restent dehors.
         $this->assertEquals(4.0, $data['result']);
+    }
+
+    /**
+     * DELEGATION : les achats du mois de SA délégation, et SEULEMENT ceux des
+     * DÉLÉGUÉS.
+     *
+     * La carte est passée par limiterAuPerimetre() ; ce test fige les deux règles
+     * que la réécriture ne devait pas perdre :
+     *  - une coopérative d'une autre délégation reste dehors ;
+     *  - un achat saisi par un compte qui n'est pas « delegue » reste dehors
+     *    (décision métier conservée, contrairement à « Poids du jour »).
+     */
+    public function test_delegation_ne_compte_que_les_delegues_de_sa_delegation(): void
+    {
+        $cacao = Speculation::factory()->cacao()->create();
+        $current = Year::factory()->current()->forSpeculation($cacao)->create();
+
+        $delegation = Delegation::factory()->create();
+        $coop = Agribusiness::factory()->forDelegation($delegation)->create();
+
+        // Achat d'un délégué de la délégation : compté (6000 g).
+        $delegue = User::factory()->coop($coop)->create(['type' => 'delegue']);
+        $achat = Purchase::factory()->byUser($delegue)->forYear($current)->create();
+        $this->addBag($achat->id, 6000);
+
+        // Achat d'un compte NON délégué de la même coopérative : exclu.
+        $autreCompte = User::factory()->coop($coop)->create(['type' => 'COOPERATIVE']);
+        $achatAutreCompte = Purchase::factory()->byUser($autreCompte)->forYear($current)->create();
+        $this->addBag($achatAutreCompte->id, 2000);
+
+        // Achat d'un délégué d'une AUTRE délégation : exclu.
+        $autreCoop = Agribusiness::factory()->forDelegation(Delegation::factory()->create())->create();
+        $autreDelegue = User::factory()->coop($autreCoop)->create(['type' => 'delegue']);
+        $achatAutreDelegation = Purchase::factory()->byUser($autreDelegue)->forYear($current)->create();
+        $this->addBag($achatAutreDelegation->id, 9000);
+
+        $this->actingAs(User::factory()->create([
+            'type' => 'DELEGATION',
+            'agribusiness_id' => null,
+            'delegation_id' => $delegation->id,
+        ]));
+        session(['speculation_id' => 'tout']);
+
+        $data = (new StatsController())->calculateTotalPurchaseWeightMonth()->getData(true);
+
+        // 6000 / 1000 = 6.0 tonnes : ni les 2000 g du non-délégué, ni les 9000 g
+        // de l'autre délégation.
+        $this->assertEquals(6.0, $data['result']);
     }
 
     public function test_branche_cooperative_renvoie_zero_chemin_non_expose(): void
