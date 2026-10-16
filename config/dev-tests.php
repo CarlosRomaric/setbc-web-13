@@ -480,7 +480,7 @@ return [
                     // viser que des noms de CLASSES, pas un répertoire.
                     'path' => 'tests/Feature/Stats',
                     'type' => 'feature',
-                    'count' => 66,
+                    'count' => 67,
                     'what' => "Comptages d'achats, poids (jour / mois / campagne / tonnes), sacs, cash payé, "
                         . "paiements en attente et échoués, dépôt-vente, cartes délégués, taux d'achat "
                         . "attendu, producteurs impactés, coopératives actives, stock et chargements.",
@@ -500,7 +500,7 @@ return [
                     'file' => 'tests/Feature/Stats/PurchaseWeightDayStatsTest.php',
                     'filter' => 'PurchaseWeightDayStatsTest|PurchaseWeightMonthStatsTest',
                     'type' => 'feature',
-                    'count' => 8,
+                    'count' => 9,
                     'what' => "Les cards « Poids du jour » et « Total acheté du mois » rendent les mêmes "
                         . "chiffres qu'avant pour chaque profil (admin, délégation, coopérative, CONSEIL, "
                         . "AUTRES), avec un nombre de requêtes qui ne dépend plus du nombre d'achats.",
@@ -511,8 +511,13 @@ return [
                         . "empêche la base d'utiliser l'index et l'oblige à lire tous les achats de la "
                         . "campagne.",
                     'guards' => [
-                        "Garde-fou de performance : le test compare 1 achat et 15 achats — le nombre de "
-                            . "requêtes doit être IDENTIQUE. Réintroduire une boucle PHP le fait casser.",
+                        "Garde-fou de performance : le test compare 1 achat et 15 achats, pour CHAQUE "
+                            . "branche (admin, DELEGATION, coopérative) — le nombre de requêtes doit être "
+                            . "IDENTIQUE. Réintroduire une boucle PHP dans n'importe laquelle le fait casser.",
+                        "🐞 CONSEIL et AUTRES (profils nationaux, sans coopérative) faisaient planter la "
+                            . "carte « Poids du jour » : erreur 500, la carte lisait l'identifiant d'une "
+                            . "coopérative qu'ils n'ont pas. Ils lisent désormais le total national, via "
+                            . "limiterAuPerimetre() — le même cloisonnement que les cartes financières.",
                         "Le périmètre DELEGATION est vérifié avec une coopérative d'une autre délégation "
                             . "en bruit : la réécriture en SQL ne doit pas élargir le périmètre.",
                         "Bornes du mois exactes : le tout premier instant du mois est compté, la "

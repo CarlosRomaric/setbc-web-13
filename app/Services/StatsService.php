@@ -691,11 +691,16 @@ class StatsService
          * déclenchait ainsi des milliers de requêtes à chaque ouverture du tableau
          * de bord.
          *
-         * Les périmètres sont EXACTEMENT ceux de l'ancienne version, sans filtre
-         * sur le type d'acheteur (contrairement à d'autres cartes) :
-         *  - admin / dev / panelys : tout le pays ;
+         * Le périmètre est celui de limiterAuPerimetre(), écrit une seule fois pour
+         * toutes les cartes, sans filtre sur le type d'acheteur :
+         *  - profils NATIONAUX (admin, dev, panelys, CONSEIL, AUTRES) : tout le pays ;
          *  - DELEGATION : tous les utilisateurs des coopératives de sa délégation ;
-         *  - autres : tous les utilisateurs de sa coopérative.
+         *  - autres : tous les utilisateurs de sa coopérative, RIEN s'il n'en a pas.
+         *
+         * 🐞 CONSEIL et AUTRES n'ont pas de coopérative : l'ancien code les envoyait
+         * dans la branche « coopérative », qui lisait `$user->agribusiness->id` sur
+         * null → erreur 500, et la carte tournait sans fin. Même défaut que celui
+         * déjà corrigé sur la carte du mois.
          *
          * Le filtre « du jour » est un intervalle [aujourd'hui 00:00, demain 00:00)
          * et non plus whereDate() : whereDate applique DATE()/CAST() à la colonne,
@@ -703,20 +708,14 @@ class StatsService
          */
         $query = DB::table('purchase_items')
             ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
             ->whereIn('purchases.year_id', $activeYears)
             ->where('purchases.created_at', '>=', $this->borne(date('Y-m-d'), '00:00:00'))
             ->where('purchases.created_at', '<', $this->borne(date('Y-m-d', strtotime('+1 day')), '00:00:00'));
 
-        if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
-            // Tout le pays : aucun filtre supplémentaire.
-        } elseif ($user->type == 'DELEGATION') {
-            $query->join('users', 'purchases.user_id', '=', 'users.id')
-                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                ->where('agribusinesses.delegation_id', $user->delegation->id);
-        } else {
-            $query->join('users', 'purchases.user_id', '=', 'users.id')
-                ->where('users.agribusiness_id', $user->agribusiness->id);
-        }
+        // Pas de coopérative de session : l'endpoint de cette carte n'en a jamais
+        // transmis, on garde ce comportement.
+        $this->limiterAuPerimetre($query, $user, null);
 
         $total_purchases_weight_day = $query->sum('purchase_items.weight');
 
