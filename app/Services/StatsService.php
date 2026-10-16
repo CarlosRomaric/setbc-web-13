@@ -645,8 +645,10 @@ class StatsService
      * Poids des achats du JOUR (purchase_items.weight, grammes) sur la/les campagne(s)
      * active(s), restitué en /1000 après cast (int), pour la card « Poids du jour ».
      *
-     * Périmètre : admin/dev/panelys => global ; DELEGATION => sa délégation ;
-     * autres (coopérative) => tous les utilisateurs de sa coopérative.
+     * Périmètre (celui de limiterAuPerimetre(), sans filtre sur le type
+     * d'acheteur) : profils NATIONAUX (admin, dev, panelys, CONSEIL, AUTRES) =>
+     * tout le pays ; DELEGATION => sa délégation ; autres => tous les
+     * utilisateurs de sa coopérative, rien s'il n'en a pas.
      *
      * @param mixed $speculationId Id de spéculation, la chaîne 'tout', ou null.
      * @return int|float
@@ -681,42 +683,54 @@ class StatsService
             $activeYears = [$activeYear->id];
         }
 
-        if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
-            $total_purchases_weight_day = Purchase::whereIn('year_id', $activeYears)
-                ->whereDate('created_at', date('Y-m-d'))
-                ->get()
-                ->reduce(function ($total, $purchase) {
-                    return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                        return $t + $item->weight;
-                    }, 0));
-                }, 0);
-        } elseif ($user->type == 'DELEGATION') {
-            $total_purchases_weight_day = $user->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($activeYears) {
-                return $total + $agribusiness->users->reduce(function ($total, $users) use ($activeYears) {
-                    return $total + $users->purchases()
-                        ->whereIn('year_id', $activeYears)
-                        ->whereDate('created_at', date('Y-m-d'))
-                        ->get()
-                        ->reduce(function ($total, $purchase) {
-                            return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                                return $t + $item->weight;
-                            }, 0));
-                        }, 0);
-                }, 0);
-            }, 0);
-        } else {
-            $total_purchases_weight_day = $user->agribusiness->users->reduce(function ($total, $users) use ($activeYears) {
-                return $total + $users->purchases()
-                    ->whereIn('year_id', $activeYears)
-                    ->whereDate('created_at', date('Y-m-d'))
-                    ->get()
-                    ->reduce(function ($total, $purchase) {
-                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                            return $t + $item->weight;
-                        }, 0));
-                    }, 0);
-            }, 0);
+        /**
+         * ⚠️ UN SEUL SUM EN BASE, ET NON PLUS UNE ADDITION EN PHP.
+         *
+         * L'ancienne version chargeait en mémoire TOUS les achats du jour, puis
+         * lançait une requête PAR ACHAT pour lire ses sacs (le fameux « N+1 »).
+         * Pour une délégation, c'était pire : une boucle coopérative → utilisateur
+         * → requête. Un jour de forte activité, la carte « Poids du jour »
+         * déclenchait ainsi des milliers de requêtes à chaque ouverture du tableau
+         * de bord.
+         *
+         * Le périmètre est celui de limiterAuPerimetre(), écrit une seule fois pour
+         * toutes les cartes, sans filtre sur le type d'acheteur :
+         *  - profils NATIONAUX (admin, dev, panelys, CONSEIL, AUTRES) : tout le pays ;
+         *  - DELEGATION : tous les utilisateurs des coopératives de sa délégation ;
+         *  - autres : tous les utilisateurs de sa coopérative, RIEN s'il n'en a pas.
+         *
+         * 🐞 CONSEIL et AUTRES n'ont pas de coopérative : l'ancien code les envoyait
+         * dans la branche « coopérative », qui lisait `$user->agribusiness->id` sur
+         * null → erreur 500, et la carte tournait sans fin. Même défaut que celui
+         * déjà corrigé sur la carte du mois.
+         *
+         * Le filtre « du jour » est un intervalle [aujourd'hui 00:00, demain 00:00)
+         * et non plus whereDate() : whereDate applique DATE()/CAST() à la colonne,
+         * ce qui interdit à la base d'utiliser l'index sur created_at.
+         */
+        $query = DB::table('purchase_items')
+            ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->whereIn('purchases.year_id', $activeYears)
+            // now() et non date() : now() suit l'horloge de Laravel, que les tests
+            // peuvent figer (Carbon::setTestNow / travelTo). date() lit l'horloge
+            // du système et rend tout test à une date précise impossible.
+            ->where('purchases.created_at', '>=', $this->borne(now()->toDateString(), '00:00:00'))
+            ->where('purchases.created_at', '<', $this->borne(now()->addDay()->toDateString(), '00:00:00'));
+
+        // ⚠️ « users » n'est joint QUE si le profil a un périmètre à restreindre.
+        // Pour un profil national, aucun filtre ne s'applique : la jointure ne
+        // servirait à rien, sur le plus gros agrégat du tableau de bord.
+        // voitToutLePays() n'est évalué qu'UNE fois : restreindreAuPerimetreLocal()
+        // ne le refait pas (voir son en-tête).
+        //
+        // Pas de coopérative de session : l'endpoint de cette carte n'en a jamais
+        // transmis, on garde ce comportement.
+        if (! $this->voitToutLePays($user)) {
+            $query->join('users', 'purchases.user_id', '=', 'users.id');
+            $this->restreindreAuPerimetreLocal($query, $user);
         }
+
+        $total_purchases_weight_day = $query->sum('purchase_items.weight');
 
         return (int) $total_purchases_weight_day / 1000;
     }
@@ -726,20 +740,30 @@ class StatsService
      * campagne(s) active(s), en tonnes arrondies à 3 décimales, pour la card
      * « Total acheté du mois ».
      *
-     * Périmètre : admin/dev/panelys => global ; DELEGATION => sa délégation ;
-     * autres (coopérative) => sa coopérative.
+     * Le mois est l'intervalle [1er du mois 00:00, 1er du mois suivant 00:00),
+     * bornes ISO 8601 qui laissent la base utiliser l'index sur created_at.
      *
-     * NB comportement conservé tel quel : la branche coopérative (else) exécute la
-     * requête mais n'affecte pas le total → renvoie 0. Chemin non exposé par le
-     * dashboard aux rôles coopérative (card masquée pour eux).
+     * Périmètre (celui de limiterAuPerimetre()) : profils NATIONAUX (admin, dev,
+     * panelys, CONSEIL, AUTRES) => tout le pays ; DELEGATION => les achats des
+     * DÉLÉGUÉS de sa délégation ; profils coopérative => 0, sans requête. Chemin
+     * non exposé par le dashboard aux rôles coopérative (card masquée pour eux).
      *
      * @param mixed $speculationId Id de spéculation, la chaîne 'tout', ou null.
      * @return int|float
      */
     public function totalPurchaseWeightMonthTons(User $user, $speculationId)
     {
-        $currentYear = date('Y');
-        $currentMonth = date('m');
+        // Bornes du mois en ISO 8601, intervalle semi-ouvert [1er du mois, 1er du
+        // mois suivant). Elles remplacent « YEAR(created_at) = ? AND
+        // MONTH(created_at) = ? » : appliquer une fonction à la colonne empêche la
+        // base d'utiliser l'index sur created_at et l'oblige à examiner TOUS les
+        // achats des campagnes en cours, ligne par ligne.
+        // now() et non date(), pour la même raison que la carte du jour : les
+        // tests peuvent figer l'horloge de Laravel, pas celle du système.
+        // addMonthNoOverflow() : partant d'un 1er du mois, le mois suivant ne peut
+        // pas « déborder » (le 31 janvier + 1 mois ne devient pas le 3 mars).
+        $debutDuMois = $this->borne(now()->startOfMonth()->toDateString(), '00:00:00');
+        $debutDuMoisSuivant = $this->borne(now()->startOfMonth()->addMonthNoOverflow()->toDateString(), '00:00:00');
         $total_purchases_weight_month = 0;
 
         // Résolution des campagnes actives ciblées.
@@ -767,55 +791,43 @@ class StatsService
             $activeYears = [$activeYear->id];
         }
 
-        $yearPlaceholders = implode(',', array_fill(0, count($activeYears), '?'));
+        // Le profil n'est évalué qu'UNE fois : chaque test de rôle interroge la
+        // table des rôles (voir restreindreAuPerimetreLocal()).
+        $national = $this->voitToutLePays($user);
 
-        // CONSEIL et AUTRES sont des profils NATIONAUX : comme ADMIN, DEVELOPER et
-        // PANELYS, ils voient l'ensemble du pays, pas une coopérative. Ils tombaient
-        // auparavant dans le `else` ci-dessous, qui n'affecte pas son résultat — la
-        // card « Total acheté du mois » leur affichait donc 0 en permanence.
-        if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()
-            || in_array($user->type, ['CONSEIL', 'AUTRES'], true)) {
-            $result = DB::select("
-                SELECT SUM(purchase_items.weight) as TotalWeight
-                FROM purchase_items
-                JOIN purchases ON purchase_items.purchase_id = purchases.id
-                WHERE purchases.year_id IN ($yearPlaceholders)
-                AND YEAR(purchases.created_at) = ?
-                AND MONTH(purchases.created_at) = ?
-            ", array_merge($activeYears, [$currentYear, $currentMonth]));
-            $total_purchases_weight_month = ($result[0]->TotalWeight ?? 0) / 1000;
-        } elseif ($user->type == 'DELEGATION') {
-            $result = DB::select("
-                SELECT SUM(purchase_items.weight) as TotalWeight
-                FROM purchase_items
-                JOIN purchases ON purchase_items.purchase_id = purchases.id
-                JOIN users ON purchases.user_id = users.id
-                JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
-                JOIN delegations ON agribusinesses.delegation_id = delegations.id
-                WHERE users.type = 'delegue'
-                AND purchases.year_id IN ($yearPlaceholders)
-                AND YEAR(purchases.created_at) = ?
-                AND MONTH(purchases.created_at) = ?
-                AND delegations.id = ?
-            ", array_merge($activeYears, [$currentYear, $currentMonth, $user->delegation->id]));
-            $total_purchases_weight_month = ($result[0]->TotalWeight ?? 0) / 1000;
-        } else {
-            // Ne reste ici que les profils COOPÉRATIVE (admin coop, ADG, superviseur),
-            // à qui le dashboard ne présente PAS la card « Total acheté du mois ».
-            // Comportement conservé : requête exécutée mais résultat non affecté
-            // => total reste 0. À reprendre le jour où la card leur sera exposée.
-            $result = DB::select("
-                SELECT SUM(purchase_items.weight) as TotalWeight
-                FROM purchase_items
-                JOIN purchases ON purchase_items.purchase_id = purchases.id
-                JOIN users ON purchases.user_id = users.id
-                WHERE users.agribusiness_id = ?
-                AND users.type = 'delegue'
-                AND purchases.year_id IN ($yearPlaceholders)
-                AND YEAR(purchases.created_at) = ?
-                AND MONTH(purchases.created_at) = ?
-            ", array_merge([$user->agribusiness->id], $activeYears, [$currentYear, $currentMonth]));
+        // Profils COOPÉRATIVE (admin coop, ADG, superviseur) : le dashboard ne leur
+        // présente PAS la card « Total acheté du mois ». Comportement conservé :
+        // le total reste 0, sans aucune requête. À reprendre le jour où la card
+        // leur sera exposée.
+        if (! $national && $user->type !== 'DELEGATION') {
+            return round($total_purchases_weight_month, 3);
         }
+
+        $query = DB::table('purchase_items')
+            ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->whereIn('purchases.year_id', $activeYears)
+            ->where('purchases.created_at', '>=', $debutDuMois)
+            ->where('purchases.created_at', '<', $debutDuMoisSuivant);
+
+        /**
+         * Le périmètre est celui de limiterAuPerimetre(), comme la carte du jour :
+         *  - profils NATIONAUX (admin, dev, panelys, CONSEIL, AUTRES) : tout le
+         *    pays, sans filtre sur le type d'acheteur et sans jointure « users » ;
+         *  - DELEGATION : sa délégation, et SEULS les achats des DÉLÉGUÉS.
+         *
+         * ⚠️ LE FILTRE « délégué » DE LA DELEGATION EST CONSERVÉ, ET CE N'EST PAS UN
+         * OUBLI. Il existait dans l'ancienne requête ; le retirer ferait augmenter le
+         * total lu par chaque délégation du jour au lendemain. C'est une décision
+         * métier, distincte de cette réécriture. Il rend en revanche cette carte
+         * différente de « Poids du jour », qui compte tous les acheteurs.
+         */
+        if (! $national) {
+            $query->join('users', 'purchases.user_id', '=', 'users.id')
+                ->where('users.type', '=', 'delegue');
+            $this->restreindreAuPerimetreLocal($query, $user);
+        }
+
+        $total_purchases_weight_month = $query->sum('purchase_items.weight') / 1000;
 
         return round($total_purchases_weight_month, 3);
     }
@@ -2012,6 +2024,25 @@ class StatsService
             return;
         }
 
+        $this->restreindreAuPerimetreLocal($query, $user, $aliasUsers);
+    }
+
+    /**
+     * Les cas 3 et 4 de limiterAuPerimetre() : DELEGATION, sinon la coopérative
+     * de l'utilisateur, sinon RIEN.
+     *
+     * ⚠️ À N'APPELER QU'APRÈS AVOIR ÉCARTÉ LES PROFILS NATIONAUX. Ce découpage
+     * existe pour les cartes qui doivent savoir AVANT de construire la requête si
+     * le profil est national : elles ne joignent « users » que s'il ne l'est pas
+     * (une jointure inutile sur l'agrégat national se paie). Sans ce découpage,
+     * elles appelaient voitToutLePays() elles-mêmes, puis limiterAuPerimetre() le
+     * rappelait — et chaque appel interroge la table des rôles jusqu'à trois fois
+     * (isAdmin, isDeveloper, isPanelysAgent font chacun leur requête).
+     *
+     * @param \Illuminate\Database\Query\Builder $query
+     */
+    private function restreindreAuPerimetreLocal($query, User $user, string $aliasUsers = 'users'): void
+    {
         if ($user->type === 'DELEGATION') {
             $query->join('agribusinesses', 'agribusinesses.id', '=', $aliasUsers . '.agribusiness_id')
                 ->where('agribusinesses.delegation_id', '=', $user->delegation_id);
