@@ -53,7 +53,11 @@ class UserController extends Controller
             ], 400);
         }
 
-    	if (User::where('username_panelys', '=', $request->get('username'))->count()>0) {
+    	// PUSH envoie le username avec ou sans « 225 » : on le remet au format
+    	// unique 225 + numéro avant de le contrôler et de l'enregistrer.
+    	$usernamePanelys = User::usernamePanelysAvecIndicatif($request->get('username'));
+
+    	if (User::existeAvecUsernamePanelys($usernamePanelys)) {
         	return response()->json([
             	'success' => false,
             	'message' => "Ce username existe déjà dans la base de données."
@@ -61,7 +65,7 @@ class UserController extends Controller
         }
 
     	$users->update([
-        	'username_panelys' => $request->get('username')
+        	'username_panelys' => $usernamePanelys
         ]);
 
     	return response()->json([
@@ -98,7 +102,11 @@ class UserController extends Controller
         }
 
 
-    	if (User::where('username_panelys', '=', $request->get('username'))->count()>0) {
+    	// PUSH envoie le username avec ou sans « 225 » : on le remet au format
+    	// unique 225 + numéro avant de le contrôler et de l'enregistrer.
+    	$usernamePanelys = User::usernamePanelysAvecIndicatif($request->get('username'));
+
+    	if (User::existeAvecUsernamePanelys($usernamePanelys)) {
         	return response()->json([
             	'success' => false,
             	'message' => "Ce username existe déjà dans la base de données."
@@ -113,7 +121,7 @@ class UserController extends Controller
         $user->firstname = $delegue_save->firstname;
         $user->email = $delegue_save->email;
         $user->username = $delegue_save->phone;
-        $user->username_panelys = $request->get('username');
+        $user->username_panelys = $usernamePanelys;
         $user->phone = $delegue_save->phone;
         $user->password = bcrypt($delegue_save->phone);
         $user->type = "DELEGUE";

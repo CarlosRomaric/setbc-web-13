@@ -41,7 +41,10 @@ class ValidateDelegue extends Action
             $user->firstname = $delegue_save->firstname;
             $user->email = $delegue_save->email;
             $user->username = $delegue_save->phone;
-            $user->username_panelys = $model->username;
+            // $model est une fiche DelegueSave : son username est le téléphone
+            // SANS « 225 ». On ajoute l'indicatif pour avoir le même format
+            // que les délégués validés par l'API.
+            $user->username_panelys = User::usernamePanelysAvecIndicatif($model->username);
             $user->phone = $delegue_save->phone;
             $user->password = bcrypt($delegue_save->phone);
             $user->type = "DELEGUE";

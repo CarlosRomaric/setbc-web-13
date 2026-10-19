@@ -697,6 +697,26 @@ return [
                         "Seuls ADMINISTRATEUR et DEVELOPER voient les colonnes. columns() et query() consultent la MEME methode : un profil qui ne les affiche pas ne paie pas leurs deux sous-requetes. Les laisser diverger donnerait une colonne vide ou une requete alourdie pour rien — deux pannes silencieuses.",
                     ],
                 ],
+                'delegue-username-panelys-225' => [
+                    'name' => "Le 225 devant l'identifiant PUSH des delegues",
+                    'file' => 'tests/Feature/DelegueSave/UsernamePanelysIndicatifTest.php',
+                    'filter' => 'UsernamePanelysIndicatifTest',
+                    'type' => 'feature',
+                    'count' => 9,
+                    'what' => "Quand PUSH valide un delegue (API create-delegue / update-delegue, ou action "
+                        . "Nova ValidateDelegue), username_panelys est enregistre au format « 225 » + 10 "
+                        . "chiffres, que PUSH ait envoye le 225 ou non.",
+                    'why' => "username_panelys part comme senderNumber a chaque transfert. PUSH renvoie le "
+                        . "numero tantot avec, tantot sans 225 : une partie des delegues se retrouvait "
+                        . "sans indicatif.",
+                    'guards' => [
+                        "Bug corrige : la valeur recue de PUSH etait enregistree telle quelle, et ValidateDelegue recopiait le telephone de la demande, qui n'a jamais le 225.",
+                        "Un numero deja prefixe n'est pas double (pas de 225225...).",
+                        "Une valeur de longueur inattendue est laissee telle quelle : on ne fabrique pas un identifiant PUSH qui n'existe pas.",
+                        "Le controle de doublon cherche les deux formes : un delegue enregistre sans 225 avant le correctif n'est pas recree.",
+                        "Le tableau des demandes reconnait un delegue valide sous les deux formes. Sans cela, tous les nouveaux delegues resteraient affiches « en attente de PUSH ».",
+                    ],
+                ],
                 'sealed' => [
                     'name' => 'Scellés — encodage et archivage',
                     'file' => 'tests/Feature/Api/SealedEncodingTest.php',

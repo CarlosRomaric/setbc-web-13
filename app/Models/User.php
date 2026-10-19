@@ -533,6 +533,63 @@ class User extends Authenticatable
     }
 
 
+    /**
+     * Met un identifiant PUSH au format attendu en base : « 225 » + les 10
+     * chiffres du numéro ivoirien (ex. 0701020304 -> 2250701020304).
+     *
+     * PUSH ne renvoie pas toujours la même forme quand il valide un délégué :
+     * parfois avec le 225, parfois sans. Or username_panelys est envoyé comme
+     * senderNumber à chaque transfert : il doit donc toujours avoir la même forme.
+     *
+     * Règles :
+     *   - on ne garde que les chiffres (« +225 07 01... » -> « 22507 01... ») ;
+     *   - 10 chiffres : c'est un numéro national, on ajoute « 225 » devant ;
+     *   - 13 chiffres commençant par 225 : déjà au bon format, on le garde ;
+     *   - tout autre cas : on ne devine pas, on rend la valeur reçue telle
+     *     quelle (mieux vaut une valeur à corriger qu'un numéro inventé).
+     */
+    public static function usernamePanelysAvecIndicatif(?string $username): ?string
+    {
+        if ($username === null) {
+            return null;
+        }
+
+        $chiffres = preg_replace('/\D+/', '', $username);
+
+        if (strlen($chiffres) === 10) {
+            return '225' . $chiffres;
+        }
+
+        if (strlen($chiffres) === 13 && strpos($chiffres, '225') === 0) {
+            return $chiffres;
+        }
+
+        return trim($username);
+    }
+
+    /**
+     * Vrai si un compte porte déjà cet identifiant PUSH, sous l'une OU l'autre
+     * de ses deux formes : « 2250701020304 » ou l'ancienne forme sans
+     * indicatif « 0701020304 » (des comptes ont été enregistrés ainsi avant
+     * la normalisation). Chercher une seule forme laisserait passer un doublon
+     * ou ferait croire qu'un délégué déjà validé est encore en attente.
+     */
+    public static function existeAvecUsernamePanelys(?string $username): bool
+    {
+        if ($username === null || trim($username) === '') {
+            return false;
+        }
+
+        $avecIndicatif = self::usernamePanelysAvecIndicatif($username);
+        $formes = [$avecIndicatif];
+
+        if (strlen($avecIndicatif) === 13 && strpos($avecIndicatif, '225') === 0) {
+            $formes[] = substr($avecIndicatif, 3);
+        }
+
+        return self::whereIn('username_panelys', array_unique($formes))->exists();
+    }
+
     public static function UserLimitWithCoopAdminProfile($username_panelys)
     {
         $usersCount = User::where('username_panelys', '=', $username_panelys)->where('type', '=', 'COOPERATIVE-SUPERVISEUR')->count();
