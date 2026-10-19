@@ -697,6 +697,37 @@ return [
                         "Seuls ADMINISTRATEUR et DEVELOPER voient les colonnes. columns() et query() consultent la MEME methode : un profil qui ne les affiche pas ne paie pas leurs deux sous-requetes. Les laisser diverger donnerait une colonne vide ou une requete alourdie pour rien — deux pannes silencieuses.",
                     ],
                 ],
+                'delegue-username-panelys-225' => [
+                    'name' => "Le 225 devant l'identifiant PUSH des delegues",
+                    'file' => 'tests/Feature/DelegueSave/UsernamePanelysIndicatifTest.php',
+                    'filter' => 'UsernamePanelysIndicatifTest',
+                    'type' => 'feature',
+                    'count' => 23,
+                    'what' => "Quand PUSH valide un delegue (API create-delegue / update-delegue, ou action "
+                        . "Nova ValidateDelegue), username_panelys est enregistre au format « 225 » + 10 "
+                        . "chiffres, que PUSH ait envoye le 225 ou non.",
+                    'why' => "username_panelys part comme senderNumber a chaque transfert. PUSH renvoie le "
+                        . "numero tantot avec, tantot sans 225 : une partie des delegues se retrouvait "
+                        . "sans indicatif.",
+                    'guards' => [
+                        "Bug corrige : la valeur recue de PUSH etait enregistree telle quelle, et ValidateDelegue recopiait le telephone de la demande, qui n'a jamais le 225.",
+                        "Un numero deja prefixe n'est pas double (pas de 225225...).",
+                        "Une valeur de longueur inattendue est laissee telle quelle : on ne fabrique pas un identifiant PUSH qui n'existe pas.",
+                        "Le controle de doublon cherche les deux formes : un delegue enregistre sans 225 avant le correctif n'est pas recree.",
+                        "Le tableau des demandes reconnait un delegue valide sous les deux formes. Sans cela, tous les nouveaux delegues resteraient affiches « en attente de PUSH ».",
+                        "update-delegue peut corriger un delegue enregistre sans 225 : le controle de doublon ignore le compte mis a jour (il se trouvait lui-meme et refusait), mais refuse toujours le numero d'un autre.",
+                        "create-delegue retrouve la demande meme quand PUSH envoie « +225 » ou des espaces.",
+                        "L'action Nova ValidateDelegue ne cree pas un second compte quand le delegue existe deja (cree par l'API ou action relancee) : meme identifiant PUSH = meme senderNumber pour deux comptes.",
+                        "Le statut ne regarde que les comptes DELEGUE : un compte cooperative qui partage le numero ne fait pas afficher « Delegue valide ».",
+                        "Coquille corrigee (variable « satus » au lieu de « status ») : une demande refusee apparaissait dans l'export avec le statut de la ligne precedente.",
+                        "update-delegue sans username ou sans phone est refuse : sans username, le delegue perdait son identifiant PUSH (NULL) ; sans phone, la recherche « phone IS NULL » modifiait un compte au hasard.",
+                        "Quand plusieurs demandes portent le meme numero, create-delegue ecarte les refusees et valide celle en attente de PUSH, la plus recente d'abord.",
+                        "L'action Nova valide la demande SELECTIONNEE, et non la premiere demande trouvee pour ce numero.",
+                        "Creation sous verrou (transaction + lockForUpdate sur la demande), dans l'API comme dans Nova : un rappel PUSH rejoue ou une validation Nova simultanee relit la demande deja passee a 2 et ne cree pas un second compte.",
+                        "Quand le numero appartient a un autre type de compte (cooperative, ADG...), l'action Nova le dit au lieu d'annoncer « Delegue deja cree ».",
+                        "La recherche de la demande garde l'ancienne regle « retirer 225 en tete » pour les numeros hors format (anciens numeros a 8 chiffres).",
+                    ],
+                ],
                 'sealed' => [
                     'name' => 'Scellés — encodage et archivage',
                     'file' => 'tests/Feature/Api/SealedEncodingTest.php',

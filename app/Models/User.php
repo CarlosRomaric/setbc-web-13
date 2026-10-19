@@ -533,6 +533,98 @@ class User extends Authenticatable
     }
 
 
+    /**
+     * Met un identifiant PUSH au format attendu en base : « 225 » + les 10
+     * chiffres du numéro ivoirien (ex. 0701020304 -> 2250701020304).
+     *
+     * PUSH ne renvoie pas toujours la même forme quand il valide un délégué :
+     * parfois avec le 225, parfois sans. Or username_panelys est envoyé comme
+     * senderNumber à chaque transfert : il doit donc toujours avoir la même forme.
+     *
+     * Règles :
+     *   - on ne garde que les chiffres (« +225 07 01... » -> « 22507 01... ») ;
+     *   - 10 chiffres : c'est un numéro national, on ajoute « 225 » devant ;
+     *   - 13 chiffres commençant par 225 : déjà au bon format, on le garde ;
+     *   - tout autre cas : on ne devine pas, on rend la valeur reçue telle
+     *     quelle (mieux vaut une valeur à corriger qu'un numéro inventé).
+     */
+    public static function usernamePanelysAvecIndicatif(?string $username): ?string
+    {
+        if ($username === null) {
+            return null;
+        }
+
+        $chiffres = preg_replace('/\D+/', '', $username);
+
+        if (strlen($chiffres) === 10) {
+            return '225' . $chiffres;
+        }
+
+        if (strlen($chiffres) === 13 && strpos($chiffres, '225') === 0) {
+            return $chiffres;
+        }
+
+        return trim($username);
+    }
+
+    /**
+     * Vrai si un compte porte déjà cet identifiant PUSH, sous l'une OU l'autre
+     * de ses deux formes : « 2250701020304 » ou l'ancienne forme sans
+     * indicatif « 0701020304 » (des comptes ont été enregistrés ainsi avant
+     * la normalisation). Chercher une seule forme laisserait passer un doublon
+     * ou ferait croire qu'un délégué déjà validé est encore en attente.
+     *
+     * @param string|null $type      limite la recherche à un type de compte
+     *                               (ex. 'DELEGUE'). Utile pour l'affichage :
+     *                               un numéro partagé avec une coopérative ne
+     *                               doit pas faire croire qu'un délégué existe.
+     * @param string|null $saufUserId ignore ce compte. Utile pour une mise à
+     *                               jour : le compte qu'on corrige porte souvent
+     *                               déjà l'ancienne forme du même numéro, et ce
+     *                               n'est pas un doublon.
+     */
+    public static function existeAvecUsernamePanelys(
+        ?string $username,
+        ?string $type = null,
+        ?string $saufUserId = null
+    ): bool {
+        if ($username === null || trim($username) === '') {
+            return false;
+        }
+
+        $requete = self::whereIn('username_panelys', self::formesUsernamePanelys($username));
+
+        if ($type !== null) {
+            $requete->where('type', $type);
+        }
+
+        if ($saufUserId !== null) {
+            $requete->where('id', '<>', $saufUserId);
+        }
+
+        return $requete->exists();
+    }
+
+    /**
+     * Les formes sous lesquelles un identifiant PUSH peut se trouver en base :
+     * avec indicatif (« 2250701020304 ») et, si on sait l'en déduire, sans
+     * (« 0701020304 », la forme des comptes anciens et des demandes
+     * delegue_saves). Toute valeur qui commence par 225 donne aussi sa forme
+     * sans les 3 premiers chiffres : c'est l'ancienne règle de recherche, gardée
+     * pour les numéros hors format (anciens numéros à 8 chiffres, par exemple).
+     */
+    public static function formesUsernamePanelys(string $username): array
+    {
+        $avecIndicatif = self::usernamePanelysAvecIndicatif($username);
+        $formes = [$avecIndicatif];
+
+        if (strpos($avecIndicatif, '225') === 0) {
+            $formes[] = substr($avecIndicatif, 3);
+        }
+
+        return array_values(array_unique($formes));
+    }
+
     public static function UserLimitWithCoopAdminProfile($username_panelys)
     {
         $usersCount = User::where('username_panelys', '=', $username_panelys)->where('type', '=', 'COOPERATIVE-SUPERVISEUR')->count();

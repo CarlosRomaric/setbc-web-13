@@ -65,9 +65,9 @@ class DelegueSaveTable extends DataTableComponent
             if ($row->status == 0):
                 $status = 'En attente de validation CCC';
             elseif ($row->status == 1):
-                $status = User::where('username_panelys', '=', $row->username)->count() == 1 ? "Délégué créé" : "Validation PUSH en attente";
+                $status = User::existeAvecUsernamePanelys($row->username, 'DELEGUE') ? "Délégué créé" : "Validation PUSH en attente";
             elseif ($row->status == 3):
-                $satus = 'Création de compte refusé';
+                $status = 'Création de compte refusé';
             endif;
             $data[] = [
                 'Matricule' => '' . $row->reference . '',
@@ -121,7 +121,7 @@ class DelegueSaveTable extends DataTableComponent
                         if ($row->status == 0):
                             $data = '<div class="text-red-500">En attente de validation CCC</div>';
                         elseif ($row->status == 1):
-                            $data =  User::where('username_panelys', '=', $row->username)->count() == 1 ? '<div class="text-green-500">Délégué validé</div>' : '<div class="text-blue-500">En attente de validation PUSH</div>';
+                            $data =  User::existeAvecUsernamePanelys($row->username, 'DELEGUE') ? '<div class="text-green-500">Délégué validé</div>' : '<div class="text-blue-500">En attente de validation PUSH</div>';
                         elseif ($row->status == 3):
                             $data = '<div class="text-red-500 blink">Création de compte refusé</div">';
                         endif;
@@ -163,7 +163,7 @@ class DelegueSaveTable extends DataTableComponent
                         if ($row->status == 0):
                             $data = '<div class="text-red-500">En attente de validation CCC</div>';
                         elseif ($row->status == 1):
-                            $data =  User::where('username_panelys', '=', $row->username)->count() == 1 ? '<div class="text-green-500">Délégué validé</div>' : '<div class="text-blue-500">En attente de validation</div>';
+                            $data =  User::existeAvecUsernamePanelys($row->username, 'DELEGUE') ? '<div class="text-green-500">Délégué validé</div>' : '<div class="text-blue-500">En attente de validation</div>';
                         elseif ($row->status == 3):
                             $data = '<div class="text-red-500 blink">Création de compte refusé</div">';
                         endif;
