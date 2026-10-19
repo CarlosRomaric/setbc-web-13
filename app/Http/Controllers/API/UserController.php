@@ -57,7 +57,10 @@ class UserController extends Controller
     	// unique 225 + numéro avant de le contrôler et de l'enregistrer.
     	$usernamePanelys = User::usernamePanelysAvecIndicatif($request->get('username'));
 
-    	if (User::existeAvecUsernamePanelys($usernamePanelys)) {
+    	// On exclut le délégué qu'on met à jour : s'il porte déjà l'ancienne
+    	// forme de ce numéro (sans 225), c'est justement ce qu'on vient corriger,
+    	// pas un doublon.
+    	if (User::existeAvecUsernamePanelys($usernamePanelys, null, $users->id)) {
         	return response()->json([
             	'success' => false,
             	'message' => "Ce username existe déjà dans la base de données."
@@ -92,7 +95,17 @@ class UserController extends Controller
             ], 403);
         }
 
-        $delegue_save = DelegueSave::where('username', '=', preg_replace('/^225/', '', $request->get('username')))->first();
+        // PUSH envoie le username avec ou sans « 225 » : on le remet au format
+        // unique 225 + numéro avant de le contrôler et de l'enregistrer.
+        $usernamePanelys = User::usernamePanelysAvecIndicatif($request->get('username'));
+
+        // La demande garde le numéro SANS 225 (delegue_saves.username). On la
+        // cherche sous toutes les formes du numéro reçu : un « +225 07 01... »
+        // ou un numéro avec espaces doit retrouver « 0701... » comme le reste.
+        $delegue_save = DelegueSave::whereIn('username', array_values(array_unique(array_merge(
+            User::formesUsernamePanelys($request->get('username')),
+            [preg_replace('/^225/', '', $request->get('username'))]
+        ))))->first();
 
     	if (is_null($delegue_save)) {
         	return response()->json([
@@ -101,10 +114,6 @@ class UserController extends Controller
             ], 400);
         }
 
-
-    	// PUSH envoie le username avec ou sans « 225 » : on le remet au format
-    	// unique 225 + numéro avant de le contrôler et de l'enregistrer.
-    	$usernamePanelys = User::usernamePanelysAvecIndicatif($request->get('username'));
 
     	if (User::existeAvecUsernamePanelys($usernamePanelys)) {
         	return response()->json([

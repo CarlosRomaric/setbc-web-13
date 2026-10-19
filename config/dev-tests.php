@@ -702,7 +702,7 @@ return [
                     'file' => 'tests/Feature/DelegueSave/UsernamePanelysIndicatifTest.php',
                     'filter' => 'UsernamePanelysIndicatifTest',
                     'type' => 'feature',
-                    'count' => 9,
+                    'count' => 16,
                     'what' => "Quand PUSH valide un delegue (API create-delegue / update-delegue, ou action "
                         . "Nova ValidateDelegue), username_panelys est enregistre au format « 225 » + 10 "
                         . "chiffres, que PUSH ait envoye le 225 ou non.",
@@ -715,6 +715,11 @@ return [
                         "Une valeur de longueur inattendue est laissee telle quelle : on ne fabrique pas un identifiant PUSH qui n'existe pas.",
                         "Le controle de doublon cherche les deux formes : un delegue enregistre sans 225 avant le correctif n'est pas recree.",
                         "Le tableau des demandes reconnait un delegue valide sous les deux formes. Sans cela, tous les nouveaux delegues resteraient affiches « en attente de PUSH ».",
+                        "update-delegue peut corriger un delegue enregistre sans 225 : le controle de doublon ignore le compte mis a jour (il se trouvait lui-meme et refusait), mais refuse toujours le numero d'un autre.",
+                        "create-delegue retrouve la demande meme quand PUSH envoie « +225 » ou des espaces.",
+                        "L'action Nova ValidateDelegue ne cree pas un second compte quand le delegue existe deja (cree par l'API ou action relancee) : meme identifiant PUSH = meme senderNumber pour deux comptes.",
+                        "Le statut ne regarde que les comptes DELEGUE : un compte cooperative qui partage le numero ne fait pas afficher « Delegue valide ».",
+                        "Coquille corrigee (variable « satus » au lieu de « status ») : une demande refusee apparaissait dans l'export avec le statut de la ligne precedente.",
                     ],
                 ],
                 'sealed' => [

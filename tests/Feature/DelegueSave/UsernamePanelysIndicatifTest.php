@@ -2,15 +2,18 @@
 
 namespace Tests\Feature\DelegueSave;
 
+use App\Http\Livewire\DelegueSave\DelegueSaveTable;
 use App\Models\Agribusiness;
 use App\Models\DelegueSave;
 use App\Models\Delegation;
 use App\Models\Role;
 use App\Models\User;
+use App\Nova\Actions\ValidateDelegue;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Laravel\Nova\Fields\ActionFields;
 use Laravel\Passport\Passport;
 use Tests\TestCase;
 
@@ -169,12 +172,126 @@ class UsernamePanelysIndicatifTest extends TestCase
         $this->assertFalse(User::existeAvecUsernamePanelys(''));
     }
 
+    /**
+     * Le statut ne regarde que les comptes DÉLÉGUÉ : des numéros sont partagés
+     * avec des comptes coopérative (cf. RegulariserUsernamePanelys). Un tel
+     * compte ne doit pas faire afficher « Délégué validé ».
+     */
+    public function test_un_compte_cooperative_ne_fait_pas_croire_a_un_delegue(): void
+    {
+        User::factory()->create(['type' => 'COOPERATIVE', 'username_panelys' => '2250701020313']);
+
+        $this->assertTrue(User::existeAvecUsernamePanelys('0701020313'));
+        $this->assertFalse(User::existeAvecUsernamePanelys('0701020313', 'DELEGUE'));
+    }
+
+    /**
+     * Coquille corrigée ($satus) : une demande refusée apparaissait dans
+     * l'export avec le statut de la ligne PRÉCÉDENTE.
+     */
+    public function test_l_export_affiche_refuse_pour_une_demande_refusee(): void
+    {
+        $this->demande('0701020314', 1);
+        $this->demande('0701020315', 3);
+
+        $this->actingAs(User::factory()->coop($this->cooperative)->create());
+
+        $statuts = collect((new DelegueSaveTable())->getForDataExcel())
+            ->pluck('statut', 'Contact');
+
+        $this->assertSame('Validation PUSH en attente', $statuts['0701020314']);
+        $this->assertSame('Création de compte refusé', $statuts['0701020315']);
+    }
+
+    // ------------------------------------------------------------------------
+    // 4. LES CORRECTIFS DE LA REVUE DE CODE
+    // ------------------------------------------------------------------------
+
+    /**
+     * ⚠️ RÉGRESSION ÉVITÉE : un délégué enregistré sans 225 doit pouvoir être
+     * corrigé par update-delegue. Le contrôle de doublon le trouvait LUI-MÊME
+     * sous l'ancienne forme et refusait la mise à jour.
+     */
+    public function test_update_delegue_corrige_un_delegue_enregistre_sans_225(): void
+    {
+        $delegue = User::factory()->create([
+            'type' => 'DELEGUE',
+            'phone' => '0701020311',
+            'username_panelys' => '0701020311',
+        ]);
+
+        $this->appelPush('update-delegue', ['phone' => '0701020311', 'username' => '2250701020311'])->assertOk();
+
+        $this->assertSame('2250701020311', $delegue->fresh()->username_panelys);
+    }
+
+    /** L'exclusion ne vise que le compte mis à jour : le numéro d'un AUTRE reste refusé. */
+    public function test_update_delegue_refuse_toujours_le_numero_d_un_autre(): void
+    {
+        User::factory()->create(['type' => 'DELEGUE', 'username_panelys' => '2250701020316']);
+        $delegue = User::factory()->create([
+            'type' => 'DELEGUE',
+            'phone' => '0701020317',
+            'username_panelys' => null,
+        ]);
+
+        $this->appelPush('update-delegue', ['phone' => '0701020317', 'username' => '0701020316'])->assertStatus(400);
+
+        $this->assertNull($delegue->fresh()->username_panelys);
+    }
+
+    /** Un numéro reçu avec « + » et espaces retrouve quand même sa demande. */
+    public function test_create_delegue_retrouve_la_demande_avec_plus_et_espaces(): void
+    {
+        $this->demande('0701020312');
+
+        $this->appelPush('create-delegue', ['username' => '+225 07 01 02 03 12'])->assertOk();
+
+        $this->assertSame(
+            '2250701020312',
+            User::where('phone', '0701020312')->value('username_panelys')
+        );
+    }
+
+    /** L'action Nova ajoute elle aussi le 225 (elle ne l'ajoutait JAMAIS). */
+    public function test_l_action_nova_cree_le_delegue_avec_le_225(): void
+    {
+        $demande = $this->demande('0701020318');
+
+        (new ValidateDelegue())->handle(new ActionFields(collect(), collect()), collect([$demande]));
+
+        $this->assertSame(
+            '2250701020318',
+            User::where('phone', '0701020318')->value('username_panelys')
+        );
+        $this->assertSame(2, (int) $demande->fresh()->status);
+    }
+
+    /**
+     * ⚠️ GARDE ANTI-DOUBLON : si PUSH a déjà créé le délégué par l'API, l'action
+     * Nova ne crée pas un second compte sur le même identifiant PUSH.
+     */
+    public function test_l_action_nova_ne_cree_pas_de_doublon(): void
+    {
+        $demande = $this->demande('0701020319');
+        $this->appelPush('create-delegue', ['username' => '2250701020319'])->assertOk();
+
+        // La demande est passée à 2 ; on simule quand même le cas d'une
+        // demande restée à 1 pour vérifier que l'existence du compte suffit.
+        $demande->forceFill(['status' => 1])->save();
+
+        $retour = (new ValidateDelegue())->handle(new ActionFields(collect(), collect()), collect([$demande]));
+
+        $this->assertSame(1, User::where('username_panelys', '2250701020319')->count());
+        $this->assertArrayHasKey('danger', $retour);
+    }
+
     // ------------------------------------------------------------------------
     // OUTILS
     // ------------------------------------------------------------------------
 
     /** Une demande de création de délégué, telle que l'écrit CreateDelegueSave. */
-    private function demande(string $telephone): DelegueSave
+    private function demande(string $telephone, int $statut = 1): DelegueSave
     {
         $demande = new DelegueSave();
         $demande->reference = 'AX' . substr($telephone, -4);
@@ -183,7 +300,7 @@ class UsernamePanelysIndicatifTest extends TestCase
         $demande->email = 'delegue' . $telephone . '@example.test';
         $demande->phone = $telephone;
         $demande->username = $telephone; // toujours SANS 225
-        $demande->status = 1;
+        $demande->status = $statut;
         $demande->agribusiness_id = $this->cooperative->id;
         $demande->save();
 
