@@ -609,14 +609,16 @@ class User extends Authenticatable
      * Les formes sous lesquelles un identifiant PUSH peut se trouver en base :
      * avec indicatif (« 2250701020304 ») et, si on sait l'en déduire, sans
      * (« 0701020304 », la forme des comptes anciens et des demandes
-     * delegue_saves). Une valeur inexploitable n'a qu'une forme : elle-même.
+     * delegue_saves). Toute valeur qui commence par 225 donne aussi sa forme
+     * sans les 3 premiers chiffres : c'est l'ancienne règle de recherche, gardée
+     * pour les numéros hors format (anciens numéros à 8 chiffres, par exemple).
      */
     public static function formesUsernamePanelys(string $username): array
     {
         $avecIndicatif = self::usernamePanelysAvecIndicatif($username);
         $formes = [$avecIndicatif];
 
-        if (strlen($avecIndicatif) === 13 && strpos($avecIndicatif, '225') === 0) {
+        if (strpos($avecIndicatif, '225') === 0) {
             $formes[] = substr($avecIndicatif, 3);
         }
 

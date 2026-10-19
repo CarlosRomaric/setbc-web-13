@@ -360,6 +360,59 @@ class UsernamePanelysIndicatifTest extends TestCase
     }
 
     // ------------------------------------------------------------------------
+    // 6. ACCÈS CONCURRENTS, MESSAGE NOVA, ANCIENNE RÈGLE DE RECHERCHE
+    // ------------------------------------------------------------------------
+
+    /**
+     * ⚠️ CE QUE LE VERROU CHANGE : l'action relit la demande en base, sous
+     * verrou, au lieu de faire confiance à la copie en mémoire. Ici, la copie
+     * de Nova dit « status 1 » alors que l'API vient de passer la demande à 2 :
+     * l'action doit voir le 2 et ne rien créer.
+     */
+    public function test_l_action_nova_relit_la_demande_en_base(): void
+    {
+        $copieNova = $this->demande('0701020324', 1);
+
+        DelegueSave::whereKey($copieNova->getKey())->update(['status' => 2]);
+
+        $retour = (new ValidateDelegue())->handle(new ActionFields(collect(), collect()), collect([$copieNova]));
+
+        $this->assertFalse(User::existeAvecUsernamePanelys('0701020324'));
+        $this->assertStringContainsString('déjà créé', $retour['danger']);
+    }
+
+    /**
+     * Le numéro est pris par un compte COOPÉRATIVE : l'agent doit lire qu'aucun
+     * délégué n'a été créé, et pourquoi. « Délégué déjà créé » lui aurait fait
+     * croire que c'était fait.
+     */
+    public function test_l_action_nova_signale_un_numero_pris_par_un_autre_profil(): void
+    {
+        User::factory()->create(['type' => 'COOPERATIVE', 'username_panelys' => '2250701020325']);
+        $demande = $this->demande('0701020325', 1);
+
+        $retour = (new ValidateDelegue())->handle(new ActionFields(collect(), collect()), collect([$demande]));
+
+        $this->assertFalse(User::existeAvecUsernamePanelys('0701020325', 'DELEGUE'));
+        $this->assertStringContainsString('autre type de compte', $retour['danger']);
+        $this->assertStringNotContainsString('déjà créé', $retour['danger']);
+        $this->assertSame(1, (int) $demande->fresh()->status);
+    }
+
+    /**
+     * L'ancienne règle de recherche (« retirer 225 en tête ») est conservée
+     * pour les numéros hors format, par exemple un ancien numéro à 8 chiffres.
+     */
+    public function test_create_delegue_retrouve_un_ancien_numero_a_8_chiffres(): void
+    {
+        $this->demande('01020326', 1);
+
+        $this->appelPush('create-delegue', ['username' => '22501020326'])->assertOk();
+
+        $this->assertSame('22501020326', User::where('phone', '01020326')->value('username_panelys'));
+    }
+
+    // ------------------------------------------------------------------------
     // OUTILS
     // ------------------------------------------------------------------------
 
