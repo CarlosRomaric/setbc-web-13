@@ -287,6 +287,79 @@ class UsernamePanelysIndicatifTest extends TestCase
     }
 
     // ------------------------------------------------------------------------
+    // 5. SECONDE REVUE : PARAMÈTRES MANQUANTS ET DEMANDES HOMONYMES
+    // ------------------------------------------------------------------------
+
+    /**
+     * ⚠️ Sans username, update-delegue écrivait NULL : le délégué perdait son
+     * compte PUSH, et ses transferts partaient sans senderNumber.
+     */
+    public function test_update_delegue_sans_username_ne_touche_a_rien(): void
+    {
+        $delegue = User::factory()->create([
+            'type' => 'DELEGUE',
+            'phone' => '0701020320',
+            'username_panelys' => '2250701020320',
+        ]);
+
+        $this->appelPush('update-delegue', ['phone' => '0701020320'])->assertStatus(400);
+
+        $this->assertSame('2250701020320', $delegue->fresh()->username_panelys);
+    }
+
+    /** Sans phone, la recherche devenait « phone IS NULL » : un compte au hasard. */
+    public function test_update_delegue_sans_phone_est_refuse(): void
+    {
+        // Un compte sans téléphone (ADG, magasinier...) : c'est lui que
+        // « phone IS NULL » aurait modifié.
+        $sansTelephone = User::factory()->create(['type' => 'ADG', 'phone' => null, 'username_panelys' => null]);
+
+        $this->appelPush('update-delegue', ['username' => '0701020321'])->assertStatus(400);
+
+        $this->assertNull($sansTelephone->fresh()->username_panelys);
+        $this->assertFalse(User::existeAvecUsernamePanelys('0701020321'));
+    }
+
+    /**
+     * Deux demandes pour le même numéro : une en attente de PUSH (la vraie) et
+     * une refusée, plus récente. create-delegue doit valider la demande en
+     * attente, avec SES données, et laisser la refusée telle quelle.
+     */
+    public function test_create_delegue_choisit_la_demande_en_attente(): void
+    {
+        $enAttente = $this->demande('0701020322', 1);
+        $enAttente->forceFill(['reference' => 'AX-ATTENTE', 'created_at' => now()->subDay()])->save();
+
+        $refusee = $this->demande('0701020322', 3);
+        $refusee->forceFill(['reference' => 'AX-REFUSEE', 'created_at' => now()])->save();
+
+        $this->appelPush('create-delegue', ['username' => '0701020322'])->assertOk();
+
+        $this->assertSame('AX-ATTENTE', User::where('username_panelys', '2250701020322')->value('reference'));
+        $this->assertSame(2, (int) $enAttente->fresh()->status);
+        $this->assertSame(3, (int) $refusee->fresh()->status);
+    }
+
+    /**
+     * L'action Nova travaille sur la demande SÉLECTIONNÉE, pas sur « la
+     * première demande portant ce numéro ».
+     */
+    public function test_l_action_nova_valide_la_demande_selectionnee(): void
+    {
+        $refusee = $this->demande('0701020323', 3);
+        $refusee->forceFill(['reference' => 'AX-REFUSEE', 'created_at' => now()->subDay()])->save();
+
+        $selectionnee = $this->demande('0701020323', 1);
+        $selectionnee->forceFill(['reference' => 'AX-SELECTION', 'created_at' => now()])->save();
+
+        (new ValidateDelegue())->handle(new ActionFields(collect(), collect()), collect([$selectionnee]));
+
+        $this->assertSame('AX-SELECTION', User::where('username_panelys', '2250701020323')->value('reference'));
+        $this->assertSame(2, (int) $selectionnee->fresh()->status);
+        $this->assertSame(3, (int) $refusee->fresh()->status);
+    }
+
+    // ------------------------------------------------------------------------
     // OUTILS
     // ------------------------------------------------------------------------
 

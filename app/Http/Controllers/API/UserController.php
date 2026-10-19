@@ -44,6 +44,17 @@ class UserController extends Controller
             ], 403);
         }
 
+        // Paramètres obligatoires. Sans ce contrôle, un username absent
+        // écrivait NULL dans username_panelys (le délégué perdait son compte
+        // PUSH), et un phone absent devenait « WHERE phone IS NULL » : la mise
+        // à jour tombait sur un compte quelconque sans téléphone.
+        if (blank($request->get('username')) || blank($request->get('phone'))) {
+        	return response()->json([
+            	'success' => false,
+            	'message' => "Paramètres incorrectes"
+            ], 400);
+        }
+
         $users = User::where('phone', '=', $request->get('phone'))->first();
 
     	if (is_null($users)) {
@@ -102,10 +113,20 @@ class UserController extends Controller
         // La demande garde le numéro SANS 225 (delegue_saves.username). On la
         // cherche sous toutes les formes du numéro reçu : un « +225 07 01... »
         // ou un numéro avec espaces doit retrouver « 0701... » comme le reste.
+        //
+        // Plusieurs demandes peuvent porter le même numéro (une refusée puis
+        // une nouvelle, par exemple). On écarte les refusées (status 3) et on
+        // prend en priorité la demande envoyée à PUSH (status 1), la plus
+        // récente d'abord. Sans cet ordre, first() pouvait valider une vieille
+        // demande et laisser la vraie bloquée à 1.
         $delegue_save = DelegueSave::whereIn('username', array_values(array_unique(array_merge(
             User::formesUsernamePanelys($request->get('username')),
             [preg_replace('/^225/', '', $request->get('username'))]
-        ))))->first();
+        ))))
+            ->where('status', '<>', 3)
+            ->orderByRaw('CASE WHEN status = 1 THEN 0 ELSE 1 END')
+            ->orderByDesc('created_at')
+            ->first();
 
     	if (is_null($delegue_save)) {
         	return response()->json([
