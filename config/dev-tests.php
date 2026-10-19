@@ -702,7 +702,7 @@ return [
                     'file' => 'tests/Feature/DelegueSave/UsernamePanelysIndicatifTest.php',
                     'filter' => 'UsernamePanelysIndicatifTest',
                     'type' => 'feature',
-                    'count' => 16,
+                    'count' => 20,
                     'what' => "Quand PUSH valide un delegue (API create-delegue / update-delegue, ou action "
                         . "Nova ValidateDelegue), username_panelys est enregistre au format « 225 » + 10 "
                         . "chiffres, que PUSH ait envoye le 225 ou non.",
@@ -720,6 +720,9 @@ return [
                         "L'action Nova ValidateDelegue ne cree pas un second compte quand le delegue existe deja (cree par l'API ou action relancee) : meme identifiant PUSH = meme senderNumber pour deux comptes.",
                         "Le statut ne regarde que les comptes DELEGUE : un compte cooperative qui partage le numero ne fait pas afficher « Delegue valide ».",
                         "Coquille corrigee (variable « satus » au lieu de « status ») : une demande refusee apparaissait dans l'export avec le statut de la ligne precedente.",
+                        "update-delegue sans username ou sans phone est refuse : sans username, le delegue perdait son identifiant PUSH (NULL) ; sans phone, la recherche « phone IS NULL » modifiait un compte au hasard.",
+                        "Quand plusieurs demandes portent le meme numero, create-delegue ecarte les refusees et valide celle en attente de PUSH, la plus recente d'abord.",
+                        "L'action Nova valide la demande SELECTIONNEE, et non la premiere demande trouvee pour ce numero.",
                     ],
                 ],
                 'sealed' => [

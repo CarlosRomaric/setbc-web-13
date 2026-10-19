@@ -34,7 +34,11 @@ class ValidateDelegue extends Action
 
         foreach($models as $model)
         {
-            $delegue_save = DelegueSave::where('username', '=', preg_replace('/^225/', '', $model->username))->first();
+            // $model EST la demande (DelegueSave) que l'agent a sélectionnée.
+            // On travaille dessus directement : la rechercher à nouveau par
+            // numéro pouvait tomber sur une autre demande du même numéro
+            // (refusée, ou déjà validée) et créer le compte avec SES données.
+            $delegue_save = $model;
 
             // GARDE ANTI-DOUBLON : PUSH a peut-être déjà validé ce délégué par
             // l'API (create-delegue), ou l'action a déjà été lancée. Créer un
@@ -42,8 +46,7 @@ class ValidateDelegue extends Action
             // donc le même senderNumber pour leurs transferts. On saute la
             // demande et on le signale à l'agent.
             if (
-                is_null($delegue_save)
-                || $delegue_save->status == 2
+                $delegue_save->status == 2
                 || User::existeAvecUsernamePanelys($model->username)
             ) {
                 $dejaCrees[] = $model->username;
@@ -95,7 +98,7 @@ class ValidateDelegue extends Action
 
         if (count($dejaCrees) > 0) {
             return Action::danger(
-                'Délégué déjà créé ou demande introuvable, rien fait pour : ' . implode(', ', $dejaCrees)
+                'Délégué déjà créé, rien fait pour : ' . implode(', ', $dejaCrees)
             );
         }
     }
