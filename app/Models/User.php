@@ -573,13 +573,46 @@ class User extends Authenticatable
      * indicatif « 0701020304 » (des comptes ont été enregistrés ainsi avant
      * la normalisation). Chercher une seule forme laisserait passer un doublon
      * ou ferait croire qu'un délégué déjà validé est encore en attente.
+     *
+     * @param string|null $type      limite la recherche à un type de compte
+     *                               (ex. 'DELEGUE'). Utile pour l'affichage :
+     *                               un numéro partagé avec une coopérative ne
+     *                               doit pas faire croire qu'un délégué existe.
+     * @param string|null $saufUserId ignore ce compte. Utile pour une mise à
+     *                               jour : le compte qu'on corrige porte souvent
+     *                               déjà l'ancienne forme du même numéro, et ce
+     *                               n'est pas un doublon.
      */
-    public static function existeAvecUsernamePanelys(?string $username): bool
-    {
+    public static function existeAvecUsernamePanelys(
+        ?string $username,
+        ?string $type = null,
+        ?string $saufUserId = null
+    ): bool {
         if ($username === null || trim($username) === '') {
             return false;
         }
 
+        $requete = self::whereIn('username_panelys', self::formesUsernamePanelys($username));
+
+        if ($type !== null) {
+            $requete->where('type', $type);
+        }
+
+        if ($saufUserId !== null) {
+            $requete->where('id', '<>', $saufUserId);
+        }
+
+        return $requete->exists();
+    }
+
+    /**
+     * Les formes sous lesquelles un identifiant PUSH peut se trouver en base :
+     * avec indicatif (« 2250701020304 ») et, si on sait l'en déduire, sans
+     * (« 0701020304 », la forme des comptes anciens et des demandes
+     * delegue_saves). Une valeur inexploitable n'a qu'une forme : elle-même.
+     */
+    public static function formesUsernamePanelys(string $username): array
+    {
         $avecIndicatif = self::usernamePanelysAvecIndicatif($username);
         $formes = [$avecIndicatif];
 
@@ -587,7 +620,7 @@ class User extends Authenticatable
             $formes[] = substr($avecIndicatif, 3);
         }
 
-        return self::whereIn('username_panelys', array_unique($formes))->exists();
+        return array_values(array_unique($formes));
     }
 
     public static function UserLimitWithCoopAdminProfile($username_panelys)

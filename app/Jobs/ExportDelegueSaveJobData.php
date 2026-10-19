@@ -98,7 +98,7 @@ class ExportDelegueSaveJobData implements ShouldQueue
             if ($row->status == 0):
                 $status = 'En attente de validation CCC';
             elseif ($row->status == 1):
-                $status = User::existeAvecUsernamePanelys($row->username) ? "Délégué créé" : "Validation PUSH en attente";
+                $status = User::existeAvecUsernamePanelys($row->username, 'DELEGUE') ? "Délégué créé" : "Validation PUSH en attente";
             elseif ($row->status == 3):
                 $status = 'Création de compte refusé';
             endif;

@@ -29,10 +29,27 @@ class ValidateDelegue extends Action
      */
     public function handle(ActionFields $fields, Collection $models)
     {
+        // Demandes écartées parce que le délégué existe déjà (voir plus bas).
+        $dejaCrees = [];
+
         foreach($models as $model)
         {
             $delegue_save = DelegueSave::where('username', '=', preg_replace('/^225/', '', $model->username))->first();
-        
+
+            // GARDE ANTI-DOUBLON : PUSH a peut-être déjà validé ce délégué par
+            // l'API (create-delegue), ou l'action a déjà été lancée. Créer un
+            // second compte donnerait le même identifiant PUSH à deux comptes,
+            // donc le même senderNumber pour leurs transferts. On saute la
+            // demande et on le signale à l'agent.
+            if (
+                is_null($delegue_save)
+                || $delegue_save->status == 2
+                || User::existeAvecUsernamePanelys($model->username)
+            ) {
+                $dejaCrees[] = $model->username;
+                continue;
+            }
+
             global $user;
             $user = new User();
     
@@ -74,6 +91,12 @@ class ValidateDelegue extends Action
             $sms->send([$user->phone], "[SETBC] Vos accès pour l'application mobile. Login: ".$user->username." Mot de passe: ".$user->username);
     
             $user->roles()->attach(Role::whereName('DELEGUE')->first()->id);
+        }
+
+        if (count($dejaCrees) > 0) {
+            return Action::danger(
+                'Délégué déjà créé ou demande introuvable, rien fait pour : ' . implode(', ', $dejaCrees)
+            );
         }
     }
 
