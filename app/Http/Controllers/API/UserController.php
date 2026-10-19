@@ -11,6 +11,7 @@ use App\Models\DelegueSave;
 use App\Models\Agribusiness;
 use Panelys\Sms\Sms;
 use App\Models\Role;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 
@@ -119,10 +120,7 @@ class UserController extends Controller
         // prend en priorité la demande envoyée à PUSH (status 1), la plus
         // récente d'abord. Sans cet ordre, first() pouvait valider une vieille
         // demande et laisser la vraie bloquée à 1.
-        $delegue_save = DelegueSave::whereIn('username', array_values(array_unique(array_merge(
-            User::formesUsernamePanelys($request->get('username')),
-            [preg_replace('/^225/', '', $request->get('username'))]
-        ))))
+        $delegue_save = DelegueSave::whereIn('username', User::formesUsernamePanelys($request->get('username')))
             ->where('status', '<>', 3)
             ->orderByRaw('CASE WHEN status = 1 THEN 0 ELSE 1 END')
             ->orderByDesc('created_at')
@@ -136,38 +134,64 @@ class UserController extends Controller
         }
 
 
-    	if (User::existeAvecUsernamePanelys($usernamePanelys)) {
+        // CRÉATION SOUS VERROU. Vérifier « le compte n'existe pas » puis le
+        // créer en deux temps laisse une fenêtre : si PUSH rejoue son appel
+        // (délai dépassé) pendant que le premier est en cours, ou si un agent
+        // valide la même demande dans Nova au même moment, les deux passent
+        // la vérification et créent DEUX comptes sur le même identifiant PUSH.
+        //
+        // lockForUpdate() pose un verrou sur la ligne de la demande jusqu'à la
+        // fin de la transaction : le second appel attend, puis relit la
+        // demande déjà passée à 2 et s'arrête. E-mail et SMS partent APRÈS,
+        // hors transaction, pour ne pas garder le verrou pendant un appel réseau.
+        $cree = DB::transaction(function () use ($delegue_save, $usernamePanelys) {
+            $demande = DelegueSave::whereKey($delegue_save->getKey())->lockForUpdate()->first();
+
+            if ($demande->status == 2 || User::existeAvecUsernamePanelys($usernamePanelys)) {
+                return null;
+            }
+
+            $nouveau = new User();
+
+            $nouveau->reference = $demande->reference;
+            $nouveau->lastname = $demande->lastname;
+            $nouveau->firstname = $demande->firstname;
+            $nouveau->email = $demande->email;
+            $nouveau->username = $demande->phone;
+            $nouveau->username_panelys = $usernamePanelys;
+            $nouveau->phone = $demande->phone;
+            $nouveau->password = bcrypt($demande->phone);
+            $nouveau->type = "DELEGUE";
+
+            $nouveau->agribusiness_id = $demande->agribusiness_id;
+            $agribusiness = Agribusiness::find($nouveau->agribusiness_id);
+            $nouveau->departement = $agribusiness->departement;
+            $nouveau->delegation_id = $agribusiness->delegation_id;
+            $nouveau->first_activation = 1;
+            $nouveau->is_active = 1;
+            $nouveau->last_password_change_date = "2023-01-01 00:00:00";
+            $nouveau->idSetbcDelegue = User::generateIdSetbcDelegue();
+            $nouveau->save();
+
+            //le status 2 correspond au délégués qui on été validés par le BO de de PUSH
+            $demande->status = 2;
+            $demande->save();
+
+            $nouveau->roles()->attach(Role::whereName('DELEGUE')->first()->id);
+
+            return $nouveau;
+        });
+
+    	if (is_null($cree)) {
         	return response()->json([
             	'success' => false,
             	'message' => "Ce username existe déjà dans la base de données."
             ], 400);
         }
 
+    	// La fonction d'envoi d'e-mail ci-dessous lit le compte via « global $user ».
     	global $user;
-        $user = new User();
-
-        $user->reference = $delegue_save->reference;
-        $user->lastname = $delegue_save->lastname;
-        $user->firstname = $delegue_save->firstname;
-        $user->email = $delegue_save->email;
-        $user->username = $delegue_save->phone;
-        $user->username_panelys = $usernamePanelys;
-        $user->phone = $delegue_save->phone;
-        $user->password = bcrypt($delegue_save->phone);
-        $user->type = "DELEGUE";
-
-        $user->agribusiness_id = $delegue_save->agribusiness_id;
-        $agribusiness = Agribusiness::find($user->agribusiness_id);
-        $user->departement = $agribusiness->departement;
-        $user->delegation_id = $agribusiness->delegation_id;
-        $user->first_activation = 1;
-        $user->is_active = 1;
-	    $user->last_password_change_date = "2023-01-01 00:00:00";
-        $user->idSetbcDelegue = User::generateIdSetbcDelegue();
-        $user->save();
-         //le status 2 correspond au délégués qui on été validés par le BO de de PUSH
-         $delegue_save->status = 2;
-             $delegue_save->update();
+        $user = $cree;
 
     	$data = ['user' => $user,'password'=>$user->phone];
        	Mail::send('backend.user.mail', $data, function($message)
@@ -181,8 +205,6 @@ class UserController extends Controller
        // $sms->getTokenFromConsumerKey();
         //$sms->sendSms('tel:+225'.$user->phone,'tel:+225'.$user->phone, "[SETBC] Vos accès pour l'applicattion mobile. Login: ".$user->username." Mot de passe: ".$user->username);
         $sms->send([$user->phone], "[SETBC] Vos accès pour l'application mobile. Login: ".$user->username." Mot de passe: ".$user->username);
-
-        $user->roles()->attach(Role::whereName('DELEGUE')->first()->id);
 
         return response()->json([
             'success' => true,

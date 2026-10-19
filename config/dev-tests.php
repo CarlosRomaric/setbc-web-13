@@ -702,7 +702,7 @@ return [
                     'file' => 'tests/Feature/DelegueSave/UsernamePanelysIndicatifTest.php',
                     'filter' => 'UsernamePanelysIndicatifTest',
                     'type' => 'feature',
-                    'count' => 20,
+                    'count' => 23,
                     'what' => "Quand PUSH valide un delegue (API create-delegue / update-delegue, ou action "
                         . "Nova ValidateDelegue), username_panelys est enregistre au format « 225 » + 10 "
                         . "chiffres, que PUSH ait envoye le 225 ou non.",
@@ -723,6 +723,9 @@ return [
                         "update-delegue sans username ou sans phone est refuse : sans username, le delegue perdait son identifiant PUSH (NULL) ; sans phone, la recherche « phone IS NULL » modifiait un compte au hasard.",
                         "Quand plusieurs demandes portent le meme numero, create-delegue ecarte les refusees et valide celle en attente de PUSH, la plus recente d'abord.",
                         "L'action Nova valide la demande SELECTIONNEE, et non la premiere demande trouvee pour ce numero.",
+                        "Creation sous verrou (transaction + lockForUpdate sur la demande), dans l'API comme dans Nova : un rappel PUSH rejoue ou une validation Nova simultanee relit la demande deja passee a 2 et ne cree pas un second compte.",
+                        "Quand le numero appartient a un autre type de compte (cooperative, ADG...), l'action Nova le dit au lieu d'annoncer « Delegue deja cree ».",
+                        "La recherche de la demande garde l'ancienne regle « retirer 225 en tete » pour les numeros hors format (anciens numeros a 8 chiffres).",
                     ],
                 ],
                 'sealed' => [
