@@ -287,7 +287,11 @@ class CccDocumentStore
 
         $html .= '</body></html>';
 
-        $dompdf = new \Dompdf\Dompdf(['isRemoteEnabled' => false]);
+        // logOutputFile vide : sinon dompdf écrit /tmp/log.htm, et le premier
+        // utilisateur système qui le crée empêche tous les autres de rendre un
+        // PDF (constaté en production le 2026-10-20 : tâche planifiée en échec
+        // après un essai lancé à la main sous un autre compte).
+        $dompdf = new \Dompdf\Dompdf(['isRemoteEnabled' => false, 'logOutputFile' => '']);
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->loadHtml($html);
         $dompdf->render();
