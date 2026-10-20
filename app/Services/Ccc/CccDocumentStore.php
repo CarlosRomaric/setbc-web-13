@@ -119,6 +119,75 @@ class CccDocumentStore
      */
     public function rangerObligatoire(?string $cheminCcc, string $dossier, string $regle, string $champ): string
     {
+        $document = $this->recupererControle($cheminCcc, $regle, $champ);
+
+        $this->controlerTaille($document->tailleKo(), $champ);
+
+        return $this->ecrire($dossier, $document->contenu(), $document->extension());
+    }
+
+    /**
+     * Range un justificatif que le Conseil a photographié en plusieurs pages.
+     *
+     * Le Conseil scanne le DFE en trois images (chem_dfe, chem_dfe1, chem_dfe2)
+     * et le registre de commerce en deux (chem_rc, chem_rc2) ; le formulaire,
+     * lui, n'a qu'un seul champ par pièce. N'envoyer que la première page, c'est
+     * envoyer une pièce incomplète : Push a refusé 96 demandes pour cette raison
+     * (constaté le 2026-10-20). Les pages sont donc réunies dans un seul PDF,
+     * une page par image, dans l'ordre des colonnes.
+     *
+     * Une seule page renseignée : elle est rangée telle quelle, comme avant.
+     *
+     * Une page enregistrée mais introuvable fait échouer toute la pièce : un DFE
+     * à qui il manque une page sera refusé par Push de la même façon.
+     *
+     * @param array<int, string|null> $cheminsCcc Les pages, dans l'ordre.
+     *
+     * @return string Le chemin relatif rangé, ex. « dfe/9f3a....pdf ».
+     * @throws CccIneligibleException
+     */
+    public function rangerJustificatifMultiPages(array $cheminsCcc, string $dossier, string $champ): string
+    {
+        $chemins = array_values(array_filter($cheminsCcc, function ($chemin) {
+            return !$this->cheminVide($chemin);
+        }));
+
+        // Une même image saisie dans deux colonnes ne fait pas deux pages.
+        $chemins = array_values(array_unique(array_map('trim', $chemins)));
+
+        if (count($chemins) <= 1) {
+            return $this->rangerObligatoire($chemins[0] ?? null, $dossier, self::REGLE_JUSTIFICATIF, $champ);
+        }
+
+        $pages = [];
+        foreach ($chemins as $chemin) {
+            $pages[] = $this->recupererControle($chemin, self::REGLE_JUSTIFICATIF, $champ);
+        }
+
+        foreach ($pages as $page) {
+            // On ne sait pas assembler un PDF avec d'autres pages. Cela n'existe
+            // pratiquement pas chez le Conseil (un seul RC en PDF dans SICOPS au
+            // 2026-10-20) : on écarte plutôt que d'envoyer une pièce tronquée.
+            if (!$page->estUneImage()) {
+                throw new CccIneligibleException("document_non_assemblable:{$champ}");
+            }
+        }
+
+        $pdf = $this->assemblerEnPdf($pages);
+
+        // Même plafond que le formulaire, et toujours pas de recompression.
+        $this->controlerTaille(strlen($pdf) / 1024, $champ);
+
+        return $this->ecrire($dossier, $pdf, 'pdf');
+    }
+
+    /**
+     * Récupère un document et vérifie son type, sans encore l'écrire.
+     *
+     * @throws CccIneligibleException
+     */
+    private function recupererControle(?string $cheminCcc, string $regle, string $champ): CccDocument
+    {
         // Trois motifs distincts pour trois situations que la mise au point doit
         // pouvoir séparer — constaté en production le 2026-10-05, où un SFTP
         // injoignable s'est fait passer pendant un mois pour « 56 pièces
@@ -143,9 +212,7 @@ class CccDocumentStore
             );
         }
 
-        $extension = $document->extension();
-
-        if ($extension === null) {
+        if ($document->extension() === null) {
             throw new CccIneligibleException("document_type_invalide:{$champ}");
         }
 
@@ -155,23 +222,77 @@ class CccDocumentStore
             throw new CccIneligibleException("document_type_invalide:{$champ}");
         }
 
-        if ($document->tailleKo() > $this->tailleMaxKo) {
+        return $document;
+    }
+
+    /** @throws CccIneligibleException */
+    private function controlerTaille(float $tailleKo, string $champ): void
+    {
+        if ($tailleKo > $this->tailleMaxKo) {
             // On ne recompresse pas. Une pièce d'identité silencieusement
             // dégradée pour tenir sous une limite, c'est un problème de
             // conformité, pas un service rendu.
             throw new CccIneligibleException("document_trop_volumineux:{$champ}");
         }
+    }
 
+    private function ecrire(string $dossier, string $contenu, string $extension): string
+    {
         // Str::random(40) reproduit la forme des noms que produit hashName() sur
         // le parcours humain : sur le disque, rien ne distingue une demande
         // automatique d'une demande saisie à la main.
         $chemin = $dossier.'/'.Str::random(40).'.'.$extension;
 
-        Storage::disk('public')->put($chemin, $document->contenu());
+        Storage::disk('public')->put($chemin, $contenu);
 
         $this->ecrits[] = $chemin;
 
         return $chemin;
+    }
+
+    /**
+     * Une page A4 par image, l'image agrandie ou réduite pour occuper la page
+     * sans être déformée. Les octets de l'image sont repris tels quels.
+     *
+     * @param array<int, CccDocument> $pages
+     */
+    private function assemblerEnPdf(array $pages): string
+    {
+        // A4 en points, moins une marge de 20 pt de chaque côté.
+        $largeurUtile = 595.28 - 40;
+        $hauteurUtile = 841.89 - 40;
+
+        $html = '<html><head><style>'
+            .'@page { margin: 20pt; } body { margin: 0; }'
+            .'.page { text-align: center; page-break-after: always; }'
+            .'.page:last-child { page-break-after: auto; }'
+            .'</style></head><body>';
+
+        foreach ($pages as $page) {
+            $dimensions = @getimagesizefromstring($page->contenu());
+            [$largeur, $hauteur] = $dimensions ? [$dimensions[0], $dimensions[1]] : [1, 1];
+
+            $echelle = min($largeurUtile / max(1, $largeur), $hauteurUtile / max(1, $hauteur));
+
+            $html .= sprintf(
+                '<div class="page"><img src="data:%s;base64,%s" style="width:%.2fpt;height:%.2fpt;"></div>',
+                $page->mime(),
+                base64_encode($page->contenu()),
+                $largeur * $echelle,
+                // Une hauteur pile égale à la page fait déborder dompdf sur une
+                // page blanche : on retire un point.
+                $hauteur * $echelle - 1
+            );
+        }
+
+        $html .= '</body></html>';
+
+        $dompdf = new \Dompdf\Dompdf(['isRemoteEnabled' => false]);
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->loadHtml($html);
+        $dompdf->render();
+
+        return (string) $dompdf->output();
     }
 
     /**

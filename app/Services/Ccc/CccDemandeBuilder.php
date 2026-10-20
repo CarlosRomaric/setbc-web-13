@@ -354,15 +354,17 @@ class CccDemandeBuilder
     /** @return array<string, string> */
     private function rangerLesDocuments(array $operateur, array $gerant): array
     {
-        $rc = $operateur['chem_rc'] ?: ($operateur['chem_rc2'] ?? null);
-        $dfe = $operateur['chem_dfe'] ?: ($operateur['chem_dfe1'] ?? null) ?: ($operateur['chem_dfe2'] ?? null);
+        // Le Conseil photographie le RC en deux pages et le DFE en trois : toutes
+        // les pages vont dans un seul PDF, sinon Push reçoit une pièce tronquée.
+        $rc = [$operateur['chem_rc'] ?? null, $operateur['chem_rc2'] ?? null];
+        $dfe = [$operateur['chem_dfe'] ?? null, $operateur['chem_dfe1'] ?? null, $operateur['chem_dfe2'] ?? null];
 
         return [
-            'photo_commercial_register' => $this->documents->rangerObligatoire(
-                $rc, 'commercial-register', CccDocumentStore::REGLE_JUSTIFICATIF, 'photo_commercial_register'
+            'photo_commercial_register' => $this->documents->rangerJustificatifMultiPages(
+                $rc, 'commercial-register', 'photo_commercial_register'
             ),
-            'photo_dfe' => $this->documents->rangerObligatoire(
-                $dfe, 'dfe', CccDocumentStore::REGLE_JUSTIFICATIF, 'photo_dfe'
+            'photo_dfe' => $this->documents->rangerJustificatifMultiPages(
+                $dfe, 'dfe', 'photo_dfe'
             ),
             'picture_front_identity_document_pca' => $this->documents->rangerObligatoire(
                 $operateur['chem_pi_rect'] ?? null, 'piece-recto-identite-pca',
