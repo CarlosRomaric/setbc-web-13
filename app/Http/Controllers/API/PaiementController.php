@@ -415,7 +415,7 @@ class PaiementController extends Controller
                 $quantity = $purchase->purchaseItems->sum('weight');
                 $totalAmount = $purchase->purchaseItems->sum('amount');
 
-                $addresses = [$purchase->farmer->phone, '0709851750', '0502227585'];
+                $addresses = [$purchase->farmer->phone];
                 $content = "Recu d'achat {$purchase->year->speculation->speculation_name}\n Quantite net: $quantity Kg\n Montant net paye: $totalAmount XOF\n Ref: $reference\n Date: $date\n Agent: {$purchase->user->lastname} {$purchase->user->firstname}";
 
                 SendSmsJob::dispatch($addresses, $content);

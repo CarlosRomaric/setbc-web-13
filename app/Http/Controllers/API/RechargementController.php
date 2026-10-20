@@ -127,7 +127,7 @@ class RechargementController extends Controller
                 });
 
 
-                $addresses = [$agri_business->phone,'0710245525',];
+                $addresses = [$agri_business->phone];
                 $date = Carbon::now()->format('d/m/Y H:i');
 
                 $content = "SETBC | Vous avez reçu un rechargement de ".$request->amount." FCFA.  ";

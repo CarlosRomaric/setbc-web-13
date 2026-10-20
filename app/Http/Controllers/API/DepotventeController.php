@@ -236,7 +236,7 @@ class DepotventeController extends Controller
                 $addresses = ['0710245525'];
 
             } else {
-                $addresses = [$farmer->phone, '0710245525',];
+                $addresses = [$farmer->phone];
             }
             $date = Carbon::now()->format('d/m/Y H:i');
 

@@ -180,7 +180,7 @@ class FarmerSyncJob implements ShouldQueue
             try {
                 $numbers = array_map(
                     fn($n) => preg_replace('/[^0-9]/', '', $n),
-                    array_filter([$farmer['phone'], $farmer['other_phone'] ?? null, '0778546246'])
+                    array_filter([$farmer['phone'], $farmer['other_phone'] ?? null])
                 );
                 $addresses = array_unique($numbers);
 

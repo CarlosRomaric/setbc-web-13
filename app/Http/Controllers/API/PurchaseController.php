@@ -634,7 +634,7 @@ class PurchaseController extends Controller
                 if (env('APP_ENV') == 'qa') {
                     $addresses = ['0710245525'];
                 } else {
-                    $addresses = [$farmer->phone, '0710245525'];
+                    $addresses = [$farmer->phone];
                 }
                 $content = "Recu d'achat {$year->speculation->speculation_name}\n Quantite net: $quantity Kg\n Montant net paye: $amount XOF\n Ref: $reference\n Date: $date\n Agent: {$user->lastname} {$user->firstname}";
                 //Sms::send($addresses, $content);
@@ -731,7 +731,7 @@ class PurchaseController extends Controller
     private function sendPurchasePaymentFailedSms($quantity, $amount, $farmer, $agent, $year)
     {
         try {
-            $addresses = [$agent->phone, $farmer->phone, '0710245525'];
+            $addresses = [$agent->phone, $farmer->phone];
 
             // ⚠️ AUCUN CARACTÈRE ACCENTUÉ DANS UN SMS, COMME PARTOUT AILLEURS ICI.
             //
@@ -1096,7 +1096,7 @@ class PurchaseController extends Controller
                 $date = Carbon::now()->format('Ymd H:i');
 
                 try {
-                    $addresses = [$farmer->phone, '0710245525'];
+                    $addresses = [$farmer->phone];
                     $content = "Recu d'achat {$year->speculation->speculation_name}\n Quantite net: $quantity Kg\n Montant net paye: $amount XOF\n Ref: $reference\n Date: $date\n Agent: {$user->lastname} {$user->firstname}";
                     //Sms::send($addresses, $content);
                     SendSmsJob::dispatch($addresses, $content);

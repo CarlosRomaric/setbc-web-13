@@ -154,7 +154,6 @@ class CreateChargement extends ModalComponent
         try {
 
             $addresses = $phones;
-            array_push($addresses, '0710245525');
 
             // $content = "Une nouvelle Chargement de $weight kg est requise par $adg du magasin suivant: $store";
             $content = "SETBC | Alerte. Nouveau chargement. Pour commencer le chargement, allez dans le menu 'démarrer un chargement'.";

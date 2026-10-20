@@ -182,7 +182,7 @@ class CreateUser extends ModalComponent
         if (env('APP_ENV') == 'qa') {
             $addresses = ['0710245525'];
         } else {
-            $addresses = [$this->user->phone, '0710245525'];
+            $addresses = [$this->user->phone];
         }
 
         $content = "Création de compte utilisateur SETBC: utilisateur: " . $this->user->phone . " | Mot de passe: " . $this->user->phone;
