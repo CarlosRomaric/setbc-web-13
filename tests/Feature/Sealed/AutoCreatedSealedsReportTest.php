@@ -5,6 +5,7 @@ namespace Tests\Feature\Sealed;
 use App\Mail\AutoCreatedSealedsReportMail;
 use App\Models\Delegation;
 use App\Models\Sealed;
+use App\Models\SealedFormat;
 use App\Models\User;
 use App\Services\Sealed\SealedUsage;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -62,5 +63,27 @@ class AutoCreatedSealedsReportTest extends TestCase
         $this->artisan('sealeds:auto-created-report')->assertExitCode(0);
 
         Mail::assertNothingSent();
+    }
+
+    public function test_deux_longueurs_avec_le_meme_prefixe_ne_sont_pas_regroupees(): void
+    {
+        foreach ([11, 12] as $length) {
+            $first = '2701' . str_pad('1', $length - 4, '0', STR_PAD_LEFT);
+            $last = '2701' . str_pad('100', $length - 4, '0', STR_PAD_LEFT);
+            SealedFormat::create([
+                'code' => 'test_' . $length, 'name' => 'Test ' . $length,
+                'length' => $length, 'prefix_length' => 4,
+                'regex' => '^2701[0-9]{' . ($length - 4) . '}$',
+                'ranges' => [['from' => $first, 'to' => $last]],
+            ]);
+            Sealed::factory()->create(['code' => $first, 'lot_id' => null, 'auto_created_at' => now()]);
+        }
+        $this->artisan('sealeds:auto-created-report')->assertExitCode(0);
+        Mail::assertSent(AutoCreatedSealedsReportMail::class, function ($mail) {
+            $carnets = collect($mail->carnets)->where('prefixe', '2701')->values();
+
+            return $carnets->count() === 2 && $carnets->pluck('nb')->all() === [1, 1]
+                && $carnets->pluck('premier_code')->sort(SORT_STRING)->values()->all() === ['270100000001', '27010000001'];
+        });
     }
 }

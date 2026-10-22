@@ -9,7 +9,7 @@ class SealedFormatPolicy
 {
     public static function definitions(): array
     {
-        return config('sealed-formats', []);
+        return array_replace(config('sealed-formats', []), app(SealedFormatRegistry::class)->definitions());
     }
 
     public static function isNewFormat(string $code): bool
@@ -24,7 +24,8 @@ class SealedFormatPolicy
 
     public static function matches(string $code, array $format): bool
     {
-        if (strlen($code) !== $format['length'] || preg_match('/' . $format['regex'] . '/D', $code) !== 1) {
+        if (strlen($code) !== $format['length'] || ! ctype_digit($code)
+            || @preg_match(self::pattern($format['regex']), $code) !== 1) {
             return false;
         }
         foreach ($format['ranges'] as $range) {
@@ -33,6 +34,11 @@ class SealedFormatPolicy
             }
         }
         return false;
+    }
+
+    public static function pattern(string $regex): string
+    {
+        return '~(*LIMIT_MATCH=10000)(*LIMIT_DEPTH=1000)\\A(?:' . str_replace('~', '\\~', $regex) . ')\\z~D';
     }
 
     public static function isValid(string $code): bool

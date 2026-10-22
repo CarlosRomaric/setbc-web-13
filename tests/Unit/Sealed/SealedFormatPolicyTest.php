@@ -3,6 +3,7 @@
 namespace Tests\Unit\Sealed;
 
 use App\Services\Sealed\SealedFormatPolicy;
+use App\Services\Sealed\SealedFormatRegistry;
 use App\Models\Agribusiness;
 use App\Models\SealedFormatAuthorization;
 use Illuminate\Validation\ValidationException;
@@ -10,6 +11,14 @@ use Tests\TestCase;
 
 class SealedFormatPolicyTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->mock(SealedFormatRegistry::class, function ($mock) {
+            $mock->shouldReceive('definitions')->andReturn([]);
+        });
+    }
+
     private function cooperativeAutorisee(): Agribusiness
     {
         return (new Agribusiness())->setRelation('sealedFormatAuthorizations', collect([
@@ -50,6 +59,13 @@ class SealedFormatPolicyTest extends TestCase
     {
         (new SealedFormatPolicy())->assertRange('25010000001', '25012000000', $this->cooperativeAutorisee());
         $this->assertTrue(true);
+    }
+
+    public function test_la_regex_est_appliquee_au_code_entier(): void
+    {
+        $format = config('sealed-formats.order_year_country_sequence');
+        $format['regex'] = '2501';
+        $this->assertFalse(SealedFormatPolicy::matches('25010000001', $format));
     }
 
     /** @dataProvider codes */

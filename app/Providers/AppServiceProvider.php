@@ -53,6 +53,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
+        $this->app->scoped(\App\Services\Sealed\SealedFormatRegistry::class);
+
         // --------------------------------------------------------------------
         // 1) LE VIDEUR DE LA CONNEXION, ET SA LISTE DE CONTRÔLES
         // --------------------------------------------------------------------

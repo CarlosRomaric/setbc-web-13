@@ -451,6 +451,8 @@
             });
 
             Route::prefix('gestion-scelles')->group(function () {
+                Route::view('/formats', 'admin.sealeds.formats')
+                    ->middleware('can:viewDeveloper')->name('sealeds.formats');
                 Route::get('/', function () {
                     $user = auth()->user();
                     if (!$user->isDeveloper() && !$user->isDelegation() && !$user->isAdmin()) {

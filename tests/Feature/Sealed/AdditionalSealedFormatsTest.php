@@ -66,6 +66,7 @@ class AdditionalSealedFormatsTest extends TestCase
     public function test_autorisation_lue_une_seule_fois_pour_un_lot(): void
     {
         $coop = $this->coop(true);
+        SealedFormatPolicy::definitions();
         \Illuminate\Support\Facades\DB::enableQueryLog();
         \Illuminate\Support\Facades\DB::flushQueryLog();
         try {

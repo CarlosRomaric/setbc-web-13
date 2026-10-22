@@ -13,13 +13,17 @@ Le format historique à 14 chiffres conserve ses règles. Aucun support de 24 ch
 
 ## Règles indépendantes des entreprises
 
-Les formats sont définis dans `config/sealed-formats.php`, sous une clé décrivant leur structure. Chaque définition contient `length`, `prefix_length`, `regex` et `ranges`. Pour ajouter une règle, ajouter sa définition puis autoriser explicitement les coopératives avec cette clé dans la table d'autorisation. La clé reste stable lorsqu'une entreprise change de nom. Mettre à jour le cache de configuration et redémarrer les workers selon la procédure habituelle.
+Les formats sont gérés dans la page Livewire **Gestion des scellés → Règles des scellés** (`/gestion-scelles/formats`), réservée au droit existant `viewDeveloper`. Le tableau affiche **ID**, **Regex** et **Nombre de coopératives**. Cliquer sur l'ID ouvre le formulaire de modification. Le tableau liste des règles, sans consulter ni générer les scellés.
+
+Le formulaire permet de saisir un nom, une regex ancrée de `^` à `$` sans délimiteurs, la longueur, le préfixe commun, les plages et les coopératives habilitées. La recherche des coopératives renvoie 25 résultats à la fois ; la sélection reste conservée entre les recherches. Une règle sans coopérative sélectionnée n'accorde aucune habilitation. L'enregistrement de la règle et des habilitations est atomique. La longueur d'une règle existante ne peut pas changer ; le format historique à 14 chiffres ne peut pas être redéfini.
+
+La migration `2026_10_22_120000_create_sealed_formats_table.php` crée `sealed_formats`, reprend les définitions de `config/sealed-formats.php` sans changer leurs clés et conserve les habilitations existantes. Une définition enregistrée en base prime sur la configuration initiale. Chaque définition contient `length`, `prefix_length`, `regex` et `ranges`. Les nouvelles clés sont générées à la création et restent indépendantes du nom d'une entreprise. Le registre est lu une fois par requête ou tâche, sans cache persistant entre les opérations. Les tests de regex côté serveur bornent le travail du moteur PCRE et exigent une correspondance sur le code entier.
 
 Une coopérative peut être autorisée pour plusieurs formats, y compris de même longueur. Chaque code doit correspondre à un format autorisé pour cette coopérative. Les nouvelles règles doivent rester distinctes du format historique de 14 chiffres, dont le traitement reste dédié. Les codes et bornes sont numériques, de longueur fixe ; les plages doivent correspondre exactement à la regex. Les importateurs par plage utilisant encore des entiers PHP, un futur format dépassant la capacité entière de PHP nécessitera leur adaptation avant activation.
 
 ## Autorisation par coopérative
 
-Exécuter les migrations avant de déployer le code applicatif, puis redémarrer les workers de queue selon la procédure habituelle. La nouvelle migration crée `sealed_format_authorizations`. Elle n'autorise aucune coopérative par défaut.
+Exécuter les migrations avant de déployer le code applicatif, puis redémarrer les workers de queue selon la procédure habituelle. La table `sealed_format_authorizations` reste la source des habilitations. La migration de l'interface ne modifie pas les autorisations déjà renseignées.
 
 La colonne `agribusiness_id` référence l'identifiant de `agribusinesses`, et non sa référence métier `SC…`. Insérer une ligne par couple coopérative/format ; une contrainte unique empêche les doublons. Par exemple, dans `php artisan tinker`, avec l'identifiant réel :
 
@@ -84,7 +88,7 @@ Le code TPE ne figure pas dans ce dépôt. Son adaptation au contrat, le téléc
 
 ## Vérification
 
-Les nouveaux tests couvrent plusieurs formats de même longueur, les plages discontinues, les bornes, les formats invalides, les autorisations, l'achat direct et synchronisé, la recréation au scan, les attributions, le contrat API des deux générations de TPE et une seule lecture d'autorisation pour un lot de 1 000 codes.
+Les nouveaux tests couvrent plusieurs formats de même longueur, les plages discontinues, les bornes, les formats invalides, les autorisations, l'achat direct et synchronisé, la recréation au scan, les attributions, le contrat API des deux générations de TPE et une seule lecture d'autorisation pour un lot de 1 000 codes après chargement du registre. Les tests Livewire ajoutés couvrent les accès, la sauvegarde, les regex et bornes invalides, la révocation, l'isolation des règles et les longueurs protégées.
 
 Dans l'environnement de test décrit par `tests/README.md`, migrer exclusivement la base dédiée `setbc_testing`, puis lancer :
 
