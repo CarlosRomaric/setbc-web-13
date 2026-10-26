@@ -94,7 +94,7 @@ class StreamingXlsxWriterTest extends TestCase
     }
 
     /**
-     * ⚠️ UNE COLONNE DEMANDÉE EN NOMBRE EST UN NOMBRE — ET SEULEMENT ELLE.
+     * UNE COLONNE DEMANDÉE EN NOMBRE EST UN NOMBRE — ET SEULEMENT ELLE.
      *
      * Sur une cellule texte, la SOMME d'Excel répond 0 : c'est ce qui rendait
      * la colonne des poids inutilisable dans l'export d'un chargement. On

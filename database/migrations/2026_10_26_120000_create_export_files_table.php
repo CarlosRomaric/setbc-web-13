@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Schema;
  * Une ligne = un classeur prêt, gardé sur le serveur parce que son envoi par
  * mail a échoué définitivement (toutes les tentatives épuisées).
  *
- * ⚠️ POURQUOI UNE TABLE, ET PAS SEULEMENT UN MAIL AVEC UN LIEN.
+ * POURQUOI UNE TABLE, ET PAS SEULEMENT UN MAIL AVEC UN LIEN.
  *
  * Le 23/10, le serveur de mail a refusé toutes les connexions pendant tout un
  * après-midi. Le mail qui annonce l'échec passe par CE MÊME serveur : il peut
@@ -34,7 +34,7 @@ class CreateExportFilesTable extends Migration
     {
         Schema::create('export_files', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            // ⚠️ char(36), et PAS uuid(). Sur SQL Server, uuid() crée une
+            // char(36), et PAS uuid(). Sur SQL Server, uuid() crée une
             // colonne « uniqueidentifier », que SQL Server renvoie en
             // MAJUSCULES — alors que users.id est un nchar(36) en minuscules.
             // Le propriétaire d'un fichier ne se reconnaissait plus lui-même

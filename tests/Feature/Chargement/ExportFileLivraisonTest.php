@@ -32,7 +32,7 @@ use Tests\TestCase;
  *   3. le demandeur le voit dans un bandeau et le télécharge — LUI SEUL ;
  *   4. à expiration, la purge efface la ligne ET le fichier.
  *
- * ⚠️ La panne est simulée en remplaçant la façade Mail par une doublure qui
+ * La panne est simulée en remplaçant la façade Mail par une doublure qui
  * lève la même exception qu'en production. On ne teste pas Swiftmailer : on
  * teste ce que NOTRE code fait quand il échoue.
  */
@@ -108,7 +108,7 @@ class ExportFileLivraisonTest extends TestCase
     }
 
     /**
-     * ⚠️ SEULE LA PANNE DE MAIL EST RÉESSAYÉE.
+     * SEULE LA PANNE DE MAIL EST RÉESSAYÉE.
      *
      * Une erreur pendant la FABRICATION du classeur (ici : un emplacement où
      * l'on ne peut pas écrire) ne disparaîtra pas en 30 minutes. Le job doit
@@ -223,7 +223,7 @@ class ExportFileLivraisonTest extends TestCase
     }
 
     /**
-     * 🔐 UN AUTRE COMPTE N'Y A PAS ACCÈS — ET N'APPREND PAS QU'IL EXISTE.
+     * UN AUTRE COMPTE N'Y A PAS ACCÈS — ET N'APPREND PAS QU'IL EXISTE.
      *
      * 404 et non 403 : un 403 confirmerait qu'un fichier existe sous cet
      * identifiant.
@@ -243,7 +243,7 @@ class ExportFileLivraisonTest extends TestCase
     }
 
     /**
-     * 🐞 LE PIÈGE SQL SERVER : UN IDENTIFIANT EN MAJUSCULES.
+     * LE PIÈGE SQL SERVER : UN IDENTIFIANT EN MAJUSCULES.
      *
      * SQL Server renvoie une colonne uniqueidentifier en MAJUSCULES (et une
      * nchar complétée d'espaces), alors que users.id est en minuscules. Une
