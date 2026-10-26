@@ -410,6 +410,21 @@ class ChargementItemExportTest extends TestCase
         // Un .xlsx est une archive ZIP : elle commence par « PK ».
         $this->assertStringStartsWith('PK', $pieces[0]->getBody());
 
+        // Le poids est un NOMBRE dans le classeur : sur du texte, la SOMME
+        // d'Excel répondrait 0. On relit la pièce jointe avec PhpSpreadsheet,
+        // un lecteur indépendant de celui qui l'a écrite.
+        $copie = tempnam(sys_get_temp_dir(), 'piece') . '.xlsx';
+        file_put_contents($copie, $pieces[0]->getBody());
+        $feuille = \PhpOffice\PhpSpreadsheet\IOFactory::load($copie)->getActiveSheet();
+        @unlink($copie);
+
+        $this->assertSame(
+            \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_NUMERIC,
+            $feuille->getCell('A2')->getDataType(),
+            'La quantité chargée doit être une cellule numérique.'
+        );
+        $this->assertEquals(60, $feuille->getCell('A2')->getValue());
+
         // Et le fichier temporaire n'est pas resté sur le disque. On ne regarde
         // que les fichiers de CET export : le dossier en contient d'autres.
         $restes = array_filter(
@@ -441,6 +456,37 @@ class ChargementItemExportTest extends TestCase
         $this->assertCount(1, $messages);
         $this->assertArrayHasKey('destinataire@example.test', $messages[0]->getTo());
         $this->assertStringContainsString("n'a pas abouti", $messages[0]->getSubject());
+    }
+
+    /**
+     * ⚠️ UN REFUS DOIT ÊTRE ANNONCÉ, LUI AUSSI.
+     *
+     * Le job refuse un chargement hors du périmètre du demandeur. Se taire
+     * reproduisait exactement la plainte d'origine : « fichier en cours de
+     * préparation », puis plus rien. Il écrit donc au demandeur — sans
+     * classeur joint.
+     */
+    public function test_un_refus_previent_le_demandeur_sans_fichier(): void
+    {
+        $gerantVoisin = $this->compte('COOPERATIVE', $this->coopVoisine);
+
+        $job = new ExportChargementItemDataJob(
+            ['userId' => $gerantVoisin->id, 'chargement_id' => $this->chargement->id],
+            'voisin@example.test',
+            'document-du-chargement'
+        );
+
+        $job->handle();
+
+        $messages = $this->messagesEnvoyes();
+        $this->assertCount(1, $messages);
+        $this->assertArrayHasKey('voisin@example.test', $messages[0]->getTo());
+        $this->assertStringContainsString("n'a pas abouti", $messages[0]->getSubject());
+
+        $pieces = array_filter($messages[0]->getChildren(), function ($partie) {
+            return $partie instanceof \Swift_Attachment;
+        });
+        $this->assertSame([], $pieces, 'Un refus ne joint aucun classeur.');
     }
 
     /** Les messages retenus par le mailer « array » de la suite de tests. */
@@ -488,6 +534,30 @@ class ChargementItemExportTest extends TestCase
                 'referenceChargement' => 'REF-TEST',
             ])
             ->set('email', 'coop@example.test')
+            ->call('exportSelected');
+
+        \Illuminate\Support\Facades\Queue::assertNothingPushed();
+    }
+
+    /**
+     * 🔐 LA FENÊTRE VÉRIFIE LE PÉRIMÈTRE AVANT D'ANNONCER UN FICHIER.
+     *
+     * Le gérant d'une autre coopérative obtient une erreur TOUT DE SUITE, au
+     * lieu de « votre fichier est en cours de préparation » suivi d'un refus
+     * par mail. Aucun job ne part.
+     */
+    public function test_la_fenetre_refuse_un_chargement_hors_perimetre(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+
+        $gerantVoisin = $this->compte('COOPERATIVE', $this->coopVoisine);
+
+        \Livewire\Livewire::actingAs($gerantVoisin)
+            ->test(\App\Http\Livewire\ChargementItem\ChargementItemExcel::class, [
+                'queryChargementItem' => ['userId' => $gerantVoisin->id, 'chargement_id' => $this->chargement->id],
+                'referenceChargement' => 'REF-TEST',
+            ])
+            ->set('email', 'voisin@example.test')
             ->call('exportSelected');
 
         \Illuminate\Support\Facades\Queue::assertNothingPushed();

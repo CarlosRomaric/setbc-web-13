@@ -67,6 +67,12 @@ use ZipArchive;
  *    qui sépare les milliers par une espace (« 1 500 »). C'est ce que les
  *    utilisateurs reçoivent aujourd'hui, et le changer modifierait le contenu de
  *    leurs fichiers.
+ *
+ *    ⚠️ EXCEPTION SUR DEMANDE : ecrireLigne() accepte la liste des colonnes à
+ *    écrire en NOMBRE. C'est un choix de l'appelant, colonne par colonne, et
+ *    jamais un comportement par défaut : les exports existants ne changent pas.
+ *    Il sert quand le destinataire doit CALCULER sur la colonne (une SOMME des
+ *    poids d'un chargement) — sur du texte, Excel répond 0.
  */
 class StreamingXlsxWriter
 {
@@ -119,10 +125,15 @@ class StreamingXlsxWriter
     /**
      * Une ligne de données.
      *
-     * @param array    $valeurs Les cellules, dans l'ordre des colonnes.
-     * @param int|null $style   L'index d'un style de styles.xml, ou null.
+     * @param array    $valeurs   Les cellules, dans l'ordre des colonnes.
+     * @param int|null $style     L'index d'un style de styles.xml, ou null.
+     * @param int[]    $numeriques Les positions (à partir de 0) des colonnes à
+     *                             écrire en NOMBRE. Une valeur qui n'est pas un
+     *                             nombre y reste du texte : mieux vaut une
+     *                             cellule lisible qu'un fichier qu'Excel déclare
+     *                             corrompu.
      */
-    public function ecrireLigne(array $valeurs, ?int $style = null): void
+    public function ecrireLigne(array $valeurs, ?int $style = null, array $numeriques = []): void
     {
         $this->ligneCourante++;
 
@@ -134,6 +145,19 @@ class StreamingXlsxWriter
 
             $reference = $this->lettreColonne($colonne) . $this->ligneCourante;
             $attributStyle = $style !== null ? ' s="' . $style . '"' : '';
+
+            // ⚠️ is_numeric, et pas un simple transtypage : « 60.00 » (une
+            // colonne décimale lue en base) est un nombre, mais « 1 500 » ou
+            // « » ne le sont pas. Les écrire tels quels dans un <v> produirait
+            // un fichier qu'Excel refuse d'ouvrir.
+            if (in_array($colonne - 1, $numeriques, true) && is_numeric($valeur)) {
+                fwrite(
+                    $this->feuille,
+                    '<c r="' . $reference . '"' . $attributStyle . ' t="n"><v>' . ($valeur + 0) . '</v></c>'
+                );
+
+                continue;
+            }
 
             fwrite(
                 $this->feuille,
