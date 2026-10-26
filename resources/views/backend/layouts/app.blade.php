@@ -295,6 +295,9 @@
 			@endif
             @include('backend.partials.campagne-precedente')
 
+            {{-- Les exports que le mail n'a pas pu livrer : voir FichiersEnAttente. --}}
+            @livewire('export-file.fichiers-en-attente')
+
             @yield('content')
         </section>
     </main>
