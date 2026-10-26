@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Sealed\SealedFormatPolicy;
 use Illuminate\Http\Request;
 use App\Models\AgribusinessDelegationMapping;
 use App\Models\AgribusinessSealedRange;
@@ -328,14 +329,14 @@ class SealedRangeImportController extends Controller
                 if (strpos($start, '.') !== false) {
                     $start = explode('.', $start)[0];
                 }
-                $rangeItem['start_range'] = str_pad($start, 14, '0', STR_PAD_LEFT);
+                $rangeItem['start_range'] = (SealedFormatPolicy::isNewFormat($start) ? $start : str_pad($start, 14, '0', STR_PAD_LEFT));
 
                 // Pad end_range
                 $end = (string)$rangeItem['end_range'];
                 if (strpos($end, '.') !== false) {
                     $end = explode('.', $end)[0];
                 }
-                $rangeItem['end_range'] = str_pad($end, 14, '0', STR_PAD_LEFT);
+                $rangeItem['end_range'] = (SealedFormatPolicy::isNewFormat($end) ? $end : str_pad($end, 14, '0', STR_PAD_LEFT));
             }
         }
 
@@ -354,7 +355,8 @@ class SealedRangeImportController extends Controller
             foreach ($coop['ranges'] as $rangeItem) {
                 $start = (string)$rangeItem['start_range'];
                 // Check if start_range begins with 0, 8, 10, 11, 12, or 13
-                if (strpos($start, '0') === 0 ||
+                if (SealedFormatPolicy::isValid($start) ||
+                    strpos($start, '0') === 0 ||
                     strpos($start, '8') === 0 ||
                     strpos($start, '10') === 0 ||
                     strpos($start, '11') === 0 ||

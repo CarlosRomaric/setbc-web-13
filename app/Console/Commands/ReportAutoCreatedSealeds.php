@@ -65,30 +65,39 @@ class ReportAutoCreatedSealeds extends Command
             ->whereNotNull('auto_created_at')
             ->get(['code', 'auto_created_at'])
             ->groupBy(function ($sealed) {
-                $debut = intdiv((int) substr($sealed->code, 6) - 1, 100) * 100 + 1;
+                $prefixLength = 6;
+                foreach (\App\Services\Sealed\SealedFormatPolicy::definitions() as $format) {
+                    if (\App\Services\Sealed\SealedFormatPolicy::matches($sealed->code, $format)) {
+                        $prefixLength = $format['prefix_length'];
+                        break;
+                    }
+                }
+                $debut = intdiv((int) substr($sealed->code, $prefixLength) - 1, 100) * 100 + 1;
 
-                return substr($sealed->code, 0, 6) . '|' . $debut;
+                return substr($sealed->code, 0, $prefixLength) . '|' . $debut . '|' . (strlen($sealed->code) - $prefixLength);
             });
 
         $maxParPrefixe = [];
         $carnets = [];
 
         foreach ($parCarnet as $cle => $scelles) {
-            [$prefixe, $debut] = explode('|', $cle);
+            [$prefixe, $debut, $sequenceLength] = explode('|', $cle);
             $debut = (int) $debut;
+            $sequenceLength = (int) $sequenceLength;
+            $prefixKey = $prefixe . '|' . $sequenceLength;
 
-            if (! array_key_exists($prefixe, $maxParPrefixe)) {
-                $maxParPrefixe[$prefixe] = $this->sequenceOfficielleMax($prefixe);
+            if (! array_key_exists($prefixKey, $maxParPrefixe)) {
+                $maxParPrefixe[$prefixKey] = $this->sequenceOfficielleMax($prefixe, $sequenceLength);
             }
-            $max = $maxParPrefixe[$prefixe];
+            $max = $maxParPrefixe[$prefixKey];
 
             $dates = $scelles->pluck('auto_created_at')->sort()->values();
 
             $carnets[] = [
                 'prefixe' => $prefixe,
                 'debut' => $debut,
-                'premier_code' => $prefixe . str_pad($debut, 8, '0', STR_PAD_LEFT),
-                'dernier_code' => $prefixe . str_pad($debut + 99, 8, '0', STR_PAD_LEFT),
+                'premier_code' => $prefixe . str_pad($debut, $sequenceLength, '0', STR_PAD_LEFT),
+                'dernier_code' => $prefixe . str_pad($debut + 99, $sequenceLength, '0', STR_PAD_LEFT),
                 'nb' => $scelles->count(),
                 'premier' => (string) $dates->first(),
                 'dernier' => (string) $dates->last(),
@@ -107,8 +116,23 @@ class ReportAutoCreatedSealeds extends Command
      * « code » depuis la fin au lieu de parcourir tout le préfixe. Les codes
      * de longueur anormale (il en existe) sont écartés côté PHP.
      */
-    private function sequenceOfficielleMax(string $prefixe): ?int
+    private function sequenceOfficielleMax(string $prefixe, int $sequenceLength): ?int
     {
+        $max = null;
+        foreach (\App\Services\Sealed\SealedFormatPolicy::ranges() as $range) {
+            if (strlen($range['to']) === strlen($prefixe) + $sequenceLength
+                && substr($range['to'], 0, strlen($prefixe)) === $prefixe) {
+                $max = max($max ?? 0, (int) substr($range['to'], strlen($prefixe)));
+            }
+        }
+        if ($max !== null) {
+            return $max;
+        }
+
+        if (strlen($prefixe) !== 6 || $sequenceLength !== 8) {
+            return null;
+        }
+
         $code = Sealed::where('code', '>=', $prefixe . '00000000')
             ->where('code', '<=', $prefixe . '99999999')
             ->where(function ($query) {

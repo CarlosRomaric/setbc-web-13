@@ -7,6 +7,32 @@ use Carbon\Carbon;
 class Sealed extends Model
 {
 
+    public function scopeWithoutAdditionalFormats($query)
+    {
+        foreach (\App\Services\Sealed\SealedFormatPolicy::definitions() as $format) {
+            $query->where(function ($query) use ($format) {
+                $query->whereNull('code')->orWhere('code', 'not like', str_repeat('_', $format['length']));
+            });
+        }
+        return $query;
+    }
+
+    public function scopeAdditionalFormats($query, ?array $formats = null)
+    {
+        $formats = $formats ?? \App\Services\Sealed\SealedFormatPolicy::definitions();
+        return $query->where(function ($query) use ($formats) {
+            $query->whereRaw('1 = 0');
+            foreach ($formats as $format) {
+                foreach ($format['ranges'] as $range) {
+                    $query->orWhere(function ($query) use ($format, $range) {
+                        $query->where('code', 'like', str_repeat('_', $format['length']))
+                            ->whereBetween('code', [$range['from'], $range['to']]);
+                    });
+                }
+            }
+        });
+    }
+
     /**
      * Même format que created_at dans App\Models\Model : sur SQL Server, une
      * date « Y-m-d » passée à une colonne datetime est lue selon la langue de

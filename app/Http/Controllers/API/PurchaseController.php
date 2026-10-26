@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Services\Sealed\SealedFormatPolicy;
 use DB;
 use Exception;
 use Carbon\Carbon;
@@ -214,6 +215,8 @@ class PurchaseController extends Controller
      */
     public function store(Request $request)
     {
+        app(SealedFormatPolicy::class)->assertItems($request->get('weights'), $request->user()->agribusiness);
+
         $errorReason = null;
         $result = null;
 
@@ -799,6 +802,8 @@ class PurchaseController extends Controller
      */
     public function storeFromSms(Request $request)
     {
+        app(SealedFormatPolicy::class)->assertItems($request->get('weights'), $request->user()->agribusiness);
+
         $reference = $this->generateRef();
 
         $user = $request->user();
@@ -1158,6 +1163,8 @@ class PurchaseController extends Controller
      */
     public function findByCode(Request $request, $code)
     {
+        app(SealedFormatPolicy::class)->assertCodes([(string) $code], $request->user()->agribusiness);
+
         /* 1 - Recupérer le chargementId depuis la request
            2 - Mise à jour du statut de chargement à active
            3 - vérifier le statut du scellé
@@ -1193,7 +1200,7 @@ class PurchaseController extends Controller
         // Un sac acheté avant la création de son lot n'a pas de scellé en base :
         // on le recrée si son code est conforme, comme à l'achat.
         $sealedUsage = app(SealedUsage::class);
-        $sealed = $sealedUsage->findOrCreateForPurchasedCode((string) $code);
+        $sealed = $sealedUsage->findOrCreateForPurchasedCode((string) $code, $request->user()->agribusiness);
 
         if (!$sealed) {
             \Log::warning('Sealed not found in database', [
@@ -1467,6 +1474,8 @@ class PurchaseController extends Controller
      */
     public function storeVerified(PurchaseVerificationRequest $request)
     {
+        app(SealedFormatPolicy::class)->assertItems($request->get('items'), $request->user()->agribusiness);
+
         $data = $request->all();
         $data['user_id'] = $request->user()->id;
         ProcessPurchaseVerification::dispatch($data)->onQueue('purchases');

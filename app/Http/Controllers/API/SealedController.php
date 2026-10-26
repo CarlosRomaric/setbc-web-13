@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Services\Sealed\SealedFormatPolicy;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SealedResource;
 use App\Models\Sealed;
@@ -56,17 +57,24 @@ class SealedController extends Controller
         }
 
 
-        if($start != '' && $end != '') {
-            $sealeds = Sealed::whereBetween('code', [$start, $end])
-                ->paginate($request->get('perPage', 10000));
-        } else
-        {
-            $sealeds = Sealed::query()
-                ->whereHas('lot.departement', function($query) use($request) {
-                    $query->where('name', '=', $request->user()->departement->name);
-                })
-                ->paginate($request->get('perPage', 100));
-        }
+        $additionalFormats = app(SealedFormatPolicy::class)->allowedFormats($request->user()->agribusiness);
+        $sealeds = Sealed::where(function ($query) use ($request, $start, $end, $additionalFormats) {
+            $query->where(function ($legacy) use ($request, $start, $end) {
+                $legacy->withoutAdditionalFormats();
+                if ($start !== '' && $end !== '') {
+                    $legacy->whereBetween('code', [$start, $end]);
+                } else {
+                    $legacy->whereHas('lot.departement', function ($departement) use ($request) {
+                        $departement->where('name', $request->user()->departement->name);
+                    });
+                }
+            });
+            if ($additionalFormats) {
+                $query->orWhere(function ($new) use ($additionalFormats) {
+                    $new->additionalFormats($additionalFormats);
+                });
+            }
+        })->orderBy('code')->orderBy('id')->paginate($request->get('perPage', $start !== '' ? 10000 : 100));
 
 
         return SealedResource::collection($sealeds)
@@ -82,9 +90,18 @@ class SealedController extends Controller
      */
     public function used(Request $request)
     {
+        $formats = app(SealedFormatPolicy::class)->allowedFormats($request->user()->agribusiness);
         $sealed = Sealed::where('statut', 'USED')
-        	->filterByDate($request->only('date'))
-        	->get();
+            ->where(function ($query) use ($formats) {
+                $query->where(function ($legacy) {
+                    $legacy->withoutAdditionalFormats();
+                })
+                    ->orWhere(function ($additional) use ($formats) {
+                    $additional->additionalFormats($formats);
+                });
+            })
+            ->filterByDate($request->only('date'))
+            ->get();
 
         return SealedResource::collection($sealed)
             ->additional([

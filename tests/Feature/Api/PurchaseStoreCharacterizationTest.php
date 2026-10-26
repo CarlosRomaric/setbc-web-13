@@ -183,6 +183,37 @@ class PurchaseStoreCharacterizationTest extends TestCase
     // LE PARCOURS NORMAL
     // ------------------------------------------------------------------------
 
+    /** @dataProvider canauxFormatsSupplementaires */
+    public function test_achat_format_supplementaire_autorise_en_ligne_et_en_synchronisation(bool $offline): void
+    {
+        \App\Models\SealedFormatAuthorization::create(['format' => 'order_year_country_sequence', 'agribusiness_id' => $this->delegue->agribusiness_id]);
+        $items = [['code' => '25010000001', 'weight' => 10]];
+        $payload = $this->payload([
+            'weights' => $offline ? $items : json_encode($items),
+            'created_at' => '20261016 12:00:00',
+            'updated_at' => '20261016 12:00:00',
+        ]);
+        $this->postJson($offline ? '/api/v1/purchase/sms/store' : '/api/v1/purchase/store', $payload)
+            ->assertOk()->assertJson(['success' => true]);
+        $this->assertDatabaseHas('purchase_items', ['code' => '25010000001', 'weight' => 10]);
+        $this->assertDatabaseHas('sealeds', ['code' => '25010000001', 'statut' => 'USED']);
+        $this->assertDatabaseHas('purchases', ['reference_synchro' => $payload['id'], 'origin' => $offline ? 'OFFLINE' : 'ONLINE']);
+    }
+
+    public function canauxFormatsSupplementaires(): array
+    {
+        return [[false], [true]];
+    }
+
+    public function test_achat_format_supplementaire_non_autorise_ne_cree_ni_achat_ni_paiement(): void
+    {
+        $payload = $this->payload(['weights' => json_encode([['code' => '25010000001', 'weight' => 10]])]);
+        $this->postJson('/api/v1/purchase/store', $payload)->assertStatus(422);
+        $this->assertDatabaseMissing('purchases', ['reference_synchro' => $payload['id']]);
+        $this->assertDatabaseMissing('purchase_items', ['code' => '25010000001']);
+        $this->assertCount(0, $this->push->transfers);
+    }
+
     public function test_un_achat_paye_cree_l_achat_et_declenche_le_transfert(): void
     {
         $response = $this->postJson('/api/v1/purchase/store', $this->payload());

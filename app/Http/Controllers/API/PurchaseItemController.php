@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Services\Sealed\SealedFormatPolicy;
 use App\Http\Controllers\Controller;
 use App\Models\Purchase;
 use App\Models\VerifiedPurchase;
@@ -49,6 +50,8 @@ class PurchaseItemController extends Controller
      */
     public function status(Request $request, $code, $storage)
     {
+        app(SealedFormatPolicy::class)->assertCodes([(string) $code], $request->user()->agribusiness);
+
         $data = Purchase::with(['user', 'farmer', 'purchaseItems'])
         ->whereHas('purchaseItems', function (Builder $q) use ($code) {
             $q->where('code', '=', $code);

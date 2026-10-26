@@ -3,6 +3,7 @@
 namespace App\Services\Sealed;
 
 use App\Models\Delegation;
+use App\Models\Agribusiness;
 use App\Models\PurchaseContentious;
 use App\Models\PurchaseItem;
 use App\Models\Sealed;
@@ -61,8 +62,8 @@ class SealedUsage
      *
      * Un scellé absent de la base (lot créé en retard ou jamais créé) est
      * recréé à la MÊME condition qu'à l'achat (voir mark()) : le code doit
-     * suivre la structure officielle de isValidCode — 14 chiffres, DR
-     * existante, campagne connue. Un code non conforme n'est pas recréé, même
+     * suivre la structure officielle de isValidCode — format historique, ou
+     * plage supplémentaire pour une coopérative autorisée. Un code non conforme n'est pas recréé, même
      * si un achat le porte : c'est probablement une erreur de lecture, que
      * l'achat a déjà signalée en litige « SCELLE INCONNU ».
      *
@@ -72,8 +73,12 @@ class SealedUsage
      * Renvoie null si le code ne figure dans aucun achat, s'il n'est pas
      * conforme, ou en cas d'erreur.
      */
-    public function findOrCreateForPurchasedCode(string $code): ?Sealed
+    public function findOrCreateForPurchasedCode(string $code, ?Agribusiness $agribusiness = null): ?Sealed
     {
+        if (SealedFormatPolicy::isNewFormat($code)
+            && (! SealedFormatPolicy::isValid($code) || ! app(SealedFormatPolicy::class)->enabled($agribusiness, $code))) {
+            return null;
+        }
         $sealed = Sealed::where('code', $code)->first();
 
         if ($sealed) {
@@ -111,14 +116,17 @@ class SealedUsage
     }
 
     /**
-     * Le code suit-il la structure officielle : DR existante (2 chiffres),
-     * campagne connue (4 chiffres), séquence de 8 chiffres ?
+     * Validation structurelle : format historique (DR, campagne, séquence),
+     * ou format supplémentaire. L'autorisation supplémentaire est contrôlée séparément.
      *
      * La DR du code n'a PAS à être celle de l'agent : un agent peut
      * légitimement utiliser un scellé d'une autre délégation.
      */
     public function isValidCode(string $code): bool
     {
+        if (SealedFormatPolicy::isNewFormat($code)) {
+            return SealedFormatPolicy::isValid($code);
+        }
         if (! preg_match(self::CODE_PATTERN, $code, $parts)) {
             return false;
         }
@@ -158,6 +166,12 @@ class SealedUsage
 
     private function mark($user, string $code, $purchaseItemId): void
     {
+        if (SealedFormatPolicy::isNewFormat($code)
+            && (! SealedFormatPolicy::isValid($code) || ! app(SealedFormatPolicy::class)->enabled(optional($user)->agribusiness, $code))) {
+            $this->contentious($user, $code, self::INCONNU);
+
+            return;
+        }
         if (Sealed::where('code', $code)->where('statut', 'USED')->exists()) {
             $this->contentious($user, $code, self::DOUBLON);
 
