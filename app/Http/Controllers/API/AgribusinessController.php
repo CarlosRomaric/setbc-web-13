@@ -502,7 +502,7 @@ class AgribusinessController extends Controller
                     $legacy->withoutAdditionalFormats();
                 })
                 ->orWhere(function ($additional) use ($formats) {
-                    $additional->additionalFormats($formats);
+                    $additional->additionalFormatCandidates($formats);
                 });
         }));
 
@@ -523,7 +523,10 @@ class AgribusinessController extends Controller
 		$sealedsData = $query->orderBy('ags.assigned_at', 'desc')
 			->skip(($page - 1) * $perPage)
 			->take($perPage)
-			->get();
+            ->get()->filter(function ($sealed) use ($formats) {
+                return ! SealedFormatPolicy::isNewFormat((string) $sealed->code)
+                    || SealedFormatPolicy::allowsCode((string) $sealed->code, $formats);
+            })->values();
 
 		// Calculate pagination metadata
 		$lastPage = ceil($total / $perPage);

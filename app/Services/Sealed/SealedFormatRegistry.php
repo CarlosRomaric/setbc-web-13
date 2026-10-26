@@ -12,7 +12,8 @@ class SealedFormatRegistry
     {
         if ($this->formats === null) {
             $this->formats = SealedFormat::all()->mapWithKeys(function ($format) {
-                return [$format->code => $format->definition()];
+                // Une règle supprimée réserve toujours son format et ne doit pas réactiver la configuration initiale.
+                return [$format->code => $format->definition() + ($format->is_active ? [] : ['active' => false])];
             })->all();
         }
 

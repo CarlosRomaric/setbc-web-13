@@ -120,7 +120,6 @@ class SealedArchiveController extends Controller
             $patterns = array_column($formats, 'regex');
             $additionalFormats = [
                 'regex' => count($patterns) === 1 ? $patterns[0] : '(?:' . implode(')|(?:', $patterns) . ')',
-                'sealed_ranges' => array_merge([], ...array_column($formats, 'ranges')),
                 'sealed_formats' => $formats,
             ];
         }

@@ -60,7 +60,7 @@ class AdditionalSealedFormatsTest extends TestCase
         $nouveau = Sealed::factory()->create(['code' => '25010000001']);
         $codes = [$ancien->code, $nouveau->code];
         $this->assertSame([$ancien->code], Sealed::withoutAdditionalFormats()->whereIn('code', $codes)->pluck('code')->all());
-        $this->assertSame([$nouveau->code], Sealed::additionalFormats()->whereIn('code', $codes)->pluck('code')->all());
+        $this->assertSame([$nouveau->code], Sealed::additionalFormatCandidates()->whereIn('code', $codes)->pluck('code')->all());
     }
 
     public function test_autorisation_lue_une_seule_fois_pour_un_lot(): void
@@ -111,18 +111,10 @@ class AdditionalSealedFormatsTest extends TestCase
         ]);
     }
 
-    public function test_une_plage_autorisee_conserve_ses_onze_chiffres(): void
+    public function test_une_cooperative_habilitee_utilise_la_regex_sans_attribution_de_plage(): void
     {
-        $coop = $this->coop(true);
-        $mapping = AgribusinessDelegationMapping::create([
-            'agribusiness_reference' => $coop->reference, 'delegation_group' => 'TEST',
-        ]);
-        $range = AgribusinessSealedRange::create([
-            'agribusiness_delegation_mapping_id' => $mapping->id,
-            'start_range' => '25010000001', 'end_range' => '25011000000',
-        ]);
-        $this->assertSame('25010000001', $range->fresh()->start_range);
-        $this->assertSame('25011000000', $range->fresh()->end_range);
+        $this->expectException(ValidationException::class);
+        app(SealedFormatPolicy::class)->assertRange('25010000001', '25011000000', $this->coop(true));
     }
 
     public function test_une_plage_ne_peut_pas_traverser_les_annees(): void
@@ -148,12 +140,12 @@ class AdditionalSealedFormatsTest extends TestCase
             $data = (new SealedArchiveController())->infos($request)->getData(true);
             $this->assertSame(200, $data['status']);
             $this->assertSame($enabled, array_key_exists('regex', $data));
-            $this->assertSame($enabled, array_key_exists('sealed_ranges', $data));
+            $this->assertArrayNotHasKey('sealed_ranges', $data);
             $this->assertSame($enabled, array_key_exists('sealed_formats', $data));
             $this->assertSame($version === '1.26.0', is_string($data['base']));
             if ($enabled) {
                 $this->assertSame(config('sealed-formats.order_year_country_sequence.regex'), $data['regex']);
-                $this->assertSame(SealedFormatPolicy::ranges(), $data['sealed_ranges']);
+                $this->assertSame(['length', 'regex'], array_keys($data['sealed_formats']['order_year_country_sequence']));
                 $this->assertSame(['order_year_country_sequence'], array_keys($data['sealed_formats']));
             }
         }

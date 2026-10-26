@@ -17,18 +17,15 @@ class Sealed extends Model
         return $query;
     }
 
-    public function scopeAdditionalFormats($query, ?array $formats = null)
+    /** Préfiltrage SQL : appliquer ensuite la regex sur les résultats avec SealedFormatPolicy::allowsCode. */
+    // shortcut: les totaux paginés comptent les candidats ; prévoir un index dédié si un total exact devient nécessaire.
+    public function scopeAdditionalFormatCandidates($query, ?array $formats = null)
     {
         $formats = $formats ?? \App\Services\Sealed\SealedFormatPolicy::definitions();
         return $query->where(function ($query) use ($formats) {
             $query->whereRaw('1 = 0');
             foreach ($formats as $format) {
-                foreach ($format['ranges'] as $range) {
-                    $query->orWhere(function ($query) use ($format, $range) {
-                        $query->where('code', 'like', str_repeat('_', $format['length']))
-                            ->whereBetween('code', [$range['from'], $range['to']]);
-                    });
-                }
+                $query->orWhere('code', 'like', str_repeat('_', $format['length']));
             }
         });
     }
