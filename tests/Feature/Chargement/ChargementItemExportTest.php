@@ -195,9 +195,67 @@ class ChargementItemExportTest extends TestCase
     {
         $gerantVoisin = $this->compte('COOPERATIVE', $this->coopVoisine);
 
-        $scelles = $this->scellesDuFichier($gerantVoisin, $this->chargement->id);
+        // null, et non un fichier vide : le chargement est hors du périmètre,
+        // l'export est REFUSÉ — aucun mail ne part.
+        $this->assertNull(
+            $this->scellesDuFichier($gerantVoisin, $this->chargement->id),
+            "Le chargement d'une autre coopérative ne doit pas être exporté."
+        );
+    }
 
-        $this->assertSame([], $scelles, "Le chargement d'une autre coopérative ne doit rien rendre.");
+    // ------------------------------------------------------------------------
+    // 🔐 LE PÉRIMÈTRE DE CHAQUE PROFIL — celui de l'écran des chargements
+    // ------------------------------------------------------------------------
+    //
+    // Le job ne réécrit plus la règle : il la demande à ChargementListService.
+    // Ces tests vérifient que le fichier suit bien le tableau des profils.
+
+    /**
+     * 🐞 LE DÉFAUT CORRIGÉ : un compte DELEGATION n'était borné à RIEN.
+     *
+     * L'ancienne règle « filtrer sur la coopérative SI le compte en a une » ne
+     * s'appliquait pas à lui (il n'a pas de coopérative) : il pouvait extraire
+     * le chargement de n'importe quelle région.
+     */
+    public function test_une_delegation_exporte_les_chargements_de_sa_region(): void
+    {
+        $delegation = $this->compteSansCooperative('DELEGATION', ['delegation_id' => $this->coop->delegation_id]);
+
+        $this->assertCount(3, $this->scellesDuFichier($delegation, $this->chargement->id));
+    }
+
+    public function test_une_delegation_n_exporte_pas_le_chargement_d_une_autre_region(): void
+    {
+        $autreRegion = \App\Models\Delegation::factory()->create();
+        $delegation = $this->compteSansCooperative('DELEGATION', ['delegation_id' => $autreRegion->id]);
+
+        $this->assertNull(
+            $this->scellesDuFichier($delegation, $this->chargement->id),
+            "Un compte régional ne doit pas exporter le chargement d'une autre délégation."
+        );
+    }
+
+    /** Le Conseil est NATIONAL : il exporte le chargement de n'importe quelle coopérative. */
+    public function test_le_conseil_exporte_n_importe_quel_chargement(): void
+    {
+        $conseil = $this->compteSansCooperative('CONSEIL');
+
+        $this->assertCount(3, $this->scellesDuFichier($conseil, $this->chargement->id));
+    }
+
+    /** 🔐 Demandeur inconnu : pas de périmètre calculable, donc rien — surtout pas « tout ». */
+    public function test_sans_demandeur_rien_n_est_exporte(): void
+    {
+        $this->assertNull($this->scellesDuFichier(null, $this->chargement->id));
+    }
+
+    /** Un compte ni régional, ni national, ni rattaché à une coopérative. */
+    private function compteSansCooperative(string $type, array $attributs = []): User
+    {
+        return User::factory()->create(array_merge([
+            'type' => $type,
+            'agribusiness_id' => null,
+        ], $attributs))->fresh();
     }
 
     public function test_un_chargement_vide_ne_rend_aucune_ligne(): void
@@ -450,6 +508,34 @@ class ChargementItemExportTest extends TestCase
         \Illuminate\Support\Facades\Queue::assertPushedOn('exports', ExportChargementItemDataJob::class, function ($job) {
             // L'espace saisie par mégarde autour de l'adresse a été retirée.
             return $job->email === 'coop@example.test';
+        });
+    }
+
+    /**
+     * 🔐 UN userId FORGÉ DANS LE NAVIGATEUR EST IGNORÉ.
+     *
+     * Les critères de la fenêtre sont une propriété publique Livewire : le
+     * navigateur peut les réécrire. Un gérant qui y plaçait l'identifiant d'un
+     * compte national exportait avec les droits de ce compte. Le job doit
+     * partir avec l'identité du compte CONNECTÉ, quoi que dise la charge.
+     */
+    public function test_la_fenetre_impose_l_identite_du_compte_connecte(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+
+        $conseil = $this->compteSansCooperative('CONSEIL');
+
+        \Livewire\Livewire::actingAs($this->gerant)
+            ->test(\App\Http\Livewire\ChargementItem\ChargementItemExcel::class, [
+                // Ce que le navigateur prétend : « je suis le Conseil ».
+                'queryChargementItem' => ['userId' => $conseil->id, 'chargement_id' => $this->chargement->id],
+                'referenceChargement' => 'REF-TEST',
+            ])
+            ->set('email', 'coop@example.test')
+            ->call('exportSelected');
+
+        \Illuminate\Support\Facades\Queue::assertPushed(ExportChargementItemDataJob::class, function ($job) {
+            return $job->queryChargementItem['userId'] === $this->gerant->id;
         });
     }
 }

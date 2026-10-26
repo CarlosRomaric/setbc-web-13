@@ -96,8 +96,23 @@ class ChargementItemExcel extends ModalComponent
             return;
         }
 
+        // 🔐 L'IDENTITÉ VIENT DE LA SESSION, JAMAIS DU NAVIGATEUR.
+        //
+        // $queryChargementItem est une propriété PUBLIQUE de ce composant : en
+        // Livewire 2, elle fait l'aller-retour avec le navigateur à chaque
+        // échange, et rien n'empêche de la modifier en chemin. Or c'est le
+        // « userId » qui décide du périmètre de l'export. Un gérant qui y
+        // glissait l'identifiant d'un compte national exportait avec les droits
+        // de ce compte — le chargement d'une autre coopérative, par exemple.
+        //
+        // On écrase donc la valeur reçue par celle du compte réellement
+        // connecté. Le chargement_id, lui, peut rester celui du navigateur : le
+        // job vérifie qu'il appartient au périmètre de CE compte.
+        $criteres = is_array($this->queryChargementItem) ? $this->queryChargementItem : [];
+        $criteres['userId'] = auth()->id();
+
         ExportChargementItemDataJob::dispatch(
-            $this->queryChargementItem,
+            $criteres,
             $this->email,
             $this->nomDuFichier()
         );
