@@ -369,7 +369,12 @@ class ChargementItemExportTest extends TestCase
         $job = new ExportChargementItemDataJob(['chargement_id' => 'x'], 'a@example.test', 'f');
 
         $this->assertSame('exports', $job->queue, 'File dédiée « exports » (600 s), pas la file commune (60 s).');
-        $this->assertSame(1, $job->tries, 'Rejouer un export trop long à l\'identique ne sert à rien.');
+
+        // Quatre essais ESPACÉS de 2, 10 et 30 minutes : la cause réelle du
+        // 23/10 était une panne de mail passagère. Trois essais à la suite
+        // tombaient tous dans la même panne.
+        $this->assertSame(4, $job->tries);
+        $this->assertSame([120, 600, 1800], $job->backoff);
 
         // Le délai doit rester sous le « retry_after » de redis, sinon un
         // second worker reprendrait le job pendant que le premier travaille,

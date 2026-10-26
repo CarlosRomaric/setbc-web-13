@@ -2382,6 +2382,43 @@ return [
                             . "pièce jointe avec PhpSpreadsheet.",
                     ],
                 ],
+                'export-file-livraison' => [
+                    'name' => "Exports — le fichier survit à une panne de mail",
+                    'file' => 'tests/Feature/Chargement/ExportFileLivraisonTest.php',
+                    'filter' => 'ExportFileLivraisonTest',
+                    'type' => 'feature',
+                    'count' => 12,
+                    'what' => "Quand le serveur de mail refuse l'envoi, le classeur RESTE sur le disque pour "
+                        . "l'essai suivant ; si tous les essais échouent, il est confié à l'application "
+                        . "(table export_files), le mail d'avertissement porte un lien, et un bandeau le "
+                        . "propose au demandeur — à lui seul. La purge efface les fichiers expirés.",
+                    'why' => "🐞 LA VRAIE CAUSE DES EXPORTS JAMAIS REÇUS (Horizon, 23/10) : « Swift_TransportException: "
+                        . "Expected response code 250 but got an empty response ». Le classeur était prêt ; "
+                        . "le serveur de mail raccrochait, tout l'après-midi, puis il est revenu. Trois essais "
+                        . "à la suite tombaient tous dans la même panne, et le fichier était perdu.",
+                    'guards' => [
+                        "⚠️ LA PANNE EST SIMULÉE avec l'exception exacte vue en production (doublure de la "
+                            . "façade Mail). On ne teste pas Swiftmailer : on teste ce que NOTRE code fait "
+                            . "quand l'envoi échoue.",
+                        "⚠️ LE JETON EST FIXÉ À LA CRÉATION DU JOB et voyage dans sa charge : chaque essai "
+                            . "écrit au même endroit, et failed() sait où retrouver le classeur. Un nom "
+                            . "aléatoire par essai rendrait le fichier introuvable après le dernier.",
+                        "🔐 LE TÉLÉCHARGEMENT EST RÉSERVÉ AU PROPRIÉTAIRE, et un autre compte reçoit 404 "
+                            . "(pas 403) : il n'apprend même pas que le fichier existe. Le navigateur désigne "
+                            . "une ligne de export_files, jamais un chemin de fichier.",
+                        "⚠️ LE BANDEAU NE DÉPEND PAS DU MAIL : c'est tout son intérêt. Le mail qui annonce le "
+                            . "lien passe par le même serveur, qui peut être encore en panne.",
+                        "⚠️ LA PURGE EFFACE LE FICHIER AVANT LA LIGNE : l'inverse laisserait sur le disque un "
+                            . "classeur avec des noms de producteurs que plus rien ne référence.",
+                        "🐞 PIÈGE SQL SERVER : un identifiant peut revenir en MAJUSCULES (uniqueidentifier) ou "
+                            . "complété d'espaces (nchar). Une égalité stricte refusait au propriétaire son "
+                            . "propre fichier, en QA/PROD seulement. D'où user_id en char(36) et une "
+                            . "comparaison insensible à la casse ; le test reproduit la majuscule.",
+                        "⚠️ SEULE LA PANNE DE MAIL EST RÉESSAYÉE. Une erreur de fabrication du classeur fait "
+                            . "échouer le job tout de suite (fail()), sans attendre 42 minutes ni tenter "
+                            . "d'envoyer quoi que ce soit.",
+                    ],
+                ],
                 'chargement-mass-delete' => [
                     'name' => 'Liste des chargements — pas de suppression de masse',
                     'file' => 'tests/Feature/Chargement/ChargementTableMassDeleteTest.php',

@@ -80,6 +80,9 @@ class Kernel extends ConsoleKernel
         $schedule->command('dv:notify')->daily()->at('07:00');
         $schedule->command('depotventes:expiring')->daily()->at('08:00');
 
+        // Exports que le mail n'a pas pu livrer : effacés à expiration (7 jours).
+        $schedule->command('export-files:purge')->dailyAt('03:00');
+
         // Carnets utilisés avant la création de leur lot : à régulariser par
         // « sealed:create ». N'envoie rien s'il n'y a rien à signaler.
         $schedule->command('sealeds:auto-created-report')->dailyAt('07:30');
