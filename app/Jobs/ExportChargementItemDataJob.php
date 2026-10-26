@@ -7,6 +7,7 @@ use Illuminate\Support\Str;
 use Illuminate\Bus\Queueable;
 use App\Models\ChargementItem;
 use App\Exports\StreamingXlsxWriter;
+use App\Services\Chargement\ChargementListService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -290,6 +291,38 @@ class ExportChargementItemDataJob implements ShouldQueue
             return null;
         }
 
+        // ------------------------------------------------------------------
+        //  🔐 CE CHARGEMENT EST-IL DANS LE PÉRIMÈTRE DU DEMANDEUR ?
+        // ------------------------------------------------------------------
+        //
+        // La réponse est demandée à ChargementListService, la classe qui
+        // décide déjà de ce que l'écran des chargements affiche :
+        //
+        //   DELEGATION                              sa seule délégation
+        //   CONSEIL, ADMINISTRATEUR, DEVELOPER,     le pays entier
+        //      PANELYS
+        //   compte rattaché à une coopérative       sa seule coopérative
+        //   tout autre compte                       rien
+        //
+        // ⚠️ POURQUOI NE PAS RÉÉCRIRE LA RÈGLE ICI. Ce job portait sa propre
+        // version : « filtrer sur la coopérative SI le compte en a une ». Un
+        // compte DELEGATION n'en a pas : il n'était donc borné à RIEN, et
+        // pouvait extraire le chargement de n'importe quelle région. Une
+        // deuxième copie d'une règle de cloisonnement finit toujours par dire
+        // autre chose que la première ; une seule source, et l'écran et le
+        // fichier ne peuvent plus diverger.
+        //
+        // 🔐 Porte fermée si le demandeur est inconnu : sans compte, pas de
+        // périmètre calculable, donc rien ne sort — et surtout pas « tout ».
+        if (! $user || ! $this->dansLePerimetre($user, $chargement_id)) {
+            Log::warning('Export des éléments de chargement refusé : chargement hors du périmètre du demandeur.', [
+                'user_id' => $this->queryChargementItem['userId'] ?? null,
+                'chargement_id' => $chargement_id,
+            ]);
+
+            return null;
+        }
+
         // ⚠️ LE PRÉCHARGEMENT EST LA MOITIÉ DE LA CORRECTION DU DÉLAI.
         //
         // Sans lui, chaque ligne allait chercher séparément les achats du
@@ -311,19 +344,13 @@ class ExportChargementItemDataJob implements ShouldQueue
             ->orderByDesc('created_at')
             ->orderByDesc('id');
 
-        // Cloisonnement par coopérative, pour les comptes qui en ont une : un
-        // gérant ne doit pas pouvoir extraire le chargement d'une autre
-        // coopérative en changeant l'identifiant.
+        // ⚠️ PLUS DE FILTRE « MAGASINIER DE MA COOPÉRATIVE » SUR LES LIGNES.
         //
-        // Les profils nationaux et régionaux (ADMIN, CONSEIL, DELEGATION) n'ont
-        // pas de coopérative : leur appliquer ce filtre ne les restreindrait
-        // pas, il leur renverrait un fichier vide. Ils restent bornés au
-        // chargement demandé, ce qui est le périmètre de cet écran.
-        if ($user && $user->agribusiness_id) {
-            $query->whereHas('user', function ($q) use ($user) {
-                $q->where('agribusiness_id', '=', $user->agribusiness_id);
-            });
-        }
+        // Il servait de cloisonnement quand le chargement n'était pas vérifié.
+        // Le périmètre se décide maintenant UNE FOIS, sur le chargement
+        // (ci-dessus) ; une fois le chargement autorisé, c'est tout son contenu
+        // qui sort. Le garder aurait aussi vidé le fichier d'un compte
+        // DELEGATION rattaché par ailleurs à une coopérative.
 
         // ⚠️ PLUS AUCUNE BORNE TEMPORELLE. Le chargement EST le périmètre, et
         // les éléments qu'il contient partent tous. Ne pas réintroduire un
@@ -332,6 +359,20 @@ class ExportChargementItemDataJob implements ShouldQueue
         // complet.
 
         return $query;
+    }
+
+    /**
+     * Le demandeur a-t-il le droit de voir ce chargement ?
+     *
+     * Une requête « exists » sur la liste que l'écran lui montrerait : si le
+     * chargement n'y figure pas, il ne sort pas non plus dans un fichier.
+     */
+    private function dansLePerimetre(User $user, $chargementId): bool
+    {
+        return (new ChargementListService($user))
+            ->query()
+            ->whereKey($chargementId)
+            ->exists();
     }
 
     /**

@@ -2306,7 +2306,7 @@ return [
                     'file' => 'tests/Feature/Chargement/ChargementItemExportTest.php',
                     'filter' => 'ChargementItemExportTest',
                     'type' => 'feature',
-                    'count' => 14,
+                    'count' => 19,
                     'what' => "L'extraction des éléments d'un chargement contient TOUT le chargement, y "
                         . "compris un sac chargé un mois plus tôt, et reste enfermée dans un seul "
                         . "chargement, celui de sa propre coopérative. Deux tests vérifient en outre "
@@ -2360,6 +2360,14 @@ return [
                             . "ne lit le fichier qu'à la sérialisation du mail, parfois APRÈS sa "
                             . "suppression dans le « finally ». Le test de bout en bout l'a révélé : il "
                             . "échoue si l'on revient à attach().",
+                        "🔐 LE PÉRIMÈTRE EST CELUI DE L'ÉCRAN DES CHARGEMENTS (ChargementListService), "
+                            . "pas une copie : DELEGATION = sa délégation, CONSEIL/ADMINISTRATEUR/"
+                            . "DEVELOPER/PANELYS = le pays, coopérative = la sienne, sinon rien. "
+                            . "L'ancienne règle « filtrer SI le compte a une coopérative » ne bornait "
+                            . "un compte DELEGATION à RIEN : il exportait n'importe quelle région.",
+                        "🔐 LE userId EST IMPOSÉ PAR LA FENÊTRE (auth()->id()). Les critères sont une "
+                            . "propriété publique Livewire, réécrivable dans le navigateur : un gérant "
+                            . "y glissant l'identifiant d'un compte national exportait avec ses droits.",
                     ],
                 ],
                 'chargement-mass-delete' => [
