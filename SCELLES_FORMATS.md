@@ -1,101 +1,86 @@
-# Formats de scellés : activation et contrat TPE
+# Règles de scellés par regex
 
-Le format `order_year_country_sequence` comporte 11 chiffres : année de commande (25 ou 26), pays (01), numéro d'ordre sur 7 chiffres. Les quatre plages confirmées sont :
+## Gestion dans le BO
 
-| Début | Fin |
-| --- | --- |
-| 25010000001 | 25011000000 |
-| 25011000001 | 25012000000 |
-| 26010000001 | 26011000000 |
-| 26011000001 | 26012000000 |
+La page Livewire **Gestion des scellés → Règles des scellés** (`/gestion-scelles/formats`) est accessible aux rôles ADMINISTRATEUR et DEVELOPER via `manageSealedFormats`.
 
-Le format historique à 14 chiffres conserve ses règles. Aucun support de 24 chiffres n'est ajouté : le format actuellement demandé comporte 11 chiffres.
+Le tableau affiche ID, Regex et Nombre de coopératives, avec recherche, pagination et actions de modification/suppression. L'ajout et la modification utilisent une modal à deux volets : Format du scellé et Coopératives.
 
-## Règles indépendantes des entreprises
+Le formulaire contient uniquement :
 
-Les formats sont gérés dans la page Livewire **Gestion des scellés → Règles des scellés** (`/gestion-scelles/formats`), réservée aux rôles ADMINISTRATEUR et DEVELOPER via le droit `manageSealedFormats`. Le tableau affiche **ID**, **Regex** et **Nombre de coopératives**. Les actions Modifier et Supprimer sont accessibles sur chaque ligne. L'ajout et la modification s'ouvrent dans une modal Livewire avec deux volets : Format du scellé et Coopératives. La liste est recherchable par nom ou regex et paginée. Le tableau liste des règles, sans consulter ni générer les scellés.
+- le nom de la règle ;
+- la regex ancrée de `^` à `$`, sans délimiteurs ;
+- le nombre de chiffres du format ;
+- les coopératives habilitées, recherchables par nom, référence ou sigle.
 
-La suppression ouvre une modal de confirmation, retire les habilitations et désactive la règle en base (`is_active = false`). Ses données sont conservées pour réserver le format, préserver les historiques et éviter de réactiver une règle initiale issue de la configuration. La migration `2026_10_26_120000_add_is_active_to_sealed_formats_table.php` doit être appliquée avant le déploiement de cette interface.
+Il n'y a plus de saisie de préfixe ni de plages. La longueur sert à identifier le format ; la conformité du code est déterminée par la regex. Le moteur serveur exige une correspondance sur le code entier et borne le travail de PCRE. Les codes restent des chaînes de chiffres, avec leurs zéros initiaux.
 
-Le formulaire permet de saisir un nom, une regex ancrée de `^` à `$` sans délimiteurs, la longueur, le préfixe commun, les plages et les coopératives habilitées. La recherche des coopératives renvoie 25 résultats à la fois ; la sélection reste conservée entre les recherches. Une règle sans coopérative sélectionnée n'accorde aucune habilitation. L'enregistrement de la règle et des habilitations est atomique. La longueur d'une règle existante ne peut pas changer ; le format historique à 14 chiffres ne peut pas être redéfini.
+La longueur d'une règle existante reste fixe. Le format historique à 14 chiffres conserve sa validation dédiée et ne peut pas être redéfini par cet écran. Les formats supplémentaires peuvent compter de 1 à 18 chiffres.
 
-La migration `2026_10_22_120000_create_sealed_formats_table.php` crée `sealed_formats`, reprend les définitions de `config/sealed-formats.php` sans changer leurs clés et conserve les habilitations existantes. Une définition enregistrée en base prime sur la configuration initiale. Chaque définition contient `length`, `prefix_length`, `regex` et `ranges`. Les nouvelles clés sont générées à la création et restent indépendantes du nom d'une entreprise. Le registre est lu une fois par requête ou tâche, sans cache persistant entre les opérations. Les tests de regex côté serveur bornent le travail du moteur PCRE et exigent une correspondance sur le code entier.
+Le format initial `order_year_country_sequence` compte 11 chiffres : année de commande, pays, numéro d'ordre. Sa regex encode directement les limites métier confirmées :
 
-Une coopérative peut être autorisée pour plusieurs formats, y compris de même longueur. Chaque code doit correspondre à un format autorisé pour cette coopérative. Les nouvelles règles doivent rester distinctes du format historique de 14 chiffres, dont le traitement reste dédié. Les codes et bornes sont numériques, de longueur fixe ; les plages doivent correspondre exactement à la regex. Les importateurs par plage utilisant encore des entiers PHP, un futur format dépassant la capacité entière de PHP nécessitera leur adaptation avant activation.
-
-## Autorisation par coopérative
-
-Exécuter les migrations avant de déployer le code applicatif, puis redémarrer les workers de queue selon la procédure habituelle. La table `sealed_format_authorizations` reste la source des habilitations. La migration de l'interface ne modifie pas les autorisations déjà renseignées.
-
-La colonne `agribusiness_id` référence l'identifiant de `agribusinesses`, et non sa référence métier `SC…`. Insérer une ligne par couple coopérative/format ; une contrainte unique empêche les doublons. Par exemple, dans `php artisan tinker`, avec l'identifiant réel :
-
-```php
-App\Models\SealedFormatAuthorization::firstOrCreate([
-    'agribusiness_id' => 'IDENTIFIANT_REEL_DE_LA_COOPERATIVE',
-    'format' => 'order_year_country_sequence',
-]);
+```text
+^(?:25|26)01(?!0000000)(?:[01][0-9]{6}|2000000)$
 ```
 
-Supprimer cette ligne pour révoquer l'accès. L'autorisation n'utilise pas de cache persistant ; les tâches différées la relisent à leur exécution. Une opération déjà en cours conserve sa lecture de l'autorisation. Les achats déjà enregistrés restent conservés. Les anciennes attributions restent conservées, mais ne permettent pas de contourner la révocation lors des opérations contrôlées.
+Une coopérative peut utiliser plusieurs règles, y compris de même longueur. Une règle sans coopérative sélectionnée n'accorde aucune habilitation. Les règles et habilitations sont enregistrées dans une même transaction.
 
-## API et fonctionnement hors ligne
+## Stockage et suppression
 
-`GET /api/v1/scelles-series/infos` conserve les champs `status` et `base`. `base` reste une chaîne pour une version antérieure à 1.27.0, et un tableau pour les versions suivantes.
+Les règles sont stockées dans `sealed_formats`. Une définition en base prime sur `config/sealed-formats.php`. Les clés restent indépendantes du nom d'une entreprise. Le registre est chargé une fois par requête ou tâche, sans cache persistant entre les opérations.
 
-Uniquement pour une coopérative autorisée, trois champs supplémentaires sont renvoyés :
+Les anciennes colonnes `prefix_length` et `ranges` sont conservées pour compatibilité du schéma. Elles ne sont plus des critères de validation et ne sont plus exposées dans le contrat mobile. Les nouvelles règles reçoivent des valeurs techniques neutres pour ces colonnes ; aucune migration de suppression de données n'est nécessaire pour cette simplification.
+
+La suppression est confirmée dans une modal. Elle retire les habilitations et désactive la règle (`is_active = false`). La définition reste conservée pour réserver sa longueur, préserver les historiques et empêcher une réactivation involontaire de la configuration initiale.
+
+Les migrations de création des règles et d'ajout de `is_active` doivent être appliquées avant le déploiement. Redémarrer les workers de queue selon la procédure habituelle.
+
+## Autorisations et opérations
+
+`sealed_format_authorizations` associe un identifiant de coopérative (`agribusinesses.id`, pas sa référence SC…) à une clé de règle. L'autorisation est exigée pour les achats, dépôts vente, réceptions et chargements, y compris pour les scellés déjà présents. Les jobs la revérifient à leur exécution.
+
+Un scellé conforme peut être créé à son premier usage autorisé. La suppression ou la révocation ne supprime pas les achats déjà enregistrés. Une opération en cours conserve sa lecture des règles et autorisations ; les opérations suivantes relisent la configuration applicable.
+
+Les anciens écrans et imports d'attribution par plage restent dédiés au fonctionnement historique. Un format supplémentaire géré par regex ne s'attribue pas parallèlement par plage : ses coopératives sont choisies dans la modal de gestion de la règle.
+
+Le rapport des carnets historiques à générer exclut les formats supplémentaires par regex, qui n'ont pas de préfixe ni de carnet théorique à reconstituer.
+
+## Contrat mobile
+
+Appeler `GET /api/v1/scelles-series/infos` à la connexion et à la synchronisation. `status` et `base` gardent leur contrat historique : `base` est une chaîne avant la version 1.27.0 et un tableau pour les versions suivantes.
+
+Uniquement pour une coopérative habilitée, la réponse contient les champs supplémentaires suivants (extrait) :
 
 ```json
 {
   "regex": "^(?:25|26)01(?!0000000)(?:[01][0-9]{6}|2000000)$",
-  "sealed_ranges": [
-    {"from": "25010000001", "to": "25011000000"},
-    {"from": "25011000001", "to": "25012000000"},
-    {"from": "26010000001", "to": "26011000000"},
-    {"from": "26011000001", "to": "26012000000"}
-  ],
   "sealed_formats": {
     "order_year_country_sequence": {
       "length": 11,
-      "prefix_length": 4,
-      "regex": "^(?:25|26)01(?!0000000)(?:[01][0-9]{6}|2000000)$",
-      "ranges": [
-        {"from": "25010000001", "to": "25011000000"},
-        {"from": "25011000001", "to": "25012000000"},
-        {"from": "26010000001", "to": "26011000000"},
-        {"from": "26011000001", "to": "26012000000"}
-      ]
+      "regex": "^(?:25|26)01(?!0000000)(?:[01][0-9]{6}|2000000)$"
     }
   }
 }
 ```
 
-`sealed_formats` contient uniquement les définitions autorisées pour la coopérative. `regex` combine leurs expressions et `sealed_ranges` réunit leurs plages.
+`sealed_formats` contient uniquement les règles autorisées ; `regex` combine leurs expressions. Les champs `sealed_ranges`, `ranges` et `prefix_length` ne font plus partie du contrat de ces règles. Le mobile vérifie la longueur et la correspondance complète à une regex autorisée, en conservant sa validation historique en parallèle. Il ne doit plus exiger d'appartenance à une plage.
 
-`regex` est une expression sans délimiteurs PHP et valide les formats supplémentaires autorisés ; le TPE conserve sa validation historique en parallèle. Il doit effectuer une correspondance sur le code entier, sans mode multiligne, et stocker les codes sous forme de chaînes. Les plages indiquent les bornes officielles ; elles ne représentent pas une attribution exclusive à une coopérative.
+Conserver les règles localement par coopérative pour les opérations hors ligne. Une réponse réussie remplace les règles précédentes ; une erreur réseau ne les révoque pas. Si les champs supplémentaires sont absents d'une réponse réussie, retirer les habilitations supplémentaires locales. Ne jamais réutiliser les habilitations d'une autre coopérative lors d'un changement de compte.
 
-Les séries historiques et leurs archives restent séparées des nouveaux codes : aucun ajout de positions des nouveaux formats dans les bitmaps existants. `GET /api/v1/scelles` permet aux coopératives autorisées de synchroniser les scellés de formats supplémentaires déjà présents en base, en plus des scellés historiques, avec la pagination habituelle. Les quatre millions de numéros ne sont pas matérialisés en base : la regex et les plages permettent la validation locale, et un code autorisé est créé à son premier usage. Les codes présents en base sont diffusés sans changement de longueur.
+Le serveur contrôle à nouveau les habilitations avant l'enregistrement d'un achat synchronisé. Une opération hors ligne synchronisée après révocation peut être refusée avec une erreur 422 : conserver l'opération locale, afficher le motif et ne pas la marquer comme synchronisée.
 
-Le client doit enregistrer la règle et les plages avec le contexte de la coopérative, supprimer ces informations lorsque la réponse ne les contient plus, puis les utiliser pour les achats hors ligne. À la synchronisation, le serveur contrôle à nouveau l'autorisation avant l'écriture de l'achat ; un achat sur un format supplémentaire synchronisé après révocation est refusé avec une erreur de validation 422. Une révocation ne peut pas être connue d'un appareil déconnecté avant sa reconnexion.
+Les séries compactées historiques restent séparées des formats supplémentaires. Pour les listes de scellés, SQL présélectionne les longueurs candidates ; PHP applique la regex exacte sur les résultats avant de les exposer. Cette méthode évite de parcourir et compter tout le stock pour chaque page sur SQL Server, qui n'exécute pas PCRE. Les métadonnées de pagination correspondent au parcours des candidats : une page filtrée peut être vide. Le mobile doit suivre `links.next`, ou `current_page < last_page` pour les réponses paginées sans liens, jusqu'à la fin du parcours ; ne pas arrêter la synchronisation uniquement sur une page vide.
 
-Le code TPE ne figure pas dans ce dépôt. Son adaptation au contrat, le téléchargement paginé des scellés, l'actualisation des statuts et la validation sur appareil restent à réaliser/vérifier dans son projet avant une mise en production complète. Les anciens clients qui ignorent les nouveaux champs continuent leur fonctionnement historique, mais ne deviennent pas compatibles avec les formats supplémentaires sans adaptation.
-
-## Contrôles couverts dans le backend
-
-- Achats directs et synchronisés, dépôts vente directs et synchronisés : contrôle avant création d'achat ou paiement.
-- Scan de chargement, réception, constitution depuis les achats : autorisation également exigée pour les scellés déjà présents.
-- Réception et chargement différés : nouvelle vérification dans les jobs avant les écritures.
-- Attribution unitaire ou par plage : contrôle du destinataire, y compris via les modèles utilisés par les imports et écrans existants.
-- Imports : conservation des 11 chiffres ; pas de remplissage à 14 chiffres.
-- Rapport des créations automatiques : préfixe et longueur de séquence définis par la configuration du format.
+Le code TPE n'est pas présent dans ce dépôt. La compatibilité de son moteur de regex et les parcours en ligne/hors ligne restent à vérifier dans son projet.
 
 ## Vérification
 
-Les nouveaux tests couvrent plusieurs formats de même longueur, les plages discontinues, les bornes, les formats invalides, les autorisations, l'achat direct et synchronisé, la recréation au scan, les attributions, le contrat API des deux générations de TPE et une seule lecture d'autorisation pour un lot de 1 000 codes après chargement du registre. Les tests Livewire ajoutés couvrent les accès aux trois composants (liste, édition, suppression), la sauvegarde, les regex et bornes invalides, la révocation, l'isolation des règles, les longueurs protégées, la recherche et la suppression sans réactivation du format initial.
+Les tests couvrent les bornes encodées par la regex initiale, les règles de même longueur, l'absence de contrainte issue des anciennes plages, les autorisations, les opérations d'achat et de chargement, le contrat API, les modals Livewire et la suppression sans réactivation de règle.
 
-Dans l'environnement de test décrit par `tests/README.md`, migrer exclusivement la base dédiée `setbc_testing`, puis lancer :
+Dans l'environnement décrit par `tests/README.md`, utiliser exclusivement la base dédiée `setbc_testing` et lancer :
 
 ```sh
 vendor/bin/phpunit tests/Unit/Sealed tests/Feature/Sealed tests/Feature/Api/SealedInfosTest.php tests/Feature/Api/SealedEncodingTest.php tests/Feature/Api/PurchaseStoreCharacterizationTest.php tests/Feature/Chargement
 ```
 
-Ne pas utiliser `migrate:fresh` : le schéma historique présente du drift documenté. À la livraison de cette modification, la vérification locale disponible est la syntaxe PHP, le contrôle du diff et un contrôle exhaustif de la regex pour les séquences 0 à 2 000 001 des deux années (avec cas invalides supplémentaires). Les tests Laravel/MySQL n'ont pas pu être exécutés ici : `vendor/autoload.php` est absent. Aucune migration ni opération sur une base existante n'a été effectuée.
+Ne pas utiliser `migrate:fresh` : le schéma historique présente du drift documenté. Les tests Laravel et MySQL ne peuvent pas être exécutés dans l'environnement local actuel, où `vendor/autoload.php` est absent. Aucune opération sur une base existante n'a été effectuée.

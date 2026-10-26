@@ -28,8 +28,13 @@ class SealedFormatPolicy
             || @preg_match(self::pattern($format['regex']), $code) !== 1) {
             return false;
         }
-        foreach ($format['ranges'] as $range) {
-            if (strcmp($code, $range['from']) >= 0 && strcmp($code, $range['to']) <= 0) {
+        return true;
+    }
+
+    public static function allowsCode(string $code, array $formats): bool
+    {
+        foreach ($formats as $format) {
+            if (($format['active'] ?? true) && self::matches($code, $format)) {
                 return true;
             }
         }
@@ -51,11 +56,6 @@ class SealedFormatPolicy
         return false;
     }
 
-    public static function ranges(): array
-    {
-        return array_merge([], ...array_column(self::definitions(), 'ranges'));
-    }
-
     public function allowedFormats(?Agribusiness $agribusiness): array
     {
         if (! $agribusiness) {
@@ -69,12 +69,8 @@ class SealedFormatPolicy
 
     public function enabled(?Agribusiness $agribusiness, ?string $code = null): bool
     {
-        foreach ($this->allowedFormats($agribusiness) as $format) {
-            if ($code === null || self::matches($code, $format)) {
-                return true;
-            }
-        }
-        return false;
+        $formats = $this->allowedFormats($agribusiness);
+        return $code === null ? ! empty($formats) : self::allowsCode($code, $formats);
     }
 
     public function assertCodes(array $codes, ?Agribusiness $agribusiness): void
@@ -91,7 +87,7 @@ class SealedFormatPolicy
                     continue 2;
                 }
             }
-            throw ValidationException::withMessages(['code' => "Scellé {$code} : format ou plage non autorisé pour cette coopérative."]);
+            throw ValidationException::withMessages(['code' => "Scellé {$code} : format non autorisé pour cette coopérative."]);
         }
     }
 
@@ -103,44 +99,8 @@ class SealedFormatPolicy
 
     public function assertRange(string $from, string $to, ?Agribusiness $agribusiness): void
     {
-        if (! self::isNewFormat($from) && ! self::isNewFormat($to)) {
-            return;
+        if (self::isNewFormat($from) || self::isNewFormat($to)) {
+            throw ValidationException::withMessages(['code' => 'Ce format est géré par regex. Sélectionnez les coopératives habilitées dans les règles des scellés.']);
         }
-        foreach ($this->allowedFormats($agribusiness) as $format) {
-            if (! self::matches($from, $format) || ! self::matches($to, $format)
-                || strcmp($from, $to) > 0
-                || substr($from, 0, $format['prefix_length']) !== substr($to, 0, $format['prefix_length'])) {
-                continue;
-            }
-            // Les plages contiguës sont fusionnées sans accepter un éventuel trou.
-            $ranges = $format['ranges'];
-            usort($ranges, fn ($a, $b) => strcmp($a['from'], $b['from']));
-            $covered = $from;
-            foreach ($ranges as $range) {
-                if (strcmp($range['to'], $covered) < 0) {
-                    continue;
-                }
-                if (strcmp($range['from'], $covered) > 0) {
-                    break;
-                }
-                if (strcmp($range['to'], $to) >= 0) {
-                    return;
-                }
-                $covered = self::nextCode($range['to']);
-            }
-        }
-        throw ValidationException::withMessages(['code' => 'Plage de scellés non autorisée pour cette coopérative.']);
-    }
-
-    private static function nextCode(string $code): string
-    {
-        for ($i = strlen($code) - 1; $i >= 0; $i--) {
-            if ($code[$i] !== '9') {
-                $code[$i] = (string) ((int) $code[$i] + 1);
-                return $code;
-            }
-            $code[$i] = '0';
-        }
-        return '1' . $code;
     }
 }

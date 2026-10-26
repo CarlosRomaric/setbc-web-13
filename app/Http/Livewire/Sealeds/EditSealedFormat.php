@@ -19,8 +19,6 @@ class EditSealedFormat extends ModalComponent
     public $name = '';
     public $regex = '';
     public $length = 11;
-    public $prefixLength = 4;
-    public $ranges = [['from' => '', 'to' => '']];
     public $cooperativeIds = [];
     public $cooperativeSearch = '';
     public $tab = 'format';
@@ -39,8 +37,6 @@ class EditSealedFormat extends ModalComponent
             $this->name = $format->name;
             $this->regex = $format->regex;
             $this->length = $format->length;
-            $this->prefixLength = $format->prefix_length;
-            $this->ranges = $format->ranges;
             $this->cooperativeIds = SealedFormatAuthorization::where('format', $code)->pluck('agribusiness_id')->all();
         }
     }
@@ -51,23 +47,6 @@ class EditSealedFormat extends ModalComponent
         $this->cooperativeIds = array_values(array_diff($this->cooperativeIds, [$id]));
     }
 
-    public function addRange(): void
-    {
-        Gate::authorize('manageSealedFormats');
-        if (count($this->ranges) < 50) {
-            $this->ranges[] = ['from' => '', 'to' => ''];
-        }
-    }
-
-    public function removeRange(int $index): void
-    {
-        Gate::authorize('manageSealedFormats');
-        if (count($this->ranges) > 1) {
-            unset($this->ranges[$index]);
-            $this->ranges = array_values($this->ranges);
-        }
-    }
-
     public function save(): void
     {
         Gate::authorize('manageSealedFormats');
@@ -76,10 +55,6 @@ class EditSealedFormat extends ModalComponent
                 'name' => 'required|string|max:100',
                 'regex' => 'required|string|max:1000',
                 'length' => 'required|integer|min:1|max:18|not_in:14',
-                'prefixLength' => 'required|integer|min:0|lt:length',
-                'ranges' => 'required|array|min:1|max:50',
-                'ranges.*.from' => ['required', 'string', 'regex:/\A[0-9]{1,18}\z/'],
-                'ranges.*.to' => ['required', 'string', 'regex:/\A[0-9]{1,18}\z/'],
                 'cooperativeIds' => 'array',
                 'cooperativeIds.*' => 'required|string|max:36|distinct',
             ], [
@@ -93,19 +68,8 @@ class EditSealedFormat extends ModalComponent
 
             $definition = [
                 'length' => (int) $this->length,
-                'prefix_length' => (int) $this->prefixLength,
                 'regex' => $this->regex,
-                'ranges' => $this->ranges,
             ];
-            foreach ($this->ranges as $index => $range) {
-                if (! SealedFormatPolicy::matches($range['from'], $definition)
-                    || ! SealedFormatPolicy::matches($range['to'], $definition)
-                    || strcmp($range['from'], $range['to']) > 0
-                    || substr($range['from'], 0, $definition['prefix_length']) !== substr($range['to'], 0, $definition['prefix_length'])) {
-                    throw ValidationException::withMessages(["ranges.{$index}.from" => 'Les bornes doivent respecter la longueur, la regex, le préfixe commun et l’ordre début / fin.']);
-                }
-            }
-
             $count = 0;
             foreach (array_chunk($this->cooperativeIds, 500) as $ids) {
                 $count += Agribusiness::whereIn('id', $ids)->count();

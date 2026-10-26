@@ -38,8 +38,7 @@ class SealedFormatManagerTest extends TestCase
         return $this->manager(EditSealedFormat::class)
             ->set('name', 'Année et pays')
             ->set('regex', '^2701[0-9]{7}$')
-            ->set('length', 11)->set('prefixLength', 4)
-            ->set('ranges', [['from' => '27010000001', 'to' => '27011000000']]);
+            ->set('length', 11);
     }
 
     public function test_un_compte_non_habilite_ne_peut_pas_ouvrir_lecran(): void
@@ -92,6 +91,7 @@ class SealedFormatManagerTest extends TestCase
         $this->assertDatabaseHas('sealed_format_authorizations', ['format' => $format->code, 'agribusiness_id' => $allowed->id]);
         $this->assertDatabaseMissing('sealed_format_authorizations', ['format' => $format->code, 'agribusiness_id' => $other->id]);
         $this->assertTrue(app(SealedFormatPolicy::class)->enabled($allowed->fresh(), '27010000001'));
+        $this->assertTrue(app(SealedFormatPolicy::class)->enabled($allowed->fresh(), '27019999999'));
         $this->assertFalse(app(SealedFormatPolicy::class)->enabled($other->fresh(), '27010000001'));
 
         AgribusinessDelegationMapping::create([
@@ -111,10 +111,12 @@ class SealedFormatManagerTest extends TestCase
         $this->assertDatabaseMissing('sealed_formats', ['name' => 'Année et pays']);
     }
 
-    public function test_une_borne_non_conforme_ne_cree_pas_de_regle(): void
+    public function test_le_formulaire_enregistre_une_regex_sans_plage_ni_prefixe(): void
     {
-        $this->newRule()->set('ranges.0.to', '28011000000')->call('save')->assertHasErrors('ranges.0.from');
-        $this->assertDatabaseMissing('sealed_formats', ['name' => 'Année et pays']);
+        $this->newRule()->call('save')->assertHasNoErrors();
+        $format = SealedFormat::where('name', 'Année et pays')->firstOrFail();
+        $this->assertSame(['length' => 11, 'regex' => '^2701[0-9]{7}$'], $format->definition());
+        $this->assertTrue(SealedFormatPolicy::matches('27019999999', $format->definition()));
     }
 
     public function test_la_selection_dune_cooperative_inconnue_est_refusee(): void
@@ -147,7 +149,6 @@ class SealedFormatManagerTest extends TestCase
         $format = SealedFormat::where('name', 'Année et pays')->firstOrFail();
         $this->manager(EditSealedFormat::class, ['code' => $format->code])
             ->set('length', 12)->set('regex', '^2701[0-9]{8}$')
-            ->set('ranges', [['from' => '270100000001', 'to' => '270110000000']])
             ->call('save')->assertHasErrors('length');
         $this->assertSame(11, $format->fresh()->length);
     }

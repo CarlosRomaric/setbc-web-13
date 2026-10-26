@@ -27,38 +27,12 @@
                     <p id="sf-regex-help" class="sf-help">Sans délimiteurs. Commencez par <code>^</code> et terminez par <code>$</code>.</p>
                     @error('regex') <p id="sf-regex-error" class="sf-field-error">{{ $message }}</p> @enderror
                 </div>
-                <div class="sf-field-grid">
-                    <div class="sf-field">
-                        <label for="sf-format-length">Nombre de chiffres <span aria-hidden="true">*</span></label>
-                        <input id="sf-format-length" type="number" wire:model.defer="length" min="1" max="18" required @if($editingCode) readonly @endif aria-describedby="sf-length-help">
-                        <p id="sf-length-help" class="sf-help">{{ $editingCode ? 'La longueur de cette règle est fixe.' : 'De 1 à 18 chiffres. Le format historique à 14 chiffres reste protégé.' }}</p>
-                        @error('length') <p class="sf-field-error">{{ $message }}</p> @enderror
-                    </div>
-                    <div class="sf-field">
-                        <label for="sf-format-prefix">Longueur du préfixe commun <span aria-hidden="true">*</span></label>
-                        <input id="sf-format-prefix" type="number" wire:model.defer="prefixLength" min="0" max="17" required aria-describedby="sf-prefix-help">
-                        <p id="sf-prefix-help" class="sf-help">Ex. 4 pour le préfixe année + pays : <code>2501</code>.</p>
-                        @error('prefixLength') <p class="sf-field-error">{{ $message }}</p> @enderror
-                    </div>
+                <div class="sf-field">
+                    <label for="sf-format-length">Nombre de chiffres <span aria-hidden="true">*</span></label>
+                    <input id="sf-format-length" type="number" wire:model.defer="length" min="1" max="18" required @if($editingCode) readonly @endif aria-describedby="sf-length-help">
+                    <p id="sf-length-help" class="sf-help">{{ $editingCode ? 'La longueur de cette règle est fixe.' : 'De 1 à 18 chiffres. Le format historique à 14 chiffres reste protégé.' }}</p>
+                    @error('length') <p class="sf-field-error">{{ $message }}</p> @enderror
                 </div>
-                <fieldset class="sf-ranges">
-                    <legend>Plages acceptées</legend>
-                    <div class="sf-section-heading"><span class="sf-help">Définissez une ou plusieurs plages.</span><button type="button" wire:click="addRange" class="sf-button sf-button-small" @if(count($ranges) >= 50) disabled @endif><i class="fas fa-plus" aria-hidden="true"></i> Ajouter une plage</button></div>
-                    <p class="sf-help">Les bornes doivent respecter la regex. Conservez les zéros initiaux.</p>
-                    @error('ranges') <p class="sf-field-error">{{ $message }}</p> @enderror
-                    <div class="sf-range-list">
-                        @foreach ($ranges as $index => $range)
-                            <div class="sf-range-row" wire:key="format-range-{{ $index }}">
-                                <div class="sf-field"><label for="sf-range-from-{{ $index }}">Début de plage {{ $index + 1 }}</label><input id="sf-range-from-{{ $index }}" type="text" inputmode="numeric" wire:model.defer="ranges.{{ $index }}.from" maxlength="18" required placeholder="25010000001"></div>
-                                <span class="sf-range-arrow" aria-hidden="true"><i class="fas fa-long-arrow-alt-right"></i></span>
-                                <div class="sf-field"><label for="sf-range-to-{{ $index }}">Fin de plage {{ $index + 1 }}</label><input id="sf-range-to-{{ $index }}" type="text" inputmode="numeric" wire:model.defer="ranges.{{ $index }}.to" maxlength="18" required placeholder="25011000000"></div>
-                                <button type="button" wire:click="removeRange({{ $index }})" class="sf-icon-button sf-range-remove" aria-label="Retirer la plage {{ $index + 1 }}" @if(count($ranges) <= 1) disabled @endif><i class="fas fa-times" aria-hidden="true"></i></button>
-                                @error('ranges.'.$index.'.from') <p class="sf-field-error sf-range-error">{{ $message }}</p> @enderror
-                                @error('ranges.'.$index.'.to') <p class="sf-field-error sf-range-error">{{ $message }}</p> @enderror
-                            </div>
-                        @endforeach
-                    </div>
-                </fieldset>
             </section>
             <section id="sf-cooperatives-panel" @if($tab !== 'cooperatives') hidden @endif aria-label="Coopératives habilitées">
                 <div class="sf-cooperative-grid">
