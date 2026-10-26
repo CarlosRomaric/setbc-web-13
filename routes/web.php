@@ -335,6 +335,10 @@
                 Route::get('/', [ChargementItemController::class, 'index'])->name('chargement_items.index');
             });
 
+            // Les exports que le mail n'a pas pu livrer (voir ExportFileController).
+            Route::get('/fichiers-exportes/{exportFile}', [\App\Http\Controllers\ExportFileController::class, 'download'])
+                ->name('export-files.download');
+
             Route::prefix('alertes')->group(function () {
                 Route::get('/', [AlertController::class, 'index'])->name('alerts.index');
                 Route::get('/activation', [AlertController::class, 'activation'])->name('alerts.activation');

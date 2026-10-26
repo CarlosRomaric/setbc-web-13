@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\User;
+use App\Models\ExportFile;
 use Illuminate\Support\Str;
 use Illuminate\Bus\Queueable;
 use App\Models\ChargementItem;
@@ -58,6 +59,13 @@ use Illuminate\Foundation\Bus\Dispatchable;
  *   3. PERSONNE N'ÉTAIT PRÉVENU. Il n'y avait pas de failed(). → failed()
  *      écrit au demandeur.
  *
+ * ⚠️ MISE À JOUR APRÈS VÉRIFICATION EN PRODUCTION : la cause des échecs du
+ * 23/10 était le SERVEUR DE MAIL (« Swift_TransportException: Expected
+ * response code 250 but got an empty response »), qui a raccroché tout
+ * l'après-midi puis est revenu. D'où les essais espacés ($backoff) et le
+ * classeur gardé sur le serveur si le mail échoue pour de bon. Les trois
+ * points ci-dessus restent de vrais défauts, mais ce n'étaient pas eux.
+ *
  * Le classeur est en outre écrit AU FIL DE L'EAU (StreamingXlsxWriter) et non
  * plus monté en mémoire : Laravel Excel meurt vers 7 500 lignes dans un worker
  * à 128 Mo, quel que soit le format. Un chargement de camion n'en est pas loin.
@@ -92,14 +100,37 @@ class ExportChargementItemDataJob implements ShouldQueue
     public $filename;
 
     /**
-     * ⚠️ UNE SEULE TENTATIVE, ET C'EST DÉLIBÉRÉ.
+     * ⚠️ QUATRE TENTATIVES, ESPACÉES — LA CAUSE RÉELLE ÉTAIT LE MAIL.
      *
-     * La file commune rejoue trois fois. Un traitement déterministe qui a
-     * manqué de TEMPS ne se passera pas mieux à l'identique la fois suivante :
-     * on brûlait trois fois le délai pour rien. On échoue une bonne fois, et
-     * failed() prévient le demandeur. Même réglage que PurchaseExportDataJob.
+     * Horizon l'a montré le 23/10 : « Swift_TransportException: Expected
+     * response code 250 but got an empty response ». Le classeur était PRÊT ;
+     * c'est le serveur de mail qui raccrochait, tout l'après-midi, puis il est
+     * revenu. Une panne de mail est PASSAGÈRE.
+     *
+     * L'ancien réglage (trois essais à la suite, en moins de deux minutes)
+     * tombait trois fois dans la même panne. Ici, le premier essai, puis trois
+     * autres après 2, 10 et 30 minutes : 42 minutes de marge pour que le
+     * serveur revienne. Refaire le classeur à chaque essai coûte peu, depuis
+     * le préchargement et l'écriture en flux.
      */
-    public $tries = 1;
+    public $tries = 4;
+
+    /**
+     * L'attente avant chaque nouvel essai, en secondes : 2, 10 puis 30 minutes.
+     *
+     * Laravel lit ce tableau dans l'ordre : la 1re valeur après le 1er échec,
+     * la 2e après le 2e, etc.
+     */
+    public $backoff = [120, 600, 1800];
+
+    /**
+     * L'identifiant du classeur, FIXÉ À LA CRÉATION DU JOB.
+     *
+     * ⚠️ Il voyage dans la charge du job : il est donc le même à chaque essai.
+     * Le classeur est toujours écrit au même endroit, et failed() — appelée
+     * après le dernier essai — sait où retrouver celui qui n'a pas pu partir.
+     */
+    public $jeton;
 
     /**
      * Le temps accordé à l'écriture du fichier.
@@ -126,6 +157,7 @@ class ExportChargementItemDataJob implements ShouldQueue
         $this->queryChargementItem = $queryChargementItem;
         $this->email = $email;
         $this->filename = $filename;
+        $this->jeton = (string) Str::uuid();
 
         /**
          * ⚠️ FILE DÉDIÉE : une extraction ne doit pas retarder les SMS.
@@ -139,11 +171,16 @@ class ExportChargementItemDataJob implements ShouldQueue
     }
 
     /**
-     * Écrit le classeur, l'envoie, efface le fichier temporaire.
+     * Écrit le classeur, l'envoie, efface le fichier.
      *
-     * ⚠️ Le fichier temporaire est supprimé dans un « finally » : même si le
-     * mail échoue, storage/app/exports ne doit pas se remplir en silence
-     * jusqu'à saturer le disque du serveur.
+     * ⚠️ LE FICHIER N'EST EFFACÉ QU'APRÈS UN ENVOI RÉUSSI.
+     *
+     * Si le mail échoue, le classeur RESTE sur le disque, toujours au même
+     * endroit (voir $jeton) : l'essai suivant l'écrase, et si tous échouent,
+     * failed() le confie à l'application (table export_files) pour que le
+     * demandeur le télécharge. Le disque ne se remplit pas pour autant : un
+     * seul fichier par demande, et la commande export-files:purge efface ceux
+     * qui ont expiré.
      */
     public function handle()
     {
@@ -167,48 +204,97 @@ class ExportChargementItemDataJob implements ShouldQueue
             return;
         }
 
-        // Un nom unique par exécution : deux exports lancés en même temps ne
-        // doivent pas s'écraser l'un l'autre.
-        $chemin = 'exports/' . Str::slug($this->filename) . '-' . Str::random(8) . '.xlsx';
+        $chemin = $this->chemin();
 
+        // ⚠️ SEULE LA PANNE DE MAIL MÉRITE UN NOUVEL ESSAI.
+        //
+        // Les quatre essais espacés ($tries, $backoff) existent pour attendre
+        // que le serveur de mail revienne. Une erreur pendant la FABRICATION du
+        // classeur (une donnée inattendue, un disque plein) n'a aucune raison
+        // de disparaître en 2, 10 ou 30 minutes : la rejouer ferait attendre
+        // le demandeur 42 minutes pour rien, en occupant l'un des deux seuls
+        // processus de la file « exports ». On fait donc échouer le job TOUT
+        // DE SUITE : $this->fail() saute les essais restants et appelle
+        // failed(), qui prévient le demandeur.
+        //
+        // ⚠️ fail() ne fait RIEN quand le job n'est pas exécuté par un worker
+        // (handle() appelé directement) : l'erreur serait avalée sans bruit.
+        // Dans ce cas, on la relance.
+        try {
+            $contenu = $this->ecrireLeClasseur($query, $chemin);
+        } catch (\Throwable $erreur) {
+            if (! $this->job) {
+                throw $erreur;
+            }
+
+            $this->fail($erreur);
+
+            return;
+        }
+
+        // Si le serveur de mail raccroche, Mail::send lève une exception : on
+        // la laisse remonter. Laravel replanifie alors le job (voir $backoff)
+        // et le classeur reste sur le disque.
+        Mail::send([], [], function ($message) use ($contenu) {
+            $message->to([$this->email])
+                ->subject('SNT | Extraction en excel')
+                ->attachData($contenu, $this->filename . '.xlsx', [
+                    'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                ]);
+        });
+
+        // Livré : le fichier n'a plus rien à faire sur le serveur.
+        Storage::disk('local')->delete($chemin);
+    }
+
+    /**
+     * Fabrique le classeur à son emplacement et en rend le contenu.
+     *
+     * @return string  Le .xlsx, prêt à être joint au mail.
+     */
+    private function ecrireLeClasseur(Builder $query, string $chemin): string
+    {
         // Le dossier n'est pas versionné : il est absent d'un serveur
         // fraîchement déployé, et ZipArchive n'écrit pas dans un dossier qui
         // n'existe pas.
-        Storage::disk('local')->makeDirectory('exports');
+        Storage::disk('local')->makeDirectory(dirname($chemin));
         $cheminComplet = Storage::disk('local')->path($chemin);
 
-        try {
-            $classeur = new StreamingXlsxWriter('Chargement');
-            $classeur->ecrireEntetes(self::ENTETES);
+        $classeur = new StreamingXlsxWriter('Chargement');
+        $classeur->ecrireEntetes(self::ENTETES);
 
-            // Une ligne lue, une ligne écrite : rien ne s'accumule en mémoire.
-            //
-            // La colonne 0 (le poids) part en NOMBRE : c'est sur elle que la
-            // coopérative fait la SOMME pour retrouver le tonnage du camion.
-            // L'ancien export (Laravel Excel) l'écrivait déjà ainsi.
-            $query->lazy(500)->each(function (ChargementItem $row) use ($classeur) {
-                $classeur->ecrireLigne(array_values($this->ligne($row)), null, [self::COLONNE_POIDS]);
-            });
+        // Une ligne lue, une ligne écrite : rien ne s'accumule en mémoire.
+        //
+        // La colonne 0 (le poids) part en NOMBRE : c'est sur elle que la
+        // coopérative fait la SOMME pour retrouver le tonnage du camion.
+        // L'ancien export (Laravel Excel) l'écrivait déjà ainsi.
+        $query->lazy(500)->each(function (ChargementItem $row) use ($classeur) {
+            $classeur->ecrireLigne(array_values($this->ligne($row)), null, [self::COLONNE_POIDS]);
+        });
 
-            $classeur->fermer($cheminComplet);
+        $classeur->fermer($cheminComplet);
 
-            // ⚠️ LE CONTENU EST JOINT, PAS LE CHEMIN. attach($chemin) ne lit le
-            // fichier qu'au moment où le mail est sérialisé — parfois APRÈS le
-            // « finally » ci-dessous, qui l'a déjà effacé : le mail partirait
-            // alors en erreur. Le classeur est compressé (c'est un ZIP), il
-            // pèse peu : le lire ici ne remet pas en cause l'écriture en flux.
-            $contenu = file_get_contents($cheminComplet);
+        // ⚠️ LE CONTENU EST JOINT, PAS LE CHEMIN. attach($chemin) ne lit le
+        // fichier qu'au moment où le mail est sérialisé, ce qui n'est pas
+        // forcément tout de suite. Le classeur est compressé (c'est un ZIP), il
+        // pèse peu : le lire ici ne remet pas en cause l'écriture en flux.
+        return file_get_contents($cheminComplet);
+    }
 
-            Mail::send([], [], function ($message) use ($contenu) {
-                $message->to([$this->email])
-                    ->subject('SNT | Extraction en excel')
-                    ->attachData($contenu, $this->filename . '.xlsx', [
-                        'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                    ]);
-            });
-        } finally {
-            Storage::disk('local')->delete($chemin);
+    /**
+     * L'emplacement du classeur, le même à chaque essai.
+     *
+     * Un job mis en file AVANT ce changement n'a pas de jeton (la propriété
+     * n'existait pas quand il a été sérialisé) : on lui en donne un à la volée,
+     * ce qui revient à l'ancien comportement — un fichier par essai.
+     */
+    private function chemin(): string
+    {
+        if (empty($this->jeton)) {
+            $this->jeton = (string) Str::uuid();
         }
+
+        return 'exports/en-attente/' . $this->jeton . '.xlsx';
     }
 
     /**
@@ -219,9 +305,18 @@ class ExportChargementItemDataJob implements ShouldQueue
      * vu « votre fichier est en cours de préparation », et puis plus rien —
      * c'est exactement la plainte qui a mené à cette correction.
      *
-     * ⚠️ L'envoi est lui-même enveloppé : si c'est le mail qui est en panne,
-     * cette méthode échouerait à son tour et masquerait la cause d'origine dans
-     * les journaux.
+     * ⚠️ DEUX CAS, SELON QUE LE CLASSEUR A ÉTÉ ÉCRIT OU NON.
+     *
+     *   - Il est sur le disque : seul le MAIL a échoué (le cas du 23/10). On le
+     *     confie à l'application (table export_files) : le demandeur le verra
+     *     à sa prochaine connexion, avec un bouton de téléchargement. Ce canal
+     *     ne dépend pas du serveur de mail, qui est justement en panne.
+     *   - Il n'y est pas : c'est sa fabrication qui a échoué. Il n'y a rien à
+     *     proposer, seulement à prévenir.
+     *
+     * ⚠️ Le mail d'avertissement est tenté quand même — 42 minutes ont passé,
+     * le serveur est peut-être revenu — mais il est enveloppé : s'il échoue à
+     * son tour, il ne doit pas masquer la cause d'origine dans les journaux.
      */
     public function failed(\Throwable $erreur): void
     {
@@ -231,15 +326,22 @@ class ExportChargementItemDataJob implements ShouldQueue
             'erreur' => $erreur->getMessage(),
         ]);
 
+        $fichier = $this->confierLeClasseur();
+
+        $message = $fichier
+            ? "Votre extraction « {$this->filename} » est prête, mais elle n'a pas pu vous être envoyée par mail.\n\n"
+                . "Téléchargez-la ici (connexion requise), jusqu'au {$fichier->expires_at->format('d/m/Y')} :\n"
+                . route('backend.export-files.download', $fichier) . "\n\n"
+                . "Elle vous est aussi proposée dans SNT, à votre prochaine connexion.\n\n"
+            : "Votre extraction « {$this->filename} » n'a pas pu être générée.\n\n"
+                . "Merci de relancer la demande dans quelques minutes. "
+                . "Si le problème persiste, contactez l'équipe SNT en indiquant la référence du chargement.\n\n";
+
         try {
             Mail::raw(
-                "Bonjour,\n\n"
-                    . "Votre extraction « {$this->filename} » n'a pas pu être générée.\n\n"
-                    . "Merci de relancer la demande dans quelques minutes. "
-                    . "Si le problème persiste, contactez l'équipe SNT en indiquant la référence du chargement.\n\n"
-                    . "SNT",
-                function ($message) {
-                    $message->to($this->email)->subject("SNT | Votre extraction n'a pas abouti");
+                "Bonjour,\n\n" . $message . "SNT",
+                function ($mail) {
+                    $mail->to($this->email)->subject("SNT | Votre extraction n'a pas abouti");
                 }
             );
         } catch (\Throwable $envoiEnEchec) {
@@ -247,6 +349,37 @@ class ExportChargementItemDataJob implements ShouldQueue
                 'erreur' => $envoiEnEchec->getMessage(),
             ]);
         }
+    }
+
+    /**
+     * Garde le classeur non livré et le rattache à son demandeur.
+     *
+     * @return ExportFile|null  null si aucun classeur n'a été écrit, ou si le
+     *                          demandeur est inconnu (un fichier que personne
+     *                          ne peut réclamer est supprimé, pas gardé).
+     */
+    private function confierLeClasseur(): ?ExportFile
+    {
+        $chemin = $this->chemin();
+
+        if (! Storage::disk('local')->exists($chemin)) {
+            return null;
+        }
+
+        $userId = $this->queryChargementItem['userId'] ?? null;
+
+        if (empty($userId)) {
+            Storage::disk('local')->delete($chemin);
+
+            return null;
+        }
+
+        return ExportFile::create([
+            'user_id' => $userId,
+            'filename' => $this->filename . '.xlsx',
+            'path' => $chemin,
+            'expires_at' => now()->addDays(ExportFile::DUREE_DE_CONSERVATION_EN_JOURS),
+        ]);
     }
 
     /**
