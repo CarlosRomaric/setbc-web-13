@@ -206,4 +206,250 @@ class ChargementItemExportTest extends TestCase
 
         $this->assertSame([], $this->scellesDuFichier($this->gerant, $vide->id));
     }
+
+    // ------------------------------------------------------------------------
+    // 🐞 « JE N'AI JAMAIS REÇU LE FICHIER »
+    // ------------------------------------------------------------------------
+    //
+    // Des coopératives ne recevaient rien, sans aucun message d'erreur. Les
+    // tests qui suivent couvrent chacune des causes trouvées.
+
+    /**
+     * Un scellé chargé dont on ne retrouve pas l'achat.
+     *
+     * Avant, la ligne était fabriquée par une chaîne « ->purchaseItem->first()
+     * ->purchase->farmer » sans filet : ce seul scellé levait « Attempt to read
+     * property on null », et le fichier ENTIER était perdu — pour tout le monde,
+     * à chaque tentative.
+     */
+    public function test_un_scelle_sans_achat_ne_fait_pas_tomber_le_fichier(): void
+    {
+        // '0724000009999' n'a jamais été acheté : chargementScanne() crée le
+        // scellé, mais aucune ligne d'achat ne porte ce code. Le sac acheté est
+        // NEUF : un scellé ne peut figurer que dans un seul chargement (clé
+        // unique), et ceux du décor sont déjà pris.
+        $this->acheter($this->delegueA, ['0724000000021' => 60]);
+        $chargement = $this->chargementScanne(['0724000000021', '0724000009999']);
+
+        $job = new ExportChargementItemDataJob(
+            ['userId' => $this->gerant->id, 'chargement_id' => $chargement->id],
+            'destinataire@example.test',
+            'fichier-de-test'
+        );
+
+        $lignes = $job->donnees();
+
+        $this->assertCount(2, $lignes, 'Les deux sacs doivent sortir, y compris le sac orphelin.');
+
+        $orphelin = collect($lignes)->first(function ($ligne) {
+            return trim($ligne['scellé']) === '0724000009999';
+        });
+
+        $this->assertNotNull($orphelin);
+        $this->assertSame('', $orphelin['Producteur'], 'Le producteur introuvable laisse une cellule vide.');
+        $this->assertSame('', $orphelin['Délégué']);
+    }
+
+    /**
+     * ⚠️ LE NOMBRE DE REQUÊTES NE DOIT PAS GRANDIR AVEC LE CHARGEMENT.
+     *
+     * C'était la cause principale : quatre requêtes de plus PAR LIGNE (achats
+     * du scellé, achat, producteur, délégué). Un gros chargement dépassait
+     * alors la minute accordée par la file commune et le job était tué.
+     *
+     * On compare deux chargements de tailles différentes : avec le
+     * préchargement, ils coûtent le même nombre de requêtes.
+     */
+    public function test_le_cout_en_requetes_ne_depend_pas_du_nombre_de_sacs(): void
+    {
+        $this->acheter($this->delegueA, [
+            '0724000000011' => 60, '0724000000012' => 60, '0724000000013' => 60,
+            '0724000000014' => 60, '0724000000015' => 60, '0724000000016' => 60,
+        ]);
+
+        $petit = $this->chargementScanne(['0724000000011']);
+        $grand = $this->chargementScanne([
+            '0724000000012', '0724000000013', '0724000000014', '0724000000015', '0724000000016',
+        ]);
+
+        $this->assertSame(
+            $this->requetesPourExporter($petit->id),
+            $this->requetesPourExporter($grand->id),
+            'Un sac de plus ne doit coûter aucune requête de plus.'
+        );
+    }
+
+    /** Le nombre de requêtes SQL que coûte la fabrication des lignes. */
+    private function requetesPourExporter($chargementId): int
+    {
+        $job = new ExportChargementItemDataJob(
+            ['userId' => $this->gerant->id, 'chargement_id' => $chargementId],
+            'destinataire@example.test',
+            'fichier-de-test'
+        );
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $job->donnees();
+
+        $nombre = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $nombre;
+    }
+
+    /**
+     * Le réglage de la file.
+     *
+     * Sur la file commune (60 s, 3 tentatives), un export long était tué puis
+     * rejoué deux fois à l'identique, pour rien. Ce test regarde un réglage et
+     * non un résultat : c'est le réglage qui décidait du sort du fichier.
+     */
+    public function test_le_job_part_sur_la_file_des_exports(): void
+    {
+        $job = new ExportChargementItemDataJob(['chargement_id' => 'x'], 'a@example.test', 'f');
+
+        $this->assertSame('exports', $job->queue, 'File dédiée « exports » (600 s), pas la file commune (60 s).');
+        $this->assertSame(1, $job->tries, 'Rejouer un export trop long à l\'identique ne sert à rien.');
+
+        // Le délai doit rester sous le « retry_after » de redis, sinon un
+        // second worker reprendrait le job pendant que le premier travaille,
+        // et le demandeur recevrait deux fichiers.
+        $this->assertLessThan(config('queue.connections.redis.retry_after'), $job->timeout);
+        $this->assertLessThanOrEqual(600, $job->timeout, 'Le superviseur « exports » coupe à 600 s.');
+    }
+
+    /**
+     * De bout en bout : un vrai classeur, joint à un vrai mail.
+     *
+     * Le mailer de test est « array » (phpunit.xml) : il garde les messages au
+     * lieu de les envoyer, ce qui permet de vérifier la pièce jointe.
+     */
+    public function test_le_classeur_part_bien_par_mail(): void
+    {
+        $job = new ExportChargementItemDataJob(
+            ['userId' => $this->gerant->id, 'chargement_id' => $this->chargement->id],
+            'destinataire@example.test',
+            'document-du-chargement'
+        );
+
+        $job->handle();
+
+        $messages = $this->messagesEnvoyes();
+        $this->assertCount(1, $messages);
+
+        $message = $messages[0];
+        $this->assertArrayHasKey('destinataire@example.test', $message->getTo());
+
+        $pieces = array_values(array_filter($message->getChildren(), function ($partie) {
+            return $partie instanceof \Swift_Attachment;
+        }));
+
+        $this->assertCount(1, $pieces);
+        $this->assertSame('document-du-chargement.xlsx', $pieces[0]->getFilename());
+
+        // Un .xlsx est une archive ZIP : elle commence par « PK ».
+        $this->assertStringStartsWith('PK', $pieces[0]->getBody());
+
+        // Et le fichier temporaire n'est pas resté sur le disque. On ne regarde
+        // que les fichiers de CET export : le dossier en contient d'autres.
+        $restes = array_filter(
+            \Illuminate\Support\Facades\Storage::disk('local')->files('exports'),
+            function ($fichier) {
+                return \Illuminate\Support\Str::startsWith($fichier, 'exports/document-du-chargement-');
+            }
+        );
+        $this->assertSame([], array_values($restes));
+    }
+
+    /**
+     * ⚠️ UN ÉCHEC DOIT ÊTRE ANNONCÉ AU DEMANDEUR.
+     *
+     * Sans failed(), l'utilisateur voyait « votre fichier est en cours de
+     * préparation », puis plus rien. C'est exactement la plainte reçue.
+     */
+    public function test_un_echec_previent_le_demandeur(): void
+    {
+        $job = new ExportChargementItemDataJob(
+            ['chargement_id' => $this->chargement->id],
+            'destinataire@example.test',
+            'document-du-chargement'
+        );
+
+        $job->failed(new \RuntimeException('délai dépassé'));
+
+        $messages = $this->messagesEnvoyes();
+        $this->assertCount(1, $messages);
+        $this->assertArrayHasKey('destinataire@example.test', $messages[0]->getTo());
+        $this->assertStringContainsString("n'a pas abouti", $messages[0]->getSubject());
+    }
+
+    /** Les messages retenus par le mailer « array » de la suite de tests. */
+    private function messagesEnvoyes(): array
+    {
+        return array_values(
+            \Illuminate\Support\Facades\Mail::getSwiftMailer()->getTransport()->messages()->all()
+        );
+    }
+
+    // ------------------------------------------------------------------------
+    // LA FENÊTRE D'EXPORT
+    // ------------------------------------------------------------------------
+
+    /**
+     * Une adresse invalide est refusée DANS LA FENÊTRE.
+     *
+     * rules() existait mais n'était jamais appelée : l'adresse partait telle
+     * quelle et le mail se perdait. L'utilisateur doit l'apprendre tant qu'il a
+     * encore la fenêtre sous les yeux.
+     */
+    public function test_la_fenetre_refuse_une_adresse_invalide(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+
+        \Livewire\Livewire::actingAs($this->gerant)
+            ->test(\App\Http\Livewire\ChargementItem\ChargementItemExcel::class, [
+                'queryChargementItem' => ['userId' => $this->gerant->id, 'chargement_id' => $this->chargement->id],
+                'referenceChargement' => 'REF-TEST',
+            ])
+            ->set('email', 'coop.exemple.com')
+            ->call('exportSelected')
+            ->assertSet('emailError', 'Adresse email invalide');
+
+        \Illuminate\Support\Facades\Queue::assertNothingPushed();
+    }
+
+    public function test_la_fenetre_n_annonce_pas_un_fichier_sans_chargement(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+
+        \Livewire\Livewire::actingAs($this->gerant)
+            ->test(\App\Http\Livewire\ChargementItem\ChargementItemExcel::class, [
+                'queryChargementItem' => ['userId' => $this->gerant->id, 'chargement_id' => null],
+                'referenceChargement' => 'REF-TEST',
+            ])
+            ->set('email', 'coop@example.test')
+            ->call('exportSelected');
+
+        \Illuminate\Support\Facades\Queue::assertNothingPushed();
+    }
+
+    public function test_la_fenetre_envoie_le_job_sur_la_file_des_exports(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+
+        \Livewire\Livewire::actingAs($this->gerant)
+            ->test(\App\Http\Livewire\ChargementItem\ChargementItemExcel::class, [
+                'queryChargementItem' => ['userId' => $this->gerant->id, 'chargement_id' => $this->chargement->id],
+                'referenceChargement' => 'REF-TEST',
+            ])
+            ->set('email', ' coop@example.test ')
+            ->call('exportSelected');
+
+        \Illuminate\Support\Facades\Queue::assertPushedOn('exports', ExportChargementItemDataJob::class, function ($job) {
+            // L'espace saisie par mégarde autour de l'adresse a été retirée.
+            return $job->email === 'coop@example.test';
+        });
+    }
 }
