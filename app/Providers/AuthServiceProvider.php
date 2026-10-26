@@ -48,7 +48,11 @@ class AuthServiceProvider extends ServiceProvider
 
         // Developer gate
         Gate::define('viewDeveloper', function ($user) {
-            return $user->roles()->where('name', 'developer')->exists();
+            return $user->roles()->whereIn('name', ['DEVELOPER', 'developer'])->exists();
+        });
+
+        Gate::define('manageSealedFormats', function ($user) {
+            return $user->isAdmin() || Gate::forUser($user)->allows('viewDeveloper');
         });
     }
 }

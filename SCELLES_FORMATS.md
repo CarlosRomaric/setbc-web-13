@@ -13,7 +13,7 @@ Le format historique à 14 chiffres conserve ses règles. Aucun support de 24 ch
 
 ## Règles indépendantes des entreprises
 
-Les formats sont gérés dans la page Livewire **Gestion des scellés → Règles des scellés** (`/gestion-scelles/formats`), réservée au droit existant `viewDeveloper`. Le tableau affiche **ID**, **Regex** et **Nombre de coopératives**. Cliquer sur l'ID ouvre le formulaire de modification. Le tableau liste des règles, sans consulter ni générer les scellés.
+Les formats sont gérés dans la page Livewire **Gestion des scellés → Règles des scellés** (`/gestion-scelles/formats`), réservée aux rôles ADMINISTRATEUR et DEVELOPER via le droit `manageSealedFormats`. Le tableau affiche **ID**, **Regex** et **Nombre de coopératives**. Cliquer sur l'ID ouvre le formulaire de modification. Le tableau liste des règles, sans consulter ni générer les scellés.
 
 Le formulaire permet de saisir un nom, une regex ancrée de `^` à `$` sans délimiteurs, la longueur, le préfixe commun, les plages et les coopératives habilitées. La recherche des coopératives renvoie 25 résultats à la fois ; la sélection reste conservée entre les recherches. Une règle sans coopérative sélectionnée n'accorde aucune habilitation. L'enregistrement de la règle et des habilitations est atomique. La longueur d'une règle existante ne peut pas changer ; le format historique à 14 chiffres ne peut pas être redéfini.
 

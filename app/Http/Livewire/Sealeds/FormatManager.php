@@ -29,7 +29,7 @@ class FormatManager extends Component
 
     public function mount(): void
     {
-        Gate::authorize('viewDeveloper');
+        Gate::authorize('manageSealedFormats');
         $first = SealedFormat::orderBy('name')->first();
         if ($first) {
             $this->edit($first->code, false);
@@ -38,7 +38,7 @@ class FormatManager extends Component
 
     public function edit(string $code, bool $focus = true): void
     {
-        Gate::authorize('viewDeveloper');
+        Gate::authorize('manageSealedFormats');
         $format = SealedFormat::where('code', $code)->firstOrFail();
         $this->editingCode = $format->code;
         $this->name = $format->name;
@@ -57,7 +57,7 @@ class FormatManager extends Component
 
     public function create(): void
     {
-        Gate::authorize('viewDeveloper');
+        Gate::authorize('manageSealedFormats');
         $this->reset(['editingCode', 'name', 'regex', 'length', 'prefixLength', 'ranges', 'cooperativeIds',
             'cooperativeSearch']);
         $this->resetValidation();
@@ -67,7 +67,7 @@ class FormatManager extends Component
 
     public function addRange(): void
     {
-        Gate::authorize('viewDeveloper');
+        Gate::authorize('manageSealedFormats');
         if (count($this->ranges) < 50) {
             $this->ranges[] = ['from' => '', 'to' => ''];
         }
@@ -75,7 +75,7 @@ class FormatManager extends Component
 
     public function removeRange(int $index): void
     {
-        Gate::authorize('viewDeveloper');
+        Gate::authorize('manageSealedFormats');
         if (count($this->ranges) > 1) {
             unset($this->ranges[$index]);
             $this->ranges = array_values($this->ranges);
@@ -84,7 +84,7 @@ class FormatManager extends Component
 
     public function save(): void
     {
-        Gate::authorize('viewDeveloper');
+        Gate::authorize('manageSealedFormats');
         $this->validate([
             'name' => 'required|string|max:100',
             'regex' => 'required|string|max:1000',
@@ -152,7 +152,7 @@ class FormatManager extends Component
 
     public function render()
     {
-        Gate::authorize('viewDeveloper');
+        Gate::authorize('manageSealedFormats');
         $search = is_string($this->cooperativeSearch) ? substr($this->cooperativeSearch, 0, 100) : '';
         $cooperatives = Agribusiness::query()->when($search !== '', function ($query) use ($search) {
             $query->where(function ($query) use ($search) {
