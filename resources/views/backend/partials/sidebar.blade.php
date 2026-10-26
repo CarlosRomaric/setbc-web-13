@@ -566,7 +566,7 @@
             </a>
             @endif
 
-            @can('viewDeveloper')
+            @can('manageSealedFormats')
             <a href="{{ route('backend.sealeds.formats') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ request()->routeIs('backend.sealeds.formats') ? 'bg-customPrimary-light' : '' }}">
                 <span>Règles des scellés</span>
             </a>

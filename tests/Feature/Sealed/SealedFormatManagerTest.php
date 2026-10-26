@@ -7,6 +7,7 @@ use App\Http\Controllers\API\SealedArchiveController;
 use App\Models\Agribusiness;
 use App\Models\AgribusinessDelegationMapping;
 use App\Models\Delegation;
+use App\Models\Role;
 use App\Models\SealedFormat;
 use App\Models\SealedFormatAuthorization;
 use App\Models\User;
@@ -25,7 +26,7 @@ class SealedFormatManagerTest extends TestCase
     private function manager()
     {
         $user = User::factory()->create();
-        Gate::define('viewDeveloper', fn ($actor) => (string) $actor->id === (string) $user->id);
+        Gate::define('manageSealedFormats', fn ($actor) => (string) $actor->id === (string) $user->id);
 
         return Livewire::actingAs($user)->test(FormatManager::class);
     }
@@ -44,6 +45,35 @@ class SealedFormatManagerTest extends TestCase
         $user = User::factory()->create();
         $this->actingAs($user)->get(route('backend.sealeds.formats'))->assertForbidden();
         Livewire::actingAs($user)->test(FormatManager::class)->assertForbidden();
+    }
+
+    /** @dataProvider rolesHabilites */
+    public function test_les_roles_habilites_voient_le_menu_et_ouvrent_lecran(string $roleName): void
+    {
+        $user = User::factory()->create();
+        $role = Role::firstOrCreate(['name' => $roleName]);
+        $user->roles()->attach($role->id);
+
+        $this->assertTrue(Gate::forUser($user)->allows('manageSealedFormats'));
+        $this->assertSame($roleName === 'DEVELOPER', Gate::forUser($user)->allows('viewDeveloper'));
+        $this->actingAs($user)->get(route('backend.sealeds.formats'))->assertOk()
+            ->assertSee(route('backend.sealeds.formats'), false);
+        Livewire::actingAs($user)->test(FormatManager::class)->assertSee('Règles disponibles')
+            ->call('create')->assertHasNoErrors();
+    }
+
+    public function rolesHabilites(): array
+    {
+        return [['DEVELOPER'], ['ADMINISTRATEUR']];
+    }
+
+    public function test_une_delegation_ne_recoit_pas_le_droit_de_gerer_les_regex(): void
+    {
+        $user = User::factory()->create();
+        $role = Role::firstOrCreate(['name' => 'DELEGATION']);
+        $user->roles()->attach($role->id);
+        $this->assertFalse(Gate::forUser($user)->allows('manageSealedFormats'));
+        $this->actingAs($user)->get(route('backend.sealeds.formats'))->assertForbidden();
     }
 
     public function test_enregistrement_de_la_regex_et_des_seules_cooperatives_selectionnees(): void

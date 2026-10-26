@@ -5,7 +5,7 @@
 @endsection
 
 @section('content')
-    @can('viewDeveloper')
+    @can('manageSealedFormats')
         <div class="pt-4">
             <a href="{{ route('backend.sealeds.formats') }}" class="btn btn-primary">Gérer les règles des scellés</a>
         </div>
