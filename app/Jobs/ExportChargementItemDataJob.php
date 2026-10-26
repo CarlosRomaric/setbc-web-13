@@ -84,6 +84,9 @@ class ExportChargementItemDataJob implements ShouldQueue
         'Heure',
     ];
 
+    /** La position du poids dans ENTETES : la seule colonne écrite en nombre. */
+    public const COLONNE_POIDS = 0;
+
     public $queryChargementItem;
     public $email;
     public $filename;
@@ -146,10 +149,21 @@ class ExportChargementItemDataJob implements ShouldQueue
     {
         $query = $this->requete();
 
-        // null = rien ne DOIT être exporté (aucun chargement ciblé). On
-        // n'envoie alors aucun classeur : un fichier vide laisserait croire que
-        // le chargement ne contient rien.
+        // null = rien ne DOIT être exporté (aucun chargement ciblé, ou hors du
+        // périmètre du demandeur). On n'envoie alors AUCUN CLASSEUR — un
+        // fichier vide laisserait croire que le chargement ne contient rien —
+        // mais on PRÉVIENT le demandeur.
+        //
+        // ⚠️ SE TAIRE ICI, C'ÉTAIT REPRODUIRE LA PLAINTE D'ORIGINE. La fenêtre
+        // a déjà annoncé « votre fichier est en cours de préparation » ; un
+        // refus muet ne se distingue pas, pour l'utilisateur, d'un fichier
+        // perdu. La fenêtre vérifie le périmètre avant d'annoncer quoi que ce
+        // soit, donc ce cas devrait être rare — mais les droits peuvent changer
+        // entre le clic et l'exécution, et un appel direct ne passe pas par
+        // elle.
         if ($query === null) {
+            $this->prevenirDuRefus();
+
             return;
         }
 
@@ -168,8 +182,12 @@ class ExportChargementItemDataJob implements ShouldQueue
             $classeur->ecrireEntetes(self::ENTETES);
 
             // Une ligne lue, une ligne écrite : rien ne s'accumule en mémoire.
+            //
+            // La colonne 0 (le poids) part en NOMBRE : c'est sur elle que la
+            // coopérative fait la SOMME pour retrouver le tonnage du camion.
+            // L'ancien export (Laravel Excel) l'écrivait déjà ainsi.
             $query->lazy(500)->each(function (ChargementItem $row) use ($classeur) {
-                $classeur->ecrireLigne(array_values($this->ligne($row)));
+                $classeur->ecrireLigne(array_values($this->ligne($row)), null, [self::COLONNE_POIDS]);
             });
 
             $classeur->fermer($cheminComplet);
@@ -229,6 +247,32 @@ class ExportChargementItemDataJob implements ShouldQueue
                 'erreur' => $envoiEnEchec->getMessage(),
             ]);
         }
+    }
+
+    /**
+     * Le mail envoyé quand l'export est REFUSÉ (et non quand il échoue).
+     *
+     * Volontairement vague sur la raison : dire « ce chargement appartient à
+     * une autre coopérative » confirmerait à un curieux qu'il existe. Le
+     * détail est dans les journaux (voir requete()), pour l'équipe.
+     */
+    private function prevenirDuRefus(): void
+    {
+        if (empty($this->email)) {
+            return;
+        }
+
+        Mail::raw(
+            "Bonjour,\n\n"
+                . "Votre extraction « {$this->filename} » n'a pas été générée : ce chargement "
+                . "n'est pas accessible depuis votre compte.\n\n"
+                . "Rechargez la page du chargement puis relancez l'export. "
+                . "Si le problème persiste, contactez l'équipe SNT en indiquant la référence du chargement.\n\n"
+                . "SNT",
+            function ($message) {
+                $message->to($this->email)->subject("SNT | Votre extraction n'a pas abouti");
+            }
+        );
     }
 
     /**
@@ -369,10 +413,7 @@ class ExportChargementItemDataJob implements ShouldQueue
      */
     private function dansLePerimetre(User $user, $chargementId): bool
     {
-        return (new ChargementListService($user))
-            ->query()
-            ->whereKey($chargementId)
-            ->exists();
+        return (new ChargementListService($user))->contient($chargementId);
     }
 
     /**

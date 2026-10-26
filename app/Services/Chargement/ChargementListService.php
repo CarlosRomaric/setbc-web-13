@@ -186,6 +186,30 @@ class ChargementListService
         return $requete;
     }
 
+    /**
+     * Ce chargement fait-il partie de ce que ce compte a le droit de voir ?
+     *
+     * Une requête « exists » sur la liste cloisonnée — SANS les filtres de
+     * l'écran (recherche, dates, statut, campagne) : la question est un DROIT,
+     * pas ce que les filtres du moment affichent. C'est pourquoi on n'appelle
+     * pas query(), qui les applique.
+     *
+     * Sert aux exports du détail d'un chargement : la fenêtre la pose AVANT
+     * d'annoncer un fichier, le job la repose avant de l'écrire.
+     */
+    public function contient($chargementId): bool
+    {
+        if (empty($chargementId)) {
+            return false;
+        }
+
+        $requete = Chargement::query()->whereKey($chargementId);
+
+        $this->limiterAuPerimetre($requete);
+
+        return $requete->exists();
+    }
+
     // ------------------------------------------------------------------------
     // LE PÉRIMÈTRE
     // ------------------------------------------------------------------------

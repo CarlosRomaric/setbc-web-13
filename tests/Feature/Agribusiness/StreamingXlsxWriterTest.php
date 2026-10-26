@@ -94,6 +94,43 @@ class StreamingXlsxWriterTest extends TestCase
     }
 
     /**
+     * ⚠️ UNE COLONNE DEMANDÉE EN NOMBRE EST UN NOMBRE — ET SEULEMENT ELLE.
+     *
+     * Sur une cellule texte, la SOMME d'Excel répond 0 : c'est ce qui rendait
+     * la colonne des poids inutilisable dans l'export d'un chargement. On
+     * vérifie trois choses avec le lecteur indépendant :
+     *   - « 60.00 » (une colonne décimale lue en base) sort en nombre 60 ;
+     *   - une valeur non numérique dans cette colonne reste du texte, sans
+     *     corrompre le fichier ;
+     *   - les autres colonnes restent du texte : le comportement par défaut
+     *     des exports existants ne bouge pas.
+     */
+    public function test_seules_les_colonnes_demandees_sortent_en_nombre(): void
+    {
+        $chemin = $this->chemin();
+
+        $classeur = new StreamingXlsxWriter();
+        $classeur->ecrireEntetes(['Poids', 'Code']);
+        $classeur->ecrireLigne(['60.00', '0724000000001'], null, [0]);
+        $classeur->ecrireLigne(['', '0724000000002'], null, [0]);
+        $classeur->fermer($chemin);
+
+        $feuille = IOFactory::load($chemin)->getActiveSheet();
+
+        $this->assertSame(\PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_NUMERIC, $feuille->getCell('A2')->getDataType());
+        $this->assertEquals(60, $feuille->getCell('A2')->getValue());
+
+        // Le code du scellé n'a pas été demandé en nombre : il garde ses zéros.
+        // (PhpSpreadsheet relit nos cellules texte comme « inlineStr », pas
+        // « s » : on vérifie donc qu'elle n'est PAS numérique, et sa valeur.)
+        $this->assertNotSame(\PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_NUMERIC, $feuille->getCell('B2')->getDataType());
+        $this->assertSame('0724000000001', (string) $feuille->getCell('B2')->getValue());
+
+        // Une valeur vide dans la colonne numérique reste une cellule texte.
+        $this->assertNotSame(\PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_NUMERIC, $feuille->getCell('A3')->getDataType());
+    }
+
+    /**
      * ⚠️ L'EN-TÊTE EST EN GRAS — C'EST UNE EXIGENCE EXPLICITE.
      *
      * On ne se contente pas de vérifier que le fichier s'ouvre : on demande au

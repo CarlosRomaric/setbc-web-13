@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\ChargementItem;
 
 use App\Jobs\ExportChargementItemDataJob;
+use App\Services\Chargement\ChargementListService;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
 
@@ -110,6 +111,25 @@ class ChargementItemExcel extends ModalComponent
         // job vérifie qu'il appartient au périmètre de CE compte.
         $criteres = is_array($this->queryChargementItem) ? $this->queryChargementItem : [];
         $criteres['userId'] = auth()->id();
+
+        // 🔐 LE PÉRIMÈTRE EST VÉRIFIÉ ICI, AVANT D'ANNONCER QUOI QUE CE SOIT.
+        //
+        // Le job le revérifie, mais il tourne plus tard, dans un worker : un
+        // refus là-bas ne peut plus se dire que par mail. Ici, l'utilisateur a
+        // encore la fenêtre sous les yeux : on lui répond tout de suite, et on
+        // ne lui promet pas un fichier qui ne viendra pas.
+        //
+        // C'est la MÊME règle que l'écran des chargements et que le job
+        // (ChargementListService::contient) : une seule source, trois usages.
+        // auth()->user() est testé d'abord : sans compte (session expirée), le
+        // service ne peut pas être construit — et il n'y a de toute façon
+        // aucun périmètre à accorder.
+        if (! auth()->user()
+            || ! (new ChargementListService(auth()->user()))->contient($criteres['chargement_id'])) {
+            $this->alert('error', 'Ce chargement n\'est pas accessible depuis votre compte.');
+
+            return;
+        }
 
         ExportChargementItemDataJob::dispatch(
             $criteres,

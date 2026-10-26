@@ -2001,10 +2001,11 @@ return [
                     'file' => 'tests/Feature/Agribusiness/StreamingXlsxWriterTest.php',
                     'filter' => 'StreamingXlsxWriterTest',
                     'type' => 'feature',
-                    'count' => 6,
+                    'count' => 7,
                     'what' => "La classe qui fabrique le fichier .xlsx elle-même, ligne par ligne, sans "
                         . "passer par PhpSpreadsheet : validité du fichier, en-tête en gras, échappement "
-                        . "XML, nommage des colonnes au-delà de Z, et empreinte mémoire.",
+                        . "XML, nommage des colonnes au-delà de Z, colonnes numériques à la demande, et "
+                        . "empreinte mémoire.",
                     'why' => "L'export des coopératives mourait au-delà de ~7 500 lignes sur un worker "
                         . "limité à 128 Mo, parce que PhpSpreadsheet garde CHAQUE CELLULE en mémoire. "
                         . "Mesuré : 1 000 -> 70 Mo, 5 000 -> 110 Mo, 7 000 -> 124 Mo, 8 000 -> crash. Le "
@@ -2025,6 +2026,10 @@ return [
                         "L'en-tête en gras est vérifié en interrogeant la police relue, pas en supposant "
                             . "que styles.xml est correct : un index de style mal référencé passerait "
                             . "autrement inaperçu.",
+                        "⚠️ LES NOMBRES SONT UN CHOIX DE L'APPELANT, COLONNE PAR COLONNE. Par défaut "
+                            . "tout reste du texte (les exports existants ne changent pas) ; une colonne "
+                            . "demandée en nombre ne l'est que si la valeur EST un nombre — « 60.00 » "
+                            . "oui, « » ou « 1 500 » non, sans quoi Excel déclarerait le fichier corrompu.",
                         "⚠️ APRÈS Z VIENT AA, PAS BA. La numérotation des colonnes d'Excel n'est pas une "
                             . "base 26 ordinaire — il n'y a pas de « chiffre zéro ». Se tromper d'un cran "
                             . "décale les références de cellules et invalide le fichier.",
@@ -2306,7 +2311,7 @@ return [
                     'file' => 'tests/Feature/Chargement/ChargementItemExportTest.php',
                     'filter' => 'ChargementItemExportTest',
                     'type' => 'feature',
-                    'count' => 19,
+                    'count' => 21,
                     'what' => "L'extraction des éléments d'un chargement contient TOUT le chargement, y "
                         . "compris un sac chargé un mois plus tôt, et reste enfermée dans un seul "
                         . "chargement, celui de sa propre coopérative. Deux tests vérifient en outre "
@@ -2368,6 +2373,13 @@ return [
                         "🔐 LE userId EST IMPOSÉ PAR LA FENÊTRE (auth()->id()). Les critères sont une "
                             . "propriété publique Livewire, réécrivable dans le navigateur : un gérant "
                             . "y glissant l'identifiant d'un compte national exportait avec ses droits.",
+                        "⚠️ LE PÉRIMÈTRE EST VÉRIFIÉ DEUX FOIS, ET LE REFUS EST TOUJOURS DIT. La fenêtre "
+                            . "le vérifie AVANT d'annoncer un fichier (erreur immédiate) ; le job le "
+                            . "revérifie et, s'il refuse, ÉCRIT au demandeur sans joindre de classeur. Un "
+                            . "refus muet reproduisait exactement la plainte « jamais reçu ».",
+                        "⚠️ LE POIDS EST UNE CELLULE NUMÉRIQUE : sur du texte, la SOMME d'Excel répond 0 "
+                            . "et la coopérative ne retrouve plus le tonnage du camion. Le test relit la "
+                            . "pièce jointe avec PhpSpreadsheet.",
                     ],
                 ],
                 'chargement-mass-delete' => [
