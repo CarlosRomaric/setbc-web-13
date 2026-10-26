@@ -63,7 +63,8 @@ class SealedFormatPolicy
         }
         // La relation est mémorisée pour l'opération, sans cache persistant de révocation.
         $authorized = $agribusiness->sealedFormatAuthorizations->pluck('format')->all();
-        return array_intersect_key(self::definitions(), array_flip($authorized));
+        $active = array_filter(self::definitions(), fn ($format) => $format['active'] ?? true);
+        return array_intersect_key($active, array_flip($authorized));
     }
 
     public function enabled(?Agribusiness $agribusiness, ?string $code = null): bool

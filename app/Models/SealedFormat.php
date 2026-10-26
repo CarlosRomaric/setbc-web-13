@@ -8,6 +8,7 @@ class SealedFormat extends Model
         'length' => 'integer',
         'prefix_length' => 'integer',
         'ranges' => 'array',
+        'is_active' => 'boolean',
     ];
 
     public function definition(): array

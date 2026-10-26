@@ -68,6 +68,16 @@ class SealedFormatPolicyTest extends TestCase
         $this->assertFalse(SealedFormatPolicy::matches('25010000001', $format));
     }
 
+    public function test_une_regle_supprimee_reserve_la_longueur_sans_accorder_dacces(): void
+    {
+        config(['sealed-formats.order_year_country_sequence.active' => false]);
+        $coop = $this->cooperativeAutorisee();
+        $this->assertTrue(SealedFormatPolicy::isNewFormat('25010000001'));
+        $this->assertSame([], (new SealedFormatPolicy())->allowedFormats($coop));
+        $this->expectException(ValidationException::class);
+        (new SealedFormatPolicy())->assertCodes(['25010000001'], $coop);
+    }
+
     /** @dataProvider codes */
     public function test_plages_confirmees(string $code, bool $valid): void
     {

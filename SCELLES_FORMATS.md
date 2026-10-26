@@ -13,7 +13,9 @@ Le format historique à 14 chiffres conserve ses règles. Aucun support de 24 ch
 
 ## Règles indépendantes des entreprises
 
-Les formats sont gérés dans la page Livewire **Gestion des scellés → Règles des scellés** (`/gestion-scelles/formats`), réservée aux rôles ADMINISTRATEUR et DEVELOPER via le droit `manageSealedFormats`. Le tableau affiche **ID**, **Regex** et **Nombre de coopératives**. Cliquer sur l'ID ouvre le formulaire de modification. Le tableau liste des règles, sans consulter ni générer les scellés.
+Les formats sont gérés dans la page Livewire **Gestion des scellés → Règles des scellés** (`/gestion-scelles/formats`), réservée aux rôles ADMINISTRATEUR et DEVELOPER via le droit `manageSealedFormats`. Le tableau affiche **ID**, **Regex** et **Nombre de coopératives**. Les actions Modifier et Supprimer sont accessibles sur chaque ligne. L'ajout et la modification s'ouvrent dans une modal Livewire avec deux volets : Format du scellé et Coopératives. La liste est recherchable par nom ou regex et paginée. Le tableau liste des règles, sans consulter ni générer les scellés.
+
+La suppression ouvre une modal de confirmation, retire les habilitations et désactive la règle en base (`is_active = false`). Ses données sont conservées pour réserver le format, préserver les historiques et éviter de réactiver une règle initiale issue de la configuration. La migration `2026_10_26_120000_add_is_active_to_sealed_formats_table.php` doit être appliquée avant le déploiement de cette interface.
 
 Le formulaire permet de saisir un nom, une regex ancrée de `^` à `$` sans délimiteurs, la longueur, le préfixe commun, les plages et les coopératives habilitées. La recherche des coopératives renvoie 25 résultats à la fois ; la sélection reste conservée entre les recherches. Une règle sans coopérative sélectionnée n'accorde aucune habilitation. L'enregistrement de la règle et des habilitations est atomique. La longueur d'une règle existante ne peut pas changer ; le format historique à 14 chiffres ne peut pas être redéfini.
 
@@ -88,7 +90,7 @@ Le code TPE ne figure pas dans ce dépôt. Son adaptation au contrat, le téléc
 
 ## Vérification
 
-Les nouveaux tests couvrent plusieurs formats de même longueur, les plages discontinues, les bornes, les formats invalides, les autorisations, l'achat direct et synchronisé, la recréation au scan, les attributions, le contrat API des deux générations de TPE et une seule lecture d'autorisation pour un lot de 1 000 codes après chargement du registre. Les tests Livewire ajoutés couvrent les accès, la sauvegarde, les regex et bornes invalides, la révocation, l'isolation des règles et les longueurs protégées.
+Les nouveaux tests couvrent plusieurs formats de même longueur, les plages discontinues, les bornes, les formats invalides, les autorisations, l'achat direct et synchronisé, la recréation au scan, les attributions, le contrat API des deux générations de TPE et une seule lecture d'autorisation pour un lot de 1 000 codes après chargement du registre. Les tests Livewire ajoutés couvrent les accès aux trois composants (liste, édition, suppression), la sauvegarde, les regex et bornes invalides, la révocation, l'isolation des règles, les longueurs protégées, la recherche et la suppression sans réactivation du format initial.
 
 Dans l'environnement de test décrit par `tests/README.md`, migrer exclusivement la base dédiée `setbc_testing`, puis lancer :
 
