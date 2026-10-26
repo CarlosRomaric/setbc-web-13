@@ -25,7 +25,7 @@ class ChargementItemTable extends DataTableComponent
     /**
      * Le chargement affiché, FIGÉ à l'ouverture de la page.
      *
-     * ⚠️ POURQUOI NE PAS RELIRE LA SESSION AU MOMENT DE L'EXPORT.
+     * POURQUOI NE PAS RELIRE LA SESSION AU MOMENT DE L'EXPORT.
      *
      * ChargementItemController range l'identifiant dans UNE case de session,
      * partagée par tous les onglets du navigateur. Un utilisateur qui ouvre le

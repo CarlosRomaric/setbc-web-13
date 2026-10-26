@@ -75,7 +75,7 @@ class ChargementItemExcel extends ModalComponent
             return;
         }
 
-        // ⚠️ rules() existait mais n'était jamais appelée : une adresse mal
+        // rules() existait mais n'était jamais appelée : une adresse mal
         // saisie (un « @ » oublié, une virgule à la place du point) partait quand même, et le
         // mail se perdait sans que personne ne le sache. On la vérifie donc ICI,
         // tant que l'utilisateur a encore la fenêtre sous les yeux.
@@ -97,7 +97,7 @@ class ChargementItemExcel extends ModalComponent
             return;
         }
 
-        // 🔐 L'IDENTITÉ VIENT DE LA SESSION, JAMAIS DU NAVIGATEUR.
+        // L'IDENTITÉ VIENT DE LA SESSION, JAMAIS DU NAVIGATEUR.
         //
         // $queryChargementItem est une propriété PUBLIQUE de ce composant : en
         // Livewire 2, elle fait l'aller-retour avec le navigateur à chaque
@@ -112,7 +112,7 @@ class ChargementItemExcel extends ModalComponent
         $criteres = is_array($this->queryChargementItem) ? $this->queryChargementItem : [];
         $criteres['userId'] = auth()->id();
 
-        // 🔐 LE PÉRIMÈTRE EST VÉRIFIÉ ICI, AVANT D'ANNONCER QUOI QUE CE SOIT.
+        // LE PÉRIMÈTRE EST VÉRIFIÉ ICI, AVANT D'ANNONCER QUOI QUE CE SOIT.
         //
         // Le job le revérifie, mais il tourne plus tard, dans un worker : un
         // refus là-bas ne peut plus se dire que par mail. Ici, l'utilisateur a
