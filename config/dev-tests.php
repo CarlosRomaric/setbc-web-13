@@ -2001,10 +2001,11 @@ return [
                     'file' => 'tests/Feature/Agribusiness/StreamingXlsxWriterTest.php',
                     'filter' => 'StreamingXlsxWriterTest',
                     'type' => 'feature',
-                    'count' => 6,
+                    'count' => 7,
                     'what' => "La classe qui fabrique le fichier .xlsx elle-même, ligne par ligne, sans "
                         . "passer par PhpSpreadsheet : validité du fichier, en-tête en gras, échappement "
-                        . "XML, nommage des colonnes au-delà de Z, et empreinte mémoire.",
+                        . "XML, nommage des colonnes au-delà de Z, colonnes numériques à la demande, et "
+                        . "empreinte mémoire.",
                     'why' => "L'export des coopératives mourait au-delà de ~7 500 lignes sur un worker "
                         . "limité à 128 Mo, parce que PhpSpreadsheet garde CHAQUE CELLULE en mémoire. "
                         . "Mesuré : 1 000 -> 70 Mo, 5 000 -> 110 Mo, 7 000 -> 124 Mo, 8 000 -> crash. Le "
@@ -2025,6 +2026,10 @@ return [
                         "L'en-tête en gras est vérifié en interrogeant la police relue, pas en supposant "
                             . "que styles.xml est correct : un index de style mal référencé passerait "
                             . "autrement inaperçu.",
+                        "⚠️ LES NOMBRES SONT UN CHOIX DE L'APPELANT, COLONNE PAR COLONNE. Par défaut "
+                            . "tout reste du texte (les exports existants ne changent pas) ; une colonne "
+                            . "demandée en nombre ne l'est que si la valeur EST un nombre — « 60.00 » "
+                            . "oui, « » ou « 1 500 » non, sans quoi Excel déclarerait le fichier corrompu.",
                         "⚠️ APRÈS Z VIENT AA, PAS BA. La numérotation des colonnes d'Excel n'est pas une "
                             . "base 26 ordinaire — il n'y a pas de « chiffre zéro ». Se tromper d'un cran "
                             . "décale les références de cellules et invalide le fichier.",
@@ -2306,11 +2311,15 @@ return [
                     'file' => 'tests/Feature/Chargement/ChargementItemExportTest.php',
                     'filter' => 'ChargementItemExportTest',
                     'type' => 'feature',
-                    'count' => 6,
+                    'count' => 21,
                     'what' => "L'extraction des éléments d'un chargement contient TOUT le chargement, y "
                         . "compris un sac chargé un mois plus tôt, et reste enfermée dans un seul "
                         . "chargement, celui de sa propre coopérative. Deux tests vérifient en outre "
-                        . "que ni le job ni la fenêtre n'exposent plus la moindre borne temporelle.",
+                        . "que ni le job ni la fenêtre n'exposent plus la moindre borne temporelle. "
+                        . "Huit autres vérifient que le fichier ARRIVE : un vrai classeur joint au "
+                        . "mail, un sac sans achat qui ne fait pas tomber le fichier, un coût en "
+                        . "requêtes qui ne grandit pas avec le chargement, la file « exports », un "
+                        . "mail d'échec au demandeur, et une fenêtre qui refuse une adresse invalide.",
                     'why' => "La période était OBLIGATOIRE et FORCÉE À SEPT JOURS : la date de fin était "
                         . "calculée à « début + 7 jours » et le champ était en lecture seule. Un "
                         . "chargement étalé sur trois semaines demandait donc trois extractions, à "
@@ -2341,6 +2350,73 @@ return [
                             . "se confondent pas, le premier n'envoie aucun mail.",
                         "⚠️ AUCUN TEST NE POSE DE SESSION : le job tourne dans un worker de queue, où "
                             . "il n'y en a pas. Tout ce dont il a besoin voyage dans ses paramètres.",
+                        "🐞 « JE N'AI JAMAIS REÇU LE FICHIER ». Des coopératives ne recevaient rien, "
+                            . "sans aucun message. Trois causes silencieuses : (1) la file commune "
+                            . "tuait le job à 60 s et le rejouait deux fois, alors que chaque ligne "
+                            . "coûtait QUATRE requêtes de plus (relations non préchargées) ; (2) un "
+                            . "seul scellé sans achat retrouvé levait « Attempt to read property on "
+                            . "null » et perdait le fichier ENTIER ; (3) aucun failed() ne prévenait "
+                            . "le demandeur.",
+                        "⚠️ LE TEST DU COÛT COMPARE DEUX CHARGEMENTS DE TAILLES DIFFÉRENTES. Avec le "
+                            . "préchargement, 1 sac et 5 sacs coûtent le même nombre de requêtes. Si "
+                            . "ce test casse, une relation lue ligne à ligne s'est réintroduite — et "
+                            . "le délai reviendra avec elle sur les gros chargements.",
+                        "⚠️ LE CLASSEUR EST JOINT PAR SON CONTENU, PAS PAR SON CHEMIN. attach(\$chemin) "
+                            . "ne lit le fichier qu'à la sérialisation du mail, parfois APRÈS sa "
+                            . "suppression dans le « finally ». Le test de bout en bout l'a révélé : il "
+                            . "échoue si l'on revient à attach().",
+                        "🔐 LE PÉRIMÈTRE EST CELUI DE L'ÉCRAN DES CHARGEMENTS (ChargementListService), "
+                            . "pas une copie : DELEGATION = sa délégation, CONSEIL/ADMINISTRATEUR/"
+                            . "DEVELOPER/PANELYS = le pays, coopérative = la sienne, sinon rien. "
+                            . "L'ancienne règle « filtrer SI le compte a une coopérative » ne bornait "
+                            . "un compte DELEGATION à RIEN : il exportait n'importe quelle région.",
+                        "🔐 LE userId EST IMPOSÉ PAR LA FENÊTRE (auth()->id()). Les critères sont une "
+                            . "propriété publique Livewire, réécrivable dans le navigateur : un gérant "
+                            . "y glissant l'identifiant d'un compte national exportait avec ses droits.",
+                        "⚠️ LE PÉRIMÈTRE EST VÉRIFIÉ DEUX FOIS, ET LE REFUS EST TOUJOURS DIT. La fenêtre "
+                            . "le vérifie AVANT d'annoncer un fichier (erreur immédiate) ; le job le "
+                            . "revérifie et, s'il refuse, ÉCRIT au demandeur sans joindre de classeur. Un "
+                            . "refus muet reproduisait exactement la plainte « jamais reçu ».",
+                        "⚠️ LE POIDS EST UNE CELLULE NUMÉRIQUE : sur du texte, la SOMME d'Excel répond 0 "
+                            . "et la coopérative ne retrouve plus le tonnage du camion. Le test relit la "
+                            . "pièce jointe avec PhpSpreadsheet.",
+                    ],
+                ],
+                'export-file-livraison' => [
+                    'name' => "Exports — le fichier survit à une panne de mail",
+                    'file' => 'tests/Feature/Chargement/ExportFileLivraisonTest.php',
+                    'filter' => 'ExportFileLivraisonTest',
+                    'type' => 'feature',
+                    'count' => 12,
+                    'what' => "Quand le serveur de mail refuse l'envoi, le classeur RESTE sur le disque pour "
+                        . "l'essai suivant ; si tous les essais échouent, il est confié à l'application "
+                        . "(table export_files), le mail d'avertissement porte un lien, et un bandeau le "
+                        . "propose au demandeur — à lui seul. La purge efface les fichiers expirés.",
+                    'why' => "🐞 LA VRAIE CAUSE DES EXPORTS JAMAIS REÇUS (Horizon, 23/10) : « Swift_TransportException: "
+                        . "Expected response code 250 but got an empty response ». Le classeur était prêt ; "
+                        . "le serveur de mail raccrochait, tout l'après-midi, puis il est revenu. Trois essais "
+                        . "à la suite tombaient tous dans la même panne, et le fichier était perdu.",
+                    'guards' => [
+                        "⚠️ LA PANNE EST SIMULÉE avec l'exception exacte vue en production (doublure de la "
+                            . "façade Mail). On ne teste pas Swiftmailer : on teste ce que NOTRE code fait "
+                            . "quand l'envoi échoue.",
+                        "⚠️ LE JETON EST FIXÉ À LA CRÉATION DU JOB et voyage dans sa charge : chaque essai "
+                            . "écrit au même endroit, et failed() sait où retrouver le classeur. Un nom "
+                            . "aléatoire par essai rendrait le fichier introuvable après le dernier.",
+                        "🔐 LE TÉLÉCHARGEMENT EST RÉSERVÉ AU PROPRIÉTAIRE, et un autre compte reçoit 404 "
+                            . "(pas 403) : il n'apprend même pas que le fichier existe. Le navigateur désigne "
+                            . "une ligne de export_files, jamais un chemin de fichier.",
+                        "⚠️ LE BANDEAU NE DÉPEND PAS DU MAIL : c'est tout son intérêt. Le mail qui annonce le "
+                            . "lien passe par le même serveur, qui peut être encore en panne.",
+                        "⚠️ LA PURGE EFFACE LE FICHIER AVANT LA LIGNE : l'inverse laisserait sur le disque un "
+                            . "classeur avec des noms de producteurs que plus rien ne référence.",
+                        "🐞 PIÈGE SQL SERVER : un identifiant peut revenir en MAJUSCULES (uniqueidentifier) ou "
+                            . "complété d'espaces (nchar). Une égalité stricte refusait au propriétaire son "
+                            . "propre fichier, en QA/PROD seulement. D'où user_id en char(36) et une "
+                            . "comparaison insensible à la casse ; le test reproduit la majuscule.",
+                        "⚠️ SEULE LA PANNE DE MAIL EST RÉESSAYÉE. Une erreur de fabrication du classeur fait "
+                            . "échouer le job tout de suite (fail()), sans attendre 42 minutes ni tenter "
+                            . "d'envoyer quoi que ce soit.",
                     ],
                 ],
                 'chargement-mass-delete' => [

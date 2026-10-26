@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\ChargementItem;
 
 use App\Jobs\ExportChargementItemDataJob;
+use App\Services\Chargement\ChargementListService;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
 
@@ -74,8 +75,64 @@ class ChargementItemExcel extends ModalComponent
             return;
         }
 
+        // rules() existait mais n'était jamais appelée : une adresse mal
+        // saisie (un « @ » oublié, une virgule à la place du point) partait quand même, et le
+        // mail se perdait sans que personne ne le sache. On la vérifie donc ICI,
+        // tant que l'utilisateur a encore la fenêtre sous les yeux.
+        $this->email = trim($this->email);
+
+        if (! filter_var($this->email, FILTER_VALIDATE_EMAIL)) {
+            $this->emailError = 'Adresse email invalide';
+            $this->alert('error', 'Adresse email invalide');
+
+            return;
+        }
+
+        // Sans chargement ciblé, le job refuse d'exporter (voir
+        // ExportChargementItemDataJob::requete()) — à raison, mais en silence.
+        // On le dit ici plutôt que d'annoncer un fichier qui ne viendra pas.
+        if (empty($this->queryChargementItem['chargement_id'] ?? null)) {
+            $this->alert('error', 'Chargement introuvable : rechargez la page puis relancez l\'export.');
+
+            return;
+        }
+
+        // L'IDENTITÉ VIENT DE LA SESSION, JAMAIS DU NAVIGATEUR.
+        //
+        // $queryChargementItem est une propriété PUBLIQUE de ce composant : en
+        // Livewire 2, elle fait l'aller-retour avec le navigateur à chaque
+        // échange, et rien n'empêche de la modifier en chemin. Or c'est le
+        // « userId » qui décide du périmètre de l'export. Un gérant qui y
+        // glissait l'identifiant d'un compte national exportait avec les droits
+        // de ce compte — le chargement d'une autre coopérative, par exemple.
+        //
+        // On écrase donc la valeur reçue par celle du compte réellement
+        // connecté. Le chargement_id, lui, peut rester celui du navigateur : le
+        // job vérifie qu'il appartient au périmètre de CE compte.
+        $criteres = is_array($this->queryChargementItem) ? $this->queryChargementItem : [];
+        $criteres['userId'] = auth()->id();
+
+        // LE PÉRIMÈTRE EST VÉRIFIÉ ICI, AVANT D'ANNONCER QUOI QUE CE SOIT.
+        //
+        // Le job le revérifie, mais il tourne plus tard, dans un worker : un
+        // refus là-bas ne peut plus se dire que par mail. Ici, l'utilisateur a
+        // encore la fenêtre sous les yeux : on lui répond tout de suite, et on
+        // ne lui promet pas un fichier qui ne viendra pas.
+        //
+        // C'est la MÊME règle que l'écran des chargements et que le job
+        // (ChargementListService::contient) : une seule source, trois usages.
+        // auth()->user() est testé d'abord : sans compte (session expirée), le
+        // service ne peut pas être construit — et il n'y a de toute façon
+        // aucun périmètre à accorder.
+        if (! auth()->user()
+            || ! (new ChargementListService(auth()->user()))->contient($criteres['chargement_id'])) {
+            $this->alert('error', 'Ce chargement n\'est pas accessible depuis votre compte.');
+
+            return;
+        }
+
         ExportChargementItemDataJob::dispatch(
-            $this->queryChargementItem,
+            $criteres,
             $this->email,
             $this->nomDuFichier()
         );
