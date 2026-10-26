@@ -21,6 +21,20 @@ class ChargementItemTable extends DataTableComponent
 {
     use LivewireAlert;
     public $referenceChargement;
+
+    /**
+     * Le chargement affiché, FIGÉ à l'ouverture de la page.
+     *
+     * ⚠️ POURQUOI NE PAS RELIRE LA SESSION AU MOMENT DE L'EXPORT.
+     *
+     * ChargementItemController range l'identifiant dans UNE case de session,
+     * partagée par tous les onglets du navigateur. Un utilisateur qui ouvre le
+     * chargement A, puis le chargement B dans un second onglet, et revient
+     * exporter depuis le premier, recevait le contenu de B sous le nom de A.
+     * Lu une fois au montage, l'identifiant reste celui de la page affichée.
+     */
+    public $chargementId;
+
     protected $listeners = [
         'refreshList'   => 'query',
         'triggerExport' => 'exportSelected',
@@ -44,7 +58,7 @@ class ChargementItemTable extends DataTableComponent
             'end_date' => $this->getFilter('end_date'),
             'year_id' => session()->get('year_purchase_id') ?? session()->get('year_id'),
             'userId' => auth()->id(),
-            'chargement_id' => session()->get('chargement_id')
+            'chargement_id' => $this->chargementId
         ];
 
         $this->emit('openModal', 'chargement-item.chargement-item-excel',['queryChargementItem'=>$queryChargementItem, 'referenceChargement'=>$this->referenceChargement]);
@@ -56,6 +70,7 @@ class ChargementItemTable extends DataTableComponent
     public function mount()
     {
         $this->lot = new Lot();
+        $this->chargementId = session()->get('chargement_id');
     }
 
     public function filters():array
@@ -141,7 +156,7 @@ class ChargementItemTable extends DataTableComponent
                 $chargementItem = ChargementItem::query()
                 ->with('sealed', 'user')
                 ->orderByDesc('created_at')
-                ->where('chargement_id', '=', session()->get('chargement_id'))
+                ->where('chargement_id', '=', $this->chargementId)
                 ->whereHas('user', function ($q) {
                     $q->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
                 })

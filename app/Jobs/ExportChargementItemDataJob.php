@@ -3,17 +3,18 @@
 namespace App\Jobs;
 
 use App\Models\User;
+use Illuminate\Support\Str;
 use Illuminate\Bus\Queueable;
 use App\Models\ChargementItem;
+use App\Exports\StreamingXlsxWriter;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Bus\Dispatchable;
-use App\Http\Livewire\ExportExcel\ExportExcel;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 /**
  * ============================================================================
@@ -29,16 +30,82 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
  * ----------------------------------------------------------------------------
  *
  * D'où la façon dont le périmètre est écrit plus bas : le chargement ciblé est
- * EXIGÉ, et non « appliqué s'il est présent ». Voir donnees() pour le détail du
+ * EXIGÉ, et non « appliqué s'il est présent ». Voir requete() pour le détail du
  * défaut que cela ferme.
+ *
+ * ----------------------------------------------------------------------------
+ *  🐞 « JE N'AI JAMAIS REÇU LE FICHIER » — TROIS CAUSES, TOUTES SILENCIEUSES
+ * ----------------------------------------------------------------------------
+ *
+ * Des coopératives signalaient ne rien recevoir. L'utilisateur voyait « votre
+ * fichier est en cours de préparation », puis plus rien. Trois défauts y
+ * menaient, et aucun ne laissait de trace côté utilisateur :
+ *
+ *   1. LE DÉLAI. Le job partait sur la file commune : 60 secondes, 3
+ *      tentatives. Or chaque ligne déclenchait QUATRE requêtes de plus (le
+ *      scellé, son achat, le producteur, le délégué n'étaient pas préchargés).
+ *      Un gros chargement dépassait la minute, était tué, rejoué deux fois à
+ *      l'identique, puis abandonné. → file « exports », 600 s, une tentative,
+ *      relations préchargées.
+ *
+ *   2. UNE SEULE DONNÉE MANQUANTE. La ligne était fabriquée par une chaîne
+ *      « $row->sealed->purchaseItem->first()->purchase->farmer->lastname ». Un
+ *      seul scellé sans achat retrouvé, un seul achat sans producteur, et
+ *      c'était « Attempt to read property on null » : TOUT le fichier était
+ *      perdu pour une seule ligne incomplète. → ligne() tolère les trous.
+ *
+ *   3. PERSONNE N'ÉTAIT PRÉVENU. Il n'y avait pas de failed(). → failed()
+ *      écrit au demandeur.
+ *
+ * Le classeur est en outre écrit AU FIL DE L'EAU (StreamingXlsxWriter) et non
+ * plus monté en mémoire : Laravel Excel meurt vers 7 500 lignes dans un worker
+ * à 128 Mo, quel que soit le format. Un chargement de camion n'en est pas loin.
  */
 class ExportChargementItemDataJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    /**
+     * Les intitulés des colonnes, dans l'ordre.
+     *
+     * Ils vivent ICI, une seule fois : ligne() fabrique ses cellules dans le
+     * même ordre, et un fichier sans aucune ligne garde quand même ses
+     * en-têtes — sans quoi le destinataire recevrait un classeur entièrement
+     * vide, qu'il ne pourrait pas distinguer d'un bug.
+     */
+    public const ENTETES = [
+        'Quantité chargée (kg)',
+        'Producteur',
+        'scellé',
+        'Magasinier',
+        'Délégué',
+        'Date',
+        'Heure',
+    ];
+
     public $queryChargementItem;
     public $email;
     public $filename;
+
+    /**
+     * ⚠️ UNE SEULE TENTATIVE, ET C'EST DÉLIBÉRÉ.
+     *
+     * La file commune rejoue trois fois. Un traitement déterministe qui a
+     * manqué de TEMPS ne se passera pas mieux à l'identique la fois suivante :
+     * on brûlait trois fois le délai pour rien. On échoue une bonne fois, et
+     * failed() prévient le demandeur. Même réglage que PurchaseExportDataJob.
+     */
+    public $tries = 1;
+
+    /**
+     * Le temps accordé à l'écriture du fichier.
+     *
+     * ⚠️ Doit rester INFÉRIEUR au « retry_after » de la connexion redis
+     * (config/queue.php : 1250 s). Sinon la file redonnerait le job à un second
+     * worker pendant que le premier travaille encore, et le demandeur recevrait
+     * deux fichiers identiques.
+     */
+    public $timeout = 600;
 
     /**
      * ⚠️ LA SIGNATURE A PERDU SES DEUX DATES.
@@ -55,61 +122,146 @@ class ExportChargementItemDataJob implements ShouldQueue
         $this->queryChargementItem = $queryChargementItem;
         $this->email = $email;
         $this->filename = $filename;
+
+        /**
+         * ⚠️ FILE DÉDIÉE : une extraction ne doit pas retarder les SMS.
+         *
+         * Sur la file commune, elle occuperait l'un des processus partagés avec
+         * les mails, les SMS et les synchronisations, et y serait tuée au bout
+         * de 60 secondes. Le superviseur « supervisor-exports »
+         * (config/horizon.php) lui accorde les 600 secondes ci-dessus.
+         */
+        $this->onQueue('exports');
     }
 
     /**
-     * Execute the job.
+     * Écrit le classeur, l'envoie, efface le fichier temporaire.
      *
-     * @return void
+     * ⚠️ Le fichier temporaire est supprimé dans un « finally » : même si le
+     * mail échoue, storage/app/exports ne doit pas se remplir en silence
+     * jusqu'à saturer le disque du serveur.
      */
     public function handle()
     {
-        $data = $this->donnees();
+        $query = $this->requete();
 
-        // null (et non un tableau vide) = rien ne DOIT être exporté. On n'envoie
-        // alors aucun mail : un classeur vide laisserait croire que le
-        // chargement ne contient rien.
-        if ($data === null) {
+        // null = rien ne DOIT être exporté (aucun chargement ciblé). On
+        // n'envoie alors aucun classeur : un fichier vide laisserait croire que
+        // le chargement ne contient rien.
+        if ($query === null) {
             return;
         }
 
-        if (empty($data)) {
-            $data[] = [
-                'Quantité chargée (kg)' => '',
-                'Producteur' => '',
-                'scellé' => '',
-                'Magasinier' => '',
-                'Délégué' => '',
-                'Date' => '',
-                'Heure' => ''
-            ];
+        // Un nom unique par exécution : deux exports lancés en même temps ne
+        // doivent pas s'écraser l'un l'autre.
+        $chemin = 'exports/' . Str::slug($this->filename) . '-' . Str::random(8) . '.xlsx';
+
+        // Le dossier n'est pas versionné : il est absent d'un serveur
+        // fraîchement déployé, et ZipArchive n'écrit pas dans un dossier qui
+        // n'existe pas.
+        Storage::disk('local')->makeDirectory('exports');
+        $cheminComplet = Storage::disk('local')->path($chemin);
+
+        try {
+            $classeur = new StreamingXlsxWriter('Chargement');
+            $classeur->ecrireEntetes(self::ENTETES);
+
+            // Une ligne lue, une ligne écrite : rien ne s'accumule en mémoire.
+            $query->lazy(500)->each(function (ChargementItem $row) use ($classeur) {
+                $classeur->ecrireLigne(array_values($this->ligne($row)));
+            });
+
+            $classeur->fermer($cheminComplet);
+
+            // ⚠️ LE CONTENU EST JOINT, PAS LE CHEMIN. attach($chemin) ne lit le
+            // fichier qu'au moment où le mail est sérialisé — parfois APRÈS le
+            // « finally » ci-dessous, qui l'a déjà effacé : le mail partirait
+            // alors en erreur. Le classeur est compressé (c'est un ZIP), il
+            // pèse peu : le lire ici ne remet pas en cause l'écriture en flux.
+            $contenu = file_get_contents($cheminComplet);
+
+            Mail::send([], [], function ($message) use ($contenu) {
+                $message->to([$this->email])
+                    ->subject('SNT | Extraction en excel')
+                    ->attachData($contenu, $this->filename . '.xlsx', [
+                        'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    ]);
+            });
+        } finally {
+            Storage::disk('local')->delete($chemin);
         }
-
-        $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
-
-        Mail::send([], [], function ($message) use ($filePath) {
-            $message->to([
-                    $this->email
-            ])->subject('SNT | Extraction en excel')
-            ->attachData($filePath, $this->filename .'.xlsx', [
-                'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            ]);
-        });
     }
 
     /**
-     * Les lignes du classeur.
+     * ⚠️ PRÉVENIR PLUTÔT QUE DE LAISSER ATTENDRE.
      *
-     * Extraite de handle() pour être TESTABLE : tant que la requête vivait au
-     * milieu de l'envoi du mail, aucun test ne pouvait vérifier ce que le
-     * fichier contient — or c'est précisément ce qui compte ici.
+     * Appelée par Laravel quand le job échoue définitivement : délai dépassé,
+     * donnée inattendue, serveur de mail en panne. Sans elle, l'utilisateur a
+     * vu « votre fichier est en cours de préparation », et puis plus rien —
+     * c'est exactement la plainte qui a mené à cette correction.
+     *
+     * ⚠️ L'envoi est lui-même enveloppé : si c'est le mail qui est en panne,
+     * cette méthode échouerait à son tour et masquerait la cause d'origine dans
+     * les journaux.
+     */
+    public function failed(\Throwable $erreur): void
+    {
+        Log::error("Extraction des éléments de chargement en échec pour {$this->email}", [
+            'fichier' => $this->filename,
+            'chargement_id' => $this->queryChargementItem['chargement_id'] ?? null,
+            'erreur' => $erreur->getMessage(),
+        ]);
+
+        try {
+            Mail::raw(
+                "Bonjour,\n\n"
+                    . "Votre extraction « {$this->filename} » n'a pas pu être générée.\n\n"
+                    . "Merci de relancer la demande dans quelques minutes. "
+                    . "Si le problème persiste, contactez l'équipe SNT en indiquant la référence du chargement.\n\n"
+                    . "SNT",
+                function ($message) {
+                    $message->to($this->email)->subject("SNT | Votre extraction n'a pas abouti");
+                }
+            );
+        } catch (\Throwable $envoiEnEchec) {
+            Log::error("Impossible de prévenir {$this->email} de l'échec de son extraction", [
+                'erreur' => $envoiEnEchec->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Les lignes du classeur, en tableau.
+     *
+     * Réservée aux TESTS et aux petits volumes : handle() n'y passe pas, il
+     * écrit en flux. Elle parcourt pourtant exactement la même requête et la
+     * même fabrique de ligne — ce qu'elle rend est donc ce que le fichier
+     * contient.
      *
      * @return array|null  Les lignes, ou null si rien ne doit être exporté.
      */
     public function donnees(): ?array
     {
+        $query = $this->requete();
+
+        if ($query === null) {
+            return null;
+        }
+
         $data = [];
 
+        $query->lazy(500)->each(function (ChargementItem $row) use (&$data) {
+            $data[] = $this->ligne($row);
+        });
+
+        return $data;
+    }
+
+    /**
+     * La requête du classeur, ou null si rien ne doit être exporté.
+     */
+    private function requete(): ?Builder
+    {
         // Récupérer les paramètres de la requête
         $user = User::find($this->queryChargementItem['userId'] ?? null);
         $chargement_id = $this->queryChargementItem['chargement_id'] ?? null;
@@ -118,18 +270,13 @@ class ExportChargementItemDataJob implements ShouldQueue
         //  LE PÉRIMÈTRE : UN CHARGEMENT, ET UN SEUL
         // ------------------------------------------------------------------
         //
-        // ⚠️ CE FILTRE N'EST PLUS CONDITIONNEL, ET C'EST LE POINT IMPORTANT.
+        // ⚠️ CE FILTRE N'EST PAS CONDITIONNEL, ET C'EST LE POINT IMPORTANT.
         //
         // Avant, le filtre sur le chargement — et avec lui le cloisonnement par
         // coopérative, écrit dans le même « if » — ne s'appliquait QUE si un
-        // chargement_id était présent. Or ce chargement_id vient de la SESSION
-        // (voir ChargementItemTable), et une session vide donne null : le
-        // filtre DISPARAISSAIT alors, et le classeur partait avec la totalité
-        // des éléments de chargement de la base, toutes coopératives mêlées.
-        //
-        // Tant que les deux dates étaient obligatoires, ce défaut restait borné
-        // à une semaine de données. Les retirer lui enlève ce garde-fou
-        // accidentel : d'où ce filtre, désormais EXIGÉ et non conditionnel.
+        // chargement_id était présent. Une valeur absente faisait DISPARAÎTRE
+        // le filtre, et le classeur partait avec la totalité des éléments de
+        // chargement de la base, toutes coopératives mêlées.
         //
         // C'est le même défaut que ExportChargementDataJob a déjà connu, et que
         // ChargementExportScopeTest protège depuis : une restriction qui
@@ -143,11 +290,26 @@ class ExportChargementItemDataJob implements ShouldQueue
             return null;
         }
 
-        // Construire la requête
+        // ⚠️ LE PRÉCHARGEMENT EST LA MOITIÉ DE LA CORRECTION DU DÉLAI.
+        //
+        // Sans lui, chaque ligne allait chercher séparément les achats du
+        // scellé, l'achat, le producteur et le délégué : quatre allers-retours
+        // vers la base PAR LIGNE. Ici, chaque relation est lue une fois par
+        // paquet de 500 lignes.
         $query = ChargementItem::query()
-            ->with('sealed', 'user')
+            ->with([
+                'user',
+                'sealed.purchaseItem.purchase.farmer',
+                'sealed.purchaseItem.purchase.user',
+            ])
             ->where('chargement_id', '=', $chargement_id)
-            ->orderByDesc('created_at');
+            // ⚠️ L'identifiant DÉPARTAGE les ex æquo. lazy() lit par paquets
+            // successifs (« les 500 suivants ») : sur un tri par date seule,
+            // deux sacs scannés à la même minute peuvent changer de place d'un
+            // paquet à l'autre — l'un sortirait deux fois, l'autre jamais. Et
+            // le mobile enregistre à la minute près : les ex æquo sont la norme.
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
 
         // Cloisonnement par coopérative, pour les comptes qui en ont une : un
         // gérant ne doit pas pouvoir extraire le chargement d'une autre
@@ -169,19 +331,46 @@ class ExportChargementItemDataJob implements ShouldQueue
         // incomplet que rien, à la lecture, ne distinguerait d'un fichier
         // complet.
 
-        // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
-        $query->lazy(500)->each(function ($row) use (&$data) {
-            $data[] = [
-                'Quantité chargée (kg)' => $row->weight,
-                'Producteur' => $row->sealed->purchaseItem->first()->purchase->farmer->lastname.' '.$row->sealed->purchaseItem->first()->purchase->farmer->firstname,
-                'scellé' => ' '.$row->sealed->code.'',
-                'Magasinier' => $row->user->firstname.' '.$row->user->lastname,
-                'Délégué' => $row->sealed->purchaseItem->first()->purchase->user->lastname.' '.$row->sealed->purchaseItem->first()->purchase->user->firstname,
-                'Date' => date("d-m-Y",strtotime($row->created_at)),
-                'Heure' => date("H:i:s",strtotime($row->created_at)),
-            ];
-        });
+        return $query;
+    }
 
-        return $data;
+    /**
+     * Une ligne du classeur.
+     *
+     * ⚠️ AUCUNE DONNÉE MANQUANTE NE DOIT FAIRE TOMBER LE FICHIER ENTIER.
+     *
+     * Le producteur et le délégué ne sont pas sur la ligne de chargement : on
+     * les retrouve en remontant scellé → achat (par le CODE du scellé, pas par
+     * une clé étrangère) → producteur / délégué. Chaque maillon peut manquer —
+     * un scellé saisi sans achat retrouvé, un compte supprimé. data_get()
+     * renvoie alors null au lieu de lever une erreur, et la cellule reste vide.
+     *
+     * Une cellule vide se voit et s'explique ; un fichier jamais reçu, non.
+     */
+    private function ligne(ChargementItem $row): array
+    {
+        // Le premier achat rattaché au scellé : un scellé n'est acheté qu'une
+        // fois, mais la relation est déclarée « plusieurs » (hasMany sur le code).
+        $achat = data_get($row, 'sealed.purchaseItem.0.purchase');
+
+        $ligne = [
+            $row->weight,
+            $this->nomComplet(data_get($achat, 'farmer.lastname'), data_get($achat, 'farmer.firstname')),
+            // L'espace devant le code empêche Excel de le prendre pour un
+            // nombre et d'en manger les zéros de tête.
+            ' ' . data_get($row, 'sealed.code'),
+            $this->nomComplet(data_get($row, 'user.firstname'), data_get($row, 'user.lastname')),
+            $this->nomComplet(data_get($achat, 'user.lastname'), data_get($achat, 'user.firstname')),
+            $row->created_at ? date('d-m-Y', strtotime($row->created_at)) : '',
+            $row->created_at ? date('H:i:s', strtotime($row->created_at)) : '',
+        ];
+
+        return array_combine(self::ENTETES, $ligne);
+    }
+
+    /** « Nom Prénom », sans espace orphelin quand l'un des deux manque. */
+    private function nomComplet(?string $premier, ?string $second): string
+    {
+        return trim($premier . ' ' . $second);
     }
 }

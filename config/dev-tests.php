@@ -2306,11 +2306,15 @@ return [
                     'file' => 'tests/Feature/Chargement/ChargementItemExportTest.php',
                     'filter' => 'ChargementItemExportTest',
                     'type' => 'feature',
-                    'count' => 6,
+                    'count' => 14,
                     'what' => "L'extraction des éléments d'un chargement contient TOUT le chargement, y "
                         . "compris un sac chargé un mois plus tôt, et reste enfermée dans un seul "
                         . "chargement, celui de sa propre coopérative. Deux tests vérifient en outre "
-                        . "que ni le job ni la fenêtre n'exposent plus la moindre borne temporelle.",
+                        . "que ni le job ni la fenêtre n'exposent plus la moindre borne temporelle. "
+                        . "Huit autres vérifient que le fichier ARRIVE : un vrai classeur joint au "
+                        . "mail, un sac sans achat qui ne fait pas tomber le fichier, un coût en "
+                        . "requêtes qui ne grandit pas avec le chargement, la file « exports », un "
+                        . "mail d'échec au demandeur, et une fenêtre qui refuse une adresse invalide.",
                     'why' => "La période était OBLIGATOIRE et FORCÉE À SEPT JOURS : la date de fin était "
                         . "calculée à « début + 7 jours » et le champ était en lecture seule. Un "
                         . "chargement étalé sur trois semaines demandait donc trois extractions, à "
@@ -2341,6 +2345,21 @@ return [
                             . "se confondent pas, le premier n'envoie aucun mail.",
                         "⚠️ AUCUN TEST NE POSE DE SESSION : le job tourne dans un worker de queue, où "
                             . "il n'y en a pas. Tout ce dont il a besoin voyage dans ses paramètres.",
+                        "🐞 « JE N'AI JAMAIS REÇU LE FICHIER ». Des coopératives ne recevaient rien, "
+                            . "sans aucun message. Trois causes silencieuses : (1) la file commune "
+                            . "tuait le job à 60 s et le rejouait deux fois, alors que chaque ligne "
+                            . "coûtait QUATRE requêtes de plus (relations non préchargées) ; (2) un "
+                            . "seul scellé sans achat retrouvé levait « Attempt to read property on "
+                            . "null » et perdait le fichier ENTIER ; (3) aucun failed() ne prévenait "
+                            . "le demandeur.",
+                        "⚠️ LE TEST DU COÛT COMPARE DEUX CHARGEMENTS DE TAILLES DIFFÉRENTES. Avec le "
+                            . "préchargement, 1 sac et 5 sacs coûtent le même nombre de requêtes. Si "
+                            . "ce test casse, une relation lue ligne à ligne s'est réintroduite — et "
+                            . "le délai reviendra avec elle sur les gros chargements.",
+                        "⚠️ LE CLASSEUR EST JOINT PAR SON CONTENU, PAS PAR SON CHEMIN. attach(\$chemin) "
+                            . "ne lit le fichier qu'à la sérialisation du mail, parfois APRÈS sa "
+                            . "suppression dans le « finally ». Le test de bout en bout l'a révélé : il "
+                            . "échoue si l'on revient à attach().",
                     ],
                 ],
                 'chargement-mass-delete' => [

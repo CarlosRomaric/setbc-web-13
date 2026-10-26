@@ -74,6 +74,28 @@ class ChargementItemExcel extends ModalComponent
             return;
         }
 
+        // ⚠️ rules() existait mais n'était jamais appelée : une adresse mal
+        // saisie (un « @ » oublié, une virgule à la place du point) partait quand même, et le
+        // mail se perdait sans que personne ne le sache. On la vérifie donc ICI,
+        // tant que l'utilisateur a encore la fenêtre sous les yeux.
+        $this->email = trim($this->email);
+
+        if (! filter_var($this->email, FILTER_VALIDATE_EMAIL)) {
+            $this->emailError = 'Adresse email invalide';
+            $this->alert('error', 'Adresse email invalide');
+
+            return;
+        }
+
+        // Sans chargement ciblé, le job refuse d'exporter (voir
+        // ExportChargementItemDataJob::requete()) — à raison, mais en silence.
+        // On le dit ici plutôt que d'annoncer un fichier qui ne viendra pas.
+        if (empty($this->queryChargementItem['chargement_id'] ?? null)) {
+            $this->alert('error', 'Chargement introuvable : rechargez la page puis relancez l\'export.');
+
+            return;
+        }
+
         ExportChargementItemDataJob::dispatch(
             $this->queryChargementItem,
             $this->email,
