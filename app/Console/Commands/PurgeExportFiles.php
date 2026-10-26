@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Storage;
  * Efface les exports non livrés dont le délai de conservation est passé : la
  * ligne de export_files ET le classeur sur le disque.
  *
- * ⚠️ LES DEUX, ET DANS CET ORDRE. Le fichier d'abord : si sa suppression
+ * LES DEUX, ET DANS CET ORDRE. Le fichier d'abord : si sa suppression
  * échoue, la ligne reste et la commande réessaiera demain. L'inverse laisserait
  * un classeur — avec des noms de producteurs — que plus rien ne référence, et
  * que plus personne ne nettoierait.

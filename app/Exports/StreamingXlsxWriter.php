@@ -68,7 +68,7 @@ use ZipArchive;
  *    utilisateurs reçoivent aujourd'hui, et le changer modifierait le contenu de
  *    leurs fichiers.
  *
- *    ⚠️ EXCEPTION SUR DEMANDE : ecrireLigne() accepte la liste des colonnes à
+ *    EXCEPTION SUR DEMANDE : ecrireLigne() accepte la liste des colonnes à
  *    écrire en NOMBRE. C'est un choix de l'appelant, colonne par colonne, et
  *    jamais un comportement par défaut : les exports existants ne changent pas.
  *    Il sert quand le destinataire doit CALCULER sur la colonne (une SOMME des
@@ -146,7 +146,7 @@ class StreamingXlsxWriter
             $reference = $this->lettreColonne($colonne) . $this->ligneCourante;
             $attributStyle = $style !== null ? ' s="' . $style . '"' : '';
 
-            // ⚠️ is_numeric, et pas un simple transtypage : « 60.00 » (une
+            // is_numeric, et pas un simple transtypage : « 60.00 » (une
             // colonne décimale lue en base) est un nombre, mais « 1 500 » ou
             // « » ne le sont pas. Les écrire tels quels dans un <v> produirait
             // un fichier qu'Excel refuse d'ouvrir.

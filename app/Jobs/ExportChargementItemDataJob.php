@@ -28,7 +28,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
  * ChargementItemExcel, la fenêtre qui déclenche ce job).
  *
  * ----------------------------------------------------------------------------
- *  ⚠️ UN FICHIER PARTI PAR MAIL NE SE RATTRAPE PAS
+ *  UN FICHIER PARTI PAR MAIL NE SE RATTRAPE PAS
  * ----------------------------------------------------------------------------
  *
  * D'où la façon dont le périmètre est écrit plus bas : le chargement ciblé est
@@ -36,7 +36,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
  * défaut que cela ferme.
  *
  * ----------------------------------------------------------------------------
- *  🐞 « JE N'AI JAMAIS REÇU LE FICHIER » — TROIS CAUSES, TOUTES SILENCIEUSES
+ *  « JE N'AI JAMAIS REÇU LE FICHIER » — TROIS CAUSES, TOUTES SILENCIEUSES
  * ----------------------------------------------------------------------------
  *
  * Des coopératives signalaient ne rien recevoir. L'utilisateur voyait « votre
@@ -59,7 +59,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
  *   3. PERSONNE N'ÉTAIT PRÉVENU. Il n'y avait pas de failed(). → failed()
  *      écrit au demandeur.
  *
- * ⚠️ MISE À JOUR APRÈS VÉRIFICATION EN PRODUCTION : la cause des échecs du
+ * MISE À JOUR APRÈS VÉRIFICATION EN PRODUCTION : la cause des échecs du
  * 23/10 était le SERVEUR DE MAIL (« Swift_TransportException: Expected
  * response code 250 but got an empty response »), qui a raccroché tout
  * l'après-midi puis est revenu. D'où les essais espacés ($backoff) et le
@@ -100,7 +100,7 @@ class ExportChargementItemDataJob implements ShouldQueue
     public $filename;
 
     /**
-     * ⚠️ QUATRE TENTATIVES, ESPACÉES — LA CAUSE RÉELLE ÉTAIT LE MAIL.
+     * QUATRE TENTATIVES, ESPACÉES — LA CAUSE RÉELLE ÉTAIT LE MAIL.
      *
      * Horizon l'a montré le 23/10 : « Swift_TransportException: Expected
      * response code 250 but got an empty response ». Le classeur était PRÊT ;
@@ -126,7 +126,7 @@ class ExportChargementItemDataJob implements ShouldQueue
     /**
      * L'identifiant du classeur, FIXÉ À LA CRÉATION DU JOB.
      *
-     * ⚠️ Il voyage dans la charge du job : il est donc le même à chaque essai.
+     * Il voyage dans la charge du job : il est donc le même à chaque essai.
      * Le classeur est toujours écrit au même endroit, et failed() — appelée
      * après le dernier essai — sait où retrouver celui qui n'a pas pu partir.
      */
@@ -135,7 +135,7 @@ class ExportChargementItemDataJob implements ShouldQueue
     /**
      * Le temps accordé à l'écriture du fichier.
      *
-     * ⚠️ Doit rester INFÉRIEUR au « retry_after » de la connexion redis
+     * Doit rester INFÉRIEUR au « retry_after » de la connexion redis
      * (config/queue.php : 1250 s). Sinon la file redonnerait le job à un second
      * worker pendant que le premier travaille encore, et le demandeur recevrait
      * deux fichiers identiques.
@@ -143,7 +143,7 @@ class ExportChargementItemDataJob implements ShouldQueue
     public $timeout = 600;
 
     /**
-     * ⚠️ LA SIGNATURE A PERDU SES DEUX DATES.
+     * LA SIGNATURE A PERDU SES DEUX DATES.
      *
      * Elles servaient à découper le contenu d'un chargement par date de saisie,
      * ce qui ne répond à aucune question métier : un chargement est déjà un
@@ -160,7 +160,7 @@ class ExportChargementItemDataJob implements ShouldQueue
         $this->jeton = (string) Str::uuid();
 
         /**
-         * ⚠️ FILE DÉDIÉE : une extraction ne doit pas retarder les SMS.
+         * FILE DÉDIÉE : une extraction ne doit pas retarder les SMS.
          *
          * Sur la file commune, elle occuperait l'un des processus partagés avec
          * les mails, les SMS et les synchronisations, et y serait tuée au bout
@@ -173,7 +173,7 @@ class ExportChargementItemDataJob implements ShouldQueue
     /**
      * Écrit le classeur, l'envoie, efface le fichier.
      *
-     * ⚠️ LE FICHIER N'EST EFFACÉ QU'APRÈS UN ENVOI RÉUSSI.
+     * LE FICHIER N'EST EFFACÉ QU'APRÈS UN ENVOI RÉUSSI.
      *
      * Si le mail échoue, le classeur RESTE sur le disque, toujours au même
      * endroit (voir $jeton) : l'essai suivant l'écrase, et si tous échouent,
@@ -191,7 +191,7 @@ class ExportChargementItemDataJob implements ShouldQueue
         // fichier vide laisserait croire que le chargement ne contient rien —
         // mais on PRÉVIENT le demandeur.
         //
-        // ⚠️ SE TAIRE ICI, C'ÉTAIT REPRODUIRE LA PLAINTE D'ORIGINE. La fenêtre
+        // SE TAIRE ICI, C'ÉTAIT REPRODUIRE LA PLAINTE D'ORIGINE. La fenêtre
         // a déjà annoncé « votre fichier est en cours de préparation » ; un
         // refus muet ne se distingue pas, pour l'utilisateur, d'un fichier
         // perdu. La fenêtre vérifie le périmètre avant d'annoncer quoi que ce
@@ -206,7 +206,7 @@ class ExportChargementItemDataJob implements ShouldQueue
 
         $chemin = $this->chemin();
 
-        // ⚠️ SEULE LA PANNE DE MAIL MÉRITE UN NOUVEL ESSAI.
+        // SEULE LA PANNE DE MAIL MÉRITE UN NOUVEL ESSAI.
         //
         // Les quatre essais espacés ($tries, $backoff) existent pour attendre
         // que le serveur de mail revienne. Une erreur pendant la FABRICATION du
@@ -217,7 +217,7 @@ class ExportChargementItemDataJob implements ShouldQueue
         // DE SUITE : $this->fail() saute les essais restants et appelle
         // failed(), qui prévient le demandeur.
         //
-        // ⚠️ fail() ne fait RIEN quand le job n'est pas exécuté par un worker
+        // fail() ne fait RIEN quand le job n'est pas exécuté par un worker
         // (handle() appelé directement) : l'erreur serait avalée sans bruit.
         // Dans ce cas, on la relance.
         try {
@@ -274,7 +274,7 @@ class ExportChargementItemDataJob implements ShouldQueue
 
         $classeur->fermer($cheminComplet);
 
-        // ⚠️ LE CONTENU EST JOINT, PAS LE CHEMIN. attach($chemin) ne lit le
+        // LE CONTENU EST JOINT, PAS LE CHEMIN. attach($chemin) ne lit le
         // fichier qu'au moment où le mail est sérialisé, ce qui n'est pas
         // forcément tout de suite. Le classeur est compressé (c'est un ZIP), il
         // pèse peu : le lire ici ne remet pas en cause l'écriture en flux.
@@ -298,14 +298,14 @@ class ExportChargementItemDataJob implements ShouldQueue
     }
 
     /**
-     * ⚠️ PRÉVENIR PLUTÔT QUE DE LAISSER ATTENDRE.
+     * PRÉVENIR PLUTÔT QUE DE LAISSER ATTENDRE.
      *
      * Appelée par Laravel quand le job échoue définitivement : délai dépassé,
      * donnée inattendue, serveur de mail en panne. Sans elle, l'utilisateur a
      * vu « votre fichier est en cours de préparation », et puis plus rien —
      * c'est exactement la plainte qui a mené à cette correction.
      *
-     * ⚠️ DEUX CAS, SELON QUE LE CLASSEUR A ÉTÉ ÉCRIT OU NON.
+     * DEUX CAS, SELON QUE LE CLASSEUR A ÉTÉ ÉCRIT OU NON.
      *
      *   - Il est sur le disque : seul le MAIL a échoué (le cas du 23/10). On le
      *     confie à l'application (table export_files) : le demandeur le verra
@@ -314,7 +314,7 @@ class ExportChargementItemDataJob implements ShouldQueue
      *   - Il n'y est pas : c'est sa fabrication qui a échoué. Il n'y a rien à
      *     proposer, seulement à prévenir.
      *
-     * ⚠️ Le mail d'avertissement est tenté quand même — 42 minutes ont passé,
+     * Le mail d'avertissement est tenté quand même — 42 minutes ont passé,
      * le serveur est peut-être revenu — mais il est enveloppé : s'il échoue à
      * son tour, il ne doit pas masquer la cause d'origine dans les journaux.
      */
@@ -448,7 +448,7 @@ class ExportChargementItemDataJob implements ShouldQueue
         //  LE PÉRIMÈTRE : UN CHARGEMENT, ET UN SEUL
         // ------------------------------------------------------------------
         //
-        // ⚠️ CE FILTRE N'EST PAS CONDITIONNEL, ET C'EST LE POINT IMPORTANT.
+        // CE FILTRE N'EST PAS CONDITIONNEL, ET C'EST LE POINT IMPORTANT.
         //
         // Avant, le filtre sur le chargement — et avec lui le cloisonnement par
         // coopérative, écrit dans le même « if » — ne s'appliquait QUE si un
@@ -469,7 +469,7 @@ class ExportChargementItemDataJob implements ShouldQueue
         }
 
         // ------------------------------------------------------------------
-        //  🔐 CE CHARGEMENT EST-IL DANS LE PÉRIMÈTRE DU DEMANDEUR ?
+        //  CE CHARGEMENT EST-IL DANS LE PÉRIMÈTRE DU DEMANDEUR ?
         // ------------------------------------------------------------------
         //
         // La réponse est demandée à ChargementListService, la classe qui
@@ -481,7 +481,7 @@ class ExportChargementItemDataJob implements ShouldQueue
         //   compte rattaché à une coopérative       sa seule coopérative
         //   tout autre compte                       rien
         //
-        // ⚠️ POURQUOI NE PAS RÉÉCRIRE LA RÈGLE ICI. Ce job portait sa propre
+        // POURQUOI NE PAS RÉÉCRIRE LA RÈGLE ICI. Ce job portait sa propre
         // version : « filtrer sur la coopérative SI le compte en a une ». Un
         // compte DELEGATION n'en a pas : il n'était donc borné à RIEN, et
         // pouvait extraire le chargement de n'importe quelle région. Une
@@ -489,7 +489,7 @@ class ExportChargementItemDataJob implements ShouldQueue
         // autre chose que la première ; une seule source, et l'écran et le
         // fichier ne peuvent plus diverger.
         //
-        // 🔐 Porte fermée si le demandeur est inconnu : sans compte, pas de
+        // Porte fermée si le demandeur est inconnu : sans compte, pas de
         // périmètre calculable, donc rien ne sort — et surtout pas « tout ».
         if (! $user || ! $this->dansLePerimetre($user, $chargement_id)) {
             Log::warning('Export des éléments de chargement refusé : chargement hors du périmètre du demandeur.', [
@@ -500,7 +500,7 @@ class ExportChargementItemDataJob implements ShouldQueue
             return null;
         }
 
-        // ⚠️ LE PRÉCHARGEMENT EST LA MOITIÉ DE LA CORRECTION DU DÉLAI.
+        // LE PRÉCHARGEMENT EST LA MOITIÉ DE LA CORRECTION DU DÉLAI.
         //
         // Sans lui, chaque ligne allait chercher séparément les achats du
         // scellé, l'achat, le producteur et le délégué : quatre allers-retours
@@ -513,7 +513,7 @@ class ExportChargementItemDataJob implements ShouldQueue
                 'sealed.purchaseItem.purchase.user',
             ])
             ->where('chargement_id', '=', $chargement_id)
-            // ⚠️ L'identifiant DÉPARTAGE les ex æquo. lazy() lit par paquets
+            // L'identifiant DÉPARTAGE les ex æquo. lazy() lit par paquets
             // successifs (« les 500 suivants ») : sur un tri par date seule,
             // deux sacs scannés à la même minute peuvent changer de place d'un
             // paquet à l'autre — l'un sortirait deux fois, l'autre jamais. Et
@@ -521,7 +521,7 @@ class ExportChargementItemDataJob implements ShouldQueue
             ->orderByDesc('created_at')
             ->orderByDesc('id');
 
-        // ⚠️ PLUS DE FILTRE « MAGASINIER DE MA COOPÉRATIVE » SUR LES LIGNES.
+        // PLUS DE FILTRE « MAGASINIER DE MA COOPÉRATIVE » SUR LES LIGNES.
         //
         // Il servait de cloisonnement quand le chargement n'était pas vérifié.
         // Le périmètre se décide maintenant UNE FOIS, sur le chargement
@@ -529,7 +529,7 @@ class ExportChargementItemDataJob implements ShouldQueue
         // qui sort. Le garder aurait aussi vidé le fichier d'un compte
         // DELEGATION rattaché par ailleurs à une coopérative.
 
-        // ⚠️ PLUS AUCUNE BORNE TEMPORELLE. Le chargement EST le périmètre, et
+        // PLUS AUCUNE BORNE TEMPORELLE. Le chargement EST le périmètre, et
         // les éléments qu'il contient partent tous. Ne pas réintroduire un
         // filtre sur created_at « pour alléger » : il produirait un fichier
         // incomplet que rien, à la lecture, ne distinguerait d'un fichier
@@ -552,7 +552,7 @@ class ExportChargementItemDataJob implements ShouldQueue
     /**
      * Une ligne du classeur.
      *
-     * ⚠️ AUCUNE DONNÉE MANQUANTE NE DOIT FAIRE TOMBER LE FICHIER ENTIER.
+     * AUCUNE DONNÉE MANQUANTE NE DOIT FAIRE TOMBER LE FICHIER ENTIER.
      *
      * Le producteur et le délégué ne sont pas sur la ligne de chargement : on
      * les retrouve en remontant scellé → achat (par le CODE du scellé, pas par

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
  *
  * Voir la migration create_export_files_table pour le pourquoi.
  *
- * 🔐 TROIS VERROUS, DANS CET ORDRE :
+ * TROIS VERROUS, DANS CET ORDRE :
  *
  *   1. la route est derrière « auth » : il faut être connecté ;
  *   2. le navigateur désigne une LIGNE de export_files, jamais un chemin de
@@ -45,7 +45,7 @@ class ExportFileController extends Controller
     /**
      * Le fichier appartient-il au compte connecté ?
      *
-     * ⚠️ NI « === » TEL QUEL, NI SENSIBLE À LA CASSE. Deux pièges de SQL Server,
+     * NI « === » TEL QUEL, NI SENSIBLE À LA CASSE. Deux pièges de SQL Server,
      * invisibles sous MySQL en local :
      *   - un identifiant peut revenir en MAJUSCULES (colonne uniqueidentifier) ;
      *   - une colonne nchar peut revenir complétée par des espaces.

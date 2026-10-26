@@ -204,14 +204,14 @@ class ChargementItemExportTest extends TestCase
     }
 
     // ------------------------------------------------------------------------
-    // 🔐 LE PÉRIMÈTRE DE CHAQUE PROFIL — celui de l'écran des chargements
+    // LE PÉRIMÈTRE DE CHAQUE PROFIL — celui de l'écran des chargements
     // ------------------------------------------------------------------------
     //
     // Le job ne réécrit plus la règle : il la demande à ChargementListService.
     // Ces tests vérifient que le fichier suit bien le tableau des profils.
 
     /**
-     * 🐞 LE DÉFAUT CORRIGÉ : un compte DELEGATION n'était borné à RIEN.
+     * LE DÉFAUT CORRIGÉ : un compte DELEGATION n'était borné à RIEN.
      *
      * L'ancienne règle « filtrer sur la coopérative SI le compte en a une » ne
      * s'appliquait pas à lui (il n'a pas de coopérative) : il pouvait extraire
@@ -243,7 +243,7 @@ class ChargementItemExportTest extends TestCase
         $this->assertCount(3, $this->scellesDuFichier($conseil, $this->chargement->id));
     }
 
-    /** 🔐 Demandeur inconnu : pas de périmètre calculable, donc rien — surtout pas « tout ». */
+    /** Demandeur inconnu : pas de périmètre calculable, donc rien — surtout pas « tout ». */
     public function test_sans_demandeur_rien_n_est_exporte(): void
     {
         $this->assertNull($this->scellesDuFichier(null, $this->chargement->id));
@@ -266,7 +266,7 @@ class ChargementItemExportTest extends TestCase
     }
 
     // ------------------------------------------------------------------------
-    // 🐞 « JE N'AI JAMAIS REÇU LE FICHIER »
+    // « JE N'AI JAMAIS REÇU LE FICHIER »
     // ------------------------------------------------------------------------
     //
     // Des coopératives ne recevaient rien, sans aucun message d'erreur. Les
@@ -309,7 +309,7 @@ class ChargementItemExportTest extends TestCase
     }
 
     /**
-     * ⚠️ LE NOMBRE DE REQUÊTES NE DOIT PAS GRANDIR AVEC LE CHARGEMENT.
+     * LE NOMBRE DE REQUÊTES NE DOIT PAS GRANDIR AVEC LE CHARGEMENT.
      *
      * C'était la cause principale : quatre requêtes de plus PAR LIGNE (achats
      * du scellé, achat, producteur, délégué). Un gros chargement dépassait
@@ -442,7 +442,7 @@ class ChargementItemExportTest extends TestCase
     }
 
     /**
-     * ⚠️ UN ÉCHEC DOIT ÊTRE ANNONCÉ AU DEMANDEUR.
+     * UN ÉCHEC DOIT ÊTRE ANNONCÉ AU DEMANDEUR.
      *
      * Sans failed(), l'utilisateur voyait « votre fichier est en cours de
      * préparation », puis plus rien. C'est exactement la plainte reçue.
@@ -464,7 +464,7 @@ class ChargementItemExportTest extends TestCase
     }
 
     /**
-     * ⚠️ UN REFUS DOIT ÊTRE ANNONCÉ, LUI AUSSI.
+     * UN REFUS DOIT ÊTRE ANNONCÉ, LUI AUSSI.
      *
      * Le job refuse un chargement hors du périmètre du demandeur. Se taire
      * reproduisait exactement la plainte d'origine : « fichier en cours de
@@ -545,7 +545,7 @@ class ChargementItemExportTest extends TestCase
     }
 
     /**
-     * 🔐 LA FENÊTRE VÉRIFIE LE PÉRIMÈTRE AVANT D'ANNONCER UN FICHIER.
+     * LA FENÊTRE VÉRIFIE LE PÉRIMÈTRE AVANT D'ANNONCER UN FICHIER.
      *
      * Le gérant d'une autre coopérative obtient une erreur TOUT DE SUITE, au
      * lieu de « votre fichier est en cours de préparation » suivi d'un refus
@@ -587,7 +587,7 @@ class ChargementItemExportTest extends TestCase
     }
 
     /**
-     * 🔐 UN userId FORGÉ DANS LE NAVIGATEUR EST IGNORÉ.
+     * UN userId FORGÉ DANS LE NAVIGATEUR EST IGNORÉ.
      *
      * Les critères de la fenêtre sont une propriété publique Livewire : le
      * navigateur peut les réécrire. Un gérant qui y plaçait l'identifiant d'un
