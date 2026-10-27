@@ -237,6 +237,18 @@
                 </div>
             </div>
 
+            <!-- Délégations régionales des producteurs -->
+            <div class="col-md-6 col-lg-4">
+                <div class="text-center developer-card">
+                    <i class="fas fa-map-location-dot tool-icon"></i>
+                    <h3>Délégations des producteurs</h3>
+                    <p class="text-muted">Attribuer une délégation régionale aux producteurs qui n'en ont pas, suivre ceux déjà régularisés et les exporter en Excel</p>
+                    <a href="{{ route('developer.delegations-producteurs') }}" class="btn btn-developer">
+                        Ouvrir
+                    </a>
+                </div>
+            </div>
+
             <!-- System Information -->
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">

@@ -606,6 +606,49 @@ return [
                     ],
                 ],
 
+                'delegations-producteurs-commande' => [
+                    'name' => "Commande d'attribution des délégations régionales",
+                    'file' => 'tests/Feature/Console/CompleterDelegationsProducteursTest.php',
+                    'filter' => 'CompleterDelegationsProducteursTest',
+                    'type' => 'feature',
+                    'count' => 9,
+                    'what' => "La commande farmers:completer-delegations, qui remplit farmers.delegation pour les "
+                        . "producteurs qui n'en ont pas : à partir du département, puis des 2 premiers chiffres "
+                        . "du matricule (comparés à delegations.identifier, « 15 » valant MAN), puis de la coopérative.",
+                    'why' => "Un producteur sans délégation disparaît des statistiques et des filtres par DR. "
+                        . "La commande écrit en masse : une erreur de règle touche des milliers de producteurs d'un coup.",
+                    'guards' => [
+                        "La simulation (sans --appliquer) ne modifie RIEN, et n'écrit aucune ligne de journal.",
+                        "Département et matricule en désaccord : le producteur est signalé, jamais tranché par le script.",
+                        "--kyc=0 --kyc=1 laisse intacts les autres statuts (un pré-enregistré « -2 » ne bouge pas).",
+                        "Chaque producteur modifié laisse UNE ligne dans farmer_delegation_regularisations "
+                            . "(lot, nom, KYC, avant, après, règle, compte) : c'est la base du suivi et du rapport Excel.",
+                        "⚠️ Les écritures sont groupées par paquets de 150 (SQL Server refuse plus de 2 100 "
+                            . "paramètres par requête) : 320 producteurs vers 2 DR sont tous modifiés ET journalisés, "
+                            . "sans perte à la frontière d'un paquet.",
+                    ],
+                ],
+
+                'delegations-producteurs-ecran' => [
+                    'name' => "Écran de régularisation des délégations des producteurs",
+                    'file' => 'tests/Feature/Developer/FarmerDelegationRegularisationPageTest.php',
+                    'filter' => 'FarmerDelegationRegularisationPageTest',
+                    'type' => 'feature',
+                    'count' => 7,
+                    'what' => "La page /developer/delegations-producteurs : lancer la commande, suivre le journal "
+                        . "des producteurs régularisés, l'exporter en Excel.",
+                    'why' => "La page écrit en base sur simple formulaire : ce qui la sépare d'une écriture "
+                        . "accidentelle, c'est le contrôle d'accès et la phrase de confirmation.",
+                    'guards' => [
+                        "Un compte sans le rôle « developer » reçoit un 403 sur l'écran, le lancement ET l'export.",
+                        "La simulation ne modifie ni le producteur ni le journal.",
+                        "Aucune écriture sans la phrase « REGULARISER » recopiée à la main.",
+                        "Un statut KYC hors liste blanche est refusé AVANT d'atteindre la commande.",
+                        "Une écriture inscrit le compte qui l'a lancée, l'écran filtré sur le lot montre le "
+                            . "producteur, et le fichier Excel contient son matricule, son nom et sa DR.",
+                    ],
+                ],
+
                 'campaign' => [
                     'name' => 'Campagne en cours',
                     'file' => 'tests/Feature/Campaign/CurrentCampaignTest.php',

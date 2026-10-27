@@ -8,6 +8,7 @@ use App\Models\Departement;
 use App\Models\Farmer;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -149,5 +150,75 @@ class CompleterDelegationsProducteursTest extends TestCase
         $csv = array_map('str_getcsv', file(reset($nouveaux)));
         $this->assertSame(['id', 'identifier', 'delegation_avant', 'delegation_apres', 'regle'], $csv[0]);
         $this->assertSame(['02380103176', '', 'ABIDJAN', 'departement'], array_slice($csv[1], 1));
+    }
+
+    /**
+     * --kyc ne retient que les statuts demandés. La demande d'origine visait les
+     * KYC '0' et '1' (carte délivrée) : un pré-enregistré ('-2') reste tel quel.
+     */
+    public function test_le_perimetre_se_restreint_aux_statuts_kyc_demandes(): void
+    {
+        $carte = Farmer::factory()->create(['identifier' => '02380103176', 'kyc' => '1', 'delegation' => null, 'departement' => null]);
+        $sansCarte = Farmer::factory()->create(['identifier' => '02380301687', 'kyc' => '0', 'delegation' => null, 'departement' => null]);
+        $preEnregistre = Farmer::factory()->create(['identifier' => '02380301688', 'kyc' => '-2', 'delegation' => null, 'departement' => null]);
+
+        $this->lancer(['--appliquer' => true, '--kyc' => ['0', '1']]);
+
+        $this->assertSame('ABIDJAN', $carte->fresh()->delegation);
+        $this->assertSame('ABIDJAN', $sansCarte->fresh()->delegation);
+        $this->assertNull($preEnregistre->fresh()->delegation);
+    }
+
+    /**
+     * Chaque producteur modifié laisse UNE ligne de journal, rattachée au lot et
+     * au compte transmis — c'est ce journal que la page /developer affiche et
+     * exporte. La simulation, elle, n'en écrit aucune.
+     */
+    public function test_l_application_inscrit_chaque_producteur_au_journal_et_la_simulation_rien(): void
+    {
+        $farmer = Farmer::factory()->create([
+            'identifier' => '10380103176', 'kyc' => '1', 'delegation' => '', 'departement' => null,
+            'lastname' => 'KOUASSI', 'firstname' => 'Yao',
+        ]);
+        $lot = '11111111-2222-3333-4444-555555555555';
+
+        $this->lancer(['--lot' => $lot, '--matricule' => ['10380103176']]);
+        $this->assertSame(0, DB::table('farmer_delegation_regularisations')->where('lot', $lot)->count());
+
+        $this->lancer(['--appliquer' => true, '--lot' => $lot, '--utilisateur' => 'compte-du-test', '--matricule' => ['10380103176']]);
+
+        $ligne = DB::table('farmer_delegation_regularisations')->where('lot', $lot)->first();
+        $this->assertNotNull($ligne);
+        $this->assertSame(trim((string) $farmer->id), $ligne->farmer_id);
+        $this->assertSame('10380103176', $ligne->identifier);
+        $this->assertSame('KOUASSI Yao', $ligne->farmer_name);
+        $this->assertSame('1', $ligne->kyc);
+        $this->assertSame('', $ligne->delegation_avant);
+        $this->assertSame('MAN', $ligne->delegation_apres);
+        $this->assertSame('matricule', $ligne->regle);
+        $this->assertSame('compte-du-test', $ligne->user_id);
+    }
+
+    /**
+     * Les écritures sont groupées par paquets de 150 (SQL Server refuse plus de
+     * 2 100 paramètres par requête). Plus de producteurs qu'un paquet, vers deux
+     * DR : tous doivent être modifiés ET journalisés, sans perte aux frontières.
+     */
+    public function test_les_ecritures_par_paquets_n_oublient_aucun_producteur(): void
+    {
+        $lot = '22222222-2222-3333-4444-555555555555';
+        $matricules = [];
+        for ($i = 0; $i < 320; $i++) {
+            // 02… -> ABIDJAN, 07… -> DIVO ; « 99 » au milieu pour ne pas croiser un vrai matricule.
+            $matricules[] = $matricule = ($i % 2 ? '02' : '07') . '99' . str_pad((string) $i, 7, '0', STR_PAD_LEFT);
+            Farmer::factory()->create(['identifier' => $matricule, 'delegation' => null, 'departement' => null]);
+        }
+
+        $this->lancer(['--appliquer' => true, '--lot' => $lot, '--matricule' => $matricules]);
+
+        $journal = DB::table('farmer_delegation_regularisations')->where('lot', $lot);
+        $this->assertSame(320, (clone $journal)->count());
+        $this->assertSame(160, (clone $journal)->where('delegation_apres', 'DIVO')->count());
+        $this->assertSame(0, Farmer::whereIn('identifier', $matricules)->whereNull('delegation')->count());
     }
 }

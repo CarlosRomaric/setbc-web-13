@@ -31,14 +31,32 @@ use Illuminate\Support\Str;
  * trancher entre la carte et le département.
  *
  * Rien n'est écrit sans --appliquer ; chaque application laisse un CSV des
- * valeurs d'avant dans storage/app/relocalisations.
+ * valeurs d'avant dans storage/app/relocalisations, ET une ligne par producteur
+ * dans la table farmer_delegation_regularisations. C'est ce journal que la page
+ * /developer/delegations-producteurs affiche et exporte en Excel : le CSV reste
+ * sur le serveur, le journal est consultable par tous ceux qui ont accès à la page.
+ *
+ * --kyc restreint aux producteurs d'un statut KYC donné. La demande d'origine
+ * visait les KYC '0' et '1' (producteurs dont la carte est délivrée).
  */
 class CompleterDelegationsProducteurs extends Command
 {
     protected $signature = 'farmers:completer-delegations
                             {--appliquer : ECRIRE EN BASE (sans ce drapeau, simulation)}
                             {--hors-referentiel : traiter aussi les DR qui ne sont pas dans le referentiel (fautes, departements pris pour des DR)}
-                            {--matricule=* : se limiter a ces matricules}';
+                            {--matricule=* : se limiter a ces matricules}
+                            {--kyc=* : se limiter a ces statuts KYC (ex. --kyc=0 --kyc=1)}
+                            {--lot= : identifiant (uuid) de cette execution dans le journal ; genere si absent}
+                            {--utilisateur= : id du compte qui a lance l execution (rempli par la page /developer)}';
+
+    /**
+     * Taille d'un paquet d'écriture.
+     *
+     * ⚠️ SQL Server refuse plus de 2 100 paramètres par requête. Un INSERT de
+     * 150 lignes de journal × 11 colonnes = 1 650 paramètres : on reste dessous.
+     * Le même paquet sert au `whereIn('id', …)` de la mise à jour (150 paramètres).
+     */
+    private const PAQUET = 150;
 
     protected $description = 'Attribue une delegation regionale aux producteurs qui n en ont pas';
 
@@ -88,6 +106,10 @@ class CompleterDelegationsProducteurs extends Command
                 $changements[] = [
                     'id' => $p->id,
                     'identifier' => $p->identifier,
+                    // Nom et KYC ne servent pas au calcul : ils sont copiés dans le
+                    // journal pour que le rapport Excel se lise sans autre jointure.
+                    'nom' => trim($p->lastname . ' ' . $p->firstname),
+                    'kyc' => $p->kyc,
                     'avant' => $p->delegation,
                     'apres' => $resolution['delegation'],
                     'regle' => $resolution['regle'],
@@ -108,17 +130,50 @@ class CompleterDelegationsProducteurs extends Command
         $sauvegarde = $this->sauvegarder($changements);
         $this->info("Valeurs d'avant sauvegardees dans {$sauvegarde}");
 
-        foreach (array_chunk($changements, 500) as $lot) {
-            DB::transaction(function () use ($lot) {
-                foreach ($lot as $c) {
+        $lot = $this->option('lot') ?: (string) Str::uuid();
+        $utilisateur = $this->option('utilisateur') ?: null;
+        $maintenant = now();
+
+        // On regroupe par DR de destination : un seul UPDATE … WHERE id IN (…)
+        // par paquet au lieu d'un UPDATE par producteur. Sur plusieurs dizaines
+        // de milliers de lignes, c'est la différence entre quelques secondes et
+        // plusieurs minutes — or la page /developer attend la fin de la commande.
+        $parDestination = [];
+        foreach ($changements as $c) {
+            $parDestination[$c['apres']][] = $c;
+        }
+
+        foreach ($parDestination as $delegation => $groupe) {
+            foreach (array_chunk($groupe, self::PAQUET) as $paquet) {
+                // Mise à jour ET journal dans la même transaction : un producteur
+                // modifié sans ligne de journal (ou l'inverse) rendrait le rapport
+                // Excel faux, sans que personne ne puisse s'en apercevoir.
+                DB::transaction(function () use ($paquet, $delegation, $lot, $utilisateur, $maintenant) {
                     DB::table('farmers')
-                        ->where('id', $c['id'])
-                        ->update(['delegation' => $c['apres'], 'updated_at' => now()]);
-                }
-            });
+                        ->whereIn('id', array_column($paquet, 'id'))
+                        ->update(['delegation' => $delegation, 'updated_at' => $maintenant]);
+
+                    DB::table('farmer_delegation_regularisations')->insert(array_map(function ($c) use ($lot, $utilisateur, $maintenant) {
+                        return [
+                            'lot' => $lot,
+                            'farmer_id' => trim((string) $c['id']),
+                            'identifier' => $c['identifier'],
+                            'farmer_name' => $c['nom'] !== '' ? $c['nom'] : null,
+                            'kyc' => $c['kyc'] !== null ? (string) $c['kyc'] : null,
+                            'delegation_avant' => $c['avant'],
+                            'delegation_apres' => $c['apres'],
+                            'regle' => $c['regle'],
+                            'user_id' => $utilisateur,
+                            'created_at' => $maintenant,
+                            'updated_at' => $maintenant,
+                        ];
+                    }, $paquet));
+                });
+            }
         }
 
         $this->info(count($changements) . ' producteurs mis a jour.');
+        $this->info("Lot du journal : {$lot}");
 
         return 0;
     }
@@ -154,7 +209,15 @@ class CompleterDelegationsProducteurs extends Command
     private function candidats()
     {
         $requete = DB::table('farmers')
-            ->select('id', 'identifier', 'delegation', 'departement', 'agribusiness_id');
+            ->select('id', 'identifier', 'lastname', 'firstname', 'kyc', 'delegation', 'departement', 'agribusiness_id');
+
+        if ($kyc = $this->option('kyc')) {
+            // ⚠️ kyc est du TEXTE en production : on compare des chaînes. Un
+            // entier '0' comparé à une colonne texte ferait convertir TOUTE la
+            // colonne par SQL Server, et planterait sur la première valeur non
+            // numérique ('-2' passe, mais pas une valeur vide ou lettrée).
+            $requete->whereIn('kyc', array_map('strval', $kyc));
+        }
 
         if ($matricules = $this->option('matricule')) {
             return $requete->whereIn('identifier', $matricules);
