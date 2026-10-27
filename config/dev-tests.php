@@ -606,6 +606,37 @@ return [
                     ],
                 ],
 
+                'username-panelys-doublons' => [
+                    'name' => "Régularisation Panelys : mode « seulement doublons »",
+                    'file' => 'tests/Feature/Developer/UsernamePanelysDoublonsTest.php',
+                    'filter' => 'UsernamePanelysDoublonsTest',
+                    'type' => 'feature',
+                    'count' => 7,
+                    'what' => "La case « seulement doublons » de /developer/username-panelys : seuls les comptes "
+                        . "dont l'identifiant PUSH est porté par plusieurs utilisateurs sont corrigés.",
+                    'why' => "C'est la case COCHÉE PAR DÉFAUT : c'est ce mode qui partira en premier en "
+                        . "production, sur les 107 comptes qui partagent 0796000001.",
+                    'guards' => [
+                        "Un identifiant partagé par deux coopératives est corrigé sur CHACUN des comptes, "
+                            . "chacun sur le numéro de SA coopérative.",
+                        "Un compte non conforme mais SEUL sur sa valeur est laissé intact, et compté dans "
+                            . "« Ecartes par --seulement-doublons ».",
+                        "Le partage se compte sur toute la base, tous profils confondus : un délégué qui porte "
+                            . "la même valeur fait de l'administrateur un doublon, sans être modifié lui-même.",
+                        "La simulation annonce les comptes à corriger sans rien écrire.",
+                        "⚠️ « 0796000001 » et « 2250796000001 » sont le MÊME compte PUSH : les deux écritures "
+                            . "comptent comme un seul identifiant partagé. Avant, le cas réel des 107 comptes "
+                            . "(écrits sans 225) pouvait échapper au mode doublons.",
+                        "⚠️ Une correction ne CRÉE jamais de doublon : si la valeur attendue est déjà portée par "
+                            . "un autre compte (ex. un délégué qui a le même téléphone que la coopérative), le "
+                            . "compte est mis de côté et listé, au lieu d'être réécrit.",
+                        "Le superviseur, qui hérite du numéro de son administrateur (CreateUser::save), suit la "
+                            . "correction ; un superviseur qui porte une autre valeur n'est pas touché.",
+                        "⚠️ Les tests tournent sur la base locale et le repérage regarde TOUTE la table users : "
+                            . "chaque test tire une valeur PUSH aléatoire pour ne croiser aucune donnée locale.",
+                    ],
+                ],
+
                 'delegations-producteurs-commande' => [
                     'name' => "Commande d'attribution des délégations régionales",
                     'file' => 'tests/Feature/Console/CompleterDelegationsProducteursTest.php',

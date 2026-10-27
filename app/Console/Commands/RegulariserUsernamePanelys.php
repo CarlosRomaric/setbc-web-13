@@ -56,9 +56,11 @@ use Illuminate\Support\Facades\Log;
  * administrateurs sur leur numéro personnel. Le profil est donc demandé
  * explicitement, et la commande refuse tout ce qu'elle ne sait pas calculer.
  *
- * Les profils ADG et MAGASINIER restent hors périmètre : leur règle n'est pas
- * établie, et COOPERATIVE-SUPERVISEUR est exclu volontairement — il hérite
- * LÉGITIMEMENT du numéro de son administrateur dans CreateUser::save().
+ * COOPERATIVE-SUPERVISEUR n'est pas un profil à part : il hérite LÉGITIMEMENT
+ * du numéro de son administrateur dans CreateUser::save(). Il n'est donc
+ * jamais recalculé, mais il SUIT son administrateur quand celui-ci est corrigé
+ * (voir superviseursAAligner) — sans quoi il resterait sur l'ancien numéro
+ * partagé.
  *
  * ----------------------------------------------------------------------------
  *  POURQUOI LA SIMULATION EST LE MODE PAR DÉFAUT
@@ -184,14 +186,14 @@ class RegulariserUsernamePanelys extends Command
                     continue;
                 }
 
-                if ($this->option('seulement-doublons') && ! isset($partages[$actuel])) {
+                if ($this->option('seulement-doublons') && ! isset($partages[$this->numeroNational($actuel)])) {
                     $horsDoublons++;
 
                     continue;
                 }
 
                 $compte->valeur_attendue = null;
-                $compte->comptes_partageant = $partages[$actuel] ?? 1;
+                $compte->comptes_partageant = $partages[$this->numeroNational($actuel)] ?? 1;
                 $aCorriger[] = $compte;
 
                 continue;
@@ -214,16 +216,20 @@ class RegulariserUsernamePanelys extends Command
                 continue;
             }
 
-            if ($this->option('seulement-doublons') && ! isset($partages[$actuel])) {
+            if ($this->option('seulement-doublons') && ! isset($partages[$this->numeroNational($actuel)])) {
                 $horsDoublons++;
 
                 continue;
             }
 
             $compte->valeur_attendue = $attendu;
-            $compte->comptes_partageant = $partages[$actuel] ?? 1;
+            $compte->comptes_partageant = $partages[$this->numeroNational($actuel)] ?? 1;
             $aCorriger[] = $compte;
         }
+
+        // Avant la limite : --limite=N doit compter N corrections réellement
+        // écrites, pas N candidats dont une partie serait ensuite écartée.
+        [$aCorriger, $collisions] = $this->ecarterLesCollisions($profil, $aCorriger);
 
         $limite = (int) $this->option('limite');
 
@@ -233,7 +239,12 @@ class RegulariserUsernamePanelys extends Command
             $aCorriger = array_slice($aCorriger, 0, $limite);
         }
 
-        $this->afficherRapport($profil, $comptes->count(), $conformes, $aCorriger, $ignores, $horsPerimetre, $horsDoublons, $partages);
+        // Après la limite : un superviseur ne suit que l'administrateur qui
+        // sera RÉELLEMENT corrigé à ce passage.
+        $superviseurs = $profil === 'cooperative' ? $this->superviseursAAligner($aCorriger) : [];
+        $aCorriger = array_merge($aCorriger, $superviseurs);
+
+        $this->afficherRapport($profil, $comptes->count(), $conformes, $aCorriger, $ignores, $horsPerimetre, $horsDoublons, $partages, $collisions, count($superviseurs));
 
         if (empty($aCorriger)) {
             $this->info('Rien a corriger.');
@@ -293,6 +304,8 @@ class RegulariserUsernamePanelys extends Command
             'comptes_corriges' => count($aCorriger),
             'comptes_ignores' => count($ignores),
             'comptes_hors_perimetre' => count($horsPerimetre),
+            'comptes_en_collision' => count($collisions),
+            'superviseurs_alignes' => count($superviseurs),
             // De quoi reconstituer l'opération sans l'instantané : on borne la
             // trace, un log de 2 700 lignes n'est plus une trace.
             'corrections' => array_slice(array_map(function ($c) {
@@ -328,6 +341,7 @@ class RegulariserUsernamePanelys extends Command
             ->whereIn('users.type', self::TYPES[$profil])
             ->select([
                 'users.id',
+                'users.agribusiness_id',
                 'users.username_panelys',
                 'users.phone',
                 'users.lastname',
@@ -372,21 +386,225 @@ class RegulariserUsernamePanelys extends Command
      */
     private function valeursPartagees(): array
     {
+        // Pas de HAVING COUNT(*) > 1 en base : « 0796000001 » et
+        // « 2250796000001 » forment deux groupes d'UN compte chacun, alors que
+        // c'est le MÊME compte PUSH. Le regroupement final se fait donc en PHP,
+        // sur le numéro national — une ligne par valeur distincte, pas par
+        // compte, ce qui reste léger.
         $lignes = DB::table('users')
             ->select('username_panelys', DB::raw('COUNT(*) as comptes'))
             ->whereNotNull('username_panelys')
             ->where('username_panelys', '<>', '')
             ->groupBy('username_panelys')
-            ->havingRaw('COUNT(*) > 1')
             ->get();
 
-        $partages = [];
+        $compteurs = [];
 
         foreach ($lignes as $ligne) {
-            $partages[trim((string) $ligne->username_panelys)] = (int) $ligne->comptes;
+            $cle = $this->numeroNational($ligne->username_panelys);
+
+            if ($cle === '') {
+                continue;
+            }
+
+            // On ADDITIONNE : deux écritures du même numéro (avec et sans 225,
+            // ou avec un espace en trop) s'ajoutent au lieu de s'écraser.
+            $compteurs[$cle] = ($compteurs[$cle] ?? 0) + (int) $ligne->comptes;
         }
 
-        return $partages;
+        return array_filter($compteurs, function ($comptes) {
+            return $comptes > 1;
+        });
+    }
+
+    /**
+     * Le numéro national derrière un identifiant PUSH, quelle que soit son
+     * écriture : chiffres seuls, « 225 » retiré s'il précède 10 chiffres.
+     *
+     * C'est la clé de comparaison des doublons et des collisions. Elle ne sert
+     * JAMAIS de valeur à écrire : ce qui part en base reste formePrefixee().
+     */
+    private function numeroNational(?string $valeur): string
+    {
+        $chiffres = preg_replace('/\D+/', '', (string) $valeur);
+
+        if (strlen($chiffres) === 13 && strpos($chiffres, '225') === 0) {
+            return substr($chiffres, 3);
+        }
+
+        return $chiffres;
+    }
+
+    /**
+     * Retire les corrections qui écriraient une valeur DÉJÀ portée par le
+     * compte de quelqu'un d'autre.
+     *
+     * Sans ce contrôle, la régularisation remplaçait un doublon par un autre :
+     * un délégué qui a le même téléphone que sa coopérative porte légitimement
+     * « 225 » + ce numéro, et l'administrateur corrigé venait le rejoindre. Les
+     * deux comptes enverraient alors le même senderNumber.
+     *
+     * Ne sont PAS des collisions :
+     *   - le compte lui-même ;
+     *   - un compte corrigé au même passage vers une AUTRE valeur (il libère
+     *     celle-ci) ;
+     *   - profil cooperative : un administrateur ou un superviseur de la MÊME
+     *     coopérative — ils opèrent tous sur le compte de la structure.
+     *
+     * @return array{0: array, 1: array} [corrections retenues, collisions]
+     */
+    private function ecarterLesCollisions(string $profil, array $aCorriger): array
+    {
+        $attendues = [];
+
+        foreach ($aCorriger as $c) {
+            if ($c->valeur_attendue !== null) {
+                $attendues[$this->numeroNational($c->valeur_attendue)] = true;
+            }
+        }
+
+        if (empty($attendues)) {
+            return [$aCorriger, []];
+        }
+
+        // Qui porte déjà chacune de ces valeurs, sous l'une ou l'autre écriture.
+        // Lots de 500 valeurs, soit 1 000 paramètres : sous la limite de 2 100
+        // de SQL Server.
+        $porteurs = [];
+
+        foreach (array_chunk(array_keys($attendues), self::TAILLE_LOT) as $lot) {
+            $formes = [];
+
+            foreach ($lot as $national) {
+                $formes[] = (string) $national;
+                $formes[] = '225' . $national;
+            }
+
+            $lignes = DB::table('users')
+                ->whereIn('username_panelys', $formes)
+                ->select(['id', 'type', 'agribusiness_id', 'username_panelys'])
+                ->get();
+
+            foreach ($lignes as $ligne) {
+                $porteurs[$this->numeroNational($ligne->username_panelys)][] = $ligne;
+            }
+        }
+
+        // Les comptes corrigés à ce passage, et la valeur vers laquelle ils vont.
+        $destinations = [];
+
+        foreach ($aCorriger as $c) {
+            $destinations[$c->id] = $this->numeroNational($c->valeur_attendue);
+        }
+
+        $retenues = [];
+        $collisions = [];
+
+        foreach ($aCorriger as $c) {
+            if ($c->valeur_attendue === null) {
+                $retenues[] = $c;
+
+                continue;
+            }
+
+            $cible = $this->numeroNational($c->valeur_attendue);
+            $conflit = null;
+
+            foreach ($porteurs[$cible] ?? [] as $porteur) {
+                if ((string) $porteur->id === (string) $c->id) {
+                    continue;
+                }
+
+                if (isset($destinations[$porteur->id]) && $destinations[$porteur->id] !== $cible) {
+                    continue;
+                }
+
+                if ($profil === 'cooperative'
+                    && (string) $porteur->agribusiness_id === (string) $c->agribusiness_id
+                    && in_array(strtoupper(trim((string) $porteur->type)), ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR'], true)) {
+                    continue;
+                }
+
+                $conflit = $porteur;
+
+                break;
+            }
+
+            if ($conflit === null) {
+                $retenues[] = $c;
+            } else {
+                $c->porteur_en_conflit = $conflit;
+                $collisions[] = $c;
+            }
+        }
+
+        return [$retenues, $collisions];
+    }
+
+    /**
+     * Les superviseurs qui doivent suivre la correction de leur administrateur.
+     *
+     * CreateUser::save() recopie le numéro de l'administrateur sur le
+     * superviseur qu'il crée. Corriger l'administrateur seul laissait donc le
+     * superviseur sur l'ancien numéro — précisément le numéro partagé qu'on
+     * cherche à faire disparaître.
+     *
+     * Seul un superviseur qui porte EXACTEMENT l'ancien numéro de son
+     * administrateur (sous l'une ou l'autre écriture) est aligné : celui qui
+     * porte autre chose n'en a pas hérité, et n'est pas touché.
+     */
+    private function superviseursAAligner(array $administrateurs): array
+    {
+        // agribusiness_id => [ancien numéro national => nouvelle valeur]
+        $parCooperative = [];
+
+        foreach ($administrateurs as $a) {
+            if ($a->agribusiness_id !== null && $a->valeur_attendue !== null) {
+                $parCooperative[(string) $a->agribusiness_id][$this->numeroNational($a->username_panelys)] = $a->valeur_attendue;
+            }
+        }
+
+        if (empty($parCooperative)) {
+            return [];
+        }
+
+        $superviseurs = [];
+
+        foreach (array_chunk(array_keys($parCooperative), self::TAILLE_LOT) as $lot) {
+            $lignes = DB::table('users')
+                ->leftJoin('agribusinesses', 'agribusinesses.id', '=', 'users.agribusiness_id')
+                ->whereIn('users.agribusiness_id', $lot)
+                ->whereIn('users.type', ['COOPERATIVE-SUPERVISEUR', 'cooperative-superviseur', 'Cooperative-Superviseur'])
+                ->select([
+                    'users.id',
+                    'users.agribusiness_id',
+                    'users.username_panelys',
+                    'users.phone',
+                    'users.lastname',
+                    'users.firstname',
+                    'users.is_active',
+                    'agribusinesses.reference as reference_cooperative',
+                    'agribusinesses.sigle',
+                    'agribusinesses.phone as telephone_cooperative',
+                ])
+                ->orderBy('users.id')
+                ->get();
+
+            foreach ($lignes as $s) {
+                $ancien = $this->numeroNational($s->username_panelys);
+                $nouvelle = $parCooperative[(string) $s->agribusiness_id][$ancien] ?? null;
+
+                if ($ancien === '' || $nouvelle === null || trim((string) $s->username_panelys) === $nouvelle) {
+                    continue;
+                }
+
+                $s->valeur_attendue = $nouvelle;
+                $s->comptes_partageant = 'superviseur';
+                $superviseurs[] = $s;
+            }
+        }
+
+        return $superviseurs;
     }
 
     /**
@@ -446,7 +664,9 @@ class RegulariserUsernamePanelys extends Command
         array $ignores,
         array $horsPerimetre,
         int $horsDoublons,
-        array $partages
+        array $partages,
+        array $collisions,
+        int $superviseursAlignes
     ): void {
         $regles = [
             'telephone_cooperative' => '225 + agribusinesses.phone (telephone de la cooperative)',
@@ -472,6 +692,14 @@ class RegulariserUsernamePanelys extends Command
 
         if ($horsDoublons > 0) {
             $this->line('  Ecartes par --seulement-doublons : ' . $horsDoublons);
+        }
+
+        if (! empty($collisions)) {
+            $this->line('  Ecartes (valeur attendue deja portee par un autre compte) : ' . count($collisions));
+        }
+
+        if ($superviseursAlignes > 0) {
+            $this->line('  Superviseurs alignes sur leur administrateur : ' . $superviseursAlignes);
         }
 
         $this->line('  Identifiants partages en base (tous profils) : ' . count($partages));
@@ -510,6 +738,21 @@ class RegulariserUsernamePanelys extends Command
 
             if (count($ignores) > 20) {
                 $this->line('  . ... et ' . (count($ignores) - 20) . ' autres');
+            }
+        }
+
+        if (! empty($collisions)) {
+            $this->line('');
+            $this->warn('Corrections mises de cote : la valeur attendue appartient deja a un autre compte (a instruire a la main) :');
+
+            foreach (array_slice($collisions, 0, 20) as $c) {
+                $this->line('  . user ' . $c->id . ' / ' . ($c->reference_cooperative ?: 'sans cooperative')
+                    . ' : attendu ' . $c->valeur_attendue . ' deja porte par user ' . $c->porteur_en_conflit->id
+                    . ' (' . $c->porteur_en_conflit->type . ')');
+            }
+
+            if (count($collisions) > 20) {
+                $this->line('  . ... et ' . (count($collisions) - 20) . ' autres');
             }
         }
 
