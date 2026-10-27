@@ -158,6 +158,7 @@ class FarmerDelegationRegularisationPageTest extends TestCase
         $farmer = $this->producteurSansDr();
         $dev = $this->developpeur();
 
+        $this->lancer($dev)->assertOk(); // la simulation, préalable obligatoire
         $reponse = $this->lancer($dev, ['appliquer' => true, 'confirmation' => 'REGULARISER'])
             ->assertOk()
             ->assertJson(['success' => true, 'applique' => true])
@@ -189,5 +190,65 @@ class FarmerDelegationRegularisationPageTest extends TestCase
         $this->assertStringContainsString('02990000001', $contenu);
         $this->assertStringContainsString('KOUAME Ama', $contenu);
         $this->assertStringContainsString('ABIDJAN', $contenu);
+
+        @unlink($export->baseResponse->getFile()->getPathname());
+    }
+
+    /**
+     * ⚠️ Sous SQL Server, `lot` est un uniqueidentifier : y comparer « abc »
+     * lève une erreur de conversion, donc une 500. MySQL ne dit rien — ce test
+     * vérifie que la validation arrête la valeur AVANT la requête.
+     */
+    /** @test */
+    public function un_lot_qui_n_est_pas_un_uuid_est_refuse_sur_l_ecran_et_l_export(): void
+    {
+        $dev = $this->developpeur();
+
+        $this->actingAs($dev)->get(route('developer.delegations-producteurs', ['lot' => 'abc']))->assertStatus(422);
+        $this->actingAs($dev)->get(route('developer.delegations-producteurs.export', ['lot' => 'abc/../x']))->assertStatus(422);
+    }
+
+    /** @test */
+    public function on_ne_peut_pas_ecrire_sans_avoir_simule_ces_parametres_exacts(): void
+    {
+        $farmer = $this->producteurSansDr();
+        $dev = $this->developpeur();
+        $ecrire = ['appliquer' => true, 'confirmation' => 'REGULARISER'];
+
+        // 1. Aucune simulation : refus.
+        $this->lancer($dev, $ecrire)->assertStatus(422);
+
+        // 2. Simulation sur KYC 0/1, puis écriture en ajoutant -2 : refus.
+        $this->lancer($dev)->assertOk();
+        $this->lancer($dev, $ecrire + ['kyc' => ['0', '1', '-2']])->assertStatus(422);
+        $this->assertNull($farmer->fresh()->delegation);
+
+        // 3. Même périmètre, cases cochées dans un autre ordre : accepté.
+        $this->lancer($dev)->assertOk();
+        $this->lancer($dev, $ecrire + ['kyc' => ['1', '0']])->assertOk()->assertJson(['applique' => true]);
+        $this->assertSame('ABIDJAN', $farmer->fresh()->delegation);
+
+        // 4. Une simulation ne vaut que pour UNE écriture.
+        $this->lancer($dev, $ecrire)->assertStatus(422);
+    }
+
+    /** @test */
+    public function l_export_ne_laisse_pas_de_fichier_vide_dans_le_dossier_temporaire(): void
+    {
+        $dev = $this->developpeur();
+        $orphelins = function () {
+            // tempnam() crée « dr-XXXX » (« dr-XXXX.tmp » sous Windows) : on compte
+            // tout ce qui commence par dr- et n'est pas le classeur lui-même.
+            return array_filter(glob(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'dr-*') ?: [], function ($f) {
+                return substr($f, -5) !== '.xlsx';
+            });
+        };
+        $avant = count($orphelins());
+
+        $export = $this->actingAs($dev)->get(route('developer.delegations-producteurs.export'));
+        $export->assertOk();
+        @unlink($export->baseResponse->getFile()->getPathname());
+
+        $this->assertCount($avant, $orphelins());
     }
 }

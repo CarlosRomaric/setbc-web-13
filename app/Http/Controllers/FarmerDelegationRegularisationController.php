@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 /**
@@ -48,6 +49,17 @@ class FarmerDelegationRegularisationController extends Controller
     /** Statuts KYC proposés. '0' et '1' = carte délivrée ; '-2' = pré-enregistré depuis le mobile. */
     private const KYC_PROPOSES = ['0', '1', '-1', '-2'];
 
+    /**
+     * Clé de session où l'on retient les paramètres de la dernière simulation.
+     *
+     * L'écriture n'est acceptée que si elle porte EXACTEMENT les mêmes
+     * paramètres : sinon on pourrait simuler sur KYC 0/1, cocher -2, et écrire
+     * sur un périmètre que personne n'a jamais vu. Le bouton est aussi grisé
+     * côté navigateur, mais c'est ce contrôle-ci qui fait foi : le JavaScript se
+     * contourne, la session non.
+     */
+    private const SESSION_SIMULATION = 'developer.delegations-producteurs.simulation';
+
     public function __construct()
     {
         $this->middleware('auth');
@@ -56,6 +68,7 @@ class FarmerDelegationRegularisationController extends Controller
     public function index(Request $request)
     {
         $this->authorize('viewDeveloper');
+        $this->validerFiltres($request);
 
         $lignes = $this->journal($request)
             ->orderByDesc('created_at')
@@ -102,21 +115,37 @@ class FarmerDelegationRegularisationController extends Controller
 
         $options = [];
 
-        if (! empty($donnees['kyc'])) {
-            $options['--kyc'] = array_values($donnees['kyc']);
+        // Triés et dédoublonnés : « 1, 0 » et « 0, 1 » sont le même périmètre,
+        // et doivent donner la même empreinte de simulation.
+        $kyc = array_values(array_unique($donnees['kyc'] ?? []));
+        sort($kyc);
+        if ($kyc) {
+            $options['--kyc'] = $kyc;
         }
 
         // Les matricules arrivent collés depuis Excel : séparés par des retours
         // à la ligne, des virgules ou des espaces. On ne garde que les suites de
         // chiffres, ce qui écarte tout caractère qui n'a rien à faire là.
         $matricules = preg_split('/[\s,;]+/', (string) ($donnees['matricules'] ?? ''), -1, PREG_SPLIT_NO_EMPTY);
-        $matricules = array_values(array_filter($matricules, 'ctype_digit'));
+        $matricules = array_values(array_unique(array_filter($matricules, 'ctype_digit')));
+        sort($matricules);
         if ($matricules) {
             $options['--matricule'] = $matricules;
         }
 
         if (! empty($donnees['hors_referentiel'])) {
             $options['--hors-referentiel'] = true;
+        }
+
+        // L'empreinte des paramètres : ce que la simulation a montré, et ce que
+        // l'écriture doit reprendre à l'identique.
+        $empreinte = hash('sha256', json_encode($options));
+
+        if ($appliquer && $request->session()->get(self::SESSION_SIMULATION) !== $empreinte) {
+            return response()->json([
+                'success' => false,
+                'message' => "Écriture refusée : simulez d'abord avec ces paramètres exacts, puis écrivez sans les modifier.",
+            ], 422);
         }
 
         $lot = null;
@@ -150,6 +179,16 @@ class FarmerDelegationRegularisationController extends Controller
                 'success' => false,
                 'message' => 'La commande a échoué : ' . $e->getMessage(),
             ], 500);
+        }
+
+        if (! $appliquer && $code === 0) {
+            $request->session()->put(self::SESSION_SIMULATION, $empreinte);
+        }
+
+        if ($appliquer) {
+            // Une simulation ne vaut que pour UNE écriture : la suivante devra
+            // être précédée d'une nouvelle simulation, sur des données à jour.
+            $request->session()->forget(self::SESSION_SIMULATION);
         }
 
         $ecrits = $lot ? DB::table('farmer_delegation_regularisations')->where('lot', $lot)->count() : 0;
@@ -192,6 +231,7 @@ class FarmerDelegationRegularisationController extends Controller
     public function export(Request $request)
     {
         $this->authorize('viewDeveloper');
+        $this->validerFiltres($request);
 
         @set_time_limit(300);
 
@@ -224,14 +264,42 @@ class FarmerDelegationRegularisationController extends Controller
             ]);
         }
 
-        $chemin = tempnam(sys_get_temp_dir(), 'dr-') . '.xlsx';
+        // tempnam() CRÉE un fichier vide pour réserver le nom. On écrit à côté,
+        // avec l'extension .xlsx, puis on supprime ce fichier vide : sinon
+        // chaque export en laisserait un orphelin dans le dossier temporaire.
+        $reserve = tempnam(sys_get_temp_dir(), 'dr-');
+        $chemin = $reserve . '.xlsx';
         $classeur->fermer($chemin);
+        @unlink($reserve);
 
         $nom = 'delegations-producteurs-'
             . ($request->filled('lot') ? substr($request->get('lot'), 0, 8) . '-' : '')
             . now()->format('Ymd-His') . '.xlsx';
 
         return response()->download($chemin, $nom)->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Valide les filtres de l'écran et de l'export.
+     *
+     * ⚠️ Le lot DOIT être un UUID : la colonne est un `uniqueidentifier` sous
+     * SQL Server, et y comparer « abc » lève « Conversion failed when converting
+     * from a character string to uniqueidentifier » — une erreur 500 sur un
+     * simple lien tronqué. MySQL compare des chaînes sans rien dire : c'est
+     * pourquoi seule cette validation protège la QA et la PROD.
+     */
+    private function validerFiltres(Request $request): void
+    {
+        // Pas de $request->validate() : sur un GET, Laravel redirigerait vers
+        // la page précédente — qui peut être cette même URL fautive, d'où une
+        // boucle. Un 422 explicite dit clairement ce qui ne va pas.
+        $validation = Validator::make($request->only(['lot', 'delegation', 'recherche']), [
+            'lot' => 'nullable|uuid',
+            'delegation' => 'nullable|string|max:100',
+            'recherche' => 'nullable|string|max:100',
+        ]);
+
+        abort_if($validation->fails(), 422, 'Filtre invalide : ' . $validation->errors()->first());
     }
 
     /**

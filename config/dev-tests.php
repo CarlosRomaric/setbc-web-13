@@ -611,7 +611,7 @@ return [
                     'file' => 'tests/Feature/Console/CompleterDelegationsProducteursTest.php',
                     'filter' => 'CompleterDelegationsProducteursTest',
                     'type' => 'feature',
-                    'count' => 9,
+                    'count' => 11,
                     'what' => "La commande farmers:completer-delegations, qui remplit farmers.delegation pour les "
                         . "producteurs qui n'en ont pas : à partir du département, puis des 2 premiers chiffres "
                         . "du matricule (comparés à delegations.identifier, « 15 » valant MAN), puis de la coopérative.",
@@ -626,6 +626,11 @@ return [
                         "⚠️ Les écritures sont groupées par paquets de 150 (SQL Server refuse plus de 2 100 "
                             . "paramètres par requête) : 320 producteurs vers 2 DR sont tous modifiés ET journalisés, "
                             . "sans perte à la frontière d'un paquet.",
+                        "Deux écritures ne tournent jamais en même temps (verrou) : la seconde s'arrête sans rien "
+                            . "modifier, la simulation reste possible, et le verrou est rendu en fin d'écriture.",
+                        "⚠️ LA COURSE : une DR posée par la synchro ENTRE la lecture des candidats et l'écriture "
+                            . "n'est pas écrasée, et le producteur n'entre pas au journal (le test reproduit la course "
+                            . "en modifiant la base juste après la lecture).",
                     ],
                 ],
 
@@ -634,7 +639,7 @@ return [
                     'file' => 'tests/Feature/Developer/FarmerDelegationRegularisationPageTest.php',
                     'filter' => 'FarmerDelegationRegularisationPageTest',
                     'type' => 'feature',
-                    'count' => 7,
+                    'count' => 10,
                     'what' => "La page /developer/delegations-producteurs : lancer la commande, suivre le journal "
                         . "des producteurs régularisés, l'exporter en Excel.",
                     'why' => "La page écrit en base sur simple formulaire : ce qui la sépare d'une écriture "
@@ -646,6 +651,12 @@ return [
                         "Un statut KYC hors liste blanche est refusé AVANT d'atteindre la commande.",
                         "Une écriture inscrit le compte qui l'a lancée, l'écran filtré sur le lot montre le "
                             . "producteur, et le fichier Excel contient son matricule, son nom et sa DR.",
+                        "⚠️ SQL SERVER : un lot qui n'est pas un UUID est refusé (422) sur l'écran et l'export. "
+                            . "Sans cela, SQL Server lève une erreur de conversion (500) — MySQL, lui, ne dit rien.",
+                        "Aucune écriture sans une simulation préalable aux paramètres EXACTS (contrôle en session, "
+                            . "pas seulement le bouton grisé) ; l'ordre des cases ne compte pas ; une simulation ne "
+                            . "vaut que pour une écriture.",
+                        "L'export ne laisse aucun fichier vide (tempnam) dans le dossier temporaire.",
                     ],
                 ],
 

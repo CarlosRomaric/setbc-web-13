@@ -7,7 +7,9 @@ use App\Models\Delegation;
 use App\Models\Departement;
 use App\Models\Farmer;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use App\Console\Commands\CompleterDelegationsProducteurs;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -220,5 +222,70 @@ class CompleterDelegationsProducteursTest extends TestCase
         $this->assertSame(320, (clone $journal)->count());
         $this->assertSame(160, (clone $journal)->where('delegation_apres', 'DIVO')->count());
         $this->assertSame(0, Farmer::whereIn('identifier', $matricules)->whereNull('delegation')->count());
+    }
+
+    /**
+     * Deux écritures ne tournent jamais en même temps : la seconde s'arrête sans
+     * rien modifier (sinon : même lot écrit deux fois, journal en double).
+     * La simulation, elle, reste possible pendant qu'une écriture tourne.
+     */
+    public function test_une_ecriture_deja_en_cours_bloque_la_seconde_mais_pas_la_simulation(): void
+    {
+        $farmer = Farmer::factory()->create(['identifier' => '02380103176', 'delegation' => null, 'departement' => null]);
+
+        // On prend le verrou à la place d'une « première écriture » en cours.
+        $verrou = Cache::lock(CompleterDelegationsProducteurs::VERROU, 60);
+        $this->assertTrue($verrou->get());
+
+        try {
+            $code = Artisan::call('farmers:completer-delegations', ['--appliquer' => true, '--matricule' => ['02380103176']]);
+            $this->assertSame(1, $code);
+            $this->assertStringContainsString('deja en cours', Artisan::output());
+            $this->assertNull($farmer->fresh()->delegation);
+
+            $this->assertStringContainsString('1 a modifier', $this->lancer(['--matricule' => ['02380103176']]));
+        } finally {
+            $verrou->release();
+        }
+
+        // Verrou rendu : l'écriture passe, et rend elle-même le verrou en fin de course.
+        $this->assertSame(0, Artisan::call('farmers:completer-delegations', ['--appliquer' => true, '--matricule' => ['02380103176']]));
+        $this->assertSame('ABIDJAN', $farmer->fresh()->delegation);
+        $this->assertTrue(Cache::lock(CompleterDelegationsProducteurs::VERROU, 1)->get());
+    }
+
+    /**
+     * LE GARDE-FOU DE L'UPDATE : si la DR d'un producteur change ENTRE la
+     * lecture des candidats et l'écriture (synchro mobile, autre écran), la
+     * commande ne l'écrase pas et ne l'inscrit pas au journal.
+     *
+     * On reproduit cette course : juste après la requête qui lit les candidats,
+     * un « autre processus » pose DIVO sur l'un d'eux.
+     */
+    public function test_une_dr_posee_pendant_l_execution_n_est_pas_ecrasee(): void
+    {
+        $intact = Farmer::factory()->create(['identifier' => '02380103176', 'delegation' => null, 'departement' => null]);
+        $concurrent = Farmer::factory()->create(['identifier' => '02380301687', 'delegation' => null, 'departement' => null]);
+        $lot = '33333333-2222-3333-4444-555555555555';
+
+        $dejaFait = false;
+        DB::listen(function ($requete) use (&$dejaFait, $concurrent) {
+            // La lecture des candidats est la première requête sur farmers qui
+            // ramène lastname : ses résultats sont déjà en mémoire quand on
+            // modifie la base, exactement comme dans une vraie course.
+            if (!$dejaFait && str_contains($requete->sql, 'lastname') && str_contains($requete->sql, 'farmers')) {
+                $dejaFait = true;
+                DB::table('farmers')->where('id', $concurrent->id)->update(['delegation' => 'DIVO']);
+            }
+        });
+
+        $sortie = $this->lancer(['--appliquer' => true, '--lot' => $lot, '--matricule' => ['02380103176', '02380301687']]);
+
+        $this->assertTrue($dejaFait, 'la course n a pas ete reproduite');
+        $this->assertStringContainsString('1 producteurs mis a jour', $sortie);
+        $this->assertStringContainsString('1 ignores', $sortie);
+        $this->assertSame('ABIDJAN', $intact->fresh()->delegation);
+        $this->assertSame('DIVO', $concurrent->fresh()->delegation);
+        $this->assertSame(['02380103176'], DB::table('farmer_delegation_regularisations')->where('lot', $lot)->pluck('identifier')->all());
     }
 }

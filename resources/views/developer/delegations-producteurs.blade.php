@@ -71,7 +71,10 @@
         }
 
         .champ { display: flex; flex-direction: column; }
-        .champ > label { font-size: .82rem; font-weight: 600; margin-bottom: 6px; min-height: 20px; }
+        /* Le legend du groupe KYC prend l'allure d'une étiquette ordinaire
+           (Bootstrap le grossit et le fait flotter par défaut). */
+        .champ > label,
+        .champ > legend { font-size: .82rem; font-weight: 600; margin-bottom: 6px; min-height: 20px; float: none; }
         .champ .form-control, .champ .form-select { border-color: var(--bordure); border-radius: 9px; font-size: .9rem; }
         .champ .form-select, .champ input.form-control { height: 44px; }
         .champ .aide { font-size: .76rem; color: var(--encre-douce); margin-top: 6px; line-height: 1.35; }
@@ -172,8 +175,10 @@
                 <div class="panneau-parametres">
                     <div class="row g-4">
                         <div class="col-lg-4">
-                            <div class="champ">
-                                <label>Statuts KYC</label>
+                            {{-- fieldset + legend : un groupe de cases se décrit ainsi pour
+                                 les lecteurs d'écran (un <label> doit viser UN champ). --}}
+                            <fieldset class="champ">
+                                <legend>Statuts KYC</legend>
                                 <div class="d-flex flex-wrap gap-3 pt-2">
                                     @foreach ($kycProposes as $k)
                                         <div class="form-check">
@@ -186,7 +191,7 @@
                                     @endforeach
                                 </div>
                                 <div class="aide">Aucun coché = tous les statuts.</div>
-                            </div>
+                            </fieldset>
                         </div>
 
                         <div class="col-lg-8">
@@ -219,7 +224,8 @@
                     <button type="button" class="btn btn-ecriture" id="btn-ouvrir-ecriture">
                         <i class="fas fa-pen me-2"></i>Appliquer…
                     </button>
-                    <span class="pastille-etat" id="etat"></span>
+                    {{-- aria-live : « Écriture terminée » est annoncé par les lecteurs d'écran. --}}
+                    <span class="pastille-etat" id="etat" role="status" aria-live="polite"></span>
                 </div>
 
                 <div class="d-none" id="zone-ecriture-conteneur">
@@ -240,10 +246,14 @@
                             <div class="d-flex gap-2">
                                 <input type="text" class="form-control" id="confirmation" autocomplete="off"
                                        placeholder="{{ $phraseDeConfirmation }}">
-                                <button type="button" class="btn btn-danger" id="btn-appliquer"
+                                <button type="button" class="btn btn-danger" id="btn-appliquer" disabled
+                                        aria-describedby="aide-ecrire"
                                         style="height: 44px; border-radius: 9px; white-space: nowrap; font-weight: 600;">
                                     <i class="fas fa-database me-2"></i>Écrire
                                 </button>
+                            </div>
+                            <div class="aide" id="aide-ecrire">
+                                Lancez d'abord une simulation : « Écrire » s'active ensuite, tant que les paramètres ne changent pas.
                             </div>
                         </div>
                     </div>
@@ -272,6 +282,10 @@
                 <a class="btn btn-sm btn-success ms-1" id="resultat-lot-excel" href="#">
                     <i class="fas fa-file-excel me-1"></i>Rapport Excel
                 </a>
+                <div class="small text-muted mt-2">
+                    Le journal ci-dessous date du chargement de la page :
+                    <a href="#" id="actualiser-journal">l'actualiser</a> pour y voir cette exécution.
+                </div>
             </div>
 
             {{-- ================================================================
@@ -326,9 +340,11 @@
                         </div>
                     </div>
                     <div class="col-lg-2 d-flex gap-2 pb-3">
-                        <button class="btn btn-principal flex-fill" type="submit" title="Filtrer"><i class="fas fa-filter"></i></button>
+                        {{-- Boutons sans texte : aria-label donne leur nom aux lecteurs d'écran
+                             (title seul n'est pas lu de façon fiable). --}}
+                        <button class="btn btn-principal flex-fill" type="submit" title="Filtrer" aria-label="Filtrer"><i class="fas fa-filter" aria-hidden="true"></i></button>
                         <a class="btn btn-outline-secondary d-flex align-items-center" style="height: 44px; border-radius: 9px;"
-                           href="{{ route('developer.delegations-producteurs') }}" title="Effacer les filtres">
+                           href="{{ route('developer.delegations-producteurs') }}" title="Effacer les filtres" aria-label="Effacer les filtres">
                             <i class="fas fa-xmark"></i>
                         </a>
                     </div>
@@ -399,18 +415,97 @@
     const etat = document.getElementById('etat');
     const codeSortie = document.getElementById('code-sortie');
     const resultatLot = document.getElementById('resultat-lot');
+    const btnAppliquer = document.getElementById('btn-appliquer');
+    const aideEcrire = document.getElementById('aide-ecrire');
+
+    // ------------------------------------------------------------------
+    // L'ÉCRITURE EST LIÉE À LA SIMULATION
+    // On retient les paramètres de la dernière simulation réussie ; « Écrire »
+    // ne s'active que s'ils sont identiques aux paramètres actuels. C'est du
+    // confort : le serveur refuse de toute façon une écriture qui ne suit pas
+    // une simulation aux mêmes paramètres (le JavaScript se contourne).
+    // ------------------------------------------------------------------
+    let parametresSimules = null;
+
+    function parametres() {
+        return {
+            kyc: Array.from(document.querySelectorAll('.kyc:checked')).map(c => c.value).sort(),
+            matricules: document.getElementById('matricules').value || null,
+            hors_referentiel: document.getElementById('hors_referentiel').checked,
+        };
+    }
+
+    // Même normalisation que le serveur (découpage, chiffres seuls, tri) : coller
+    // « A, B » ou « B A » désigne le même périmètre et ne doit pas griser le bouton.
+    function empreinte(p) {
+        const matricules = (p.matricules || '').split(/[\s,;]+/).filter(m => /^\d+$/.test(m));
+        return JSON.stringify([p.kyc, [...new Set(matricules)].sort(), p.hors_referentiel]);
+    }
+
+    function majBoutonEcrire() {
+        const pret = parametresSimules !== null && parametresSimules === empreinte(parametres());
+        btnAppliquer.disabled = !pret;
+        aideEcrire.textContent = pret
+            ? 'Paramètres identiques à la dernière simulation : l’écriture portera sur les producteurs listés.'
+            : (parametresSimules === null
+                ? "Lancez d'abord une simulation : « Écrire » s'active ensuite, tant que les paramètres ne changent pas."
+                : 'Les paramètres ont changé depuis la simulation : relancez-la avant d’écrire.');
+    }
+
+    document.querySelectorAll('.kyc, #matricules, #hors_referentiel')
+        .forEach(champ => ['input', 'change'].forEach(evt => champ.addEventListener(evt, majBoutonEcrire)));
 
     document.getElementById('btn-ouvrir-ecriture').addEventListener('click', function () {
         document.getElementById('zone-ecriture-conteneur').classList.remove('d-none');
         document.getElementById('confirmation').focus();
     });
 
+    document.getElementById('actualiser-journal').addEventListener('click', function (e) {
+        e.preventDefault();
+        window.location.reload();
+    });
+
     document.getElementById('btn-simuler').addEventListener('click', () => lancer(false));
-    document.getElementById('btn-appliquer').addEventListener('click', () => lancer(true));
+    btnAppliquer.addEventListener('click', () => lancer(true));
+
+    // ------------------------------------------------------------------
+    // LIRE LA RÉPONSE SANS SE TROMPER DE MESSAGE
+    // Le serveur répond en JSON… sauf quand ce n'est pas lui qui répond : un
+    // proxy qui coupe (504) ou une session expirée (419) renvoient du HTML.
+    // r.json() échouerait alors avec « Unexpected token < », un message faux et
+    // inquiétant au milieu d'une écriture. On traduit ces cas en clair.
+    // ------------------------------------------------------------------
+    function lireReponse(r, appliquer) {
+        const estJson = (r.headers.get('content-type') || '').includes('application/json');
+
+        if (!estJson) {
+            let message = 'Réponse inattendue du serveur (HTTP ' + r.status + ').';
+            if (r.status === 419) {
+                message = 'Session expirée : rechargez la page, puis relancez la simulation.';
+            } else if (r.status === 502 || r.status === 503 || r.status === 504) {
+                message = 'Délai dépassé côté serveur (HTTP ' + r.status + ').'
+                    + (appliquer
+                        ? " L'écriture a pu se poursuivre : actualisez le journal AVANT de relancer quoi que ce soit."
+                        : ' Réduisez le périmètre (statuts KYC, matricules) et relancez.');
+            }
+            return Promise.resolve({ ok: false, d: { message } });
+        }
+
+        return r.json().then(d => {
+            // 422 de validation Laravel : le détail est dans « errors », le
+            // « message » générique (« The given data was invalid ») n'apprend rien.
+            if (d.errors) {
+                d.message = Object.values(d.errors).flat().join('\n');
+            }
+            return { ok: r.ok, d };
+        });
+    }
 
     function lancer(appliquer) {
         const boutons = document.querySelectorAll('#formulaire button');
         boutons.forEach(b => b.disabled = true);
+
+        const p = parametres();
 
         etat.textContent = appliquer ? 'Écriture en cours…' : 'Simulation en cours… (peut prendre une minute)';
         consoleSortie.textContent = '';
@@ -420,15 +515,12 @@
         fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': jeton, 'Accept': 'application/json' },
-            body: JSON.stringify({
-                kyc: Array.from(document.querySelectorAll('.kyc:checked')).map(c => c.value),
-                matricules: document.getElementById('matricules').value || null,
-                hors_referentiel: document.getElementById('hors_referentiel').checked,
+            body: JSON.stringify(Object.assign({}, p, {
                 appliquer: appliquer,
                 confirmation: document.getElementById('confirmation').value || null,
-            }),
+            })),
         })
-        .then(r => r.json().then(d => ({ ok: r.ok, d })))
+        .then(r => lireReponse(r, appliquer))
         .then(({ ok, d }) => {
             if (!ok || !d.success) {
                 consoleSortie.textContent = d.message || 'La requête a échoué.';
@@ -438,8 +530,14 @@
 
             // La sortie est posée telle quelle : c'est le rapport de la commande.
             consoleSortie.textContent = d.sortie || '(aucune sortie)';
-            codeSortie.textContent = 'code de sortie : ' + d.code_sortie;
+            codeSortie.textContent = 'code de sortie : ' + d.code_sortie
+                + (d.code_sortie === 0 ? '' : " — la commande a refusé d'écrire");
             etat.textContent = d.applique ? 'Écriture terminée.' : "Simulation terminée — rien n'a été modifié.";
+
+            // Une simulation réussie arme le bouton pour CES paramètres ; une
+            // écriture le désarme : la suivante demandera une nouvelle simulation
+            // (le serveur fait de même).
+            parametresSimules = (!d.applique && d.code_sortie === 0) ? empreinte(p) : null;
 
             // Après une écriture : raccourcis vers le journal et l'Excel DE CETTE
             // exécution, pour ne pas avoir à la retrouver dans la liste.
@@ -452,12 +550,14 @@
             }
         })
         .catch(e => {
-            consoleSortie.textContent = 'Erreur réseau : ' + e.message;
+            consoleSortie.textContent = 'Erreur réseau (connexion interrompue ?) : ' + e.message;
             etat.textContent = '';
         })
         .finally(() => {
             boutons.forEach(b => b.disabled = false);
             document.getElementById('confirmation').value = '';
+            // Le bouton « Écrire » suit sa propre règle, pas celle des autres.
+            majBoutonEcrire();
         });
     }
 </script>

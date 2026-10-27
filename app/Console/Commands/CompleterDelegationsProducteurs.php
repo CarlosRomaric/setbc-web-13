@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Delegation;
 use App\Models\Departement;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -75,7 +76,43 @@ class CompleterDelegationsProducteurs extends Command
     /** @var array<string,string|null> id de coopérative => nom de DR */
     private $drParCooperative = [];
 
+    /**
+     * Nom du verrou qui interdit deux écritures simultanées.
+     *
+     * Sans lui, deux exécutions lancées en même temps (deux développeurs, ou un
+     * utilisateur qui relance après un délai dépassé côté navigateur alors que
+     * la première tourne encore) calculeraient le même lot de producteurs et
+     * l'écriraient deux fois : journal en double, « avant » faux la seconde fois.
+     */
+    public const VERROU = 'farmers:completer-delegations';
+
+    /** Durée de vie du verrou : bien au-delà d'une exécution normale, mais libéré si le processus meurt. */
+    private const VERROU_SECONDES = 1800;
+
     public function handle()
+    {
+        // La simulation n'écrit rien : elle n'a pas besoin du verrou, et doit
+        // rester possible pendant qu'une écriture tourne.
+        if (!$this->option('appliquer')) {
+            return $this->executer();
+        }
+
+        $verrou = Cache::lock(self::VERROU, self::VERROU_SECONDES);
+
+        if (!$verrou->get()) {
+            $this->error('Une autre ecriture est deja en cours : rien n a ete modifie. Reessayer quand elle sera terminee.');
+            return 1;
+        }
+
+        try {
+            return $this->executer();
+        } finally {
+            // finally : le verrou est rendu même si l'écriture lève une exception.
+            $verrou->release();
+        }
+    }
+
+    private function executer(): int
     {
         $this->chargerReferentiels();
 
@@ -143,15 +180,47 @@ class CompleterDelegationsProducteurs extends Command
             $parDestination[$c['apres']][] = $c;
         }
 
+        $ecrits = 0;
+        $ignores = [];
+
         foreach ($parDestination as $delegation => $groupe) {
             foreach (array_chunk($groupe, self::PAQUET) as $paquet) {
                 // Mise à jour ET journal dans la même transaction : un producteur
                 // modifié sans ligne de journal (ou l'inverse) rendrait le rapport
                 // Excel faux, sans que personne ne puisse s'en apercevoir.
-                DB::transaction(function () use ($paquet, $delegation, $lot, $utilisateur, $maintenant) {
+                DB::transaction(function () use (&$paquet, &$ignores, &$ecrits, $delegation, $lot, $utilisateur, $maintenant) {
+                    // LE GARDE-FOU : entre la lecture des candidats et cette
+                    // écriture, une synchro mobile ou un autre écran a pu poser
+                    // une DR. On relit donc la valeur ACTUELLE de chaque producteur,
+                    // en la verrouillant (lockForUpdate) jusqu'à la fin de la
+                    // transaction, et on n'écrit que ceux qui n'ont pas bougé.
+                    // Sans cela, on écraserait une DR fraîchement posée, et le
+                    // journal afficherait un « avant » qui n'est plus vrai.
+                    $actuelles = DB::table('farmers')
+                        ->whereIn('id', array_column($paquet, 'id'))
+                        ->lockForUpdate()
+                        ->pluck('delegation', 'id')
+                        ->mapWithKeys(function ($valeur, $id) {
+                            return [trim((string) $id) => trim((string) $valeur)];
+                        });
+
+                    $paquet = array_values(array_filter($paquet, function ($c) use ($actuelles, &$ignores) {
+                        $id = trim((string) $c['id']);
+                        if (!$actuelles->has($id) || $actuelles[$id] !== trim((string) $c['avant'])) {
+                            $ignores[] = $c['identifier'];
+                            return false;
+                        }
+                        return true;
+                    }));
+
+                    if (!$paquet) {
+                        return;
+                    }
+
                     DB::table('farmers')
                         ->whereIn('id', array_column($paquet, 'id'))
                         ->update(['delegation' => $delegation, 'updated_at' => $maintenant]);
+                    $ecrits += count($paquet);
 
                     DB::table('farmer_delegation_regularisations')->insert(array_map(function ($c) use ($lot, $utilisateur, $maintenant) {
                         return [
@@ -172,7 +241,10 @@ class CompleterDelegationsProducteurs extends Command
             }
         }
 
-        $this->info(count($changements) . ' producteurs mis a jour.');
+        $this->info($ecrits . ' producteurs mis a jour.');
+        if ($ignores) {
+            $this->warn(count($ignores) . ' ignores : leur delegation a change pendant l execution (' . implode(', ', array_slice($ignores, 0, 20)) . (count($ignores) > 20 ? ', ...' : '') . ').');
+        }
         $this->info("Lot du journal : {$lot}");
 
         return 0;
