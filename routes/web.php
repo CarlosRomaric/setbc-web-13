@@ -601,6 +601,13 @@
         Route::post('/developer/username-panelys/run', [\App\Http\Controllers\UsernamePanelysRegularisationController::class, 'run'])->name('developer.username-panelys.run');
         Route::get('/developer/username-panelys/instantane/{nom}', [\App\Http\Controllers\UsernamePanelysRegularisationController::class, 'instantane'])->name('developer.username-panelys.instantane');
 
+        // Délégation régionale des producteurs qui n'en ont pas : lance
+        // farmers:completer-delegations, affiche le journal des producteurs
+        // régularisés et l'exporte en Excel
+        Route::get('/developer/delegations-producteurs', [\App\Http\Controllers\FarmerDelegationRegularisationController::class, 'index'])->name('developer.delegations-producteurs');
+        Route::post('/developer/delegations-producteurs/run', [\App\Http\Controllers\FarmerDelegationRegularisationController::class, 'run'])->name('developer.delegations-producteurs.run');
+        Route::get('/developer/delegations-producteurs/export', [\App\Http\Controllers\FarmerDelegationRegularisationController::class, 'export'])->name('developer.delegations-producteurs.export');
+
         // Duplicate Purchase Checker
         Route::get('/developer/duplicate-checker', [\App\Http\Controllers\DuplicatePurchaseController::class, 'index'])->name('developer.duplicate.checker');
         Route::post('/developer/duplicate-checker/check', [\App\Http\Controllers\DuplicatePurchaseController::class, 'check'])->name('developer.duplicate.check');
