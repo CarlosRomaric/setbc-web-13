@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Purchase;
 
 use App\Jobs\PurchaseExportDataJob;
 use App\Services\Purchase\PurchaseExportService;
+use Illuminate\Support\Facades\Validator;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
 
@@ -101,9 +102,27 @@ class PurchaseExcel extends ModalComponent
         $this->emailError = '';
         $this->dateError = '';
 
-        if (empty($this->email)) {
-            $this->emailError = 'Veuillez renseigner l\'email';
-            $this->alert('error', 'Veuillez renseigner l\'email');
+        // Les espaces d'un copier-coller sont retirés : c'est l'adresse NETTOYÉE
+        // qui partira dans le job.
+        $this->email = trim((string) $this->email);
+
+        /**
+         * ⚠️ LE FORMAT DE L'ADRESSE EST VÉRIFIÉ ICI, AVANT LA MISE EN FILE.
+         *
+         * Incident PROD du 28/10/2026 : « banysalimata1@gmail.;com » est passée,
+         * car seul le champ vide était refusé. Le job a écrit son classeur, puis
+         * Swiftmailer a rejeté l'adresse à l'envoi — et le mail d'échec de
+         * failed(), adressé au même endroit, a échoué lui aussi. L'utilisatrice
+         * n'a jamais rien reçu.
+         *
+         * Le « type="email" » du champ ne protège pas : le navigateur ne le
+         * contrôle qu'à la soumission d'un <form>, et ce bouton passe par
+         * « wire:click ». « email:filter » (FILTER_VALIDATE_EMAIL de PHP) est plus
+         * strict que la règle « email » par défaut et rejette le point-virgule.
+         */
+        if (Validator::make(['email' => $this->email], ['email' => 'required|email:filter'])->fails()) {
+            $this->emailError = 'Veuillez renseigner une adresse email valide';
+            $this->alert('error', $this->emailError);
 
             return;
         }
