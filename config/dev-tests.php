@@ -560,6 +560,33 @@ return [
             'summary' => "Les briques critiques du cœur métier : campagnes, scellés (traçabilité du cacao), "
                 . "scoring des coopératives, et les points d'entrée utilisés par l'application mobile.",
             'tests' => [
+                'nova-liens-cooperative' => [
+                    'name' => "Nova n'efface plus la coopérative d'un compte",
+                    'file' => 'tests/Feature/Nova/NovaLiensCooperativeTest.php',
+                    'filter' => 'NovaLiensCooperativeTest',
+                    'type' => 'feature',
+                    'count' => 4,
+                    'what' => "Les liens « coopérative » (et « achat » du dépôt-vente) des formulaires Nova : "
+                        . "qu'ils sont en mode recherche, et qu'une fiche utilisateur d'un profil rattaché à "
+                        . "une coopérative ne peut plus être enregistrée avec une coopérative vide.",
+                    'why' => "Un lien Nova sans « searchable() » charge toute la table avant de retenir la "
+                        . "valeur actuelle : un enregistrement rapide (un changement de mot de passe) part "
+                        . "VIDE et « nullable() » l'accepte. 23 comptes ont ainsi perdu leur coopérative en "
+                        . "PROD entre juillet 2025 et octobre 2026, sans aucune erreur — des directeurs se "
+                        . "retrouvaient avec des listes de producteurs et des extractions vides.",
+                    'guards' => [
+                        "Les liens User→coopérative, Magasin→coopérative, Dépôt-vente→coopérative et achat, "
+                            . "Activité→coopérative restent en searchable() : le retirer rouvrirait la course "
+                            . "sans que rien ne casse à l'écran.",
+                        "COOPERATIVE, COOPERATIVE-SUPERVISEUR, ADG, DELEGUE et MAGASINIER sans coopérative "
+                            . "sont REFUSÉS côté serveur : le pire cas devient « recliquer », plus un compte cassé.",
+                        "CONSEIL, DELEGATION, AUTRES et PANELYS restent enregistrables sans coopérative : ce "
+                            . "sont des profils nationaux ou régionaux.",
+                        "🐞 TROUVÉ EN ÉCRIVANT CE TEST : Rule::requiredIf() passé SEUL à ->rules() n'était "
+                            . "jamais appliqué. Nova n'enveloppe dans un tableau que les chaînes et les objets "
+                            . "« Rule » — RequiredIf n'en est pas un. D'où les crochets dans App\\Nova\\User.",
+                    ],
+                ],
                 'username-panelys-ecran' => [
                     'name' => "Écran de régularisation des identifiants Panelys",
                     'file' => 'tests/Feature/Developer/UsernamePanelysRegularisationPageTest.php',

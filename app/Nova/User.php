@@ -3,6 +3,7 @@
 namespace App\Nova;
 
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Laravel\Nova\Fields\Gravatar;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Password;
@@ -25,6 +26,26 @@ class User extends Resource
      * @var string
      */
     public static $model = \App\Models\User::class;
+
+    /**
+     * Les types de compte qui n'ont de sens QUE rattachés à une coopérative.
+     *
+     * Ce sont exactement les profils dont l'écran et les extractions se
+     * ferment sur une liste vide quand `agribusiness_id` est NULL (voir
+     * FarmerListService::contraindreLesUtilisateurs()). En PROD, au 28/10/2026,
+     * les seuls comptes de ces types sans coopérative étaient des victimes du
+     * défaut décrit sur le champ « Agribusiness » plus bas.
+     *
+     * ⚠️ Ne PAS y ajouter DELEGATION ni CONSEIL : ce sont des profils régionaux
+     * et nationaux, sans coopérative par construction.
+     */
+    public const PROFILS_RATTACHES_A_UNE_COOPERATIVE = [
+        'COOPERATIVE',
+        'COOPERATIVE-SUPERVISEUR',
+        'ADG',
+        'DELEGUE',
+        'MAGASINIER',
+    ];
 
     /**
      * The single value that should be used to represent the resource when being displayed.
@@ -84,7 +105,55 @@ class User extends Resource
 
             Text::make('Remember Token')->hideFromIndex()->nullable(),
 
-            BelongsTo::make('Agribusiness', 'agribusiness', 'App\Nova\Agribusiness')->nullable(),
+            /**
+             * ============================================================================
+             *  ⚠️ LA COOPÉRATIVE D'UN COMPTE — DEUX VERROUS, ET POURQUOI
+             * ============================================================================
+             *
+             * 🐞 CE CHAMP EFFAÇAIT EN SILENCE LA COOPÉRATIVE DES COMPTES.
+             *
+             * Sans « searchable() », Nova affiche une liste déroulante qui charge
+             * TOUTES les coopératives (2 776 en PROD) à l'ouverture de la fiche. Le
+             * formulaire ne retient la coopérative actuelle qu'APRÈS ce chargement
+             * (voir vendor/laravel/nova/resources/js/components/Form/BelongsToField.vue,
+             * méthode fill() : `selectedResource ? selectedResource.value : ''`).
+             *
+             * Un agent qui change un mot de passe — ouvrir, taper, enregistrer — va
+             * souvent plus vite que ce chargement : le champ part VIDE, « nullable() »
+             * l'accepte, et `agribusiness_id` passe à NULL. Aucune erreur, aucun
+             * message. Le journal Nova (table action_events) en compte 23 entre
+             * juillet 2025 et octobre 2026 : des directeurs de coopérative qui
+             * voyaient soudain des listes vides, des délégués détachés.
+             *
+             * VERROU 1 — « searchable() » : Nova ne charge plus que LA coopérative
+             * actuelle (une ligne, paramètre « first »), pas la liste entière. La
+             * fenêtre pendant laquelle le champ est vide devient minuscule.
+             *
+             * VERROU 2 — la règle côté serveur : minuscule n'est pas nul, et le
+             * navigateur n'est jamais une garantie. Pour les profils qui
+             * n'existent QUE rattachés à une coopérative, un champ vide est
+             * désormais REFUSÉ avec un message, au lieu d'être enregistré. Le pire
+             * cas devient « l'agent doit recliquer », plus « le compte est cassé ».
+             *
+             * ⚠️ « nullable() » RESTE : les profils nationaux ou régionaux
+             * (CONSEIL, DELEGATION, AUTRES, PANELYS…) n'ont pas de coopérative,
+             * et doivent pouvoir être enregistrés sans.
+             *
+             * ⚠️ LES CROCHETS AUTOUR DE LA RÈGLE NE SONT PAS DÉCORATIFS. Nova
+             * (Field::rules) n'enveloppe dans un tableau QUE les chaînes et les
+             * objets qui implémentent l'interface Rule. Or Rule::requiredIf()
+             * renvoie un RequiredIf, qui ne l'implémente pas : passé seul, il
+             * était stocké tel quel, et la règle n'était JAMAIS appliquée — sans
+             * aucune erreur. C'est le test NovaLiensCooperativeTest qui l'a révélé.
+             */
+            BelongsTo::make('Agribusiness', 'agribusiness', 'App\Nova\Agribusiness')
+                ->nullable()
+                ->searchable()
+                ->rules([
+                    Rule::requiredIf(function () use ($request) {
+                        return in_array($request->input('type'), self::PROFILS_RATTACHES_A_UNE_COOPERATIVE, true);
+                    }),
+                ]),
 
             BelongsTo::make('Delegation Regional', 'delegation', DelegationRegional::class)->nullable()->searchable(),
 

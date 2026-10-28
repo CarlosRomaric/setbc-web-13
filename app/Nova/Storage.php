@@ -58,9 +58,19 @@ class Storage extends Resource
         return [
             ID::make(__('ID'), 'id')->sortable(),
 
+            /**
+             * ⚠️ « searchable() » N'EST PAS UN CONFORT : sans lui, ce champ peut
+             * effacer la coopérative du magasin en silence. La liste déroulante
+             * charge les 2 776 coopératives AVANT de retenir celle du magasin ; un
+             * enregistrement envoyé avant la fin de ce chargement part vide, et
+             * « nullable() » l'accepte. C'est le défaut qui a détaché 23 comptes
+             * utilisateur — explication complète sur le champ « Agribusiness »
+             * de App\Nova\User.
+             */
             BelongsTo::make('Coopérative', 'agribusiness', \App\Nova\Agribusiness::class)
                 ->sortable()
                 ->nullable()
+                ->searchable()
                 ->rules('nullable'),
 
             Text::make('Nom', 'name')

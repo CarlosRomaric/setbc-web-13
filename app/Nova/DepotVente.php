@@ -53,9 +53,18 @@ class DepotVente extends Resource
         return [
             ID::make('ID', 'id')->sortable(),
 
-            BelongsTo::make('Agribusiness')->nullable(),
+            /**
+             * ⚠️ « searchable() » SUR LES TROIS LIENS, ET PAS SEULEMENT SUR
+             * Farmer. Sans lui, la liste déroulante charge TOUTE la table liée
+             * (2 776 coopératives, plusieurs centaines de milliers d'achats) avant
+             * de retenir la valeur actuelle ; un enregistrement envoyé avant la fin
+             * part vide et « nullable() » l'accepte : le dépôt-vente perd sa
+             * coopérative ou son achat sans la moindre erreur. Explication complète
+             * sur le champ « Agribusiness » de App\Nova\User.
+             */
+            BelongsTo::make('Agribusiness')->searchable()->nullable(),
             BelongsTo::make('Farmer')->searchable()->nullable(),
-            BelongsTo::make('Purchase')->nullable(),
+            BelongsTo::make('Purchase')->searchable()->nullable(),
 
             Text::make('Due Date', 'due_date')
                 ->sortable()
