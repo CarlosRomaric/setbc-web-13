@@ -2697,6 +2697,35 @@ return [
                             . "fichier — sinon l'utilisateur se fie à un chiffre faux pour décider.",
                     ],
                 ],
+                'purchase-export-email' => [
+                    'name' => "Extraction des achats — l'adresse email vérifiée avant le job",
+                    'file' => 'tests/Feature/Purchase/PurchaseExportEmailValidationTest.php',
+                    'filter' => 'PurchaseExportEmailValidationTest',
+                    'type' => 'feature',
+                    'count' => 17,
+                    'what' => "Les trois fenêtres d'export des achats refusent une adresse mal formée "
+                        . "AVANT de mettre le job en file, et affichent un message. Les espaces d'un "
+                        . "copier-coller sont retirés, et c'est l'adresse nettoyée qui part dans le job.",
+                    'why' => "Incident PROD du 28/10/2026 : « banysalimata1@gmail.;com » est passée, car "
+                        . "seul le champ VIDE était refusé. Le job a écrit son classeur, puis Swiftmailer "
+                        . "a rejeté l'adresse à l'envoi (Swift_RfcComplianceException). Le mail d'échec de "
+                        . "failed(), adressé au même endroit, a échoué lui aussi : l'utilisatrice n'a "
+                        . "jamais rien reçu.",
+                    'guards' => [
+                        "⚠️ LE « type=\"email\" » DU CHAMP NE PROTÈGE PAS. Le navigateur ne le contrôle "
+                            . "qu'à la soumission d'un <form> ; le bouton passe par « wire:click ». Seul "
+                            . "le serveur peut refuser l'adresse.",
+                        "« email:filter » (FILTER_VALIDATE_EMAIL de PHP) et non « email » tout court : "
+                            . "la règle par défaut est plus permissive. Le jeu de données rejoue "
+                            . "l'adresse exacte de l'incident.",
+                        "Valider l'adresse nettoyée mais transmettre la brute ferait revenir l'échec "
+                            . "par un autre chemin : le test vérifie la valeur REÇUE par le job.",
+                        "LIMITE ASSUMÉE : le cas « espaces retirés » n'est vérifié que sur les deux "
+                            . "fenêtres modales. PurchaseUserExcel appelle closeModal() sans être une "
+                            . "modale ; son chemin de succès plante (défaut préexistant, code mort : "
+                            . "aucune vue ne l'ouvre).",
+                    ],
+                ],
                 'purchase-export-stable-window' => [
                     'name' => 'Extraction des achats — un ensemble figé',
                     'file' => 'tests/Feature/Purchase/PurchaseExportStableWindowTest.php',
