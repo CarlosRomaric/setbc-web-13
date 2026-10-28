@@ -580,8 +580,8 @@ return [
                             . "et achat, Activité→coopérative restent en searchable().",
                         "Dépôt-vente→coopérative, producteur, achat et Achat→campagne ne redeviennent pas "
                             . "nullable() : un champ vide est refusé au lieu d'effacer le lien.",
-                        "La délégation du producteur n'est plus dans les formulaires : la relation pointe "
-                            . "vers un NOM, et Nova écrirait un identifiant ou un vide.",
+                        "La délégation du producteur reste dans le formulaire (le support s'en sert : 541 "
+                            . "saisies en PROD), en recherche, et un enregistrement vide ne l'efface plus.",
                         "Les recherches sur les achats et les coopératives sont plafonnées : sans plafond, "
                             . "taper « 1 » ramenait des dizaines de milliers d'achats au navigateur.",
                     ],
@@ -619,6 +619,33 @@ return [
                             . "donc sur ce même événement. Et la modification d'un magasin passe par "
                             . "ResourcePolicy, réservée à trois identifiants de PROD : le test n'ouvre que "
                             . "l'action « update », par Gate::before().",
+                    ],
+                ],
+                'nova-recette-cooperative' => [
+                    'name' => "Recette QA des correctifs Nova : création, dépôt-vente, recherche, producteur",
+                    'file' => 'tests/Feature/Nova/NovaRecetteCooperativeTest.php',
+                    'filter' => 'NovaRecetteCooperativeTest',
+                    'type' => 'feature',
+                    'count' => 10,
+                    'what' => "Les bords que la recette du 28/10/2026 a ajoutés aux tests des fiches Nova : création "
+                        . "d'un compte, dépôt-vente dont on vide l'achat, plafond de la recherche de coopérative, "
+                        . "affichage des comptes, et délégation du producteur enregistrée par la vraie route.",
+                    'why' => "Les correctifs Nova touchent des formulaires que le support utilise tous les jours. "
+                        . "Un verrou qui bloque trop est aussi grave qu'un verrou qui laisse passer : le journal de "
+                        . "PROD montre 541 saisies de la délégation d'un producteur dans Nova, contre 9 effacements.",
+                    'guards' => [
+                        "Créer un DELEGUE sans coopérative est refusé (422) et ne crée aucun compte ; avec une "
+                            . "coopérative, ou pour un CONSEIL sans coopérative, la création passe (201).",
+                        "Vider l'achat d'un dépôt-vente est refusé, et l'achat reste en base.",
+                        "La recherche d'une coopérative depuis la fiche utilisateur renvoie au plus 50 résultats.",
+                        "La liste, la fiche et le formulaire d'un compte s'affichent toujours.",
+                        "La délégation du producteur reste dans le formulaire Nova : la recette l'avait trouvée "
+                            . "retirée (exceptOnForms), ce qui privait le support d'un geste quotidien.",
+                        "Choisir une délégation écrit son NOM dans farmers.delegation, jamais son identifiant ; "
+                            . "changer de délégation fonctionne.",
+                        "Un enregistrement envoyé avec une délégation VIDE — ce que produit la course au "
+                            . "chargement — laisse la délégation existante en place. Retirer le verrou fait "
+                            . "échouer ce test : c'est vérifié.",
                     ],
                 ],
                 'username-panelys-ecran' => [

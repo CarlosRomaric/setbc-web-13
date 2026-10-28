@@ -29,7 +29,8 @@ use Tests\TestCase;
  *
  *   1. les liens vers les grosses tables sont en mode recherche ;
  *   2. les liens qui ne doivent jamais être vides ne sont plus « nullable » ;
- *   3. la délégation du producteur n'est plus dans les formulaires ;
+ *   3. la délégation du producteur reste modifiable, en recherche, et protégée
+ *      contre l'effacement par un enregistrement vide ;
  *   4. les recherches qu'ouvrent ces liens sont plafonnées.
  *
  * ⚠️ LA VALIDATION, ELLE, EST TESTÉE AILLEURS : NovaEnregistrementCooperativeTest
@@ -103,15 +104,19 @@ class NovaLiensCooperativeTest extends TestCase
     }
 
     /** @test */
-    public function la_delegation_du_producteur_n_est_plus_dans_les_formulaires()
+    public function la_delegation_du_producteur_reste_modifiable_et_protegee()
     {
         $champ = $this->champ(new Farmer(new \App\Models\Farmer()), 'delegationRegional');
 
-        // Hors du formulaire, le champ n'est plus envoyé : Nova ne touche plus
-        // du tout à farmers.delegation. Il reste visible en lecture.
-        $this->assertFalse($champ->showOnCreation, 'La délégation ne doit pas être saisie à la création.');
-        $this->assertFalse($champ->showOnUpdate, 'La délégation ne doit pas être modifiable dans Nova.');
-        $this->assertTrue($champ->showOnDetail, 'La délégation doit rester visible sur la fiche.');
+        // Le support s'en sert tous les jours (541 saisies en PROD) : le champ
+        // reste dans le formulaire, en mode recherche…
+        $this->assertTrue($champ->showOnUpdate, 'La délégation doit rester modifiable dans Nova.');
+        $this->assertTrue($champ->searchable, 'La délégation doit être en mode recherche.');
+
+        // … et son écriture passe par fillUsing(), qui ignore un vide au lieu
+        // d'effacer. Le comportement lui-même est prouvé sur la vraie route par
+        // NovaRecetteCooperativeTest.
+        $this->assertNotNull($champ->fillCallback, 'Un enregistrement vide ne doit pas effacer la délégation.');
     }
 
     /** @test */
