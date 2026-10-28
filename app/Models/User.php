@@ -24,6 +24,38 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable, UserRoleTrait, RetrievingByTypeTrait, RedisTrait, TokenTreatment;
 
+    /**
+     * ============================================================================
+     *  LES TYPES DE COMPTE QUI N'EXISTENT QUE RATTACHÉS À UNE COOPÉRATIVE
+     * ============================================================================
+     *
+     * Un compte de l'un de ces types SANS `agribusiness_id` est un compte cassé :
+     * son écran des producteurs et ses extractions se ferment sur une liste vide
+     * (voir FarmerListService::contraindreLesUtilisateurs()). Au 28/10/2026, les
+     * seuls comptes de ces types sans coopérative en PROD étaient des victimes du
+     * défaut de Nova décrit sur le champ « Agribusiness » de App\Nova\User.
+     *
+     * ⚠️ POURQUOI ICI, ET PAS DANS NOVA. C'est une règle de l'application, pas de
+     * l'outil d'administration : le jour où un formulaire Livewire ou l'API doit
+     * la faire respecter, c'est ici qu'on la cherchera.
+     *
+     * ⚠️ CE N'EST PAS LA LISTE DES PROFILS QUI ADMINISTRENT UNE COOPÉRATIVE. Des
+     * jobs d'export testent `['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG']`
+     * pour décider qui voit TOUTE la coopérative ; DELEGUE et MAGASINIER y sont
+     * volontairement absents. Remplacer ces tableaux par celui-ci élargirait en
+     * silence ce que voient un délégué ou un magasinier.
+     *
+     * ⚠️ Ne PAS y ajouter DELEGATION ni CONSEIL : ce sont des profils régionaux et
+     * nationaux, sans coopérative par construction.
+     */
+    public const TYPES_RATTACHES_A_UNE_COOPERATIVE = [
+        'COOPERATIVE',
+        'COOPERATIVE-SUPERVISEUR',
+        'ADG',
+        'DELEGUE',
+        'MAGASINIER',
+    ];
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);

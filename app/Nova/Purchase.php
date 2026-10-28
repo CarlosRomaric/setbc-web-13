@@ -41,6 +41,17 @@ class Purchase extends Resource
      *
      * @var array
      */
+    /**
+     * ⚠️ LE PLAFOND DES RÉSULTATS QUAND UN AUTRE FORMULAIRE CHERCHE UN ACHAT.
+     *
+     * Le lien « Purchase » du dépôt-vente est en mode recherche (voir
+     * App\Nova\DepotVente). Sans plafond, Nova renvoie TOUS les achats qui
+     * correspondent à ce qui est tapé (Resource::$relatableSearchResults vaut
+     * null par défaut) : avec ~305 000 achats en PROD, taper « 1 » ramenait des
+     * dizaines de milliers de lignes au navigateur. 50 suffit pour choisir.
+     */
+    public static $relatableSearchResults = 50;
+
     public static $search = [
         'id', 'reference', 'amount_push', 'mobile_money_phone'
     ];
@@ -226,7 +237,21 @@ class Purchase extends Resource
 
             Text::make('Type')->nullable(),
 
-            BelongsTo::make('Year', 'year', 'App\Nova\Year')->sortable()->nullable(),
+            /**
+             * ⚠️ LA CAMPAGNE D'UN ACHAT EST OBLIGATOIRE — PLUS DE « nullable() ».
+             *
+             * Même défaut que le champ « Agribusiness » de App\Nova\User : la
+             * liste déroulante charge les campagnes AVANT de retenir celle de
+             * l'achat, et un enregistrement envoyé avant la fin partait VIDE.
+             * « nullable() » l'aurait accepté, et l'achat aurait disparu de toutes
+             * les statistiques, extractions et quotas de sa campagne — `year_id`
+             * est LA référence de campagne, plus fiable que la date du terminal.
+             *
+             * La liste est courte (13 campagnes) : aucun effacement constaté en
+             * PROD au 28/10/2026, et aucun achat sans campagne. Sans « nullable() »,
+             * Nova pose lui-même « required » : un champ vide est refusé.
+             */
+            BelongsTo::make('Year', 'year', 'App\Nova\Year')->sortable(),
 
             Text::make('Reference Synchro')->nullable()->hideFromIndex(),
 
