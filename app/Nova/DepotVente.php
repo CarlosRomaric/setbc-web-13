@@ -54,17 +54,25 @@ class DepotVente extends Resource
             ID::make('ID', 'id')->sortable(),
 
             /**
-             * ⚠️ « searchable() » SUR LES TROIS LIENS, ET PAS SEULEMENT SUR
-             * Farmer. Sans lui, la liste déroulante charge TOUTE la table liée
-             * (2 776 coopératives, plusieurs centaines de milliers d'achats) avant
-             * de retenir la valeur actuelle ; un enregistrement envoyé avant la fin
-             * part vide et « nullable() » l'accepte : le dépôt-vente perd sa
-             * coopérative ou son achat sans la moindre erreur. Explication complète
-             * sur le champ « Agribusiness » de App\Nova\User.
+             * ⚠️ LES TROIS LIENS DU DÉPÔT-VENTE — EN RECHERCHE ET OBLIGATOIRES.
+             *
+             * VERROU 1 — « searchable() ». Sans lui, la liste déroulante charge
+             * TOUTE la table liée (2 776 coopératives, ~305 000 achats) avant de
+             * retenir la valeur actuelle ; un enregistrement envoyé avant la fin
+             * part vide. Explication complète sur le champ « Agribusiness » de
+             * App\Nova\User.
+             *
+             * VERROU 2 — plus de « nullable() ». Le mode recherche réduit la
+             * fenêtre où le champ est vide, il ne la supprime pas. Sans
+             * « nullable() », Nova pose lui-même « required » : un champ vide est
+             * refusé au lieu d'effacer le lien. Un dépôt-vente est une dette de la
+             * coopérative envers un producteur pour un achat précis : sans l'un des
+             * trois, il ne veut plus rien dire. Mesuré en PROD le 28/10/2026 :
+             * aucun des 9 581 dépôts-ventes n'a l'un de ces liens vide.
              */
-            BelongsTo::make('Agribusiness')->searchable()->nullable(),
-            BelongsTo::make('Farmer')->searchable()->nullable(),
-            BelongsTo::make('Purchase')->searchable()->nullable(),
+            BelongsTo::make('Agribusiness')->searchable(),
+            BelongsTo::make('Farmer')->searchable(),
+            BelongsTo::make('Purchase')->searchable(),
 
             Text::make('Due Date', 'due_date')
                 ->sortable()

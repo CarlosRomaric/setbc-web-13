@@ -40,6 +40,16 @@ class Agribusiness extends Resource
      *
      * @var array
      */
+    /**
+     * ⚠️ LE PLAFOND DES RÉSULTATS QUAND UN AUTRE FORMULAIRE CHERCHE UNE COOPÉRATIVE.
+     *
+     * Les liens « coopérative » des fiches utilisateur, magasin, dépôt-vente et
+     * activité sont en mode recherche. Sans plafond, Nova renvoie TOUTES les
+     * coopératives qui correspondent à ce qui est tapé (Resource::$relatableSearchResults
+     * vaut null par défaut) : « SOCIETE » les ramènerait presque toutes.
+     */
+    public static $relatableSearchResults = 50;
+
     public static $search = [
         'id', 'name', 'sigle', 'reference', 'email','phone'
     ];

@@ -154,7 +154,39 @@ class Farmer extends Resource
 
             Text::make('Residence')->sortable()->nullable(),
 
-            BelongsTo::make('DelegationRegional', 'delegationRegional')->sortable()->nullable(),
+            /**
+             * ============================================================================
+             *  ⚠️ LA DÉLÉGATION DU PRODUCTEUR N'EST PLUS MODIFIABLE DANS NOVA
+             * ============================================================================
+             *
+             * 🐞 CONSTATÉ EN PROD : le journal Nova (action_events, au 28/10/2026)
+             * montre 9 modifications de fiches producteur qui ont vidé
+             * `farmers.delegation` (« AGBOVILLE » → null, « GAGNOA » → null…),
+             * alors que l'agent ne touchait qu'au téléphone ou à la date de naissance.
+             *
+             * Deux défauts se cumulent sur ce champ, et « searchable() » n'en
+             * corrigerait qu'un :
+             *
+             *   1. LA COURSE, comme sur la fiche utilisateur (voir le champ
+             *      « Agribusiness » de App\Nova\User) : enregistré avant la fin du
+             *      chargement de la liste, le champ part vide et « nullable() »
+             *      l'accepte.
+             *
+             *   2. LA CLÉ N'EST PAS LA BONNE. La relation relie `farmers.delegation`
+             *      au NOM de la délégation (`delegation_name`), mais Nova raisonne en
+             *      clé primaire : la liste propose des identifiants (`delegations.id`),
+             *      et c'est un identifiant qu'il écrirait dans une colonne qui attend
+             *      un nom. Et pour un producteur dont la délégation est un texte libre
+             *      sans correspondance exacte, Nova ne retrouve rien à présélectionner :
+             *      le champ part vide à chaque enregistrement.
+             *
+             * Le champ reste donc AFFICHÉ (index, détail), mais n'est plus envoyé
+             * par le formulaire : Nova ne touche alors plus du tout à la colonne
+             * (il ne remplit que les champs présents dans la requête). La
+             * délégation d'un producteur se corrige par la page développeur de
+             * régularisation des délégations, qui écrit bien le NOM.
+             */
+            BelongsTo::make('DelegationRegional', 'delegationRegional')->sortable()->nullable()->exceptOnForms(),
 
 
             BelongsTo::make('Departement', 'departementRelation'),

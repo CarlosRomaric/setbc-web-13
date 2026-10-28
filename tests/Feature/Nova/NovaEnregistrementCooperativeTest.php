@@ -145,6 +145,65 @@ class NovaEnregistrementCooperativeTest extends TestCase
         $this->assertNull($conseil->fresh()->agribusiness_id);
     }
 
+    /** @test */
+    public function chaque_profil_rattache_est_refuse_sans_cooperative()
+    {
+        // Le cas du délégué, plus haut, raconte le défaut ; celui-ci balaie la
+        // liste ENTIÈRE, pour qu'un type retiré par erreur se voie tout de suite.
+        foreach (User::TYPES_RATTACHES_A_UNE_COOPERATIVE as $type) {
+            $compte = $this->compte($type);
+
+            $this->enregistrer($compte, $type, '')->assertStatus(422);
+
+            $this->assertSame(
+                trim($this->cooperative->id),
+                trim($compte->fresh()->agribusiness_id),
+                "Un compte {$type} a perdu sa coopérative."
+            );
+        }
+    }
+
+    /** @test */
+    public function les_profils_nationaux_et_regionaux_s_enregistrent_sans_cooperative()
+    {
+        foreach (['CONSEIL', 'DELEGATION', 'AUTRES', 'PANELYS'] as $type) {
+            $compte = $this->compte($type);
+
+            $this->enregistrer($compte, $type, '')->assertOk();
+
+            $this->assertNull($compte->fresh()->agribusiness_id, "Un compte {$type} doit pouvoir être sans coopérative.");
+        }
+    }
+
+    /** @test */
+    public function un_type_mal_ecrit_ne_contourne_pas_le_verrou()
+    {
+        // « Type » est un champ TEXTE LIBRE : casse et espaces ne doivent pas
+        // suffire à désactiver la règle.
+        foreach (['Delegue', 'delegue', ' DELEGUE ', "DELEGUE\t"] as $saisie) {
+            $delegue = $this->compte('DELEGUE');
+
+            $this->enregistrer($delegue, $saisie, '')->assertStatus(422);
+        }
+    }
+
+    /** @test */
+    public function sans_type_dans_la_requete_le_type_enregistre_fait_foi()
+    {
+        $delegue = $this->compte('DELEGUE');
+
+        // Une requête qui n'envoie PAS « type » : le verrou doit se rabattre sur
+        // le type du compte (DELEGUE), au lieu de se désactiver.
+        $this->actingAs($this->agent)->putJson('/nova-api/users/' . trim($delegue->id), [
+            'lastname' => $delegue->lastname,
+            'firstname' => $delegue->firstname,
+            'phone' => $delegue->phone,
+            'agribusiness' => '',
+        ])->assertStatus(422);
+
+        $this->assertSame(trim($this->cooperative->id), trim($delegue->fresh()->agribusiness_id));
+    }
+
     // ------------------------------------------------------------------------
     // LA FICHE MAGASIN
     // ------------------------------------------------------------------------
@@ -190,6 +249,34 @@ class NovaEnregistrementCooperativeTest extends TestCase
             ->assertJsonValidationErrors('agribusiness');
 
         $this->assertSame(trim($this->cooperative->id), trim($magasin->fresh()->agribusiness_id));
+    }
+
+    /** @test */
+    public function le_magasin_d_un_acheteur_s_enregistre_sans_cooperative()
+    {
+        Gate::before(fn ($user, $ability) => $ability === 'update' ? true : null);
+
+        // Un magasin appartient à une coopérative OU à un acheteur. Pas de
+        // factory pour les acheteurs : une ligne minimale suffit, avec les seules
+        // colonnes obligatoires de la table « buyers ».
+        $acheteur = (string) \Illuminate\Support\Str::uuid();
+        \Illuminate\Support\Facades\DB::table('buyers')->insert([
+            'id' => $acheteur,
+            'type' => 'ACHETEUR',
+            'firstname' => 'Test',
+            'lastname' => 'Acheteur',
+            'phone' => '07' . str_pad((string) mt_rand(0, 99999999), 8, '0', STR_PAD_LEFT),
+            'departement' => 'ABIDJAN',
+        ]);
+
+        $magasin = Storage::factory()->create(['buyer_id' => $acheteur]);
+
+        $this->enregistrerMagasin($magasin, 'Magasin acheteur', '')->assertOk();
+
+        $apres = $magasin->fresh();
+
+        $this->assertSame('Magasin acheteur', $apres->name);
+        $this->assertNull($apres->agribusiness_id);
     }
 
     /** @test */

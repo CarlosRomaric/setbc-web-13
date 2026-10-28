@@ -561,30 +561,29 @@ return [
                 . "scoring des coopératives, et les points d'entrée utilisés par l'application mobile.",
             'tests' => [
                 'nova-liens-cooperative' => [
-                    'name' => "Nova n'efface plus la coopérative d'un compte",
+                    'name' => "Liens Nova : définition des champs qui effaçaient des données",
                     'file' => 'tests/Feature/Nova/NovaLiensCooperativeTest.php',
                     'filter' => 'NovaLiensCooperativeTest',
                     'type' => 'feature',
                     'count' => 4,
-                    'what' => "Les liens « coopérative » (et « achat » du dépôt-vente) des formulaires Nova : "
-                        . "qu'ils sont en mode recherche, et qu'une fiche utilisateur d'un profil rattaché à "
-                        . "une coopérative ne peut plus être enregistrée avec une coopérative vide.",
+                    'what' => "La définition des liens BelongsTo des formulaires Nova, sans base ni requête : "
+                        . "mode recherche, liens obligatoires, délégation du producteur hors formulaire, "
+                        . "recherches plafonnées. La validation est testée sur les vraies routes par "
+                        . "« Fiches Nova : enregistrement réel ».",
                     'why' => "Un lien Nova sans « searchable() » charge toute la table avant de retenir la "
                         . "valeur actuelle : un enregistrement rapide (un changement de mot de passe) part "
-                        . "VIDE et « nullable() » l'accepte. 23 comptes ont ainsi perdu leur coopérative en "
-                        . "PROD entre juillet 2025 et octobre 2026, sans aucune erreur — des directeurs se "
-                        . "retrouvaient avec des listes de producteurs et des extractions vides.",
+                        . "VIDE et « nullable() » l'accepte. Le journal Nova de PROD en montre 23 sur des "
+                        . "fiches utilisateur (des directeurs se retrouvaient avec des listes vides) et 9 sur "
+                        . "des fiches producteur (délégation effacée).",
                     'guards' => [
-                        "Les liens User→coopérative, Magasin→coopérative, Dépôt-vente→coopérative et achat, "
-                            . "Activité→coopérative restent en searchable() : le retirer rouvrirait la course "
-                            . "sans que rien ne casse à l'écran.",
-                        "COOPERATIVE, COOPERATIVE-SUPERVISEUR, ADG, DELEGUE et MAGASINIER sans coopérative "
-                            . "sont REFUSÉS côté serveur : le pire cas devient « recliquer », plus un compte cassé.",
-                        "CONSEIL, DELEGATION, AUTRES et PANELYS restent enregistrables sans coopérative : ce "
-                            . "sont des profils nationaux ou régionaux.",
-                        "🐞 TROUVÉ EN ÉCRIVANT CE TEST : Rule::requiredIf() passé SEUL à ->rules() n'était "
-                            . "jamais appliqué. Nova n'enveloppe dans un tableau que les chaînes et les objets "
-                            . "« Rule » — RequiredIf n'en est pas un. D'où les crochets dans App\\Nova\\User.",
+                        "Les liens User→coopérative, Magasin→coopérative, Dépôt-vente→coopérative, producteur "
+                            . "et achat, Activité→coopérative restent en searchable().",
+                        "Dépôt-vente→coopérative, producteur, achat et Achat→campagne ne redeviennent pas "
+                            . "nullable() : un champ vide est refusé au lieu d'effacer le lien.",
+                        "La délégation du producteur n'est plus dans les formulaires : la relation pointe "
+                            . "vers un NOM, et Nova écrirait un identifiant ou un vide.",
+                        "Les recherches sur les achats et les coopératives sont plafonnées : sans plafond, "
+                            . "taper « 1 » ramenait des dizaines de milliers d'achats au navigateur.",
                     ],
                 ],
                 'nova-enregistrement-cooperative' => [
@@ -592,21 +591,29 @@ return [
                     'file' => 'tests/Feature/Nova/NovaEnregistrementCooperativeTest.php',
                     'filter' => 'NovaEnregistrementCooperativeTest',
                     'type' => 'feature',
-                    'count' => 5,
+                    'count' => 10,
                     'what' => "Le formulaire Nova envoyé comme le navigateur, sur les vraies routes "
                         . "PUT /nova-api/users/{id} et PUT /nova-api/storages/{id} : Nova valide et enregistre "
                         . "lui-même, et le test vérifie la BASE après coup.",
-                    'why' => "Le test « Nova n'efface plus la coopérative » lit la définition des champs : il "
-                        . "resterait vert si la règle changeait de place ou si Nova changeait sa façon de "
-                        . "fusionner les règles. Celui-ci est la preuve de bout en bout — retirer le verrou le "
-                        . "fait échouer, c'est vérifié.",
+                    'why' => "C'est la preuve de bout en bout du verrou : un test qui reconstruirait les règles "
+                        . "à la main resterait vert si la règle changeait de place ou si Nova changeait sa façon "
+                        . "de les fusionner. Retirer le verrou, la normalisation du type ou le repli sur le type "
+                        . "enregistré fait échouer ce test — c'est vérifié.",
                     'guards' => [
                         "Un délégué envoyé avec une coopérative vide reçoit une 422 et garde sa coopérative EN BASE.",
                         "Changer un mot de passe en renvoyant la coopérative passe et la conserve — le geste "
                             . "réel du support.",
-                        "Un compte CONSEIL s'enregistre sans coopérative.",
-                        "Un magasin envoyé avec une coopérative vide reçoit une 422 et garde la sienne : la "
-                            . "coopérative d'un magasin est désormais obligatoire dans Nova.",
+                        "CHAQUE type de User::TYPES_RATTACHES_A_UNE_COOPERATIVE est refusé sans coopérative ; "
+                            . "CONSEIL, DELEGATION, AUTRES et PANELYS s'enregistrent sans.",
+                        "« Delegue », « delegue » ou « DELEGUE » entouré d'espaces ne contournent pas le "
+                            . "verrou : Type est un champ texte libre.",
+                        "Une requête qui n'envoie pas « type » se rabat sur le type ENREGISTRÉ du compte, au "
+                            . "lieu de désactiver le verrou.",
+                        "Un magasin envoyé avec une coopérative vide reçoit une 422 et garde la sienne ; le "
+                            . "magasin d'un ACHETEUR, lui, s'enregistre sans coopérative.",
+                        "🐞 TROUVÉ EN ÉCRIVANT CES TESTS : Rule::requiredIf() passé SEUL à ->rules() n'était "
+                            . "jamais appliqué. Nova n'enveloppe dans un tableau que les chaînes et les objets "
+                            . "« Rule » — RequiredIf n'en est pas un. D'où les crochets dans App\\Nova\\User.",
                         "⚠️ PIÈGE DU MONTAGE : un simple Gate::define('viewNova') dans le test est ÉCRASÉ, Nova "
                             . "redéfinit la porte à chaque requête (événement ServingNova). Le test s'inscrit "
                             . "donc sur ce même événement. Et la modification d'un magasin passe par "

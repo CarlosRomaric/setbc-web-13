@@ -131,9 +131,26 @@ class User extends Resource
                 ->searchable()
                 ->rules([
                     Rule::requiredIf(function () use ($request) {
+                        /**
+                         * Le type À JUGER : celui du formulaire, ou, s'il n'a pas été
+                         * envoyé, celui DÉJÀ ENREGISTRÉ sur le compte.
+                         *
+                         * ⚠️ LE REPLI SUR LE MODÈLE. Sans lui, une requête qui omet
+                         * « type » (champ rendu en lecture seule un jour, action Nova,
+                         * outil qui n'envoie qu'une partie des champs) désactiverait le
+                         * verrou EN SILENCE. `$this->resource` est le compte en cours
+                         * de modification (un modèle vide à la création).
+                         *
+                         * ⚠️ LA NORMALISATION. « Type » est un champ TEXTE LIBRE :
+                         * « Delegue » ou « DELEGUE  » ne doivent pas passer à travers
+                         * une comparaison stricte avec les constantes en majuscules.
+                         */
+                        $type = $request->exists('type') ? $request->input('type') : $this->resource->type;
+                        $type = strtoupper(trim((string) $type));
+
                         // La liste vit sur le modèle : c'est une règle métier,
                         // Nova ne fait que l'appliquer (voir App\Models\User).
-                        return in_array($request->input('type'), \App\Models\User::TYPES_RATTACHES_A_UNE_COOPERATIVE, true);
+                        return in_array($type, \App\Models\User::TYPES_RATTACHES_A_UNE_COOPERATIVE, true);
                     }),
                 ]),
 
