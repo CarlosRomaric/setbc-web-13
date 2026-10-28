@@ -28,26 +28,6 @@ class User extends Resource
     public static $model = \App\Models\User::class;
 
     /**
-     * Les types de compte qui n'ont de sens QUE rattachés à une coopérative.
-     *
-     * Ce sont exactement les profils dont l'écran et les extractions se
-     * ferment sur une liste vide quand `agribusiness_id` est NULL (voir
-     * FarmerListService::contraindreLesUtilisateurs()). En PROD, au 28/10/2026,
-     * les seuls comptes de ces types sans coopérative étaient des victimes du
-     * défaut décrit sur le champ « Agribusiness » plus bas.
-     *
-     * ⚠️ Ne PAS y ajouter DELEGATION ni CONSEIL : ce sont des profils régionaux
-     * et nationaux, sans coopérative par construction.
-     */
-    public const PROFILS_RATTACHES_A_UNE_COOPERATIVE = [
-        'COOPERATIVE',
-        'COOPERATIVE-SUPERVISEUR',
-        'ADG',
-        'DELEGUE',
-        'MAGASINIER',
-    ];
-
-    /**
      * The single value that should be used to represent the resource when being displayed.
      *
      * @var string
@@ -151,7 +131,9 @@ class User extends Resource
                 ->searchable()
                 ->rules([
                     Rule::requiredIf(function () use ($request) {
-                        return in_array($request->input('type'), self::PROFILS_RATTACHES_A_UNE_COOPERATIVE, true);
+                        // La liste vit sur le modèle : c'est une règle métier,
+                        // Nova ne fait que l'appliquer (voir App\Models\User).
+                        return in_array($request->input('type'), \App\Models\User::TYPES_RATTACHES_A_UNE_COOPERATIVE, true);
                     }),
                 ]),
 

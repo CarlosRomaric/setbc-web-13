@@ -59,19 +59,41 @@ class Storage extends Resource
             ID::make(__('ID'), 'id')->sortable(),
 
             /**
-             * ⚠️ « searchable() » N'EST PAS UN CONFORT : sans lui, ce champ peut
-             * effacer la coopérative du magasin en silence. La liste déroulante
-             * charge les 2 776 coopératives AVANT de retenir celle du magasin ; un
-             * enregistrement envoyé avant la fin de ce chargement part vide, et
-             * « nullable() » l'accepte. C'est le défaut qui a détaché 23 comptes
-             * utilisateur — explication complète sur le champ « Agribusiness »
-             * de App\Nova\User.
+             * ============================================================================
+             *  ⚠️ LA COOPÉRATIVE DU MAGASIN EST OBLIGATOIRE — DEUX VERROUS
+             * ============================================================================
+             *
+             * 🐞 Ce champ pouvait effacer la coopérative du magasin EN SILENCE.
+             * Sans « searchable() », la liste déroulante charge toutes les
+             * coopératives AVANT de retenir celle du magasin ; un enregistrement
+             * envoyé avant la fin part vide, et l'ancien « nullable() » l'acceptait.
+             * C'est le défaut qui a détaché des comptes utilisateur — explication
+             * complète sur le champ « Agribusiness » de App\Nova\User. Constaté sur
+             * les magasins aussi : la seule modification de magasin jamais
+             * enregistrée dans Nova (journal action_events, au 28/10/2026) avait
+             * effacé sa coopérative.
+             *
+             * VERROU 1 — « searchable() » : seule la coopérative actuelle est
+             * chargée, la fenêtre où le champ est vide devient minuscule.
+             *
+             * VERROU 2 — plus de « nullable() » : Nova pose alors lui-même la
+             * règle « required » (voir BelongsTo::getRules), et un champ vide est
+             * REFUSÉ au lieu d'être enregistré.
+             *
+             * ⚠️ POURQUOI ON PEUT L'EXIGER. Un magasin sans coopérative ne sert à
+             * rien : le TPE, les chargements et les réceptions passent tous par la
+             * coopérative. Mesuré en PROD le 28/10/2026 : les magasins sans
+             * coopérative n'ont AUCUN chargement, AUCUNE réception, et aucun
+             * acheteur (`buyer_id`) — le seul cas où l'absence aurait un sens. Ce
+             * sont des orphelins, créés par CreateStorage quand l'auteur n'est ni
+             * administrateur de coopérative ni acheteur.
+             *
+             * Conséquence voulue : ouvrir l'un de ces orphelins dans Nova oblige à
+             * lui choisir une coopérative avant de l'enregistrer.
              */
             BelongsTo::make('Coopérative', 'agribusiness', \App\Nova\Agribusiness::class)
                 ->sortable()
-                ->nullable()
-                ->searchable()
-                ->rules('nullable'),
+                ->searchable(),
 
             Text::make('Nom', 'name')
                 ->sortable()

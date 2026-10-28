@@ -587,6 +587,33 @@ return [
                             . "« Rule » — RequiredIf n'en est pas un. D'où les crochets dans App\\Nova\\User.",
                     ],
                 ],
+                'nova-enregistrement-cooperative' => [
+                    'name' => "Fiches Nova utilisateur et magasin : enregistrement réel",
+                    'file' => 'tests/Feature/Nova/NovaEnregistrementCooperativeTest.php',
+                    'filter' => 'NovaEnregistrementCooperativeTest',
+                    'type' => 'feature',
+                    'count' => 5,
+                    'what' => "Le formulaire Nova envoyé comme le navigateur, sur les vraies routes "
+                        . "PUT /nova-api/users/{id} et PUT /nova-api/storages/{id} : Nova valide et enregistre "
+                        . "lui-même, et le test vérifie la BASE après coup.",
+                    'why' => "Le test « Nova n'efface plus la coopérative » lit la définition des champs : il "
+                        . "resterait vert si la règle changeait de place ou si Nova changeait sa façon de "
+                        . "fusionner les règles. Celui-ci est la preuve de bout en bout — retirer le verrou le "
+                        . "fait échouer, c'est vérifié.",
+                    'guards' => [
+                        "Un délégué envoyé avec une coopérative vide reçoit une 422 et garde sa coopérative EN BASE.",
+                        "Changer un mot de passe en renvoyant la coopérative passe et la conserve — le geste "
+                            . "réel du support.",
+                        "Un compte CONSEIL s'enregistre sans coopérative.",
+                        "Un magasin envoyé avec une coopérative vide reçoit une 422 et garde la sienne : la "
+                            . "coopérative d'un magasin est désormais obligatoire dans Nova.",
+                        "⚠️ PIÈGE DU MONTAGE : un simple Gate::define('viewNova') dans le test est ÉCRASÉ, Nova "
+                            . "redéfinit la porte à chaque requête (événement ServingNova). Le test s'inscrit "
+                            . "donc sur ce même événement. Et la modification d'un magasin passe par "
+                            . "ResourcePolicy, réservée à trois identifiants de PROD : le test n'ouvre que "
+                            . "l'action « update », par Gate::before().",
+                    ],
+                ],
                 'username-panelys-ecran' => [
                     'name' => "Écran de régularisation des identifiants Panelys",
                     'file' => 'tests/Feature/Developer/UsernamePanelysRegularisationPageTest.php',

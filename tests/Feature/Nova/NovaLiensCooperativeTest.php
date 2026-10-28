@@ -124,7 +124,7 @@ class NovaLiensCooperativeTest extends TestCase
     /** @test */
     public function une_cooperative_vide_est_refusee_pour_les_profils_rattaches()
     {
-        foreach (User::PROFILS_RATTACHES_A_UNE_COOPERATIVE as $type) {
+        foreach (UserModel::TYPES_RATTACHES_A_UNE_COOPERATIVE as $type) {
             $this->assertFalse(
                 $this->accepte($type, ''),
                 "Un compte {$type} ne doit pas pouvoir être enregistré sans coopérative."
@@ -149,7 +149,7 @@ class NovaLiensCooperativeTest extends TestCase
         // La valeur n'a pas à exister en base : seule la règle « requise » est
         // en jeu ici, et Nova vérifie l'existence de son côté au moment de
         // l'enregistrement.
-        foreach (array_merge(User::PROFILS_RATTACHES_A_UNE_COOPERATIVE, ['CONSEIL']) as $type) {
+        foreach (array_merge(UserModel::TYPES_RATTACHES_A_UNE_COOPERATIVE, ['CONSEIL']) as $type) {
             $this->assertTrue(
                 $this->accepte($type, '0ffd56a1-e28f-467f-b51b-9fb224eb5b2a'),
                 "Un compte {$type} avec une coopérative doit être accepté."
