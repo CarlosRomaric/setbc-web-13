@@ -32,7 +32,7 @@ class PurchaseUserExcel extends Component
         // ⚠️ Format vérifié AVANT la mise en file : une adresse fautive ne se
         // révélait qu'à l'envoi du mail, et l'utilisateur ne recevait rien.
         // Explication complète dans Purchase\PurchaseExcel::exportSelected().
-        if (Validator::make(['email' => $this->email], ['email' => 'required|email:filter'])->fails()) {
+        if (Validator::make(['email' => $this->email], ['email' => 'required|email:rfc,filter'])->fails()) {
             $this->emailError = 'Veuillez renseigner une adresse email valide';
             $this->alert('error', $this->emailError);
             return;

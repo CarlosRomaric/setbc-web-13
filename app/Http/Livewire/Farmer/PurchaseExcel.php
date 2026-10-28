@@ -6,6 +6,7 @@ use App\Models\Farmer;
 
 use Livewire\Component;
 use App\Jobs\PurchaseFarmerDataJob;
+use Illuminate\Support\Facades\Validator;
 use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 
@@ -42,10 +43,16 @@ class PurchaseExcel extends ModalComponent
         $this->emailError = '';
         $this->dateError = '';
 
-        // Validation de l'email
-        if (empty($this->email)) {
-            $this->emailError = 'Veuillez renseigner l\'email';
-            $this->alert('error', 'Veuillez renseigner l\'email');
+        // Les espaces d'un copier-coller sont retirés : c'est l'adresse NETTOYÉE
+        // qui partira dans le job.
+        $this->email = trim((string) $this->email);
+
+        // ⚠️ Format vérifié AVANT la mise en file : une adresse fautive ne se
+        // révélait qu'à l'envoi du mail, et l'utilisateur ne recevait rien.
+        // Explication complète dans Purchase\PurchaseExcel::exportSelected().
+        if (Validator::make(['email' => $this->email], ['email' => 'required|email:rfc,filter'])->fails()) {
+            $this->emailError = 'Veuillez renseigner une adresse email valide';
+            $this->alert('error', $this->emailError);
             return;
         }
 

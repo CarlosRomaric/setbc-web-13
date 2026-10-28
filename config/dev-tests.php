@@ -2638,8 +2638,9 @@ return [
                     'file' => 'tests/Feature/Purchase/PurchaseExportEmailValidationTest.php',
                     'filter' => 'PurchaseExportEmailValidationTest',
                     'type' => 'feature',
-                    'count' => 17,
-                    'what' => "Les trois fenêtres d'export des achats refusent une adresse mal formée "
+                    'count' => 27,
+                    'what' => "Les quatre fenêtres d'export des achats (historique, campagne, utilisateur, "
+                        . "producteur) refusent une adresse mal formée "
                         . "AVANT de mettre le job en file, et affichent un message. Les espaces d'un "
                         . "copier-coller sont retirés, et c'est l'adresse nettoyée qui part dans le job.",
                     'why' => "Incident PROD du 28/10/2026 : « banysalimata1@gmail.;com » est passée, car "
@@ -2651,12 +2652,21 @@ return [
                         "⚠️ LE « type=\"email\" » DU CHAMP NE PROTÈGE PAS. Le navigateur ne le contrôle "
                             . "qu'à la soumission d'un <form> ; le bouton passe par « wire:click ». Seul "
                             . "le serveur peut refuser l'adresse.",
-                        "« email:filter » (FILTER_VALIDATE_EMAIL de PHP) et non « email » tout court : "
-                            . "la règle par défaut est plus permissive. Le jeu de données rejoue "
-                            . "l'adresse exacte de l'incident.",
+                        "RÈGLE « email:rfc,filter ». « rfc » est EXACTEMENT le contrôle de Swiftmailer "
+                            . "(Egulias RFCValidation) : il suffit à rejeter l'adresse de l'incident, et une "
+                            . "adresse acceptée ne peut plus être refusée à l'envoi. « filter » "
+                            . "(FILTER_VALIDATE_EMAIL) ajoute le refus d'adresses que la norme tolère mais "
+                            . "qu'on ne saisit pas volontairement (« user@gmail », accents). Le jeu de "
+                            . "données rejoue l'adresse exacte de l'incident.",
+                        "LIMITE : la moitié « rfc » n'est pas isolable par un exemple — sur 23 cas "
+                            . "limites comparés, aucune adresse acceptée par « filter » n'était refusée "
+                            . "par Swiftmailer. C'est une garantie par construction.",
+                        "La fenêtre « achats d'un producteur » lance un AUTRE job (PurchaseFarmerDataJob) : "
+                            . "c'est pour ça qu'elle avait échappé au premier correctif. Elle est testée "
+                            . "avec les critères que lui transmet réellement Farmer\\PurchaseTable.",
                         "Valider l'adresse nettoyée mais transmettre la brute ferait revenir l'échec "
                             . "par un autre chemin : le test vérifie la valeur REÇUE par le job.",
-                        "LIMITE ASSUMÉE : le cas « espaces retirés » n'est vérifié que sur les deux "
+                        "LIMITE ASSUMÉE : le cas « espaces retirés » n'est vérifié que sur les trois "
                             . "fenêtres modales. PurchaseUserExcel appelle closeModal() sans être une "
                             . "modale ; son chemin de succès plante (défaut préexistant, code mort : "
                             . "aucune vue ne l'ouvre).",

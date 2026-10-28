@@ -117,10 +117,21 @@ class PurchaseExcel extends ModalComponent
          *
          * Le « type="email" » du champ ne protège pas : le navigateur ne le
          * contrôle qu'à la soumission d'un <form>, et ce bouton passe par
-         * « wire:click ». « email:filter » (FILTER_VALIDATE_EMAIL de PHP) est plus
-         * strict que la règle « email » par défaut et rejette le point-virgule.
+         * « wire:click ».
+         *
+         * ⚠️ POURQUOI « email:rfc,filter » — LES DEUX CONTRÔLES ENSEMBLE
+         *
+         * - « rfc » est EXACTEMENT le contrôle que Swiftmailer applique à l'envoi
+         *   (Egulias RFCValidation, dans Swift_Mime_Headers_MailboxHeader). Une
+         *   adresse acceptée ici ne peut donc plus être refusée par le mail :
+         *   c'est garanti par construction, pas seulement constaté sur des
+         *   exemples. Il suffit à lui seul à rejeter l'adresse de l'incident.
+         * - « filter » (FILTER_VALIDATE_EMAIL de PHP) ajoute un refus des
+         *   adresses atypiques que la norme tolère mais qu'aucun utilisateur ne
+         *   saisit volontairement : « user@gmail » sans extension, caractères
+         *   accentués, commentaires entre parenthèses.
          */
-        if (Validator::make(['email' => $this->email], ['email' => 'required|email:filter'])->fails()) {
+        if (Validator::make(['email' => $this->email], ['email' => 'required|email:rfc,filter'])->fails()) {
             $this->emailError = 'Veuillez renseigner une adresse email valide';
             $this->alert('error', $this->emailError);
 
