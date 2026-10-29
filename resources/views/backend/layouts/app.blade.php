@@ -267,12 +267,12 @@
 			     seulement si le segment d'URL figure dans une des listes
 			     ci-dessous.
 
-			     ⚠️ C'est une liste d'EXCLUSION, donc un écran nouveau hérite du
+			     C'est une liste d'EXCLUSION, donc un écran nouveau hérite du
 			     sélecteur sans que personne l'ait demandé — et il n'y filtre
 			     rien, puisque rien ne le lit. Y ajouter son URL fait partie de
 			     la création d'un écran qui ne concerne pas une spéculation.
 
-			     ⚠️ La comparaison porte sur le segment ENTIER, pas sur un
+			     La comparaison porte sur le segment ENTIER, pas sur un
 			     préfixe : « guide » ne couvre pas « guide-utilisateur ». Les
 			     deux doivent être listés séparément. --}}
 			@php
