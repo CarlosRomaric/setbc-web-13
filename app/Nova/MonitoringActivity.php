@@ -117,8 +117,12 @@ class MonitoringActivity extends Resource
                 ->sortable()
                 ->hideFromIndex(),
 
+            // ⚠️ « searchable() » : même défaut que le champ « Agribusiness » de
+            // App\Nova\User — sans lui, un enregistrement envoyé avant la fin du
+            // chargement des 2 776 coopératives efface la coopérative en silence.
             BelongsTo::make('Agribusiness', 'agribusiness', Agribusiness::class)
                 ->nullable()
+                ->searchable()
                 ->hideFromIndex(),
 
             Text::make('IP Address', 'ip_address')

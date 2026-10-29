@@ -560,6 +560,94 @@ return [
             'summary' => "Les briques critiques du cœur métier : campagnes, scellés (traçabilité du cacao), "
                 . "scoring des coopératives, et les points d'entrée utilisés par l'application mobile.",
             'tests' => [
+                'nova-liens-cooperative' => [
+                    'name' => "Liens Nova : définition des champs qui effaçaient des données",
+                    'file' => 'tests/Feature/Nova/NovaLiensCooperativeTest.php',
+                    'filter' => 'NovaLiensCooperativeTest',
+                    'type' => 'feature',
+                    'count' => 4,
+                    'what' => "La définition des liens BelongsTo des formulaires Nova, sans base ni requête : "
+                        . "mode recherche, liens obligatoires, délégation du producteur hors formulaire, "
+                        . "recherches plafonnées. La validation est testée sur les vraies routes par "
+                        . "« Fiches Nova : enregistrement réel ».",
+                    'why' => "Un lien Nova sans « searchable() » charge toute la table avant de retenir la "
+                        . "valeur actuelle : un enregistrement rapide (un changement de mot de passe) part "
+                        . "VIDE et « nullable() » l'accepte. Le journal Nova de PROD en montre 23 sur des "
+                        . "fiches utilisateur (des directeurs se retrouvaient avec des listes vides) et 9 sur "
+                        . "des fiches producteur (délégation effacée).",
+                    'guards' => [
+                        "Les liens User→coopérative, Magasin→coopérative, Dépôt-vente→coopérative, producteur "
+                            . "et achat, Activité→coopérative restent en searchable().",
+                        "Dépôt-vente→coopérative, producteur, achat et Achat→campagne ne redeviennent pas "
+                            . "nullable() : un champ vide est refusé au lieu d'effacer le lien.",
+                        "La délégation du producteur reste dans le formulaire (le support s'en sert : 541 "
+                            . "saisies en PROD), en recherche, et un enregistrement vide ne l'efface plus.",
+                        "Les recherches sur les achats et les coopératives sont plafonnées : sans plafond, "
+                            . "taper « 1 » ramenait des dizaines de milliers d'achats au navigateur.",
+                    ],
+                ],
+                'nova-enregistrement-cooperative' => [
+                    'name' => "Fiches Nova utilisateur et magasin : enregistrement réel",
+                    'file' => 'tests/Feature/Nova/NovaEnregistrementCooperativeTest.php',
+                    'filter' => 'NovaEnregistrementCooperativeTest',
+                    'type' => 'feature',
+                    'count' => 10,
+                    'what' => "Le formulaire Nova envoyé comme le navigateur, sur les vraies routes "
+                        . "PUT /nova-api/users/{id} et PUT /nova-api/storages/{id} : Nova valide et enregistre "
+                        . "lui-même, et le test vérifie la BASE après coup.",
+                    'why' => "C'est la preuve de bout en bout du verrou : un test qui reconstruirait les règles "
+                        . "à la main resterait vert si la règle changeait de place ou si Nova changeait sa façon "
+                        . "de les fusionner. Retirer le verrou, la normalisation du type ou le repli sur le type "
+                        . "enregistré fait échouer ce test — c'est vérifié.",
+                    'guards' => [
+                        "Un délégué envoyé avec une coopérative vide reçoit une 422 et garde sa coopérative EN BASE.",
+                        "Changer un mot de passe en renvoyant la coopérative passe et la conserve — le geste "
+                            . "réel du support.",
+                        "CHAQUE type de User::TYPES_RATTACHES_A_UNE_COOPERATIVE est refusé sans coopérative ; "
+                            . "CONSEIL, DELEGATION, AUTRES et PANELYS s'enregistrent sans.",
+                        "« Delegue », « delegue » ou « DELEGUE » entouré d'espaces ne contournent pas le "
+                            . "verrou : Type est un champ texte libre.",
+                        "Une requête qui n'envoie pas « type » se rabat sur le type ENREGISTRÉ du compte, au "
+                            . "lieu de désactiver le verrou.",
+                        "Un magasin envoyé avec une coopérative vide reçoit une 422 et garde la sienne ; le "
+                            . "magasin d'un ACHETEUR, lui, s'enregistre sans coopérative.",
+                        "🐞 TROUVÉ EN ÉCRIVANT CES TESTS : Rule::requiredIf() passé SEUL à ->rules() n'était "
+                            . "jamais appliqué. Nova n'enveloppe dans un tableau que les chaînes et les objets "
+                            . "« Rule » — RequiredIf n'en est pas un. D'où les crochets dans App\\Nova\\User.",
+                        "⚠️ PIÈGE DU MONTAGE : un simple Gate::define('viewNova') dans le test est ÉCRASÉ, Nova "
+                            . "redéfinit la porte à chaque requête (événement ServingNova). Le test s'inscrit "
+                            . "donc sur ce même événement. Et la modification d'un magasin passe par "
+                            . "ResourcePolicy, réservée à trois identifiants de PROD : le test n'ouvre que "
+                            . "l'action « update », par Gate::before().",
+                    ],
+                ],
+                'nova-recette-cooperative' => [
+                    'name' => "Recette QA des correctifs Nova : création, dépôt-vente, recherche, producteur",
+                    'file' => 'tests/Feature/Nova/NovaRecetteCooperativeTest.php',
+                    'filter' => 'NovaRecetteCooperativeTest',
+                    'type' => 'feature',
+                    'count' => 10,
+                    'what' => "Les bords que la recette du 28/10/2026 a ajoutés aux tests des fiches Nova : création "
+                        . "d'un compte, dépôt-vente dont on vide l'achat, plafond de la recherche de coopérative, "
+                        . "affichage des comptes, et délégation du producteur enregistrée par la vraie route.",
+                    'why' => "Les correctifs Nova touchent des formulaires que le support utilise tous les jours. "
+                        . "Un verrou qui bloque trop est aussi grave qu'un verrou qui laisse passer : le journal de "
+                        . "PROD montre 541 saisies de la délégation d'un producteur dans Nova, contre 9 effacements.",
+                    'guards' => [
+                        "Créer un DELEGUE sans coopérative est refusé (422) et ne crée aucun compte ; avec une "
+                            . "coopérative, ou pour un CONSEIL sans coopérative, la création passe (201).",
+                        "Vider l'achat d'un dépôt-vente est refusé, et l'achat reste en base.",
+                        "La recherche d'une coopérative depuis la fiche utilisateur renvoie au plus 50 résultats.",
+                        "La liste, la fiche et le formulaire d'un compte s'affichent toujours.",
+                        "La délégation du producteur reste dans le formulaire Nova : la recette l'avait trouvée "
+                            . "retirée (exceptOnForms), ce qui privait le support d'un geste quotidien.",
+                        "Choisir une délégation écrit son NOM dans farmers.delegation, jamais son identifiant ; "
+                            . "changer de délégation fonctionne.",
+                        "Un enregistrement envoyé avec une délégation VIDE — ce que produit la course au "
+                            . "chargement — laisse la délégation existante en place. Retirer le verrou fait "
+                            . "échouer ce test : c'est vérifié.",
+                    ],
+                ],
                 'username-panelys-ecran' => [
                     'name' => "Écran de régularisation des identifiants Panelys",
                     'file' => 'tests/Feature/Developer/UsernamePanelysRegularisationPageTest.php',
@@ -2695,6 +2783,45 @@ return [
                             . "que ses en-têtes : l'utilisateur croirait à une panne et recommencerait.",
                         "Le nombre annoncé avant validation doit être EXACTEMENT celui écrit dans le "
                             . "fichier — sinon l'utilisateur se fie à un chiffre faux pour décider.",
+                    ],
+                ],
+                'purchase-export-email' => [
+                    'name' => "Extraction des achats — l'adresse email vérifiée avant le job",
+                    'file' => 'tests/Feature/Purchase/PurchaseExportEmailValidationTest.php',
+                    'filter' => 'PurchaseExportEmailValidationTest',
+                    'type' => 'feature',
+                    'count' => 27,
+                    'what' => "Les quatre fenêtres d'export des achats (historique, campagne, utilisateur, "
+                        . "producteur) refusent une adresse mal formée "
+                        . "AVANT de mettre le job en file, et affichent un message. Les espaces d'un "
+                        . "copier-coller sont retirés, et c'est l'adresse nettoyée qui part dans le job.",
+                    'why' => "Incident PROD du 28/10/2026 : « banysalimata1@gmail.;com » est passée, car "
+                        . "seul le champ VIDE était refusé. Le job a écrit son classeur, puis Swiftmailer "
+                        . "a rejeté l'adresse à l'envoi (Swift_RfcComplianceException). Le mail d'échec de "
+                        . "failed(), adressé au même endroit, a échoué lui aussi : l'utilisatrice n'a "
+                        . "jamais rien reçu.",
+                    'guards' => [
+                        "⚠️ LE « type=\"email\" » DU CHAMP NE PROTÈGE PAS. Le navigateur ne le contrôle "
+                            . "qu'à la soumission d'un <form> ; le bouton passe par « wire:click ». Seul "
+                            . "le serveur peut refuser l'adresse.",
+                        "RÈGLE « email:rfc,filter ». « rfc » est EXACTEMENT le contrôle de Swiftmailer "
+                            . "(Egulias RFCValidation) : il suffit à rejeter l'adresse de l'incident, et une "
+                            . "adresse acceptée ne peut plus être refusée à l'envoi. « filter » "
+                            . "(FILTER_VALIDATE_EMAIL) ajoute le refus d'adresses que la norme tolère mais "
+                            . "qu'on ne saisit pas volontairement (« user@gmail », accents). Le jeu de "
+                            . "données rejoue l'adresse exacte de l'incident.",
+                        "LIMITE : la moitié « rfc » n'est pas isolable par un exemple — sur 23 cas "
+                            . "limites comparés, aucune adresse acceptée par « filter » n'était refusée "
+                            . "par Swiftmailer. C'est une garantie par construction.",
+                        "La fenêtre « achats d'un producteur » lance un AUTRE job (PurchaseFarmerDataJob) : "
+                            . "c'est pour ça qu'elle avait échappé au premier correctif. Elle est testée "
+                            . "avec les critères que lui transmet réellement Farmer\\PurchaseTable.",
+                        "Valider l'adresse nettoyée mais transmettre la brute ferait revenir l'échec "
+                            . "par un autre chemin : le test vérifie la valeur REÇUE par le job.",
+                        "LIMITE ASSUMÉE : le cas « espaces retirés » n'est vérifié que sur les trois "
+                            . "fenêtres modales. PurchaseUserExcel appelle closeModal() sans être une "
+                            . "modale ; son chemin de succès plante (défaut préexistant, code mort : "
+                            . "aucune vue ne l'ouvre).",
                     ],
                 ],
                 'purchase-export-stable-window' => [
