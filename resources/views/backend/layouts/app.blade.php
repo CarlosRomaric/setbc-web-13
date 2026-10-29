@@ -11,8 +11,11 @@
 
     <link href="{{ asset('css/app.css').'?asset_version='.config('app.asset_version') }}" rel="stylesheet">
     <link href="{{ asset('assets/css/font-awesome-all.min.css').'?asset_version='.config('app.asset_version') }}" rel="stylesheet" />
-	<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css?asset_version={{ config('app.asset_version') }}" rel="stylesheet" />
-	<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js?asset_version={{ config('app.asset_version') }}"></script>
+	{{-- Select2 et SweetAlert sont servis depuis public/assets/vendor/, JAMAIS depuis
+	     le CDN jsdelivr : le réseau de l'entreprise coupe ce domaine. Voir
+	     tests/Feature/Layout/AssetsLocauxGabaritAdministrationTest.php. --}}
+	<link href="{{ asset('assets/vendor/select2-4.1.0-rc.0/css/select2.min.css').'?asset_version='.config('app.asset_version') }}" rel="stylesheet" />
+	<script src="{{ asset('assets/vendor/select2-4.1.0-rc.0/js/select2.min.js').'?asset_version='.config('app.asset_version') }}"></script>
 
     @livewireStyles
     <style>
@@ -307,7 +310,7 @@
 <script src="https://unpkg.com/imask"></script>
 <script src="https://code.jquery.com/jquery-3.6.0.js" integrity="sha256-H+K7U5CnXl1h5ywQfKtSj8PCmoN9aaq30gDh27Xc0jk=" crossorigin="anonymous"></script>
 
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="{{ asset('assets/vendor/select2-4.1.0-rc.0/js/select2.min.js') }}"></script>
 <script>
   (function () {
     /**
@@ -326,7 +329,10 @@
 @livewireScripts
 @livewire('livewire-ui-modal')
 
-<script src="//cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+{{-- ⚠️ SweetAlert DOIT être chargé : livewire-alert appelle Swal.fire() sans vérifier
+     qu'il existe. Sans lui, aucune popup Livewire ne s'affiche, sans message d'erreur
+     visible — c'est ce qui bloquait le rechargement des délégués en QA (29/10/2026). --}}
+<script src="{{ asset('assets/vendor/sweetalert2-11.7.3/sweetalert2.all.min.js') }}"></script>
 
 <x-livewire-alert::scripts />
 <script src="{{ asset('js/app.js').'?asset_version='.config('app.asset_version') }}"></script>

@@ -361,6 +361,38 @@ return [
                     ],
                 ],
 
+                'gabarit-admin-assets-locaux' => [
+                    'name' => "Gabarit de l'administration — Select2 et SweetAlert servis en local",
+                    'file' => 'tests/Feature/Layout/AssetsLocauxGabaritAdministrationTest.php',
+                    'filter' => 'AssetsLocauxGabaritAdministrationTest',
+                    'type' => 'feature',
+                    'count' => 4,
+                    'what' => "Le gabarit de toutes les pages connectées (backend/layouts/app.blade.php) ne "
+                        . "charge plus rien depuis cdn.jsdelivr.net ; il référence Select2 et SweetAlert2 "
+                        . "sous public/assets/vendor/ ; chaque fichier référencé existe ; et la copie de "
+                        . "SweetAlert définit bien l'objet Swal.",
+                    'why' => "🐞 Le 29/10/2026 en QA : « on ouvre le modal de rechargement d'un délégué, on "
+                        . "lance le rechargement, rien ne se passe ». Le code n'avait pas bougé : le réseau "
+                        . "de l'entreprise coupe jsdelivr, donc SweetAlert ne se chargeait pas. Or "
+                        . "RechargerDelegue::save() ne recharge rien, il demande seulement la popup de "
+                        . "confirmation, et denied() — le vrai rechargement — n'est appelé que quand cette "
+                        . "popup renvoie « Confirmer ». Sans popup, rien ne part.",
+                    'guards' => [
+                        "🔴 TOUTES LES ALERTES LIVEWIRE DE L'ADMINISTRATION ÉTAIENT TOUCHÉES, pas seulement "
+                            . "le rechargement : livewire-alert appelle Swal.fire() sans vérifier que Swal "
+                            . "existe. L'erreur reste dans la console, l'utilisateur ne voit aucune réaction.",
+                        "⚠️ PIÈGE DE DIAGNOSTIC : un curl vers jsdelivr répond 200 depuis le même poste "
+                            . "alors que le navigateur est coupé (net::ERR_CONNECTION_CLOSED). Seule la "
+                            . "console du navigateur fait foi.",
+                        "⚠️ Supprimer la balise SweetAlert passerait le test « pas de jsdelivr » et "
+                            . "laisserait les popups aussi muettes qu'avant : d'où le test qui exige la "
+                            . "référence locale.",
+                        "⚠️ cdnjs, code.jquery.com et unpkg.com (IMask, sans version figée) restent "
+                            . "chargés depuis l'extérieur : ils passent aujourd'hui, leur rapatriement est "
+                            . "un chantier à part.",
+                    ],
+                ],
+
                 'signup' => [
                     'name' => 'Inscription coopérative — accès à l\'étape 2',
                     'file' => 'tests/Feature/Auth/SignupStepTwoAccessTest.php',
