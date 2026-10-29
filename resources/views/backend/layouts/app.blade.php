@@ -329,7 +329,7 @@
 @livewireScripts
 @livewire('livewire-ui-modal')
 
-{{-- ⚠️ SweetAlert DOIT être chargé : livewire-alert appelle Swal.fire() sans vérifier
+{{-- SweetAlert DOIT être chargé : livewire-alert appelle Swal.fire() sans vérifier
      qu'il existe. Sans lui, aucune popup Livewire ne s'affiche, sans message d'erreur
      visible — c'est ce qui bloquait le rechargement des délégués en QA (29/10/2026). --}}
 <script src="{{ asset('assets/vendor/sweetalert2-11.7.3/sweetalert2.all.min.js') }}"></script>

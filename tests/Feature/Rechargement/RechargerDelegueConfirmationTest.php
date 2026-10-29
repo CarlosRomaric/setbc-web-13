@@ -27,7 +27,7 @@ use Tests\TestCase;
  *      composant, et c'est denied() qui fait le vrai virement Panelys.
  *
  * ----------------------------------------------------------------------------
- *  🐞 POURQUOI CE TEST
+ *  POURQUOI CE TEST
  * ----------------------------------------------------------------------------
  *
  * Le 29/10/2026 en QA : « on lance le rechargement, rien ne se passe ». SweetAlert
@@ -38,7 +38,7 @@ use Tests\TestCase;
  * redevient muet.
  *
  * ----------------------------------------------------------------------------
- *  ⚠️ CE QUE CE TEST NE FAIT PAS, ET POURQUOI
+ *  CE QUE CE TEST NE FAIT PAS, ET POURQUOI
  * ----------------------------------------------------------------------------
  *
  * - Il n'appelle JAMAIS denied() : denied() envoie un SMS par App\Utilities\OSms,
@@ -124,7 +124,7 @@ class RechargerDelegueConfirmationTest extends TestCase
                     $donnees['message']
                 );
 
-                // ⚠️ LE POINT CRUCIAL : le bouton « Confirmer » est le bouton
+                // LE POINT CRUCIAL : le bouton « Confirmer » est le bouton
                 // « deny » de SweetAlert, et il est branché sur denied() du
                 // composant LUI-MÊME. Si ce branchement saute, la popup s'affiche
                 // mais « Confirmer » ne fait plus rien.

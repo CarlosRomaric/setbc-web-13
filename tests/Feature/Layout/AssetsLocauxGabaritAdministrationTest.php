@@ -15,7 +15,7 @@ use Tests\TestCase;
  * déroulantes avec recherche) et SweetAlert2 (les popups).
  *
  * ----------------------------------------------------------------------------
- *  🐞 CE QUE CE TEST PROTÈGE
+ *  CE QUE CE TEST PROTÈGE
  * ----------------------------------------------------------------------------
  *
  * Le 29/10/2026, en QA : « on n'arrive plus à recharger les délégués — on ouvre
@@ -41,11 +41,11 @@ use Tests\TestCase;
  * existaient déjà sous public/assets/vendor/, il ne restait qu'à y brancher ce
  * gabarit.
  *
- * ⚠️ PIÈGE DE DIAGNOSTIC : un `curl` vers jsdelivr répond 200 depuis le même
+ * PIÈGE DE DIAGNOSTIC : un `curl` vers jsdelivr répond 200 depuis le même
  * poste alors que le navigateur, lui, est coupé. Ne jamais conclure « le CDN est
  * joignable » sur la foi d'un curl : regarder la console du navigateur.
  *
- * ⚠️ CE TEST NE REND PAS LA PAGE : il lit le source du gabarit. Le rendre
+ * CE TEST NE REND PAS LA PAGE : il lit le source du gabarit. Le rendre
  * demanderait un utilisateur connecté, ses rôles, son menu… — rien de tout cela
  * n'a de rapport avec ce qu'on vérifie ici (l'ORIGINE de deux fichiers).
  */
@@ -60,7 +60,7 @@ class AssetsLocauxGabaritAdministrationTest extends TestCase
     private const SWEETALERT_JS = 'assets/vendor/sweetalert2-11.7.3/sweetalert2.all.min.js';
 
     /**
-     * ⚠️ cdnjs, code.jquery.com et unpkg.com (IMask) ne sont PAS interdits ici :
+     * cdnjs, code.jquery.com et unpkg.com (IMask) ne sont PAS interdits ici :
      * ils passent aujourd'hui sur le réseau de l'entreprise, et les rapatrier
      * est un chantier à part. Les ajouter à cette liste le jour où ils seront
      * traités.
