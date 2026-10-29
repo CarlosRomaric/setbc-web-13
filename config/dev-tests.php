@@ -3834,6 +3834,33 @@ return [
                             . "elle ne part simplement pas. Rien n'est à ressaisir pour l'utilisateur.",
                     ],
                 ],
+                'recharger-delegue-confirmation' => [
+                    'name' => 'Rechargement d\'un délégué — « Valider » demande la confirmation',
+                    'file' => 'tests/Feature/Rechargement/RechargerDelegueConfirmationTest.php',
+                    'filter' => 'RechargerDelegueConfirmationTest',
+                    'type' => 'feature',
+                    'count' => 4,
+                    'what' => "RechargerDelegue::save(), avec Panelys simulé : solde suffisant → popup "
+                        . "« Vous êtes sur le point de recharger X de N FCFA ? » dont le bouton « Confirmer » "
+                        . "est branché sur denied() ; solde insuffisant → simple message ; montant égal au "
+                        . "solde accepté ; montant vide refusé. Dans tous les cas, AUCUN virement n'est tenté.",
+                    'why' => "🐞 Le 29/10/2026 en QA : « on lance le rechargement, rien ne se passe ». La "
+                        . "popup ne s'affichait plus (SweetAlert bloqué sur le CDN), et c'est elle seule qui "
+                        . "déclenche le vrai rechargement. Ce test garde la moitié serveur de cette chaîne ; "
+                        . "AssetsLocauxGabaritAdministrationTest garde la moitié navigateur.",
+                    'guards' => [
+                        "🔴 save() NE DOIT JAMAIS VIRER D'ARGENT : il ne fait que demander la confirmation. "
+                            . "Le test vérifie qu'aucun appel à virtualAccountTransferSupervisorToAgent ne part "
+                            . "et qu'aucune opération CREDIT n'est créée.",
+                        "⚠️ « Confirmer » est le bouton DENY de SweetAlert (pas « OK ») : si son branchement "
+                            . "sur denied() saute, la popup s'affiche mais le clic ne fait plus rien.",
+                        "⚠️ denied() N'EST PAS TESTÉ ICI : il envoie un SMS par OSms en curl brut, que "
+                            . "Http::fake() n'intercepte pas — le test enverrait un vrai SMS.",
+                        "⚠️ Panelys est simulé : en local, les POS de la base sont ceux de la PROD et "
+                            . "n'existent pas sur Panelys QA. Sans simulation, la popup de confirmation est "
+                            . "inatteignable.",
+                    ],
+                ],
                 'rechargement-alerte-non-transmis' => [
                     'name' => 'Alerte « demande non transmise » — qui est prévenu',
                     'file' => 'tests/Feature/Rechargement/AlerteRechargementNonTransmisTest.php',
