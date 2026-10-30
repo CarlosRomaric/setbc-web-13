@@ -592,6 +592,73 @@ return [
             'summary' => "Les briques critiques du cœur métier : campagnes, scellés (traçabilité du cacao), "
                 . "scoring des coopératives, et les points d'entrée utilisés par l'application mobile.",
             'tests' => [
+                'farmer-sync-integrite' => [
+                    'name' => 'Synchro des producteurs pré-enregistrés — intégrité du lot',
+                    'file' => 'tests/Feature/Api/FarmerSyncIntegriteTest.php',
+                    'filter' => 'FarmerSyncIntegriteTest',
+                    'type' => 'feature',
+                    'count' => 9,
+                    'what' => "La route mobile « farmers-synchronisation » (FarmerController::syncFarmer) : "
+                        . "qui a le droit d'écrire, quels producteurs sont créés, mis à jour ou écartés, "
+                        . "et ce qui part en SMS.",
+                    'why' => "La revue du 2026-10-30 y a trouvé six défauts critiques : un délégué pouvait "
+                        . "écrire au nom d'un autre (user_id lu dans la requête), s'approprier les "
+                        . "producteurs d'une autre coopérative et remettre leur KYC à -2 ; la mise à jour "
+                        . "n'arrivait presque jamais (le producteur était son propre doublon) ; un champ "
+                        . "absent ou une 2e mise à jour annulait tout le lot ; le SMS partait avant "
+                        . "l'enregistrement, avec des accents perdus.",
+                    'guards' => [
+                        "Le délégué est celui du jeton : un user_id différent est refusé (403).",
+                        "Un producteur d'une autre coopérative n'est ni modifié ni réaffecté : il revient dans « conflicts ».",
+                        "Une mise à jour ne touche jamais au KYC.",
+                        "Un producteur re-synchronisé avec son propre numéro est mis à jour, pas classé en doublon.",
+                        "Deux mises à jour successives réussissent (upsert sur l'index unique de farmer_syncs).",
+                        "Un producteur sans date de naissance, ou un identifiant répété dans le lot, n'annule pas les autres.",
+                        "Le SMS contient « a été effectué avec succès » sans caractère « � ».",
+                        "⚠️ Aucune requête ne dépasse 2100 paramètres sur un lot de 600 producteurs. On mesure la CAUSE via DB::listen : MySQL accepte 2400 paramètres, seul SQL Server (QA/PROD) les refuse, un test sur le résultat serait donc vert en local.",
+                    ],
+                ],
+
+                'farmer-sync-recette' => [
+                    'name' => 'Synchro des producteurs pré-enregistrés — recette par la route HTTP',
+                    'file' => 'tests/Feature/Api/FarmerSyncRecetteTest.php',
+                    'filter' => 'FarmerSyncRecetteTest',
+                    'type' => 'feature',
+                    'count' => 16,
+                    'what' => "Les parcours du mobile sur POST /api/v1/farmers-synchronisation, avec le vrai "
+                        . "middleware auth:api : accès, création, rejeu du même lot, doublons, mises à jour, "
+                        . "validation et panne de la base.",
+                    'why' => "Le mobile renvoie un lot quand le réseau coupe avant la réponse : ce rejeu ne "
+                        . "doit ni recréer de producteurs ni renvoyer de SMS. Une panne en plein lot ne doit "
+                        . "laisser aucun producteur à moitié écrit ni envoyer de SMS « enregistrement effectué ».",
+                    'guards' => [
+                        "Sans jeton : 401. Sans user_id : le délégué du jeton est utilisé (compatibilité mobile).",
+                        "Rejeu du même lot : 0 création, 0 doublon, aucun SMS supplémentaire.",
+                        "Panne SQL : 500 sans message SQL ni fichier dans la réponse, rien d'écrit, aucun SMS.",
+                        "Doublon de numéro : la clé Redis « Farmer:sync:{identifier} » relue par PurchaseController::storeFromSms est posée.",
+                        "Le second numéro (other_phone) est contrôlé comme le premier.",
+                        "Producteur sans coopérative : rattaché, KYC conservé. Champ omis : la valeur connue n'est pas effacée.",
+                        "Accents (« Aïcha Hélène », « Méagui ») conservés en base et dans le SMS.",
+                        "Vérifié par mutation le 2026-10-30 : KYC écrasé, champ omis effacé, SMS avant le commit et prise d'un producteur d'une autre coopérative font tous échouer au moins un test.",
+                    ],
+                ],
+
+                'farmer-sync-delegation' => [
+                    'name' => 'Synchro des producteurs pré-enregistrés — DR de la coopérative',
+                    'file' => 'tests/Feature/Api/FarmerSyncDelegationTest.php',
+                    'filter' => 'FarmerSyncDelegationTest',
+                    'type' => 'feature',
+                    'count' => 2,
+                    'what' => "Le producteur synchronisé reçoit la DR de la coopérative du délégué, et une "
+                        . "coopérative dont la DR est introuvable est refusée.",
+                    'why' => "Quand agribusinesses.delegation_id ne pointait sur aucune DR, l'API écrivait "
+                        . "une DR vide sur chaque producteur, en silence.",
+                    'guards' => [
+                        "farmers.delegation = nom de la DR de la coopérative, jamais une valeur vide.",
+                        "DR introuvable : réponse 400 et aucun producteur écrit.",
+                    ],
+                ],
+
                 'nova-liens-cooperative' => [
                     'name' => "Liens Nova : définition des champs qui effaçaient des données",
                     'file' => 'tests/Feature/Nova/NovaLiensCooperativeTest.php',
