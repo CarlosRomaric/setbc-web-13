@@ -53,11 +53,16 @@ class SignupStepTwoRequest extends FormRequest
     public function rules()
     {
         $rules = [
-            'name_pca' => 'required',
-            'firstname_pca' => 'required',
+            // Les longueurs maximales manquaient : la colonne en base fait 255
+            // caractères, et un dépassement n'était vu qu'à l'écriture. La base
+            // refusait, et l'utilisateur lisait « votre demande n'a pas pu être
+            // enregistrée » sans savoir quel champ corriger.
+            'name_pca' => 'required|string|max:100',
+            'firstname_pca' => 'required|string|max:100',
             'email_pca' => [
                 'required',
                 'email',
+                'max:100',
                 'different:email',
                 function ($attribute, $value, $fail) {
                     $agribusinesses = AgribusinessSign::where('email_pca', $value)->get()->first();
@@ -74,6 +79,14 @@ class SignupStepTwoRequest extends FormRequest
                 function ($attribute, $value, $fail) {
                     // Custom validation logic for the phone field
                     $value = str_replace(' ', '', $value);
+                    // Vérifie que ce ne sont QUE des chiffres. La longueur et le
+                    // préfixe étaient contrôlés, pas le reste : « 07abcdefgh »
+                    // passait dès que le masque de saisie de la page était contourné.
+                    if (!ctype_digit($value)) {
+                        $fail("Le numéro ne doit contenir que des chiffres.");
+                        return;
+                    }
+
                     // Vérifie la longueur exacte
                     if (strlen($value) !== 10) {
                         $fail("Le numéro doit contenir exactement 10 chiffres.");
@@ -117,6 +130,14 @@ class SignupStepTwoRequest extends FormRequest
                 function ($attribute, $value, $fail) {
                     // Custom validation logic for the phone field
                     $value = str_replace(' ', '', $value);
+                    // Vérifie que ce ne sont QUE des chiffres. La longueur et le
+                    // préfixe étaient contrôlés, pas le reste : « 07abcdefgh »
+                    // passait dès que le masque de saisie de la page était contourné.
+                    if (!ctype_digit($value)) {
+                        $fail("Le numéro ne doit contenir que des chiffres.");
+                        return;
+                    }
+
                     // Vérifie la longueur exacte
                     if (strlen($value) !== 10) {
                         $fail("Le numéro doit contenir exactement 10 chiffres.");
@@ -174,6 +195,11 @@ class SignupStepTwoRequest extends FormRequest
         return [
             'name_pca.required' => 'Ce champ est obligatoire',
             'firstname_pca.required' => 'Ce champ est obligatoire',
+            'name_pca.max' => 'Ce champ ne doit contenir que 100 caractères',
+            'firstname_pca.max' => 'Ce champ ne doit contenir que 100 caractères',
+            'email_pca.max' => 'ce champ email ne doit contenir que 100 caractères',
+            'managerfistname.max' => 'Ce champ ne doit contenir que 100 caractères',
+            'managerlastname.max' => 'Ce champ ne doit contenir que 50 caractères',
             'email_pca.required' => 'Ce champ est obligatoire',
             'email_pca.email' => 'vous devez renseignez une adresse email correcte',
             'email_pca.different' => 'L\'email du pca saisit doit être différent de celui du Gérant.',

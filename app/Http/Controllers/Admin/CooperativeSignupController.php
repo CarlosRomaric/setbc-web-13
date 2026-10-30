@@ -144,7 +144,7 @@ class CooperativeSignupController extends Controller
     {
         return response()->json([
             'status' => 'unavailable',
-            'message' => "Le formulaire d'inscription n'est plus disponible. Les nouvelles coopératives sont intégrées au Système National de Traçabilité directement depuis le SIDORE. Veuillez contacter la Délégation Régionale du Conseil du Café-Cacao dont vous dépendez.",
+            'message' => "Le formulaire d'inscription au Système National de Traçabilité est indisponible. Pour créer votre compte, veuillez finaliser votre demande d'agrément auprès du Conseil du Café-Cacao. Pour toute information complémentaire, contactez la Délégation régionale du Conseil du Café-Cacao dont vous dépendez.",
             'redirect_url' => route('backend.auth.signup-unavailable'),
         ], 403);
     }
@@ -506,6 +506,44 @@ class CooperativeSignupController extends Controller
         session()->flush();
 
         return response()->json(['message' => 'votre demande d\'iniation de votre coopérative a bien été enregistré avec succès']);
+    }
+
+    /**
+     * Retour à l'étape 1 pour corriger ce qui a été saisi.
+     *
+     * Sans cette porte, une faute de frappe à l'étape 1 était définitive :
+     * /inscription renvoie vers l'étape 2 dès qu'une inscription est en cours
+     * dans la session, et l'étape 2 n'avait aucun lien de retour.
+     *
+     * On ne peut pas simplement « revenir en arrière » : il faut ÉGALEMENT jeter
+     * le brouillon. Sinon, en retapant le même matricule, la page d'étape 1
+     * retrouverait le brouillon (via /api/checkSession) et renverrait aussitôt
+     * l'utilisateur à l'étape 2 — retour à la case départ.
+     *
+     * Le texte déjà saisi est rendu au formulaire avec withInput() : les champs
+     * de la vue lisent old(), ils se rempliront tout seuls. Les FICHIERS, eux,
+     * sont à fournir de nouveau — un navigateur n'accepte pas qu'on remplisse un
+     * champ fichier à sa place.
+     *
+     * Seul le brouillon de CETTE session est touché : le matricule vient de la
+     * session, jamais de la requête.
+     */
+    public function modifierEtapeUn(SignupDraftRepository $drafts)
+    {
+        $matricule = $this->currentMatricule();
+        $saisie = [];
+
+        if ($matricule !== null) {
+            $saisie = array_intersect_key($drafts->find($matricule) ?? [], array_flip([
+                'matricule', 'name', 'sigle', 'delegation_id', 'departement', 'sous_prefecture',
+                'area', 'address', 'sections_number', 'producers_number', 'delegue_number',
+            ]));
+
+            $drafts->delete($matricule);
+            session()->forget(self::SESSION_MATRICULE);
+        }
+
+        return redirect('/inscription')->withInput($saisie);
     }
 
     /**
