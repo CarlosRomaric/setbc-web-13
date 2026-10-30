@@ -107,6 +107,12 @@
             // que les POST.
             Route::get('/inscription', [CooperativeSignupController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
             Route::get('/inscription_', [CooperativeSignupController::class, 'showSignUpFormCoopStepTwo'])->name('auth.showSignUpFormCoop-2');
+            // Retour de l'étape 2 vers l'étape 1 pour corriger la saisie. POST et
+            // non GET : il efface le brouillon, et une action qui modifie quelque
+            // chose ne doit pas pouvoir se déclencher par une simple visite d'URL.
+            // Formulaire fermé, elle reste sans danger : elle renvoie vers
+            // /inscription, qui renvoie alors vers la page d'indisponibilité.
+            Route::post('/inscription/modifier', [CooperativeSignupController::class, 'modifierEtapeUn'])->name('auth.signup-edit-step-1');
             // Route::redirect('/inscription', '/inscription-indisponible')->name('auth.showSignUpFormCoop-1');
             // Route::redirect('/inscription_', '/inscription-indisponible')->name('auth.showSignUpFormCoop-2');
             Route::get('/inscription-indisponible', [CooperativeSignupController::class, 'inscriptionIndisponible'])->name('auth.signup-unavailable');

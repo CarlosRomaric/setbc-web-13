@@ -47,9 +47,15 @@ class SignupStepOneRequest extends FormRequest
                 }
             ],
             'name' => 'required|string|max:100',
-            'sigle' => 'required|string|regex:/^[A-Za-z]+$/|max:10',
+            // Même règle que le champ HTML (pattern + maxlength de la vue
+            // signup-step-1). Le serveur n'acceptait que A-Z sur 10 caractères :
+            // « COOP-CA » passait le navigateur puis était refusé ici. Deux règles
+            // pour un même champ finissent toujours par diverger — si l'une change,
+            // changer l'autre. Les guillemets restent exclus : le sigle est recopié
+            // tel quel dans un JSON (AgribusinessSign, envoi vers Panelys).
+            'sigle' => ['required', 'string', 'regex:/^[A-Za-zÀ-ÿ0-9 \-]+$/u', 'max:15'],
             'delegation_id' => 'required|exists:delegations,identifier',
-            'departement' => 'required|string',
+            'departement' => 'required|string|max:100',
             // Le libellé de ce champ porte un astérisque depuis toujours, mais la
             // règle correspondante manquait : le formulaire annonçait un champ
             // obligatoire que rien ne vérifiait. Un astérisque sans règle n'est
@@ -61,9 +67,14 @@ class SignupStepOneRequest extends FormRequest
             'photo_dfe' => 'required|mimes:pdf,png,jpeg,jpg|max:2048',
             'certification_id' => 'required',
             'choice_bank' => 'required',
-            'sections_number' => 'required|string',
-            'producers_number' => 'required|string',
-            'delegue_number' => 'required|string',
+            // Des NOMBRES, saisis avec ou sans espaces (« 1 500 ») : le contrôleur
+            // retire les espaces avant l'enregistrement. La règle était seulement
+            // 'string' : « beaucoup » passait dès que le JavaScript de la page
+            // (qui filtre les lettres) était contourné. Les longueurs sont celles
+            // des maxlength de la vue, espaces de séparation compris.
+            'sections_number' => ['required', 'string', 'regex:/^[0-9][0-9 ]*$/', 'max:5'],
+            'producers_number' => ['required', 'string', 'regex:/^[0-9][0-9 ]*$/', 'max:9'],
+            'delegue_number' => ['required', 'string', 'regex:/^[0-9][0-9 ]*$/', 'max:7'],
             'producers_file' => 'mimes:csv,xlsx,xlsl,xls|max:20480',
         ];
 
@@ -74,12 +85,14 @@ class SignupStepOneRequest extends FormRequest
     {
         return [
             'matricule.required' => 'Ce champ est  obligatoire',
-            'matricule.regex' => 'Le matricule doit commencer par "SC" suivi de 6 chiffres. ou "A" suivi de 8 chiffres',
-            'matricule.regex' => '',
+            // Cette clé était écrite DEUX fois, la seconde valant '' : en PHP, la
+            // dernière écrase la première, et le refus arrivait sans aucun message.
+            'matricule.regex' => 'Le matricule doit être au format "SC suivi de 6 chiffres" ou "A suivi de 8 chiffres".',
             'name.required' => 'Ce champ est  obligatoire',
             'name.max' => 'Ce champ ne doit contenir que 100 caractères',
             'sigle.required' => 'Ce champ est obligatoire',
-            'sigle.regex' => 'Ce champ ne doit contenir que des caractères alphabétiques',
+            'sigle.regex' => 'Ce champ ne doit contenir que des lettres, des chiffres, des espaces ou des tirets',
+            'sigle.max' => 'Ce champ ne doit contenir que 15 caractères',
             'delegation_id.required' => 'Ce champ est obligatoire',
             'departement.required' => 'Ce Champ est obligatoire',
             'sous_prefecture.required' => 'Ce champ est obligatoire',
@@ -97,6 +110,12 @@ class SignupStepOneRequest extends FormRequest
             'sections_number.required' => 'Ce champ est  obligatoire',
             'producers_number.required' => 'Ce champ est  obligatoire',
             'delegue_number.required' => 'Ce champ est  obligatoire',
+            'sections_number.regex' => 'Ce champ ne doit contenir que des chiffres',
+            'producers_number.regex' => 'Ce champ ne doit contenir que des chiffres',
+            'delegue_number.regex' => 'Ce champ ne doit contenir que des chiffres',
+            'sections_number.max' => 'Ce nombre est trop grand',
+            'producers_number.max' => 'Ce nombre est trop grand',
+            'delegue_number.max' => 'Ce nombre est trop grand',
             'producers_file.mimes' => 'le fichier que vous devez uploader doit être de l\'un de ces types csv,xlsx,xlsl,xls',
             'producers_file.max' => 'La taille maximale de ce fichier doit être de 20 M0',
         ];

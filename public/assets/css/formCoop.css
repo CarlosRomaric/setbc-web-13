@@ -1,7 +1,8 @@
-@font-face {
-    font-family: "poppins";
-    src: url("{{ asset('assets/poppins/Poppins-SemiBold.ttf') }}");
-}
+/* Une @font-face « poppins » se trouvait ici, avec une URL écrite en Blade
+   ({{ asset(...) }}). Un fichier .css n'est pas interprété par Blade : le
+   navigateur demandait littéralement cette chaîne et recevait une 404. Le
+   fichier de police n'existe d'ailleurs pas dans public/ : la police n'a donc
+   jamais été chargée, et la retirer ne change rien à l'affichage. */
 
 body {
     font-family: "poppins", sans-serif;

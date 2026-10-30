@@ -76,10 +76,30 @@ if (!function_exists('checkCustomerExistsPush')) {
             "password" => "$password"
         ];
 
-        $resp = Http::withHeaders($headers)->post($url, $data);
-        //dd($resp);
-        $token = json_decode($resp)->access_token;
+        // ⚠️ PANELYS INJOIGNABLE = NUMÉRO CONSIDÉRÉ COMME INCONNU.
+        //
+        // Ce code lisait « access_token » sans vérifier que Panelys avait
+        // répondu : une panne chez Panelys devenait une erreur PHP brute (HTTP
+        // 500) dans TOUS les formulaires qui vérifient un numéro — à commencer
+        // par l'inscription publique des coopératives, qui devenait impossible.
+        //
+        // On applique la règle que la fin de cette fonction appliquait déjà
+        // quand checkCustomer échoue : on répond false. Les contrôles faits plus
+        // haut dans NOS tables restent, eux, toujours exécutés. Et on journalise,
+        // pour qu'une panne ne passe pas inaperçue.
+        try {
+            $resp = Http::withHeaders($headers)->post($url, $data);
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            \Log::warning('Panelys injoignable : numéro non vérifié chez Panelys', ['erreur' => $e->getMessage()]);
+            return false;
+        }
 
+        $token = $resp->json('access_token');
+
+        if (! $resp->successful() || empty($token)) {
+            \Log::warning('Panelys : connexion refusée, numéro non vérifié chez Panelys', ['statut' => $resp->status()]);
+            return false;
+        }
 
         $number = "+225" . $number;
         $url = config('panelys-push.host') . "/api/checkCustomer/" . $number;
@@ -88,12 +108,17 @@ if (!function_exists('checkCustomerExistsPush')) {
             "Content-Type" => "application/json",
         ];
 
-        $response = Http::withHeaders($headers)->get($url);
+        try {
+            $response = Http::withHeaders($headers)->get($url);
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            \Log::warning('Panelys injoignable : numéro non vérifié chez Panelys', ['erreur' => $e->getMessage()]);
+            return false;
+        }
 
         if ($response->successful()) {
-            $body = $response->body(); // Get the response body as a string
-            // Process the $body as needed
-            return json_decode($body)->object;
+            // (bool) : une réponse sans champ « object » ne doit pas faire planter
+            // l'appelant ; elle vaut « inconnu », comme une panne.
+            return (bool) $response->json('object');
         } else {
             $errorCode = $response->status(); // Get the HTTP status code
             $errorMessage = $response->body(); // Get the error message
