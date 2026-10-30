@@ -129,8 +129,9 @@ class CooperativeSignupController extends Controller
      * Réponse opposée aux POST du formulaire, qui sont appelés en AJAX : le
      * même message, dans la forme JSON que les vues signup-step-* savent lire.
      *
-     * Les deux POST signup-step-* pointent vers elle tant que le formulaire est
-     * fermé ; les lignes qui rebranchent les vraies méthodes d'étape sont en
+     * ⚠️ AUCUNE ROUTE NE POINTE VERS ELLE aujourd'hui : les deux POST
+     * signup-step-* mènent aux vraies méthodes d'étape. Elle n'est pas morte
+     * pour autant, elle attend — les deux lignes qui la rebranchent sont en
      * commentaire dans routes/web.php.
      *
      * Elle se branche DIRECTEMENT sur la route, donc sans le FormRequest : c'est
@@ -505,6 +506,44 @@ class CooperativeSignupController extends Controller
         session()->flush();
 
         return response()->json(['message' => 'votre demande d\'iniation de votre coopérative a bien été enregistré avec succès']);
+    }
+
+    /**
+     * Retour à l'étape 1 pour corriger ce qui a été saisi.
+     *
+     * Sans cette porte, une faute de frappe à l'étape 1 était définitive :
+     * /inscription renvoie vers l'étape 2 dès qu'une inscription est en cours
+     * dans la session, et l'étape 2 n'avait aucun lien de retour.
+     *
+     * On ne peut pas simplement « revenir en arrière » : il faut ÉGALEMENT jeter
+     * le brouillon. Sinon, en retapant le même matricule, la page d'étape 1
+     * retrouverait le brouillon (via /api/checkSession) et renverrait aussitôt
+     * l'utilisateur à l'étape 2 — retour à la case départ.
+     *
+     * Le texte déjà saisi est rendu au formulaire avec withInput() : les champs
+     * de la vue lisent old(), ils se rempliront tout seuls. Les FICHIERS, eux,
+     * sont à fournir de nouveau — un navigateur n'accepte pas qu'on remplisse un
+     * champ fichier à sa place.
+     *
+     * Seul le brouillon de CETTE session est touché : le matricule vient de la
+     * session, jamais de la requête.
+     */
+    public function modifierEtapeUn(SignupDraftRepository $drafts)
+    {
+        $matricule = $this->currentMatricule();
+        $saisie = [];
+
+        if ($matricule !== null) {
+            $saisie = array_intersect_key($drafts->find($matricule) ?? [], array_flip([
+                'matricule', 'name', 'sigle', 'delegation_id', 'departement', 'sous_prefecture',
+                'area', 'address', 'sections_number', 'producers_number', 'delegue_number',
+            ]));
+
+            $drafts->delete($matricule);
+            session()->forget(self::SESSION_MATRICULE);
+        }
+
+        return redirect('/inscription')->withInput($saisie);
     }
 
     /**

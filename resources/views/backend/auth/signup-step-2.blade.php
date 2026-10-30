@@ -33,6 +33,13 @@
         <div class="mt-3">
             <h4 class="text-blue">Formulaire d'enregistrement au Système National de Traçabilité Bord-Champ :
                 {{$myRequest['matricule']}}</h4>
+            {{-- Retour à l'étape 1 : formulaire séparé (POST + jeton CSRF), placé
+                 HORS de #formCoop pour ne pas être envoyé avec l'étape 2. --}}
+            <form method="post" action="{{ route('backend.auth.signup-edit-step-1') }}" class="mb-2"
+                  onsubmit="return confirm('Revenir à l\'étape 1 ? Le texte saisi sera conservé, mais les fichiers (registre de commerce, DFE) seront à joindre de nouveau.');">
+                @csrf
+                <button type="submit" class="btn btn-link p-0 text-blue">&larr; Modifier les informations de la coopérative</button>
+            </form>
             <div class="text-green row">
 
                 <form id="formCoop" method="post" enctype="multipart/form-data">
