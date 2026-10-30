@@ -129,8 +129,9 @@ class CooperativeSignupController extends Controller
      * Réponse opposée aux POST du formulaire, qui sont appelés en AJAX : le
      * même message, dans la forme JSON que les vues signup-step-* savent lire.
      *
-     * Les deux POST signup-step-* pointent vers elle tant que le formulaire est
-     * fermé ; les lignes qui rebranchent les vraies méthodes d'étape sont en
+     * ⚠️ AUCUNE ROUTE NE POINTE VERS ELLE aujourd'hui : les deux POST
+     * signup-step-* mènent aux vraies méthodes d'étape. Elle n'est pas morte
+     * pour autant, elle attend — les deux lignes qui la rebranchent sont en
      * commentaire dans routes/web.php.
      *
      * Elle se branche DIRECTEMENT sur la route, donc sans le FormRequest : c'est
@@ -143,7 +144,7 @@ class CooperativeSignupController extends Controller
     {
         return response()->json([
             'status' => 'unavailable',
-            'message' => "Le formulaire d'inscription au Système National de Traçabilité est indisponible. Pour créer votre compte, veuillez finaliser votre demande d'agrément auprès du Conseil du Café-Cacao. Pour toute information complémentaire, contactez la Délégation régionale du Conseil du Café-Cacao dont vous dépendez.",
+            'message' => "Le formulaire d'inscription n'est plus disponible. Les nouvelles coopératives sont intégrées au Système National de Traçabilité directement depuis le SIDORE. Veuillez contacter la Délégation Régionale du Conseil du Café-Cacao dont vous dépendez.",
             'redirect_url' => route('backend.auth.signup-unavailable'),
         ], 403);
     }
