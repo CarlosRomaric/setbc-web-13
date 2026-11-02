@@ -316,10 +316,11 @@ return [
                     'file' => 'tests/Feature/Auth/InscriptionRecetteTest.php',
                     'filter' => 'InscriptionRecetteTest',
                     'type' => 'feature',
-                    'count' => 11,
+                    'count' => 17,
                     'what' => "Le parcours complet étape 1 + étape 2 jusqu'en base, puis les saisies "
                         . "qu'un utilisateur réel peut faire : matricule mal formé, effectif non "
                         . "numérique, sigle avec tiret, téléphone avec lettres, nom trop long, "
+                        . "nom ou prénom avec des chiffres (PCA et gérant, accents et N' acceptés), "
                         . "Panelys en panne, retour à l'étape 1 pour corriger, reprise du "
                         . "brouillon d'une autre coopérative.",
                     'why' => "Recette de la réouverture du formulaire. Les autres tests disent que le "
