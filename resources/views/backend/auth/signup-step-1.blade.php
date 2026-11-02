@@ -24,7 +24,9 @@
 
 
     <script src="https://code.jquery.com/jquery-3.6.3.js" integrity="sha256-nQLuAZGRRcILA+6dMBOvcRh5Pe310sBpanc6+QBmyVM=" crossorigin="anonymous"></script>
-    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+    {{-- reCAPTCHA retiré : le script était chargé DEUX fois, sans aucune case
+         « je ne suis pas un robot » dans la page ni vérification côté serveur.
+         Il ne protégeait rien. Une vraie protection anti-robot reste à décider. --}}
     <!-- <link href="{{ asset('assets/select-multiple/css/mobiscroll.jquery.min.css') }}" rel="stylesheet" />
     <script src="{{ asset('assets/select-multiple/js/mobiscroll.jquery.min.js') }}"></script> -->
     <script
@@ -99,7 +101,8 @@
                                     <select id="delegation_id" name="delegation_id" class="select2 input-custom form-control">
                                         <option value=""></option>
                                         @foreach($delegations as $data)
-                                            <option value="{{$data->identifier}}" {{ old('delegation_id')==$data->id ? 'selected' : '' }}>{{$data->delegation_name}}</option>
+                                            <option value="{{$data->identifier}}" {{-- On compare à identifier, la valeur de l'option : la comparaison à id ne
+                                                 sélectionnait jamais rien, ni après une erreur ni au retour de l'étape 2. --}}{{ old('delegation_id')==$data->identifier ? 'selected' : '' }}>{{$data->delegation_name}}</option>
                                         @endforeach
                                     </select>
                                     <img src="{{ asset('assets/images/icon-select.png') }}" alt="banner" class="image-icon" alt="Icône">
@@ -291,7 +294,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Dropify/0.2.2/js/dropify.js" integrity="sha512-hJsxoiLoVRkwHNvA5alz/GVA+eWtVxdQ48iy4sFRQLpDrBPn6BFZeUcW4R4kU+Rj2ljM9wHwekwVtsb0RY/46Q==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="{{ asset('assets/vendor/select2-4.1.0-rc.0/js/select2.min.js') }}"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.inputmask/5.0.7/jquery.inputmask.min.js" integrity="sha512-jTgBq4+dMYh73dquskmUFEgMY5mptcbqSw2rmhOZZSJjZbD2wMt0H5nhqWtleVkyBEjmzid5nyERPSNBafG4GQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="https://www.google.com/recaptcha/api.js"></script>
 
 <script>
    function onSubmit(token) {
@@ -559,6 +561,7 @@
 
         // Variables pour gérer les requêtes AJAX
         let xhr;
+        let departementPrecedent = @json(old('departement'));
 
         $('#delegation_id').on('change', function(e) {
             $.ajaxSetup({
@@ -591,6 +594,12 @@
                     $.each(data, function(index, departement) {
                         $('#departement_id').append('<option value="' + departement.id + '">' + departement.name + '</option>');
                     })
+                    // Département déjà choisi (retour de l'étape 2) : on le resélectionne
+                    // une fois la liste chargée, pas avant — l'option n'existe pas encore.
+                    if (departementPrecedent) {
+                        $('#departement_id').val(departementPrecedent).trigger('change');
+                        departementPrecedent = null;
+                    }
                 },
                 error: function(xhr, status, error) {
                     // Gestion de l'erreur
@@ -602,6 +611,13 @@
                 }
             });
         });
+
+        // Délégation déjà sélectionnée au chargement (retour de l'étape 2, ou
+        // réaffichage après erreur) : on charge ses départements tout de suite,
+        // sinon la liste resterait vide tant que l'utilisateur ne la change pas.
+        if ($('#delegation_id').val()) {
+            $('#delegation_id').trigger('change');
+        }
 
                 $("#valider").click(function(){
 

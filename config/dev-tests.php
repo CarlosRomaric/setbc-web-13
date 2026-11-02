@@ -311,6 +311,27 @@ return [
                     ],
                 ],
 
+                'inscription-recette' => [
+                    'name' => 'Inscription coopérative — recette des saisies limites',
+                    'file' => 'tests/Feature/Auth/InscriptionRecetteTest.php',
+                    'filter' => 'InscriptionRecetteTest',
+                    'type' => 'feature',
+                    'count' => 11,
+                    'what' => "Le parcours complet étape 1 + étape 2 jusqu'en base, puis les saisies "
+                        . "qu'un utilisateur réel peut faire : matricule mal formé, effectif non "
+                        . "numérique, sigle avec tiret, téléphone avec lettres, nom trop long, "
+                        . "Panelys en panne, retour à l'étape 1 pour corriger, reprise du "
+                        . "brouillon d'une autre coopérative.",
+                    'why' => "Recette de la réouverture du formulaire. Les autres tests disent que le "
+                        . "formulaire marche ; ceux-ci cherchent ce qui casse. Chaque test décrit le "
+                        . "comportement ATTENDU : un rouge ici est une anomalie, pas un test faux.",
+                    'guards' => [
+                        "Le contrôle JavaScript masque plusieurs de ces défauts à l'écran : un test vert dans le navigateur ne prouve pas que le serveur refuse. Ici, on appelle le serveur directement.",
+                        "Panelys en panne : on repart d'un client HTTP neuf (Http::swap) — un second Http::fake() s'ajoute au premier au lieu de le remplacer, et le test passerait pour une mauvaise raison.",
+                        "⚠️ Le dernier test DÉCRIT la reprise libre d'un brouillon par son matricule. Il devra être réécrit le jour où cette reprise sera protégée.",
+                    ],
+                ],
+
                 'pages-publiques-assets-locaux' => [
                     'name' => 'Pages publiques — aucune dépendance à jsdelivr',
                     'file' => 'tests/Feature/Auth/AssetsLocauxPagesPubliquesTest.php',
