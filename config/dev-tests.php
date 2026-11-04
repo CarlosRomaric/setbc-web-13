@@ -316,7 +316,10 @@ return [
                     'file' => 'tests/Feature/Auth/InscriptionRecetteTest.php',
                     'filter' => 'InscriptionRecetteTest',
                     'type' => 'feature',
-                    'count' => 17,
+                    // 13 depuis la fusion de quality_assurance : on y a gardé la version
+                    // du contrôle des noms écrite côté develop2 (App\Rules\NomPersonne)
+                    // et ses tests, à la place des six tests de la branche de test.
+                    'count' => 13,
                     'what' => "Le parcours complet étape 1 + étape 2 jusqu'en base, puis les saisies "
                         . "qu'un utilisateur réel peut faire : matricule mal formé, effectif non "
                         . "numérique, sigle avec tiret, téléphone avec lettres, nom trop long, "
