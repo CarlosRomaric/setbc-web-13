@@ -68,6 +68,24 @@ class McpOAuthTest extends TestCase
         $this->assertDatabaseHas('mcp_logs', ['event' => 'oauth.register', 'oauth_client_id' => $clientId, 'http_status' => 201]);
     }
 
+    /** @dataProvider adressesAcceptees */
+    public function test_enregistrement_accepte_les_adresses_des_clients_claude($uri)
+    {
+        $this->postJson('/oauth/register', ['client_name' => 'Claude', 'redirect_uris' => [$uri]])
+            ->assertStatus(201);
+    }
+
+    public function adressesAcceptees(): array
+    {
+        return [
+            'claude.ai' => ['https://claude.ai/api/mcp/auth_callback'],
+            'claude.com' => ['https://claude.com/api/mcp/auth_callback'],
+            'Claude Code' => ['http://localhost:53682/callback'],
+            'Claude Desktop via mcp-remote' => ['http://localhost:3334/oauth/callback'],
+            'mcp-remote en 127.0.0.1' => ['http://127.0.0.1:20304/oauth/callback'],
+        ];
+    }
+
     /** @dataProvider adressesRefusees */
     public function test_enregistrement_refuse_hors_des_adresses_de_claude($uri)
     {
@@ -87,6 +105,8 @@ class McpOAuthTest extends TestCase
             'virgule (liste Passport)' => ['https://claude.ai/api/mcp/auth_callback,https://evil.example'],
             'port non numérique' => ['http://localhost:abc/callback'],
             'hôte local déguisé' => ['http://localhost:1234.evil.example/callback'],
+            'autre chemin local' => ['http://localhost:3334/oauth/callback/../steal'],
+            'local sans port' => ['http://localhost/oauth/callback'],
         ];
     }
 
