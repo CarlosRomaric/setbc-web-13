@@ -44,20 +44,7 @@ class ExportRechargementDataJob implements ShouldQueue
      */
     public function handle()
     {
-        // Extraire userId du tableau de paramètres
-        $userId = $this->queryRechargement['userId'] ?? null;
-        $search = $this->queryRechargement['search'] ?? null;
-        $startDate = $this->queryRechargement['start_date'] ?? null;
-        $endDate = $this->queryRechargement['end_date'] ?? null;
-        $selectedStatus = $this->queryRechargement['selectedStatus'] ?? null;
-        
-        $query = $this->query([
-            'userId' => $userId,
-            'search' => $search,
-            'start_date' => $startDate,
-            'end_date' => $endDate,
-            'selectedStatus' => $selectedStatus
-        ]);
+        $query = $this->query($this->criteres());
 
         $data = [];
         $hasData = false;
@@ -103,6 +90,33 @@ class ExportRechargementDataJob implements ShouldQueue
        
     }
     
+    /**
+     * Les critères réellement appliqués à l'extraction.
+     *
+     * ⚠️ LA PÉRIODE CHOISIE DANS LA FENÊTRE PASSE AVANT CELLE DU TABLEAU.
+     *
+     * La fenêtre d'export OBLIGE l'utilisateur à saisir une date de début et
+     * une date de fin, et les transmet au job ($startDate, $endDate). Mais
+     * handle() ne lisait que les filtres du tableau (queryRechargement), le
+     * plus souvent vides : l'utilisateur demandait « mars 2026 » et recevait
+     * TOUT l'historique de sa coopérative, sans le moindre message.
+     *
+     * Les filtres du tableau ne servent plus que de repli, si un job a été mis
+     * en file sans période (ancien job encore en attente au déploiement).
+     */
+    public function criteres(): array
+    {
+        $tableau = is_array($this->queryRechargement) ? $this->queryRechargement : [];
+
+        return [
+            'userId' => $tableau['userId'] ?? null,
+            'search' => $tableau['search'] ?? null,
+            'start_date' => $this->startDate ?: ($tableau['start_date'] ?? null),
+            'end_date' => $this->endDate ?: ($tableau['end_date'] ?? null),
+            'selectedStatus' => $tableau['selectedStatus'] ?? null,
+        ];
+    }
+
     public function query($queryRechargement)
     {
         // Extraire les paramètres
