@@ -31,6 +31,8 @@ use Illuminate\Console\Command;
  *                            personnelles lui restent lisibles (l'OUTPUT de la
  *                            répétition en a besoin) : PHP les masque à qui n'a
  *                            pas MCP DONNEES PERSONNELLES.
+ * Tables Telescope : lisibles par les deux comptes de lecture (le contrôle
+ * MCP TELESCOPE est côté PHP), refusées en écriture.
  * Aucun n'a de droit sur la structure, ni EXECUTE, ni accès à une autre base.
  */
 class McpSqlLogins extends Command
@@ -124,6 +126,11 @@ class McpSqlLogins extends Command
             foreach ([$schema, 'dbo'] as $tableSchema) {
                 $lines[] = self::ifTable($table, "DENY SELECT, INSERT, UPDATE, DELETE ON [{$tableSchema}].[{$table}] TO [{$read}], [{$perso}], [{$write}];", $tableSchema);
             }
+        }
+
+        $lines[] = '-- Telescope : lecture seule (permission MCP TELESCOPE contrôlée par l\'application).';
+        foreach (DataMap::TELESCOPE_TABLES as $table) {
+            $lines[] = self::ifTable($table, "DENY INSERT, UPDATE, DELETE ON [{$schema}].[{$table}] TO [{$read}], [{$perso}], [{$write}];");
         }
 
         $lines[] = '';

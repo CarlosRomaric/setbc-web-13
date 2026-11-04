@@ -35,9 +35,10 @@ class SqlReader
     public function run(User $user, string $sql): array
     {
         $personal = McpAccess::allows($user, McpAccess::PERSONAL_DATA);
-        ReadGuard::check($sql, $personal);
+        ReadGuard::check($sql, $personal, McpAccess::allows($user, McpAccess::TELESCOPE));
+        $telescope = ReadGuard::readsTelescope($sql);
 
-        return $this->connections->withSlot(function () use ($sql, $personal) {
+        return $this->connections->withSlot(function () use ($sql, $personal, $telescope) {
             $connection = $this->connections->connection($personal ? 'read_personal' : 'read');
             $pdo = $connection->getPdo();
             $limit = (int) config('mcp.sql.max_rows');
@@ -54,6 +55,9 @@ class SqlReader
                     $columns = SqlConnections::columns($statement);
                     $rows = $columns === [] ? [] : SqlConnections::fetchRows($statement, $limit + 1);
                     $statement->closeCursor();
+                    if ($telescope) {
+                        $rows = SecretRedactor::rows($rows);
+                    }
                 } finally {
                     if ($pdo->inTransaction()) {
                         $pdo->rollBack();
