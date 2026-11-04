@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Support\CampagnePeriode;
 use App\Models\User;
 use App\Models\DelegueSave;
 use Illuminate\Bus\Queueable;
@@ -80,13 +81,13 @@ class ExportDelegueSaveJobData implements ShouldQueue
         }
 
         // Filtrer par date si les dates sont spécifiées
-        if ($startDate) {
-            $query->where('created_at', '>=', $startDate . ' 00:00:00');
-        }
-
-        if ($endDate) {
-            $query->where('created_at', '<=', $endDate . ' 23:59:59');
-        }
+        // ⚠️ BORNES AU FORMAT ISO 8601, AVEC UN « T », BORNES COMPRISES.
+        // Une borne « 2026-03-31 23:59:59 » (avec une espace) est lue par SQL Server
+        // SELON LA LANGUE DE LA SESSION : en français, jour-mois-année, d'où
+        // SQLSTATE[22007] en QA/PROD alors que MySQL l'accepte en local. Une date
+        // seule (« 2026-03-31 ») valait minuit et faisait perdre tout le dernier
+        // jour. CampagnePeriode pose « 2026-03-01T00:00:00 » et « 2026-03-31T23:59:59 ».
+        CampagnePeriode::sansCampagne($startDate ?: null, $endDate ?: null)->appliquerA($query, 'created_at');
 
         // Filtrer selon le type d'utilisateur
         if ($user && ($user->type == "COOPERATIVE" || $user->type == "COOPERATIVE-SUPERVISEUR")) {

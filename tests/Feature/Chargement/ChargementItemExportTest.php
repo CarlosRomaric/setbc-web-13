@@ -524,7 +524,9 @@ class ChargementItemExportTest extends TestCase
             ])
             ->set('email', 'coop.exemple.com')
             ->call('exportSelected')
-            ->assertSet('emailError', 'Adresse email invalide');
+            // Message commun à toutes les fenêtres d'export
+            // (Concerns\ValidatesExportEmail).
+            ->assertSet('emailError', 'Veuillez renseigner une adresse email valide');
 
         \Illuminate\Support\Facades\Queue::assertNothingPushed();
     }

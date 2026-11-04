@@ -5,11 +5,13 @@ namespace App\Http\Livewire\Purchase;
 use Livewire\Component;
 use App\Jobs\PurchaseExportDataJob;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
+use App\Http\Livewire\Concerns\ValidatesExportEmail;
 
 class PurchaseUserExcel extends Component
 {
 
     use LivewireAlert;
+    use ValidatesExportEmail;
 
     public $selectedStatus;
     public $email, $queryPurchase;
@@ -24,10 +26,10 @@ class PurchaseUserExcel extends Component
         $this->emailError = '';
         $this->dateError = '';
 
-        // Validation de l'email
-        if (empty($this->email)) {
-            $this->emailError = 'Veuillez renseigner l\'email';
-            $this->alert('error', 'Veuillez renseigner l\'email');
+        // ⚠️ Adresse nettoyée puis vérifiée AVANT la mise en file : une adresse
+        // mal formée ne se révélait qu'à l'envoi du mail, et l'utilisateur ne
+        // recevait rien. Explication complète dans Concerns\ValidatesExportEmail.
+        if (! $this->emailExportValide()) {
             return;
         }
 
