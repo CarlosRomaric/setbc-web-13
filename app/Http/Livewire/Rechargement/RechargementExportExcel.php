@@ -22,7 +22,7 @@ class RechargementExportExcel extends ModalComponent
     /**
      * ⚠️ INITIALISÉ ICI, ET PAS DANS UN __construct().
      *
-     * Un constructeur existait, qui appelait parent::__construct() SANS
+     * Un constructeur existait, qui appelait le constructeur parent SANS
      * argument. Or Livewire construit chaque composant avec son identifiant :
      * new RechargementExportExcel($id). Sans le transmettre, le parent en
      * tirait un NOUVEAU au hasard à chaque requête — le composant changeait

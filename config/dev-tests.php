@@ -2679,10 +2679,11 @@ return [
                     // attraperait aussi PurchaseExportEmailValidationTest.
                     'path' => 'tests/Feature/Exports/ExportEmailValidationTest.php',
                     'type' => 'feature',
-                    'count' => 186,
+                    'count' => 217,
                     'what' => "Les 31 fenêtres d'export Excel (utilisateurs, producteurs, chargements, "
                         . "achats…) refusent une adresse mal formée AVANT de mettre le job en file, et "
-                        . "affichent un message. Toutes passent par le même contrôle : le trait "
+                        . "affichent le message DANS la fenêtre (pas seulement dans l'alerte "
+                        . "SweetAlert). Toutes passent par le même contrôle : le trait "
                         . "App\\Http\\Livewire\\Concerns\\ValidatesExportEmail.",
                     'why' => "En PROD, des extractions échouaient dans Horizon (Swift_RfcComplianceException) "
                         . "avec « zongo445yahoo.fr », « coopcagct », « lgbianey@gmail/com » : seul le "
@@ -2695,6 +2696,48 @@ return [
                         "LIMITE : le test s'arrête au refus. L'acceptation d'une bonne adresse et sa "
                             . "transmission nettoyée au job sont vérifiées par le test des fenêtres "
                             . "d'achats (purchase-export-email).",
+                        "Dix vues n'affichaient pas \$emailError : seule l'alerte SweetAlert prévenait, "
+                            . "invisible quand son CDN est bloqué (réseau d'entreprise). Le HTML rendu est "
+                            . "vérifié pour chaque fenêtre ; rouge sur les dix vues d'origine.",
+                    ],
+                ],
+                'export-periode-bornes' => [
+                    'name' => 'Extractions Excel — bornes de période compatibles SQL Server',
+                    'file' => 'tests/Feature/Exports/ExportPeriodeBornesTest.php',
+                    'filter' => 'ExportPeriodeBornesTest',
+                    'type' => 'feature',
+                    'count' => 20,
+                    'what' => "Les 17 jobs d'export à période posent leurs bornes au format ISO 8601 avec "
+                        . "un « T » (« 2026-03-01T00:00:00 » / « 2026-03-31T23:59:59 »), dernier jour "
+                        . "compris. La période de la fenêtre passe avant le filtre du tableau "
+                        . "(rechargements POS). Une garde balaie tout app/Jobs.",
+                    'why' => "Onze jobs posaient « 2026-03-31 23:59:59 » avec une espace : SQL Server le lit "
+                        . "selon la langue de la session (français : jour-mois-année), d'où SQLSTATE[22007] "
+                        . "en QA/PROD — le défaut qui avait fait tomber les cartes du tableau de bord. Six "
+                        . "autres posaient « BETWEEN '2026-03-01' AND '2026-03-31' » : la date seule vaut "
+                        . "minuit, tout le dernier jour manquait.",
+                    'guards' => [
+                        "Le défaut n° 1 est INVISIBLE sur MySQL : on teste la FORME des paramètres "
+                            . "envoyés au moteur (DB::listen), pas le contenu du fichier.",
+                        "19 tests sur 20 sont rouges sur le code d'avant le correctif.",
+                        "Mail::fake() : Mail::send([], [], …) est ignoré, le job s'exécute en entier.",
+                        "SendYearExcel est exclu de la garde : aucun écran ne le lance.",
+                    ],
+                ],
+                'livewire-identifiant' => [
+                    'name' => 'Composants Livewire — l\'identifiant transmis au constructeur parent',
+                    'file' => 'tests/Feature/Exports/LivewireIdentifiantTest.php',
+                    'filter' => 'LivewireIdentifiantTest',
+                    'type' => 'feature',
+                    'count' => 11,
+                    'what' => "Les dix tableaux qui redéfinissent __construct() gardent l'identifiant que "
+                        . "Livewire leur donne. Une garde balaie app/Http/Livewire.",
+                    'why' => "Ils appelaient le constructeur parent sans argument : un nouvel identifiant "
+                        . "était tiré au hasard à chaque requête, et le composant changeait d'identité "
+                        . "d'un clic à l'autre.",
+                    'guards' => [
+                        "Le composant est construit comme Livewire le fait : new Table(\$id).",
+                        "Rouge sur les dix tableaux d'origine.",
                     ],
                 ],
                 'export-email-trait' => [

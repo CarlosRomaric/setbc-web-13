@@ -48,8 +48,13 @@ class ExportRechargementPosDataJob implements ShouldQueue
         // Extraire les paramètres
         $userId = $this->queryRechargementPos['userId'] ?? null;
         $search = $this->queryRechargementPos['search'] ?? null;
-        $startDate = $this->queryRechargementPos['start_date'] ?? $this->startDate;
-        $endDate = $this->queryRechargementPos['end_date'] ?? $this->endDate;
+        // ⚠️ LA PÉRIODE CHOISIE DANS LA FENÊTRE PASSE AVANT CELLE DU TABLEAU.
+        // L'ordre était inversé : un filtre de date resté posé sur le tableau
+        // écrasait la période que la fenêtre venait d'exiger, et l'utilisateur
+        // recevait une autre période que celle demandée. Le tableau ne sert
+        // plus que de repli (job mis en file avant le déploiement).
+        $startDate = $this->startDate ?: ($this->queryRechargementPos['start_date'] ?? null);
+        $endDate = $this->endDate ?: ($this->queryRechargementPos['end_date'] ?? null);
         $selectedStatus = $this->queryRechargementPos['selectedStatus'] ?? null;
 
         $query = $this->query([
