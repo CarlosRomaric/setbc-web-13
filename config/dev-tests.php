@@ -2970,6 +2970,29 @@ return [
                             . "d'achats (purchase-export-email).",
                     ],
                 ],
+                'export-email-trait' => [
+                    'name' => "Extractions Excel — le contrôle d'adresse, aligné sur Swiftmailer",
+                    'file' => 'tests/Feature/Exports/ValidatesExportEmailTraitTest.php',
+                    'filter' => 'ValidatesExportEmailTraitTest',
+                    'type' => 'feature',
+                    'count' => 34,
+                    'what' => "Le trait ValidatesExportEmail accepte les adresses correctes (un « + », un "
+                        . "sous-domaine, des majuscules, un domaine .ci), retire les espaces d'un "
+                        . "copier-coller, refuse un champ jamais rempli, et refuse tout ce que "
+                        . "Swiftmailer refuserait. Les deux fenêtres hors trait (alertes d'activation, "
+                        . "achats contentieux) refusent elles aussi les adresses des échecs Horizon.",
+                    'why' => "Le correctif ne vaut que si ce qui passe le contrôle passe aussi à l'envoi, "
+                        . "et s'il ne bloque pas les utilisateurs légitimes. On le vérifie avec le VRAI "
+                        . "Swiftmailer (Swift_Message::setTo), pas en le supposant.",
+                    'guards' => [
+                        "Chaque adresse « refusée » est d'abord confirmée refusée par Swiftmailer : "
+                            . "sinon le cas ne prouverait rien.",
+                        "Le trait est testé sur une fausse fenêtre (une petite classe qui imite "
+                            . "alert()), pour le regarder seul.",
+                        "SpeculationExcel n'est pas testée : sa vue n'existe pas, la fenêtre plante "
+                            . "à l'ouverture (défaut préexistant, signalé à part).",
+                    ],
+                ],
                 'purchase-export-stable-window' => [
                     'name' => 'Extraction des achats — un ensemble figé',
                     'file' => 'tests/Feature/Purchase/PurchaseExportStableWindowTest.php',
