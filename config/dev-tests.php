@@ -2965,9 +2965,6 @@ return [
                         "Le jeu de données rejoue les trois adresses des échecs Horizon, à l'identique.",
                         "Queue::assertNothingPushed() : le test ne dépend pas du nom du job de chaque "
                             . "fenêtre. Une fenêtre ajoutée plus tard doit être inscrite dans fenetres().",
-                        "RechargementExportExcel est appelée HORS de Livewire::test() : elle redéfinit "
-                            . "__construct() sans transmettre l'identifiant Livewire, ce qui casse l'outil "
-                            . "de test (défaut préexistant, signalé à part).",
                         "LIMITE : le test s'arrête au refus. L'acceptation d'une bonne adresse et sa "
                             . "transmission nettoyée au job sont vérifiées par le test des fenêtres "
                             . "d'achats (purchase-export-email).",
@@ -4078,6 +4075,29 @@ return [
                             . "consacré.",
                         "Les demandes ANTÉRIEURES à la fonctionnalité n'affichent aucun bouton, bien que "
                             . "leur colonne « push_transmitted » vaille 0 par simple effet du défaut.",
+                    ],
+                ],
+                'rechargement-export' => [
+                    'name' => "Extraction de l'historique des rechargements — période, identité, message",
+                    'file' => 'tests/Feature/Rechargement/RechargementExportTest.php',
+                    'filter' => 'RechargementExportTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "La fenêtre d'export va au bout (le job part avec l'adresse nettoyée et la "
+                        . "période), garde son identifiant Livewire d'une requête à l'autre, affiche le "
+                        . "refus d'une adresse dans la fenêtre ; le fichier ne contient que la période "
+                        . "choisie, bornes comprises, et la seule coopérative de l'utilisateur.",
+                    'why' => "Trois défauts. Le __construct() de la fenêtre perdait l'identifiant Livewire. "
+                        . "Le job ignorait la période saisie dans la fenêtre (pourtant obligatoire) et "
+                        . "envoyait TOUT l'historique. Un refus d'adresse ne s'affichait que dans "
+                        . "l'alerte SweetAlert, invisible quand son CDN est bloqué.",
+                    'guards' => [
+                        "Les six tests échouent sur le code d'avant le correctif : vérifié en remettant "
+                            . "les trois fichiers d'origine.",
+                        "Les heures sont à la minute (secondes à :00), comme les données venues du "
+                            . "mobile ; les bornes du premier et du dernier jour sont testées.",
+                        "Un job mis en file AVANT le déploiement (sans période) retombe sur les filtres "
+                            . "du tableau : il ne plante pas.",
                     ],
                 ],
             ],

@@ -19,17 +19,24 @@ class RechargementExportExcel extends ModalComponent
     use LivewireAlert;
     use ValidatesExportEmail;
 
-    public $selectedStatus;
+    /**
+     * ⚠️ INITIALISÉ ICI, ET PAS DANS UN __construct().
+     *
+     * Un constructeur existait, qui appelait parent::__construct() SANS
+     * argument. Or Livewire construit chaque composant avec son identifiant :
+     * new RechargementExportExcel($id). Sans le transmettre, le parent en
+     * tirait un NOUVEAU au hasard à chaque requête — le composant changeait
+     * d'identité entre l'ouverture de la fenêtre et le clic sur « Valider ».
+     *
+     * Règle générale avec Livewire : ne jamais redéfinir __construct(). Une
+     * valeur par défaut se déclare sur la propriété ; un calcul se fait dans
+     * mount().
+     */
+    public $selectedStatus = 'tout';
     public $email, $queryRechargement;
     public $startDate, $endDate;
     public $emailError = '';
     public $dateError = '';
-
-    public function __construct()
-    {
-        parent::__construct();
-        $this->selectedStatus = 'tout';
-    }
 
     public function rules()
     {

@@ -175,28 +175,6 @@ class ExportEmailValidationTest extends TestCase
     {
         Queue::fake();
 
-        /**
-         * ⚠️ CETTE FENÊTRE NE PEUT PAS PASSER PAR Livewire::test().
-         *
-         * RechargementExportExcel redéfinit __construct() sans transmettre
-         * l'identifiant que Livewire lui donne : à chaque requête, le composant
-         * reçoit un NOUVEL identifiant, et l'outil de test ne le retrouve plus
-         * (« Undefined array key »). Défaut préexistant, signalé à part.
-         *
-         * On appelle donc exportSelected() directement sur le composant : c'est
-         * le même code, sans le cycle de vie Livewire autour.
-         */
-        if ($classe === RechargementExportExcel::class) {
-            $composant = new RechargementExportExcel();
-            $composant->email = $adresse;
-            $composant->exportSelected();
-
-            Queue::assertNothingPushed();
-            $this->assertSame('Veuillez renseigner une adresse email valide', $composant->emailError);
-
-            return;
-        }
-
         // La fenêtre « achats d'un producteur » charge son producteur au montage
         // et affiche son nom : sans producteur réel, elle planterait avant
         // même d'arriver à l'adresse.
