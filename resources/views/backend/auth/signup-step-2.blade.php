@@ -360,6 +360,20 @@
 
         $(".ci-phone").inputmask("99 99 99 99 99", { placeholder: "" });
 
+        // Noms et prénoms : lettres (accents compris), espaces, apostrophes et
+        // tirets, comme la règle serveur App\Rules\NomPersonne. Le reste est
+        // retiré à la frappe ; le serveur refuse de toute façon une saisie collée.
+        $("#name_pca, #firstname_pca, #managerlastname, #managerfistname").on('input', function () {
+            const interdit = /[^\p{L}\p{M}' ’-]/gu;
+            const nettoye = this.value.replace(interdit, '');
+            if (nettoye !== this.value) {
+                // Le curseur reste où il était, au lieu de sauter en fin de champ.
+                const curseur = this.value.slice(0, this.selectionStart).replace(interdit, '').length;
+                this.value = nettoye;
+                this.setSelectionRange(curseur, curseur);
+            }
+        });
+
         $("#phonecoop").on('input', function () {
             let formatted = $(this).val(); // ex: "01 23 45 67 89"
             let raw = formatted.replace(/\s/g, ''); // supprime les espaces → "0123456789"

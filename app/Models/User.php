@@ -359,6 +359,18 @@ class User extends Authenticatable
         return $this->treatBearerToken($resp);
     }
 
+    /**
+     * Le jeton OAuth Passport de la requête en cours (posé par le garde « api »).
+     *
+     * ⚠️ token() ci-dessous ne le rend PAS : elle masque celle de Passport
+     * (HasApiTokens::token) et renvoie le jeton de l'API Push. D'où ce nom
+     * distinct — utilisé par le serveur MCP (McpAuthenticate).
+     */
+    public function passportToken()
+    {
+        return $this->accessToken;
+    }
+
     public function token()
     {
         $redisData = $this->getEncryptDataInRedis(RedisConstant::PUSH_ACCESS_TOKEN_KEY);

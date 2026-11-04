@@ -29,6 +29,10 @@ class Kernel extends ConsoleKernel
     {
         $schedule->command('chargement:statut')->everyThreeMinutes();
 
+        // Serveur MCP : révoque les jetons OAuth de Claude au-delà de leur durée
+        // de vie (voir la commande). Sans effet tant qu'aucun client MCP n'existe.
+        $schedule->command('mcp:expire-tokens')->hourly()->withoutOverlapping();
+
         // Écran « Statistiques KPI » : recalcule en tâche de fond les vues
         // consultées récemment, pour que l'écran les serve depuis le cache.
         // Ne fait rien quand personne n'a ouvert l'écran depuis 3 h.

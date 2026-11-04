@@ -147,6 +147,16 @@ class LoginController extends Controller
         // à 4, et le prochain faux pas bloquerait le compte pour rien.
         $this->clearLoginAttempts($request);
 
+        // Connexion demandée par Claude (serveur MCP) : on renvoie vers l'écran
+        // de consentement OAuth, ou vers la proposition à confirmer, qui l'a
+        // déclenchée — sinon le parcours s'arrête au tableau de bord. Uniquement
+        // pour ces deux adresses : le reste de l'application garde son
+        // comportement, toujours le tableau de bord.
+        $intended = (string) parse_url((string) $request->session()->get('url.intended', ''), PHP_URL_PATH);
+        if ($intended === '/oauth/authorize' || strpos($intended, '/mcp/propositions/') === 0) {
+            return redirect()->intended(route('backend.dashboard'));
+        }
+
         return redirect()->route('backend.dashboard');
     }
 

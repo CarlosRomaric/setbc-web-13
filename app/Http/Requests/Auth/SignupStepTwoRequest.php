@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Farmer;
 use App\Models\Agribusiness;
 use App\Models\AgribusinessSign;
+use App\Rules\NomPersonne;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SignupStepTwoRequest extends FormRequest
@@ -57,8 +58,8 @@ class SignupStepTwoRequest extends FormRequest
             // caractères, et un dépassement n'était vu qu'à l'écriture. La base
             // refusait, et l'utilisateur lisait « votre demande n'a pas pu être
             // enregistrée » sans savoir quel champ corriger.
-            'name_pca' => 'required|string|max:100',
-            'firstname_pca' => 'required|string|max:100',
+            'name_pca' => ['required', 'string', 'max:100', new NomPersonne()],
+            'firstname_pca' => ['required', 'string', 'max:100', new NomPersonne()],
             'email_pca' => [
                 'required',
                 'email',
@@ -108,8 +109,8 @@ class SignupStepTwoRequest extends FormRequest
             ],
             'picture_front_identity_document_pca' => 'required|image|max:2048',
             'picture_back_identity_document_pca' => 'required_unless:type_piece_pca,passeport|image|max:2048',
-            'managerfistname' => 'required|string|max:100',
-            'managerlastname' => 'required|string|max:50',
+            'managerfistname' => ['required', 'string', 'max:100', new NomPersonne()],
+            'managerlastname' => ['required', 'string', 'max:50', new NomPersonne()],
             'email' => [
                 'required',
                 'email',

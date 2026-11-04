@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Http\Livewire\Mcp;
+
+use App\Models\McpClient;
+use App\Services\Mcp\McpLogger;
+use App\Support\McpAccess;
+use Illuminate\Support\Facades\DB;
+use Livewire\Component;
+
+/**
+ * ============================================================================
+ *  LES CONNEXIONS CLAUDE OUVERTES, ET LEUR RETRAIT
+ * ============================================================================
+ *
+ * Une ligne = un client MCP (une installation de Claude) × un utilisateur, avec
+ * des jetons encore valides. « Retirer » révoque d'un coup ses jetons d'accès ET
+ * de renouvellement : Claude perd l'accès au prochain appel, et l'utilisateur
+ * doit se reconnecter pour le retrouver.
+ *
+ * ⚠️ SÉCURITÉ : on revérifie le droit à chaque action, et un utilisateur ne peut
+ * retirer QUE ses propres connexions — sauf s'il voit celles de tous.
+ */
+class Connections extends Component
+{
+    public function revoke(string $clientId, string $userId): void
+    {
+        $me = auth()->user();
+        $all = McpAccess::canManageAllConnections($me);
+        abort_unless($all || McpAccess::canConnect($me), 403);
+        // strtolower : sur SQL Server, oauth_access_tokens.user_id est un
+        // uniqueidentifier, rendu en MAJUSCULES, alors que users.id est en
+        // minuscules. Sans ça, chacun se verrait refuser ses propres connexions.
+        abort_unless($all || strtolower($userId) === strtolower((string) $me->getKey()), 403);
+        abort_unless(McpClient::isMcpClient($clientId), 404);
+
+        DB::transaction(function () use ($clientId, $userId) {
+            $tokenIds = DB::table('oauth_access_tokens')
+                ->where('client_id', $clientId)
+                ->where('user_id', $userId)
+                ->pluck('id')
+                ->all();
+
+            DB::table('oauth_access_tokens')->whereIn('id', $tokenIds)->update(['revoked' => true, 'updated_at' => now()]);
+            DB::table('oauth_refresh_tokens')->whereIn('access_token_id', $tokenIds)->update(['revoked' => true]);
+        });
+
+        app(McpLogger::class)->record(request(), 'connection.revoke', [
+            'user_id' => (string) $me->getKey(),
+            'oauth_client_id' => $clientId,
+            'request' => json_encode(['revoked_user_id' => $userId]),
+            'http_status' => 200,
+        ]);
+    }
+
+    public function render()
+    {
+        $me = auth()->user();
+        $all = McpAccess::canManageAllConnections($me);
+        abort_unless($all || McpAccess::canConnect($me), 403);
+
+        $rows = DB::table('oauth_access_tokens as t')
+            ->join('mcp_clients as c', 'c.oauth_client_id', '=', 't.client_id')
+            ->join('users as u', 'u.id', '=', 't.user_id')
+            ->leftJoin('oauth_refresh_tokens as r', 'r.access_token_id', '=', 't.id')
+            ->where(function ($q) {
+                $q->where('t.revoked', false)->orWhere('r.revoked', false);
+            })
+            ->when(! $all, function ($q) use ($me) {
+                $q->where('t.user_id', (string) $me->getKey());
+            })
+            ->groupBy('t.client_id', 't.user_id', 'c.client_name', 'c.last_authorized_at', 'u.username')
+            ->selectRaw('t.client_id, t.user_id, c.client_name, c.last_authorized_at, u.username, MAX(t.created_at) as last_token_at')
+            ->orderByDesc('last_token_at')
+            ->get();
+
+        return view('livewire.mcp.connections', ['rows' => $rows, 'all' => $all]);
+    }
+}

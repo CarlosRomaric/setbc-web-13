@@ -379,6 +379,15 @@
                 Route::get('/', [\App\Http\Controllers\Admin\FeeController::class, 'index'])->name('fees.index');
             });
 
+            // Serveur MCP (Claude) — connexions ouvertes et journal des appels.
+            // Permissions MCP ACCES / MCP JOURNAL, vérifiées dans le contrôleur
+            // ET dans les composants Livewire.
+            Route::prefix('mcp')->group(function () {
+                Route::get('/connexions', [\App\Http\Controllers\Admin\McpController::class, 'connections'])->name('mcp.connections');
+                Route::get('/journal', [\App\Http\Controllers\Admin\McpController::class, 'journal'])->name('mcp.journal');
+                Route::get('/propositions/{id}', [\App\Http\Controllers\Admin\McpController::class, 'proposal'])->name('mcp.proposal');
+            });
+
             // Guide utilisateur — les manuels au format PDF déposés sur le serveur
             // (public/guides). Accès piloté par la permission MANUEL UTILISATEUR
             // CONSULTATION, vérifiée dans le contrôleur ET dans le composant

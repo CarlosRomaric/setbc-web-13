@@ -264,6 +264,33 @@ class InscriptionRecetteTest extends TestCase
     }
 
     /**
+     * Noms et prénoms : pas de chiffres ni de caractères spéciaux, mais les
+     * accents, apostrophes et tirets des noms ivoiriens passent.
+     */
+    public function test_un_nom_avec_chiffres_ou_caracteres_speciaux_est_refuse(): void
+    {
+        $this->posterEtapeDeux($this->saisieEtapeDeux([
+            'name_pca' => 'Kouassi2',
+            'firstname_pca' => 'Jean@Marc',
+            'managerlastname' => 'K$oné',
+            'managerfistname' => 'Awa%',
+        ]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['name_pca', 'firstname_pca', 'managerlastname', 'managerfistname']);
+    }
+
+    public function test_un_nom_avec_accents_et_apostrophe_est_accepte(): void
+    {
+        $this->posterEtapeDeux($this->saisieEtapeDeux([
+            'name_pca' => "N'GUESSAN",
+            'firstname_pca' => 'Aya-Marie Zoé',
+            'managerlastname' => 'N’Dri',
+            'managerfistname' => 'Koné',
+        ]))
+            ->assertJsonMissingValidationErrors(['name_pca', 'firstname_pca', 'managerlastname', 'managerfistname']);
+    }
+
+    /**
      * Panelys injoignable : le formulaire répond proprement.
      *
      * La validation des numéros interroge Panelys, et lit le jeton de la

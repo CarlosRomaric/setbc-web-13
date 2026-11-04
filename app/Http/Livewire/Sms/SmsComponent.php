@@ -12,11 +12,9 @@ class SmsComponent extends Component
 
     public function mount(){
         $this->sms = new Sms();
-        if(isset($this->sms->balance()['balance'])){
-        $this->balance_sms = $this->sms->balance()['balance'];
-        }else{
-            $this->balance_sms ='';
-        }
+        // Un seul appel : balance() peut renvoyer une chaîne ou un tableau d'erreur sans clé 'balance'
+        $balance = $this->sms->balance();
+        $this->balance_sms = is_array($balance) ? ($balance['balance'] ?? '') : '';
         //dd($this->balance_sms);
     }
     public function render()
