@@ -3,6 +3,8 @@
 namespace Tests\Feature\Sealed;
 
 use App\Http\Livewire\Sealeds\FormatManager;
+use App\Http\Livewire\Sealeds\EditSealedFormat;
+use App\Http\Livewire\Sealeds\DeleteSealedFormat;
 use App\Http\Controllers\API\SealedArchiveController;
 use App\Models\Agribusiness;
 use App\Models\AgribusinessDelegationMapping;
@@ -23,21 +25,20 @@ class SealedFormatManagerTest extends TestCase
 {
     use DatabaseTransactions;
 
-    private function manager()
+    private function manager(string $component = FormatManager::class, array $arguments = [])
     {
         $user = User::factory()->create();
         Gate::define('manageSealedFormats', fn ($actor) => (string) $actor->id === (string) $user->id);
 
-        return Livewire::actingAs($user)->test(FormatManager::class);
+        return Livewire::actingAs($user)->test($component, $arguments);
     }
 
     private function newRule()
     {
-        return $this->manager()->call('create')
+        return $this->manager(EditSealedFormat::class)
             ->set('name', 'Année et pays')
             ->set('regex', '^2701[0-9]{7}$')
-            ->set('length', 11)->set('prefixLength', 4)
-            ->set('ranges', [['from' => '27010000001', 'to' => '27011000000']]);
+            ->set('length', 11);
     }
 
     public function test_un_compte_non_habilite_ne_peut_pas_ouvrir_lecran(): void
@@ -45,6 +46,8 @@ class SealedFormatManagerTest extends TestCase
         $user = User::factory()->create();
         $this->actingAs($user)->get(route('backend.sealeds.formats'))->assertForbidden();
         Livewire::actingAs($user)->test(FormatManager::class)->assertForbidden();
+        Livewire::actingAs($user)->test(EditSealedFormat::class)->assertForbidden();
+        Livewire::actingAs($user)->test(DeleteSealedFormat::class, ['code' => 'order_year_country_sequence'])->assertForbidden();
     }
 
     /** @dataProvider rolesHabilites */
@@ -58,8 +61,8 @@ class SealedFormatManagerTest extends TestCase
         $this->assertSame($roleName === 'DEVELOPER', Gate::forUser($user)->allows('viewDeveloper'));
         $this->actingAs($user)->get(route('backend.sealeds.formats'))->assertOk()
             ->assertSee(route('backend.sealeds.formats'), false);
-        Livewire::actingAs($user)->test(FormatManager::class)->assertSee('Règles disponibles')
-            ->call('create')->assertHasNoErrors();
+        Livewire::actingAs($user)->test(FormatManager::class)->assertSee('Règles disponibles');
+        Livewire::actingAs($user)->test(EditSealedFormat::class)->assertSee('Ajouter une règle');
     }
 
     public function rolesHabilites(): array
@@ -88,6 +91,7 @@ class SealedFormatManagerTest extends TestCase
         $this->assertDatabaseHas('sealed_format_authorizations', ['format' => $format->code, 'agribusiness_id' => $allowed->id]);
         $this->assertDatabaseMissing('sealed_format_authorizations', ['format' => $format->code, 'agribusiness_id' => $other->id]);
         $this->assertTrue(app(SealedFormatPolicy::class)->enabled($allowed->fresh(), '27010000001'));
+        $this->assertTrue(app(SealedFormatPolicy::class)->enabled($allowed->fresh(), '27019999999'));
         $this->assertFalse(app(SealedFormatPolicy::class)->enabled($other->fresh(), '27010000001'));
 
         AgribusinessDelegationMapping::create([
@@ -107,10 +111,12 @@ class SealedFormatManagerTest extends TestCase
         $this->assertDatabaseMissing('sealed_formats', ['name' => 'Année et pays']);
     }
 
-    public function test_une_borne_non_conforme_ne_cree_pas_de_regle(): void
+    public function test_le_formulaire_enregistre_une_regex_sans_plage_ni_prefixe(): void
     {
-        $this->newRule()->set('ranges.0.to', '28011000000')->call('save')->assertHasErrors('ranges.0.from');
-        $this->assertDatabaseMissing('sealed_formats', ['name' => 'Année et pays']);
+        $this->newRule()->call('save')->assertHasNoErrors();
+        $format = SealedFormat::where('name', 'Année et pays')->firstOrFail();
+        $this->assertSame(['length' => 11, 'regex' => '^2701[0-9]{7}$'], $format->definition());
+        $this->assertTrue(SealedFormatPolicy::matches('27019999999', $format->definition()));
     }
 
     public function test_la_selection_dune_cooperative_inconnue_est_refusee(): void
@@ -127,7 +133,7 @@ class SealedFormatManagerTest extends TestCase
         $format = SealedFormat::where('name', 'Année et pays')->firstOrFail();
         SealedFormatAuthorization::create(['format' => 'order_year_country_sequence', 'agribusiness_id' => $coop->id]);
 
-        $this->manager()->call('edit', $format->code)->set('cooperativeIds', [])->call('save')->assertHasNoErrors();
+        $this->manager(EditSealedFormat::class, ['code' => $format->code])->set('cooperativeIds', [])->call('save')->assertHasNoErrors();
         $this->assertDatabaseMissing('sealed_format_authorizations', ['format' => $format->code, 'agribusiness_id' => $coop->id]);
         $this->assertDatabaseHas('sealed_format_authorizations', ['format' => 'order_year_country_sequence', 'agribusiness_id' => $coop->id]);
     }
@@ -141,10 +147,51 @@ class SealedFormatManagerTest extends TestCase
     {
         $this->newRule()->call('save')->assertHasNoErrors();
         $format = SealedFormat::where('name', 'Année et pays')->firstOrFail();
-        $this->manager()->call('edit', $format->code)
+        $this->manager(EditSealedFormat::class, ['code' => $format->code])
             ->set('length', 12)->set('regex', '^2701[0-9]{8}$')
-            ->set('ranges', [['from' => '270100000001', 'to' => '270110000000']])
             ->call('save')->assertHasErrors('length');
         $this->assertSame(11, $format->fresh()->length);
+    }
+
+    public function test_supprimer_une_regle_retire_ses_habilitations_et_reserve_son_format(): void
+    {
+        $coop = Agribusiness::factory()->create();
+        $this->newRule()->set('cooperativeIds', [(string) $coop->id])->call('save')->assertHasNoErrors();
+        $format = SealedFormat::where('name', 'Année et pays')->firstOrFail();
+        $loadedCoop = $coop->fresh();
+        $this->assertTrue(app(SealedFormatPolicy::class)->enabled($loadedCoop, '27010000001'));
+
+        $modal = $this->manager(DeleteSealedFormat::class, ['code' => $format->code]);
+        $this->assertTrue($format->fresh()->is_active);
+        $modal->call('delete')->assertEmitted('sealedFormatsUpdated');
+
+        $this->assertFalse($format->fresh()->is_active);
+        $this->assertDatabaseMissing('sealed_format_authorizations', ['format' => $format->code]);
+        $this->assertTrue(SealedFormatPolicy::isNewFormat('27010000001'));
+        $this->assertFalse(app(SealedFormatPolicy::class)->enabled($loadedCoop, '27010000001'));
+        $this->manager()->assertDontSee('Année et pays');
+    }
+
+    public function test_supprimer_la_regle_initiale_ne_reactive_pas_sa_configuration(): void
+    {
+        $coop = Agribusiness::factory()->create();
+        $code = 'order_year_country_sequence';
+        SealedFormatAuthorization::create(['format' => $code, 'agribusiness_id' => $coop->id]);
+        app(SealedFormatRegistry::class)->definitions();
+
+        $this->manager(DeleteSealedFormat::class, ['code' => $code])->call('delete');
+        // Même une habilitation réintroduite par un autre outil ne réactive pas la règle.
+        SealedFormatAuthorization::create(['format' => $code, 'agribusiness_id' => $coop->id]);
+        $this->assertFalse(SealedFormatPolicy::definitions()[$code]['active']);
+        $this->assertTrue(SealedFormatPolicy::isNewFormat('25010000001'));
+        $this->assertFalse(app(SealedFormatPolicy::class)->enabled($coop->fresh(), '25010000001'));
+    }
+
+    public function test_rechercher_une_regle_filtre_le_tableau(): void
+    {
+        $this->newRule()->call('save');
+        $this->manager()->set('search', 'Année et pays')->assertSee('^2701[0-9]{7}$');
+        $this->manager()->set('search', '^2701[0-9]{7}$')->assertSee('Année et pays');
+        $this->manager()->set('search', 'aucune-regle-ne-porte-ce-nom')->assertSee('Aucune règle trouvée');
     }
 }

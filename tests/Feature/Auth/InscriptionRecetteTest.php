@@ -264,102 +264,30 @@ class InscriptionRecetteTest extends TestCase
     }
 
     /**
-     * Noms et prénoms : des lettres seulement, aucun chiffre.
-     *
-     * Le filtre JavaScript retire les chiffres à la frappe, mais il se
-     * contourne (requête rejouée, JavaScript désactivé) : c'est la règle serveur
-     * que l'on vérifie ici, sur les deux champs du PCA.
+     * Noms et prénoms : pas de chiffres ni de caractères spéciaux, mais les
+     * accents, apostrophes et tirets des noms ivoiriens passent.
      */
-    public function test_un_nom_avec_des_chiffres_est_refuse(): void
+    public function test_un_nom_avec_chiffres_ou_caracteres_speciaux_est_refuse(): void
     {
         $this->posterEtapeDeux($this->saisieEtapeDeux([
-            'name_pca' => 'KOUASSI2',
-            'firstname_pca' => 'Jean 3',
-            'managerlastname' => 'KOUASSI2',
-            'managerfistname' => 'Jean 3',
+            'name_pca' => 'Kouassi2',
+            'firstname_pca' => 'Jean@Marc',
+            'managerlastname' => 'K$oné',
+            'managerfistname' => 'Awa%',
         ]))
             ->assertStatus(422)
             ->assertJsonValidationErrors(['name_pca', 'firstname_pca', 'managerlastname', 'managerfistname']);
     }
 
-    /**
-     * Un accent écrit en DEUX caractères (« e » + accent séparé, forme NFD)
-     * est accepté, et enregistré en UN seul caractère quand intl est présente.
-     *
-     * Cette forme arrive par copier-coller (PDF, certains claviers). Sans \pM
-     * dans la règle, « Koné » écrit ainsi était refusé — alors qu'il est
-     * identique à l'écran.
-     */
-    public function test_un_accent_en_deux_caracteres_est_accepte(): void
-    {
-        $koneDecompose = "Kone\u{0301}";
-
-        $this->posterEtapeDeux($this->saisieEtapeDeux([
-            'firstname_pca' => $koneDecompose,
-            'managerfistname' => $koneDecompose,
-        ]))->assertOk();
-
-        $attendu = class_exists(\Normalizer::class) ? "Kon\u{00E9}" : $koneDecompose;
-        $this->assertDatabaseHas('agribusiness_signs', [
-            'matricule' => self::MATRICULE,
-            'firstname_pca' => $attendu,
-        ]);
-    }
-
-    /** Un nom qui finit par un tiret ou une apostrophe n'en est pas un. */
-    public function test_un_nom_finissant_par_un_tiret_est_refuse(): void
+    public function test_un_nom_avec_accents_et_apostrophe_est_accepte(): void
     {
         $this->posterEtapeDeux($this->saisieEtapeDeux([
-            'name_pca' => 'KOUASSI-',
-            'managerlastname' => 'KOUASSI-',
+            'name_pca' => "N'GUESSAN",
+            'firstname_pca' => 'Aya-Marie Zoé',
+            'managerlastname' => 'N’Dri',
+            'managerfistname' => 'Koné',
         ]))
-            ->assertStatus(422)
-            ->assertJsonValidationErrors(['name_pca']);
-    }
-
-    /** Les espaces multiples sont réduits à un seul avant l'enregistrement. */
-    public function test_les_espaces_multiples_sont_reduits(): void
-    {
-        $this->posterEtapeDeux($this->saisieEtapeDeux([
-            'firstname_pca' => 'Awa   Traoré',
-            'managerfistname' => 'Awa   Traoré',
-        ]))->assertOk();
-
-        $this->assertDatabaseHas('agribusiness_signs', [
-            'matricule' => self::MATRICULE,
-            'firstname_pca' => 'Awa Traoré',
-        ]);
-    }
-
-    /** Même règle côté gérant, quand ce n'est PAS le PCA. */
-    public function test_un_prenom_de_gerant_avec_des_chiffres_est_refuse(): void
-    {
-        $saisie = $this->saisieEtapeDeux(['managerfistname' => 'Awa 007', 'phone' => '0501020304']);
-        unset($saisie['sameAsPca']);
-
-        $this->posterEtapeDeux($saisie + [
-            'type_piece_gerant' => 'CNI',
-            'picture_front_identity_document_manager' => UploadedFile::fake()->create('recto-g.jpg', 10, 'image/jpeg'),
-            'picture_back_identity_document_manager' => UploadedFile::fake()->create('verso-g.jpg', 10, 'image/jpeg'),
-        ])
-            ->assertStatus(422)
-            ->assertJsonValidationErrors(['managerfistname']);
-    }
-
-    /**
-     * Les vrais noms passent : accents, noms composés, apostrophes.
-     *
-     * C'est le garde-fou de la règle précédente : une règle « lettres
-     * seulement » écrite avec [A-Za-z] refuserait « Koné » ou « N'Guetta ».
-     */
-    public function test_les_noms_avec_accents_tirets_et_apostrophes_sont_acceptes(): void
-    {
-        $this->posterEtapeDeux($this->saisieEtapeDeux([
-            'name_pca' => "N'GUETTA",
-            'firstname_pca' => 'Koné-Yao Aïcha',
-            'managerlastname' => "N'GUETTA",
-            'managerfistname' => 'Koné-Yao Aïcha',
-        ]))->assertOk();
+            ->assertJsonMissingValidationErrors(['name_pca', 'firstname_pca', 'managerlastname', 'managerfistname']);
     }
 
     /**

@@ -46,6 +46,9 @@ class RouteServiceProvider extends ServiceProvider
             Route::middleware('web')
                 ->namespace($this->namespace)
                 ->group(base_path('routes/web.php'));
+
+            // Serveur MCP : ni « web » ni « api », voir l'en-tête du fichier.
+            Route::group([], base_path('routes/mcp.php'));
         });
     }
 
@@ -58,6 +61,17 @@ class RouteServiceProvider extends ServiceProvider
     {
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by(optional($request->user())->id ?: $request->ip());
+        });
+
+        // Serveur MCP : par utilisateur (posé par McpAuthenticate, qui passe avant).
+        RateLimiter::for('mcp', function (Request $request) {
+            return Limit::perMinute(config('mcp.requests_per_minute'))
+                ->by('mcp:' . optional($request->user())->id);
+        });
+
+        // Enregistrement de clients MCP : ouvert sans compte, donc borné par IP.
+        RateLimiter::for('mcp-register', function (Request $request) {
+            return Limit::perHour(config('mcp.registrations_per_hour'))->by('mcp-register:' . $request->ip());
         });
 
         /**

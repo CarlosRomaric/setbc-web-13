@@ -35,8 +35,17 @@ class AuthServiceProvider extends ServiceProvider
         $this->registerPolicies();
 
         if (! $this->app->routesAreCached()) {
-            Passport::routes();
+            // mcp.oauth n'agit que sur les clients du serveur MCP (PKCE S256,
+            // scope mcp, permission avant consentement) — voir GuardMcpOAuth.
+            Passport::routes(null, ['middleware' => 'mcp.oauth']);
         }
+
+        // Le seul scope nommé de l'application. Les jetons existants (appli
+        // mobile) portent « * » et ne sont pas concernés ; un jeton « * »
+        // n'ouvre pas /mcp pour autant (McpAuthenticate exige « mcp » écrit).
+        Passport::tokensCan([
+            'mcp' => 'Interroger les données SETBC depuis Claude, en votre nom',
+        ]);
 
         if (Schema::hasTable('permissions')) {
             Permission::with('roles')->get()->map(function ($permission) {

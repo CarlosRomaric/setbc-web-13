@@ -62,7 +62,7 @@
                                         class="mr-3 text-danger champ-obligatoire">*</i> :</label>
                                 <div class="input-with-image col-md-6 name_pca">
                                     <input type="text" name="name_pca" id="name_pca" value="{{ old('name_pca') }}"
-                                        class="lettres-seulement input-custom form-control" maxlength="50">
+                                        class="input-custom form-control">
                                     <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon"
                                         alt="Icône">
                                 </div>
@@ -73,7 +73,7 @@
                                     <i class="mr-3 text-danger champ-obligatoire">*</i> :</label>
                                 <div class="input-with-image col-md-6 firstname_pca">
                                     <input type="text" name="firstname_pca" id="firstname_pca"
-                                        value="{{ old('firstname_pca') }}" class="lettres-seulement input-custom form-control" maxlength="100">
+                                        value="{{ old('firstname_pca') }}" class="input-custom form-control">
                                     <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon"
                                         alt="Icône">
 
@@ -197,7 +197,7 @@
                                         class="mr-3 text-danger champ-obligatoire">*</i> :</label>
                                 <div class="input-with-image col-md-6 managerlastname">
                                     <input type="text" name="managerlastname" value="{{ old('managerlastname') }}"
-                                        id="managerlastname" class="lettres-seulement input-custom form-control" maxlength="50">
+                                        id="managerlastname" class="input-custom form-control" maxlength="70">
                                     <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon"
                                         alt="Icône">
                                 </div>
@@ -208,8 +208,8 @@
                                         class="mr-3 text-danger champ-obligatoire">*</i> :</label>
                                 <div class="input-with-image col-md-6 managerfistname">
                                     <input type="text" name="managerfistname" id="managerfistname"
-                                        value="{{ old('managerfistname') }}" class="lettres-seulement input-custom form-control"
-                                        maxlength="100">
+                                        value="{{ old('managerfistname') }}" class="input-custom form-control"
+                                        maxlength="30">
                                     <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon"
                                         alt="Icône">
                                 </div>
@@ -360,44 +360,19 @@
 
         $(".ci-phone").inputmask("99 99 99 99 99", { placeholder: "" });
 
-        // Noms et prénoms (PCA et gérant) : des lettres seulement.
-        //
-        // À chaque frappe ou collage, on retire tout ce qui n'est ni une lettre
-        // (\p{L}), ni un accent séparé (\p{M}, voir SignupStepTwoRequest::REGLE_NOM),
-        // ni un espace, un tiret ou une apostrophe. Les chiffres disparaissent
-        // dès qu'ils sont tapés. Ce filtre n'est qu'un confort : c'est la règle
-        // serveur qui fait foi.
-        //
-        // ⚠️ new RegExp() dans un try/catch, et PAS un littéral /.../u : un
-        // navigateur trop ancien pour comprendre \p{L} refuse un littéral dès le
-        // CHARGEMENT, et rejette alors tout ce bloc <script> — envoi du
-        // formulaire compris. Ici, il lève une erreur que l'on rattrape : le
-        // filtre est simplement absent, et le reste de la page fonctionne.
-        let horsNom = null;
-        try {
-            horsNom = new RegExp("[^\\p{L}\\p{M} '’\\-]", 'gu');
-        } catch (e) {
-            console.warn('Filtre des noms indisponible sur ce navigateur ; la validation serveur reste active.');
-        }
-
-        if (horsNom) {
-            $(".lettres-seulement").on('input', function () {
-                const avant = this.value;
-                const propre = avant.replace(horsNom, '');
-                if (propre === avant) {
-                    return;
-                }
-
-                // Réécrire la valeur renvoie le curseur à la fin du champ. On le
-                // remet où il était, reculé du nombre de caractères retirés
-                // AVANT lui — sinon, taper un chiffre au milieu d'un nom ferait
-                // sauter le curseur en fin de saisie.
-                const curseur = this.selectionStart;
-                const retiresAvant = curseur - avant.slice(0, curseur).replace(horsNom, '').length;
-                this.value = propre;
-                this.setSelectionRange(curseur - retiresAvant, curseur - retiresAvant);
-            });
-        }
+        // Noms et prénoms : lettres (accents compris), espaces, apostrophes et
+        // tirets, comme la règle serveur App\Rules\NomPersonne. Le reste est
+        // retiré à la frappe ; le serveur refuse de toute façon une saisie collée.
+        $("#name_pca, #firstname_pca, #managerlastname, #managerfistname").on('input', function () {
+            const interdit = /[^\p{L}\p{M}' ’-]/gu;
+            const nettoye = this.value.replace(interdit, '');
+            if (nettoye !== this.value) {
+                // Le curseur reste où il était, au lieu de sauter en fin de champ.
+                const curseur = this.value.slice(0, this.selectionStart).replace(interdit, '').length;
+                this.value = nettoye;
+                this.setSelectionRange(curseur, curseur);
+            }
+        });
 
         $("#phonecoop").on('input', function () {
             let formatted = $(this).val(); // ex: "01 23 45 67 89"

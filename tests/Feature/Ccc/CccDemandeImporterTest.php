@@ -409,6 +409,91 @@ class CccDemandeImporterTest extends TestCase
     }
 
     // ------------------------------------------------------------------
+    //  Justificatifs en plusieurs pages
+    // ------------------------------------------------------------------
+
+    /** Prépare une coopérative dont le Conseil a scanné le RC et le DFE en plusieurs images. */
+    private function coopAvecPages(array $surcharges): void
+    {
+        $this->reader->ajouterAgrementAccorde('SC070965')
+            ->ajouterOperateur('SC070965', $surcharges + [
+                'chem_rc' => 'rc-1.jpg',
+                'chem_rc2' => 'rc-2.jpg',
+                'chem_dfe' => 'dfe-1.jpg',
+                'chem_dfe1' => 'dfe-2.jpg',
+                'chem_dfe2' => 'dfe-3.jpg',
+            ])
+            ->ajouterGerant('SC070965');
+        $this->sync->rafraichir(2026);
+    }
+
+    private function nombreDePages(string $chemin): int
+    {
+        return preg_match_all('#/Type\s*/Page(?!s)#', Storage::disk('public')->get($chemin));
+    }
+
+    public function test_les_pages_du_dfe_et_du_rc_sont_reunies_dans_un_seul_pdf(): void
+    {
+        $this->coopAvecPages([]);
+
+        $this->assertSame(['SC070965'], $this->importer()['creees']);
+
+        $demande = AgribusinessSign::where('matricule', 'SC070965')->first();
+
+        $this->assertStringEndsWith('.pdf', $demande->photo_dfe);
+        $this->assertStringStartsWith('%PDF-', Storage::disk('public')->get($demande->photo_dfe));
+        $this->assertSame(3, $this->nombreDePages($demande->photo_dfe));
+
+        $this->assertStringEndsWith('.pdf', $demande->photo_commercial_register);
+        $this->assertSame(2, $this->nombreDePages($demande->photo_commercial_register));
+    }
+
+    public function test_les_colonnes_vides_ou_bouchees_ne_font_pas_de_page(): void
+    {
+        $this->coopAvecPages(['chem_dfe1' => '#####', 'chem_dfe2' => null]);
+
+        $this->importer();
+
+        $demande = AgribusinessSign::where('matricule', 'SC070965')->first();
+
+        // Une seule vraie page : elle est rangée telle quelle, sans PDF fabriqué.
+        $this->assertStringEndsWith('.png', $demande->photo_dfe);
+    }
+
+    public function test_une_meme_image_saisie_deux_fois_ne_fait_qu_une_page(): void
+    {
+        $this->coopAvecPages(['chem_dfe1' => 'dfe-1.jpg']);
+
+        $this->importer();
+
+        $demande = AgribusinessSign::where('matricule', 'SC070965')->first();
+
+        $this->assertSame(2, $this->nombreDePages($demande->photo_dfe));
+    }
+
+    public function test_une_page_introuvable_ecarte_la_piece_entiere(): void
+    {
+        $this->coopAvecPages([]);
+        $this->fetcher->introuvables = ['dfe-3.jpg'];
+
+        $resultat = $this->importer();
+
+        $this->assertSame([], $resultat['creees']);
+        $this->assertSame('document_introuvable:photo_dfe', CccAgrementState::first()->motif);
+        $this->assertEmpty(Storage::disk('public')->allFiles(), 'Le RC déjà assemblé doit être effacé.');
+    }
+
+    public function test_un_pdf_parmi_plusieurs_pages_ecarte_la_piece(): void
+    {
+        $this->coopAvecPages([]);
+        $this->fetcher->enPdf = ['rc-2.jpg'];
+
+        $this->importer();
+
+        $this->assertSame('document_non_assemblable:photo_commercial_register', CccAgrementState::first()->motif);
+    }
+
+    // ------------------------------------------------------------------
     //  Volume et doublons
     // ------------------------------------------------------------------
 

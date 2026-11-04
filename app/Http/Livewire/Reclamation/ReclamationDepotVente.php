@@ -121,6 +121,8 @@ class ReclamationDepotVente extends ModalComponent
             'agbozia@push-ci.com',
             'r.gnaba@push-ci.com',
             's.ehui@push-ci.com',
+            'd.korahi@push-ci.com',
+            'o.koffi@push-ci.com',
         ];
 
         try {

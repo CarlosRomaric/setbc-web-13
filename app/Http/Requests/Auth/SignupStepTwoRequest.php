@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Farmer;
 use App\Models\Agribusiness;
 use App\Models\AgribusinessSign;
+use App\Rules\NomPersonne;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SignupStepTwoRequest extends FormRequest
@@ -22,74 +23,6 @@ class SignupStepTwoRequest extends FormRequest
             return false;
         }
     }
-
-    /**
-     * Règle des noms et prénoms (PCA et gérant) : des LETTRES, aucun chiffre.
-     *
-     * \pL désigne « n'importe quelle lettre » au sens Unicode : les accents
-     * (é, è, ï, ô…) passent, ce que [A-Za-z] refuserait. Le drapeau /u est
-     * indispensable : sans lui, PHP lit la chaîne octet par octet et coupe un
-     * « é » en deux morceaux qui ne sont plus des lettres.
-     *
-     * \pM (les « marques ») est là pour un piège moins connu : un « é » peut
-     * s'écrire en UN caractère, ou en DEUX — un « e » suivi d'un accent
-     * séparé (forme dite NFD, fréquente dans un copier-coller depuis un PDF).
-     * L'accent séparé n'est pas une lettre : sans \pM, « Koné » écrit ainsi
-     * serait refusé.
-     *
-     * Trois signes restent permis, parce que de vrais noms en ont besoin :
-     * l'espace (« Jean Marc »), le tiret (« Kouassi-Yao ») et l'apostrophe,
-     * droite ou typographique (« N'Guetta », « N’Guessan »). Le nom commence
-     * et finit par une lettre : « - », « ' » ou « Kouassi- » ne sont pas des
-     * noms.
-     *
-     * Même liste que le filtre JavaScript de la vue signup-step-2 : si l'une
-     * change, changer l'autre.
-     */
-    public const REGLE_NOM = "/^\pL(?:[\pL\pM '’\-]*[\pL\pM])?$/u";
-
-    /** Les champs soumis à REGLE_NOM. */
-    private const CHAMPS_NOM = ['name_pca', 'firstname_pca', 'managerlastname', 'managerfistname'];
-
-    /**
-     * Met les noms au propre AVANT la validation.
-     *
-     * prepareForValidation() est appelée par Laravel juste avant rules() : ce
-     * qu'on y remplace est ce qui sera validé PUIS enregistré par le
-     * contrôleur, qui lit $request->name_pca.
-     *
-     * - Les espaces multiples deviennent un seul (« Awa  Traoré »). Ceux du
-     *   début et de la fin sont déjà retirés par le middleware TrimStrings.
-     * - Les accents séparés sont recollés en un seul caractère (forme NFC),
-     *   pour qu'un même nom soit toujours enregistré de la même façon — sinon
-     *   deux « Koné » identiques à l'écran seraient différents en base, et une
-     *   recherche sur l'un ne trouverait pas l'autre. Cela demande l'extension
-     *   PHP intl : sans elle, on saute cette étape, et \pM dans REGLE_NOM
-     *   garantit que le nom reste accepté.
-     */
-    protected function prepareForValidation(): void
-    {
-        $propres = [];
-
-        foreach (self::CHAMPS_NOM as $champ) {
-            $valeur = $this->input($champ);
-
-            if (!is_string($valeur)) {
-                continue;
-            }
-
-            $valeur = preg_replace('/\s+/u', ' ', $valeur) ?? $valeur;
-
-            if (class_exists(\Normalizer::class)) {
-                $valeur = \Normalizer::normalize($valeur, \Normalizer::FORM_C) ?: $valeur;
-            }
-
-            $propres[$champ] = $valeur;
-        }
-
-        $this->merge($propres);
-    }
-
     /**
      * L'utilisateur a-t-il coché « je suis à la fois PCA et Gérant » ?
      *
@@ -125,12 +58,8 @@ class SignupStepTwoRequest extends FormRequest
             // caractères, et un dépassement n'était vu qu'à l'écriture. La base
             // refusait, et l'utilisateur lisait « votre demande n'a pas pu être
             // enregistrée » sans savoir quel champ corriger.
-            //
-            // Nom : 50 caractères, comme managerlastname. Avec la case « PCA et
-            // gérant », le nom du PCA est recopié dans celui du gérant : deux
-            // limites différentes refuseraient côté gérant un nom accepté côté PCA.
-            'name_pca' => ['required', 'string', 'max:50', 'regex:' . self::REGLE_NOM],
-            'firstname_pca' => ['required', 'string', 'max:100', 'regex:' . self::REGLE_NOM],
+            'name_pca' => ['required', 'string', 'max:100', new NomPersonne()],
+            'firstname_pca' => ['required', 'string', 'max:100', new NomPersonne()],
             'email_pca' => [
                 'required',
                 'email',
@@ -180,8 +109,8 @@ class SignupStepTwoRequest extends FormRequest
             ],
             'picture_front_identity_document_pca' => 'required|image|max:2048',
             'picture_back_identity_document_pca' => 'required_unless:type_piece_pca,passeport|image|max:2048',
-            'managerfistname' => ['required', 'string', 'max:100', 'regex:' . self::REGLE_NOM],
-            'managerlastname' => ['required', 'string', 'max:50', 'regex:' . self::REGLE_NOM],
+            'managerfistname' => ['required', 'string', 'max:100', new NomPersonne()],
+            'managerlastname' => ['required', 'string', 'max:50', new NomPersonne()],
             'email' => [
                 'required',
                 'email',
@@ -267,11 +196,7 @@ class SignupStepTwoRequest extends FormRequest
         return [
             'name_pca.required' => 'Ce champ est obligatoire',
             'firstname_pca.required' => 'Ce champ est obligatoire',
-            'name_pca.max' => 'Ce champ ne doit contenir que 50 caractères',
-            // Clé générique : elle vaut pour TOUTE règle regex de ce formulaire.
-            // Aujourd'hui, seuls les quatre champs de nom en ont une. Si un autre
-            // champ en reçoit une, lui donner sa propre clé « champ.regex ».
-            'regex' => 'Ce champ ne doit contenir que des lettres (espaces, tirets et apostrophes acceptés)',
+            'name_pca.max' => 'Ce champ ne doit contenir que 100 caractères',
             'firstname_pca.max' => 'Ce champ ne doit contenir que 100 caractères',
             'email_pca.max' => 'ce champ email ne doit contenir que 100 caractères',
             'managerfistname.max' => 'Ce champ ne doit contenir que 100 caractères',

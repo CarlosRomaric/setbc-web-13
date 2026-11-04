@@ -71,11 +71,17 @@ class SealedController extends Controller
             });
             if ($additionalFormats) {
                 $query->orWhere(function ($new) use ($additionalFormats) {
-                    $new->additionalFormats($additionalFormats);
+                    $new->additionalFormatCandidates($additionalFormats);
                 });
             }
         })->orderBy('code')->orderBy('id')->paginate($request->get('perPage', $start !== '' ? 10000 : 100));
 
+
+        // SQL Server ne sait pas appliquer une regex PCRE : filtrage exact des candidats de cette page.
+        $sealeds->setCollection($sealeds->getCollection()->filter(function ($sealed) use ($additionalFormats) {
+            return ! SealedFormatPolicy::isNewFormat((string) $sealed->code)
+                || SealedFormatPolicy::allowsCode((string) $sealed->code, $additionalFormats);
+        })->values());
 
         return SealedResource::collection($sealeds)
             ->additional([
@@ -97,11 +103,14 @@ class SealedController extends Controller
                     $legacy->withoutAdditionalFormats();
                 })
                     ->orWhere(function ($additional) use ($formats) {
-                    $additional->additionalFormats($formats);
+                    $additional->additionalFormatCandidates($formats);
                 });
             })
             ->filterByDate($request->only('date'))
-            ->get();
+            ->get()->filter(function ($sealed) use ($formats) {
+                return ! SealedFormatPolicy::isNewFormat((string) $sealed->code)
+                    || SealedFormatPolicy::allowsCode((string) $sealed->code, $formats);
+            })->values();
 
         return SealedResource::collection($sealed)
             ->additional([

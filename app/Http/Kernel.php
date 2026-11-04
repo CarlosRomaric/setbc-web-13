@@ -71,7 +71,12 @@ class Kernel extends HttpKernel
         'custom_rate_limiter_dv'=> \App\Http\Middleware\PreventSameRequestDepotVente::class,
         // Vérifie la signature HMAC des webhooks Push. Journalise sans rejeter tant que
         // producer-payout.webhook_verify est faux.
-        'push.webhook.signature' => \App\Http\Middleware\VerifyPushWebhookSignature::class
+        'push.webhook.signature' => \App\Http\Middleware\VerifyPushWebhookSignature::class,
+        // Serveur MCP (routes/mcp.php) — voir config/mcp.php.
+        'mcp.enabled' => \App\Http\Middleware\Mcp\EnsureMcpEnabled::class,
+        'mcp.auth' => \App\Http\Middleware\Mcp\McpAuthenticate::class,
+        'mcp.log' => \App\Http\Middleware\Mcp\McpLogRequests::class,
+        'mcp.oauth' => \App\Http\Middleware\Mcp\GuardMcpOAuth::class,
 
     ];
 

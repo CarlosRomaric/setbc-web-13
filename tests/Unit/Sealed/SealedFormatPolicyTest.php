@@ -30,7 +30,6 @@ class SealedFormatPolicyTest extends TestCase
     {
         $format = config('sealed-formats.order_year_country_sequence');
         $format['regex'] = '^2701[0-9]{7}$';
-        $format['ranges'] = [['from' => '27010000001', 'to' => '27012000000']];
         config(['sealed-formats.other_order' => $format]);
         $coop = $this->cooperativeAutorisee();
         $policy = new SealedFormatPolicy();
@@ -45,20 +44,27 @@ class SealedFormatPolicyTest extends TestCase
         $policy->assertCodes(['25010000001', '27010000001'], $coop);
     }
 
-    public function test_une_plage_ne_peut_pas_traverser_un_trou_de_la_configuration(): void
+    public function test_la_regex_est_le_seul_critere_de_conformite_du_format(): void
     {
-        config(['sealed-formats.order_year_country_sequence.ranges' => [
-            ['from' => '25010000001', 'to' => '25010000005'],
-            ['from' => '25010000010', 'to' => '25010000020'],
-        ]]);
-        $this->expectException(ValidationException::class);
-        (new SealedFormatPolicy())->assertRange('25010000001', '25010000020', $this->cooperativeAutorisee());
+        $format = config('sealed-formats.order_year_country_sequence');
+        $format['regex'] = '^2701[0-9]{7}$';
+        // D'anciennes bornes persistées ne doivent plus restreindre la nouvelle regex.
+        $format['ranges'] = [['from' => '27010000001', 'to' => '27011000000']];
+        $this->assertTrue(SealedFormatPolicy::matches('27019999999', $format));
     }
 
-    public function test_une_plage_peut_traverser_des_plages_contigues(): void
+    public function test_les_candidats_de_meme_longueur_sont_filtres_par_la_regex_autorisee(): void
     {
+        $allowed = ['length' => 11, 'regex' => '^2501[0-9]{7}$'];
+        $this->assertTrue(SealedFormatPolicy::allowsCode('25010000001', [$allowed]));
+        $this->assertFalse(SealedFormatPolicy::allowsCode('27010000001', [$allowed]));
+        $this->assertFalse(SealedFormatPolicy::allowsCode('2501000000A', [$allowed]));
+    }
+
+    public function test_une_regle_regex_ne_peut_pas_etre_attribuee_par_plage(): void
+    {
+        $this->expectException(ValidationException::class);
         (new SealedFormatPolicy())->assertRange('25010000001', '25012000000', $this->cooperativeAutorisee());
-        $this->assertTrue(true);
     }
 
     public function test_la_regex_est_appliquee_au_code_entier(): void
@@ -66,6 +72,16 @@ class SealedFormatPolicyTest extends TestCase
         $format = config('sealed-formats.order_year_country_sequence');
         $format['regex'] = '2501';
         $this->assertFalse(SealedFormatPolicy::matches('25010000001', $format));
+    }
+
+    public function test_une_regle_supprimee_reserve_la_longueur_sans_accorder_dacces(): void
+    {
+        config(['sealed-formats.order_year_country_sequence.active' => false]);
+        $coop = $this->cooperativeAutorisee();
+        $this->assertTrue(SealedFormatPolicy::isNewFormat('25010000001'));
+        $this->assertSame([], (new SealedFormatPolicy())->allowedFormats($coop));
+        $this->expectException(ValidationException::class);
+        (new SealedFormatPolicy())->assertCodes(['25010000001'], $coop);
     }
 
     /** @dataProvider codes */
