@@ -8,16 +8,53 @@
                 (expire à {{ $proposal->expires_at->format('H:i:s') }})
             @endif
         </p>
-        <p class="text-sm text-gray-600 mt-2">
-            Préfixe Redis de l'application : <code>{{ \App\Services\Mcp\RedisKeys::prefix() ?: '(aucun)' }}</code>.
-            Les clés ci-dessous sont les clés <b>réelles</b>, telles que redis-cli les montre.
-        </p>
+        @if ($proposal->kind === 'sql')
+            <p class="text-sm text-gray-600 mt-2">
+                Instructions SQL <b>déjà répétées</b> dans une transaction annulée : voici les lignes qu'elles changeront.
+                À la confirmation, elles sont rejouées dans le même ordre ; si une seule change un autre nombre de lignes,
+                <b>tout est annulé</b>.
+            </p>
+        @else
+            <p class="text-sm text-gray-600 mt-2">
+                Préfixe Redis de l'application : <code>{{ \App\Services\Mcp\RedisKeys::prefix() ?: '(aucun)' }}</code>.
+                Les clés ci-dessous sont les clés <b>réelles</b>, telles que redis-cli les montre.
+            </p>
+        @endif
     </div>
 
     @if ($message)
         <div class="mb-4 p-3 rounded bg-yellow-50 text-sm">{{ $message }}</div>
     @endif
 
+    @if ($proposal->kind === 'sql')
+        @foreach ($proposal->rehearsal as $i => $r)
+            <div class="mb-3 p-3 bg-white rounded border text-sm">
+                <p>
+                    <b>{{ $i + 1 }}.</b>
+                    {{ ['insert' => 'Ajout', 'update' => 'Modification', 'delete' => 'Suppression'][$r['kind']] ?? $r['kind'] }}
+                    dans <code>{{ $r['table'] }}</code> : <b>{{ $r['rows'] }}</b> ligne(s)
+                </p>
+                <pre class="text-xs bg-gray-50 border rounded p-2 mt-1 whitespace-pre-wrap">{{ $r['sql'] }}</pre>
+                @foreach (['before' => 'Avant', 'after' => 'Après'] as $side => $label)
+                    @if (! empty($r[$side]))
+                        <p class="mt-2 text-gray-600">{{ $label }}
+                            @if (count($r[$side]) > 50) (50 premières lignes sur {{ count($r[$side]) }}) @endif :</p>
+                        <div style="overflow-x:auto;">
+                            <table class="text-xs border mt-1">
+                                <tr>@foreach ($r['columns'] as $column)<th class="border px-1 bg-gray-100">{{ $column }}</th>@endforeach</tr>
+                                @foreach (array_slice($r[$side], 0, 50) as $row)
+                                    <tr>@foreach ($row as $j => $cell)
+                                        @php($changed = $side === 'after' && $r['kind'] === 'update' && ($r['before'][$loop->parent->index][$j] ?? null) !== $cell)
+                                        <td class="border px-1" @if ($changed) style="background:#fef3c7;" @endif>{{ is_null($cell) ? 'NULL' : $cell }}</td>
+                                    @endforeach</tr>
+                                @endforeach
+                            </table>
+                        </div>
+                    @endif
+                @endforeach
+            </div>
+        @endforeach
+    @else
     @foreach ($proposal->rehearsal as $i => $r)
         <div class="mb-3 p-3 bg-white rounded border text-sm">
             <p>
@@ -46,10 +83,11 @@
             @endif
         </div>
     @endforeach
+    @endif
 
     @if (! empty($proposal->side_effects))
         <div class="mb-3 text-sm">
-            <b>À faire en dehors de Redis :</b>
+            <b>{{ $proposal->kind === 'sql' ? 'À faire en dehors de la base' : 'À faire en dehors de Redis' }} :</b>
             <ul class="list-disc ml-6">
                 @foreach ($proposal->side_effects as $effect)<li>{{ $effect }}</li>@endforeach
             </ul>
