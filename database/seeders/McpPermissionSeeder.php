@@ -25,8 +25,14 @@ class McpPermissionSeeder extends Seeder
         foreach (McpAccess::ALL as $name) {
             $permission = Permission::firstOrCreate(['name' => $name], ['name' => $name]);
 
-            if ($developer && ! $developer->permissions()->where('permission_id', $permission->id)->exists()) {
-                $developer->permissions()->attach($permission->id);
+            // ⚠️ (string) OBLIGATOIRE : l'id est un objet LazyUuidFromString.
+            // attach() le convertit en tableau et en tire DEUX valeurs, dont une
+            // nulle — « Cannot insert the value NULL into column permission_id »
+            // (vu sur QA le 04/11/2026).
+            $permissionId = (string) $permission->id;
+
+            if ($developer && ! $developer->permissions()->where('permission_id', $permissionId)->exists()) {
+                $developer->permissions()->attach($permissionId);
                 $this->command->info("{$name} : donnée au rôle DEVELOPER.");
             }
         }
