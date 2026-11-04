@@ -25,6 +25,13 @@
             @error('email')
                 <p class="text-sm text-red-500">{{ $message }}</p>
             @enderror
+            {{-- ⚠️ L'erreur posée par exportSelected() (Concerns\ValidatesExportEmail)
+                 vit dans $emailError, pas dans le sac d'erreurs : @error ne l'affiche
+                 pas. Sans cette ligne, l'utilisateur ne voyait que l'alerte
+                 SweetAlert — rien du tout quand le CDN est bloqué. --}}
+            @if($emailError)
+                <p class="text-sm text-red-500">{{ $emailError }}</p>
+            @endif
         </div>
 
         <div class="w-full px-3 mt-4 mb-6 md:mb-0">

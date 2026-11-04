@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Chargement;
 
 
 use Livewire\Component;
+use App\Http\Livewire\Concerns\ValidatesExportEmail;
 
 use App\Jobs\ExportChargementDataJob;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
@@ -12,6 +13,7 @@ use LivewireUI\Modal\ModalComponent;
 class ChargementExcel extends ModalComponent
 {
     use LivewireAlert;
+    use ValidatesExportEmail;
 
     public $queryChargement;
     public $email;
@@ -49,10 +51,10 @@ class ChargementExcel extends ModalComponent
         $this->emailError = '';
         $this->dateError = '';
 
-        // Validation de l'email
-        if (empty($this->email)) {
-            $this->emailError = 'Veuillez renseigner l\'email';
-            $this->alert('error', 'Veuillez renseigner l\'email');
+        // ⚠️ Adresse nettoyée puis vérifiée AVANT la mise en file : une adresse
+        // mal formée ne se révélait qu'à l'envoi du mail, et l'utilisateur ne
+        // recevait rien. Explication complète dans Concerns\ValidatesExportEmail.
+        if (! $this->emailExportValide()) {
             return;
         }
 

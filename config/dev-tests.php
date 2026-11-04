@@ -2945,6 +2945,97 @@ return [
                             . "aucune vue ne l'ouvre).",
                     ],
                 ],
+                'export-email-all-windows' => [
+                    'name' => "Toutes les extractions Excel — l'adresse email vérifiée avant le job",
+                    'file' => 'tests/Feature/Exports/ExportEmailValidationTest.php',
+                    // « path » et non « filter » : le filtre « ExportEmailValidationTest »
+                    // attraperait aussi PurchaseExportEmailValidationTest.
+                    'path' => 'tests/Feature/Exports/ExportEmailValidationTest.php',
+                    'type' => 'feature',
+                    'count' => 217,
+                    'what' => "Les 31 fenêtres d'export Excel (utilisateurs, producteurs, chargements, "
+                        . "achats…) refusent une adresse mal formée AVANT de mettre le job en file, et "
+                        . "affichent le message DANS la fenêtre (pas seulement dans l'alerte "
+                        . "SweetAlert). Toutes passent par le même contrôle : le trait "
+                        . "App\\Http\\Livewire\\Concerns\\ValidatesExportEmail.",
+                    'why' => "En PROD, des extractions échouaient dans Horizon (Swift_RfcComplianceException) "
+                        . "avec « zongo445yahoo.fr », « coopcagct », « lgbianey@gmail/com » : seul le "
+                        . "champ VIDE était refusé. Le job partait, puis Swiftmailer rejetait l'adresse ; "
+                        . "le mail d'échec de failed() échouait lui aussi. L'utilisateur ne recevait rien.",
+                    'guards' => [
+                        "Le jeu de données rejoue les trois adresses des échecs Horizon, à l'identique.",
+                        "Queue::assertNothingPushed() : le test ne dépend pas du nom du job de chaque "
+                            . "fenêtre. Une fenêtre ajoutée plus tard doit être inscrite dans fenetres().",
+                        "LIMITE : le test s'arrête au refus. L'acceptation d'une bonne adresse et sa "
+                            . "transmission nettoyée au job sont vérifiées par le test des fenêtres "
+                            . "d'achats (purchase-export-email).",
+                        "Dix vues n'affichaient pas \$emailError : seule l'alerte SweetAlert prévenait, "
+                            . "invisible quand son CDN est bloqué (réseau d'entreprise). Le HTML rendu est "
+                            . "vérifié pour chaque fenêtre ; rouge sur les dix vues d'origine.",
+                    ],
+                ],
+                'export-periode-bornes' => [
+                    'name' => 'Extractions Excel — bornes de période compatibles SQL Server',
+                    'file' => 'tests/Feature/Exports/ExportPeriodeBornesTest.php',
+                    'filter' => 'ExportPeriodeBornesTest',
+                    'type' => 'feature',
+                    'count' => 20,
+                    'what' => "Les 17 jobs d'export à période posent leurs bornes au format ISO 8601 avec "
+                        . "un « T » (« 2026-03-01T00:00:00 » / « 2026-03-31T23:59:59 »), dernier jour "
+                        . "compris. La période de la fenêtre passe avant le filtre du tableau "
+                        . "(rechargements POS). Une garde balaie tout app/Jobs.",
+                    'why' => "Onze jobs posaient « 2026-03-31 23:59:59 » avec une espace : SQL Server le lit "
+                        . "selon la langue de la session (français : jour-mois-année), d'où SQLSTATE[22007] "
+                        . "en QA/PROD — le défaut qui avait fait tomber les cartes du tableau de bord. Six "
+                        . "autres posaient « BETWEEN '2026-03-01' AND '2026-03-31' » : la date seule vaut "
+                        . "minuit, tout le dernier jour manquait.",
+                    'guards' => [
+                        "Le défaut n° 1 est INVISIBLE sur MySQL : on teste la FORME des paramètres "
+                            . "envoyés au moteur (DB::listen), pas le contenu du fichier.",
+                        "19 tests sur 20 sont rouges sur le code d'avant le correctif.",
+                        "Mail::fake() : Mail::send([], [], …) est ignoré, le job s'exécute en entier.",
+                        "SendYearExcel est exclu de la garde : aucun écran ne le lance.",
+                    ],
+                ],
+                'livewire-identifiant' => [
+                    'name' => 'Composants Livewire — l\'identifiant transmis au constructeur parent',
+                    'file' => 'tests/Feature/Exports/LivewireIdentifiantTest.php',
+                    'filter' => 'LivewireIdentifiantTest',
+                    'type' => 'feature',
+                    'count' => 11,
+                    'what' => "Les dix tableaux qui redéfinissent __construct() gardent l'identifiant que "
+                        . "Livewire leur donne. Une garde balaie app/Http/Livewire.",
+                    'why' => "Ils appelaient le constructeur parent sans argument : un nouvel identifiant "
+                        . "était tiré au hasard à chaque requête, et le composant changeait d'identité "
+                        . "d'un clic à l'autre.",
+                    'guards' => [
+                        "Le composant est construit comme Livewire le fait : new Table(\$id).",
+                        "Rouge sur les dix tableaux d'origine.",
+                    ],
+                ],
+                'export-email-trait' => [
+                    'name' => "Extractions Excel — le contrôle d'adresse, aligné sur Swiftmailer",
+                    'file' => 'tests/Feature/Exports/ValidatesExportEmailTraitTest.php',
+                    'filter' => 'ValidatesExportEmailTraitTest',
+                    'type' => 'feature',
+                    'count' => 34,
+                    'what' => "Le trait ValidatesExportEmail accepte les adresses correctes (un « + », un "
+                        . "sous-domaine, des majuscules, un domaine .ci), retire les espaces d'un "
+                        . "copier-coller, refuse un champ jamais rempli, et refuse tout ce que "
+                        . "Swiftmailer refuserait. Les deux fenêtres hors trait (alertes d'activation, "
+                        . "achats contentieux) refusent elles aussi les adresses des échecs Horizon.",
+                    'why' => "Le correctif ne vaut que si ce qui passe le contrôle passe aussi à l'envoi, "
+                        . "et s'il ne bloque pas les utilisateurs légitimes. On le vérifie avec le VRAI "
+                        . "Swiftmailer (Swift_Message::setTo), pas en le supposant.",
+                    'guards' => [
+                        "Chaque adresse « refusée » est d'abord confirmée refusée par Swiftmailer : "
+                            . "sinon le cas ne prouverait rien.",
+                        "Le trait est testé sur une fausse fenêtre (une petite classe qui imite "
+                            . "alert()), pour le regarder seul.",
+                        "SpeculationExcel n'est pas testée : sa vue n'existe pas, la fenêtre plante "
+                            . "à l'ouverture (défaut préexistant, signalé à part).",
+                    ],
+                ],
                 'purchase-export-stable-window' => [
                     'name' => 'Extraction des achats — un ensemble figé',
                     'file' => 'tests/Feature/Purchase/PurchaseExportStableWindowTest.php',
@@ -4050,6 +4141,29 @@ return [
                             . "consacré.",
                         "Les demandes ANTÉRIEURES à la fonctionnalité n'affichent aucun bouton, bien que "
                             . "leur colonne « push_transmitted » vaille 0 par simple effet du défaut.",
+                    ],
+                ],
+                'rechargement-export' => [
+                    'name' => "Extraction de l'historique des rechargements — période, identité, message",
+                    'file' => 'tests/Feature/Rechargement/RechargementExportTest.php',
+                    'filter' => 'RechargementExportTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "La fenêtre d'export va au bout (le job part avec l'adresse nettoyée et la "
+                        . "période), garde son identifiant Livewire d'une requête à l'autre, affiche le "
+                        . "refus d'une adresse dans la fenêtre ; le fichier ne contient que la période "
+                        . "choisie, bornes comprises, et la seule coopérative de l'utilisateur.",
+                    'why' => "Trois défauts. Le __construct() de la fenêtre perdait l'identifiant Livewire. "
+                        . "Le job ignorait la période saisie dans la fenêtre (pourtant obligatoire) et "
+                        . "envoyait TOUT l'historique. Un refus d'adresse ne s'affichait que dans "
+                        . "l'alerte SweetAlert, invisible quand son CDN est bloqué.",
+                    'guards' => [
+                        "Les six tests échouent sur le code d'avant le correctif : vérifié en remettant "
+                            . "les trois fichiers d'origine.",
+                        "Les heures sont à la minute (secondes à :00), comme les données venues du "
+                            . "mobile ; les bornes du premier et du dernier jour sont testées.",
+                        "Un job mis en file AVANT le déploiement (sans période) retombe sur les filtres "
+                            . "du tableau : il ne plante pas.",
                     ],
                 ],
             ],

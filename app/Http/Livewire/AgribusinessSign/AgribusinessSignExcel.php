@@ -7,10 +7,12 @@ use Illuminate\Support\Facades\Bus;
 use LivewireUI\Modal\ModalComponent;
 use App\Jobs\ExportAgribusinessSignDataJob;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
+use App\Http\Livewire\Concerns\ValidatesExportEmail;
 
 class AgribusinessSignExcel extends ModalComponent
 {
     use LivewireAlert;
+    use ValidatesExportEmail;
     public $email, $queryAgribusinessSign;
     public $userId;
     public $startDate = null;
@@ -32,10 +34,10 @@ class AgribusinessSignExcel extends ModalComponent
         $this->emailError = '';
         $this->dateError = '';
 
-        // Validation de l'email
-        if (empty($this->email)) {
-            $this->emailError = 'Veuillez renseigner l\'email';
-            $this->alert('error', 'Veuillez renseigner l\'email');
+        // ⚠️ Adresse nettoyée puis vérifiée AVANT la mise en file : une adresse
+        // mal formée ne se révélait qu'à l'envoi du mail, et l'utilisateur ne
+        // recevait rien. Explication complète dans Concerns\ValidatesExportEmail.
+        if (! $this->emailExportValide()) {
             return;
         }
 
