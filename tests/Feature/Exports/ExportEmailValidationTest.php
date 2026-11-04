@@ -194,4 +194,36 @@ class ExportEmailValidationTest extends TestCase
             "L'adresse « {$adresse} » est refusée sans que l'utilisateur en soit informé."
         );
     }
+
+    /**
+     * ⚠️ LE MESSAGE EST DANS LA FENÊTRE, PAS SEULEMENT DANS L'ALERTE.
+     *
+     * Dix vues n'affichaient pas $emailError : seule l'alerte SweetAlert
+     * prévenait l'utilisateur, et elle ne s'affiche pas quand son CDN est
+     * bloqué (réseau d'entreprise). La fenêtre restait alors ouverte, sans un
+     * mot. On vérifie ici le HTML rendu, pour chaque fenêtre.
+     *
+     * PurchaseUserExcel est absente : sa vue n'a même pas de champ email
+     * (aucune vue ne l'ouvre, c'est du code mort).
+     *
+     * @dataProvider fenetres
+     */
+    public function test_le_refus_est_affiche_dans_la_fenetre(string $classe, array $parametres): void
+    {
+        if ($classe === PurchaseUserExcel::class) {
+            $this->markTestSkipped('Vue sans champ email : code mort.');
+        }
+
+        Queue::fake();
+
+        if ($classe === FarmerPurchaseExcel::class) {
+            $parametres = ['queryPurchase' => ['farmer_id' => Farmer::factory()->create()->id]];
+        }
+
+        Livewire::actingAs($this->conseil)
+            ->test($classe, $parametres)
+            ->set('email', 'coopcagct')
+            ->call('exportSelected')
+            ->assertSee('Veuillez renseigner une adresse email valide');
+    }
 }

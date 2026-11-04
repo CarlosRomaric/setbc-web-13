@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Support\CampagnePeriode;
 use App\Models\User;
 use App\Models\Agribusiness;
 use App\Models\AgribusinessSign;
@@ -55,13 +56,13 @@ class ExportAgribusinessSignDataJob implements ShouldQueue
         $agribusinessSignQuery = $this->query();
 
         // Filtre par date si les dates sont spécifiées
-        if ($this->startDate) {
-            $agribusinessSignQuery->where('created_at', '>=', $this->startDate . ' 00:00:00');
-        }
-
-        if ($this->endDate) {
-            $agribusinessSignQuery->where('created_at', '<=', $this->endDate . ' 23:59:59');
-        }
+        // ⚠️ BORNES AU FORMAT ISO 8601, AVEC UN « T », BORNES COMPRISES.
+        // Une borne « 2026-03-31 23:59:59 » (avec une espace) est lue par SQL Server
+        // SELON LA LANGUE DE LA SESSION : en français, jour-mois-année, d'où
+        // SQLSTATE[22007] en QA/PROD alors que MySQL l'accepte en local. Une date
+        // seule (« 2026-03-31 ») valait minuit et faisait perdre tout le dernier
+        // jour. CampagnePeriode pose « 2026-03-01T00:00:00 » et « 2026-03-31T23:59:59 ».
+        CampagnePeriode::sansCampagne($this->startDate ?: null, $this->endDate ?: null)->appliquerA($agribusinessSignQuery, 'created_at');
 
         // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
         $agribusinessSignQuery->lazy(500)->each(function ($row) use (&$data) {

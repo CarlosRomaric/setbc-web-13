@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Support\CampagnePeriode;
 use App\Models\User;
 use App\Models\Year;
 use App\Models\Storage;
@@ -56,13 +57,13 @@ class ExportStorageDataJob implements ShouldQueue
         $startDate = $this->startDate;
         $endDate = $this->endDate;
 
-        if ($startDate && $endDate) {
-            $query = $query->whereBetween('created_at', [$startDate, $endDate]);
-        } elseif ($startDate) {
-            $query = $query->where('created_at', '>=', $startDate);
-        } elseif ($endDate) {
-            $query = $query->where('created_at', '<=', $endDate);
-        }
+        // ⚠️ BORNES AU FORMAT ISO 8601, AVEC UN « T », BORNES COMPRISES.
+        // Une borne « 2026-03-31 23:59:59 » (avec une espace) est lue par SQL Server
+        // SELON LA LANGUE DE LA SESSION : en français, jour-mois-année, d'où
+        // SQLSTATE[22007] en QA/PROD alors que MySQL l'accepte en local. Une date
+        // seule (« 2026-03-31 ») valait minuit et faisait perdre tout le dernier
+        // jour. CampagnePeriode pose « 2026-03-01T00:00:00 » et « 2026-03-31T23:59:59 ».
+        $query = CampagnePeriode::sansCampagne($startDate ?: null, $endDate ?: null)->appliquerA($query, 'created_at');
 
         $data = [];
         $hasData = false;
