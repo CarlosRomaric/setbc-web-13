@@ -4,9 +4,10 @@ namespace App\Http\Livewire\Year;
 
 use App\Jobs\PurchaseExportDataJob;
 use App\Services\Purchase\PurchaseExportService;
-use Illuminate\Support\Facades\Validator;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
+use App\Http\Livewire\Concerns\ValidatesExportEmail;
+use App\Http\Livewire\Concerns\ValidatesExportPeriod;
 
 /**
  * ============================================================================
@@ -41,6 +42,8 @@ use LivewireUI\Modal\ModalComponent;
 class PurchaseExcel extends ModalComponent
 {
     use LivewireAlert;
+    use ValidatesExportEmail;
+    use ValidatesExportPeriod;
 
     public $selectedStatus;
     public $email, $queryPurchase;
@@ -67,6 +70,13 @@ class PurchaseExcel extends ModalComponent
     {
         $this->dateError = '';
         $this->lignesEstimees = null;
+
+        // ⚠️ Pas de comptage sur une date en cours de saisie : pendant qu'on
+        // tape « 2025 », le champ envoie « 0002-09-01 », que SQL Server refuse
+        // (SQLSTATE[22007]). Voir Concerns\ValidatesExportPeriod.
+        if (! $this->dateDePeriodeValide($this->startDate) || ! $this->dateDePeriodeValide($this->endDate)) {
+            return;
+        }
 
         if (empty($this->startDate) || empty($this->endDate) || $this->startDate > $this->endDate) {
             return;
@@ -103,23 +113,25 @@ class PurchaseExcel extends ModalComponent
         $this->emailError = '';
         $this->dateError = '';
 
-        // Les espaces d'un copier-coller sont retirés : c'est l'adresse NETTOYÉE
-        // qui partira dans le job.
-        $this->email = trim((string) $this->email);
-
-        // ⚠️ Format vérifié AVANT la mise en file : une adresse fautive ne se
-        // révélait qu'à l'envoi du mail, et l'utilisateur ne recevait rien.
-        // Explication complète dans Purchase\PurchaseExcel::exportSelected().
-        if (Validator::make(['email' => $this->email], ['email' => 'required|email:rfc,filter'])->fails()) {
-            $this->emailError = 'Veuillez renseigner une adresse email valide';
-            $this->alert('error', $this->emailError);
-
+        // ⚠️ Adresse nettoyée puis vérifiée AVANT la mise en file : une adresse
+        // mal formée ne se révélait qu'à l'envoi du mail, et l'utilisateur ne
+        // recevait rien. Explication complète dans Concerns\ValidatesExportEmail.
+        if (! $this->emailExportValide()) {
             return;
         }
 
         if (empty($this->startDate) || empty($this->endDate)) {
             $this->dateError = 'Veuillez sélectionner une période complète (date de début et date de fin)';
             $this->alert('error', 'Veuillez sélectionner une période complète');
+
+            return;
+        }
+
+        // ⚠️ Une date impossible (« 0002-09-01 », « 20255-09-01 ») est refusée
+        // ICI, avant le comptage qui la ferait rejeter par SQL Server.
+        if (! $this->dateDePeriodeValide($this->startDate) || ! $this->dateDePeriodeValide($this->endDate)) {
+            $this->dateError = $this->messageDateInvalide();
+            $this->alert('error', $this->dateError);
 
             return;
         }

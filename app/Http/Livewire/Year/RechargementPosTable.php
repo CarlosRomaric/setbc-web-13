@@ -41,9 +41,17 @@ class RechargementPosTable extends DataTableComponent
 
     protected string $tableName = 'rechargements';
 
-    public function __construct()
+    /**
+     * ⚠️ L'IDENTIFIANT LIVEWIRE EST TRANSMIS AU PARENT.
+     *
+     * Livewire construit chaque composant avec son identifiant : new Table($id).
+     * Ce constructeur appelait le constructeur parent SANS le transmettre : le
+     * parent en tirait un nouveau au hasard à chaque requête, et le composant
+     * changeait d'identité d'un clic à l'autre.
+     */
+    public function __construct($id = null)
     {
-        parent::__construct();
+        parent::__construct($id);
         $this->selectedStatus = 'tout';
     }
 

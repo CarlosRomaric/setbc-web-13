@@ -12,22 +12,31 @@ use App\Jobs\ExportRechargementDataJob;
 use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
+use App\Http\Livewire\Concerns\ValidatesExportEmail;
 
 class RechargementExportExcel extends ModalComponent
 {
     use LivewireAlert;
+    use ValidatesExportEmail;
 
-    public $selectedStatus;
+    /**
+     * ⚠️ INITIALISÉ ICI, ET PAS DANS UN __construct().
+     *
+     * Un constructeur existait, qui appelait le constructeur parent SANS
+     * argument. Or Livewire construit chaque composant avec son identifiant :
+     * new RechargementExportExcel($id). Sans le transmettre, le parent en
+     * tirait un NOUVEAU au hasard à chaque requête — le composant changeait
+     * d'identité entre l'ouverture de la fenêtre et le clic sur « Valider ».
+     *
+     * Règle générale avec Livewire : ne jamais redéfinir __construct(). Une
+     * valeur par défaut se déclare sur la propriété ; un calcul se fait dans
+     * mount().
+     */
+    public $selectedStatus = 'tout';
     public $email, $queryRechargement;
     public $startDate, $endDate;
     public $emailError = '';
     public $dateError = '';
-
-    public function __construct()
-    {
-        parent::__construct();
-        $this->selectedStatus = 'tout';
-    }
 
     public function rules()
     {
@@ -55,10 +64,10 @@ class RechargementExportExcel extends ModalComponent
         $this->emailError = '';
         $this->dateError = '';
 
-        // Validation de l'email
-        if (empty($this->email)) {
-            $this->emailError = 'Veuillez renseigner l\'email';
-            $this->alert('error', 'Veuillez renseigner l\'email');
+        // ⚠️ Adresse nettoyée puis vérifiée AVANT la mise en file : une adresse
+        // mal formée ne se révélait qu'à l'envoi du mail, et l'utilisateur ne
+        // recevait rien. Explication complète dans Concerns\ValidatesExportEmail.
+        if (! $this->emailExportValide()) {
             return;
         }
 

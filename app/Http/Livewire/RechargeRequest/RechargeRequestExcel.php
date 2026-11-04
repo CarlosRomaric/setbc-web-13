@@ -11,10 +11,12 @@ use App\Jobs\ExportRechargeRequestDataJob;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 use Illuminate\Support\Facades\Auth;
+use App\Http\Livewire\Concerns\ValidatesExportEmail;
 
 class RechargeRequestExcel extends ModalComponent
 {
     use LivewireAlert;
+    use ValidatesExportEmail;
     public $email, $queryRechargeRequest;
     public $startDate, $endDate;
     public $emailError = '';
@@ -38,9 +40,10 @@ class RechargeRequestExcel extends ModalComponent
         $this->emailError = '';
         $this->dateError  = '';
 
-        if (empty($this->email)) {
-            $this->emailError = 'Veuillez renseigner l\'email';
-            $this->alert('error', 'Veuillez renseigner l\'email');
+        // ⚠️ Adresse nettoyée puis vérifiée AVANT la mise en file : une adresse
+        // mal formée ne se révélait qu'à l'envoi du mail, et l'utilisateur ne
+        // recevait rien. Explication complète dans Concerns\ValidatesExportEmail.
+        if (! $this->emailExportValide()) {
             return;
         }
 

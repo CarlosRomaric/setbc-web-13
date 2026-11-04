@@ -6,10 +6,12 @@ use Livewire\Component;
 use App\Jobs\FarmerPreRegisterExcelJob;
 use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
+use App\Http\Livewire\Concerns\ValidatesExportEmail;
 
 class FarmerPreRegisterExcel extends ModalComponent
 {
     use LivewireAlert;
+    use ValidatesExportEmail;
 
     public $email, $queryFarmerPreRegister;
     public $userId;
@@ -36,19 +38,7 @@ class FarmerPreRegisterExcel extends ModalComponent
         $this->emailError = '';
         $this->dateError = '';
 
-        // Validation de l'email
-        if (empty($this->email)) {
-            $this->emailError = 'Veuillez renseigner l\'email';
-            $this->alert('error', 'Veuillez renseigner l\'email');
-            return;
-        }
-
         // ⚠️ LE FORMAT, ET PAS SEULEMENT LA PRÉSENCE.
-        //
-        // Le champ est bien « type=email » dans la vue, mais le bouton est un
-        // « type=button » avec wire:click : il n'y a AUCUN <form>, donc la
-        // validation native du navigateur ne se déclenche jamais. Elle est
-        // décorative.
         //
         // Sans ce contrôle, une adresse à laquelle il manque simplement le « @ »
         // (« socowizscoops17gmail.com », relevé en production) traversait tout :
@@ -56,9 +46,10 @@ class FarmerPreRegisterExcel extends ModalComponent
         // le job construisait l'extraction ENTIÈRE, puis mourait sur la dernière
         // ligne, à l'envoi. L'utilisateur n'a jamais rien reçu, ni fichier, ni
         // explication — 34 fois entre octobre 2025 et juillet 2026.
-        if (!filter_var($this->email, FILTER_VALIDATE_EMAIL)) {
-            $this->emailError = 'L\'adresse email n\'est pas valide';
-            $this->alert('error', 'L\'adresse email n\'est pas valide');
+        //
+        // Adresse nettoyée puis vérifiée AVANT la mise en file. Explication
+        // complète dans Concerns\ValidatesExportEmail.
+        if (! $this->emailExportValide()) {
             return;
         }
 
