@@ -84,4 +84,51 @@ return [
 
     /** Connexion où écrire le journal (null = connexion par défaut). */
     'log_connection' => env('MCP_LOG_CONNECTION'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | SQL : run_select et propose_write (App\Services\Mcp\Sql)
+    |--------------------------------------------------------------------------
+    |
+    | Trois comptes SQL Server DÉDIÉS, créés par database/sql/mcp_logins.sql ;
+    | même serveur et même base que la connexion base_connection. Un compte non
+    | renseigné = outil « non configuré » : jamais de repli sur le compte de
+    | l'application.
+    */
+    'sql' => [
+        'base_connection' => env('MCP_DB_BASE_CONNECTION', 'sqlsrv'),
+
+        'logins' => [
+            'read' => ['username' => env('MCP_DB_READ_USERNAME'), 'password' => env('MCP_DB_READ_PASSWORD')],
+            'read_personal' => ['username' => env('MCP_DB_READ_PERSONAL_USERNAME'), 'password' => env('MCP_DB_READ_PERSONAL_PASSWORD')],
+            'write' => ['username' => env('MCP_DB_WRITE_USERNAME'), 'password' => env('MCP_DB_WRITE_PASSWORD')],
+        ],
+
+        /**
+         * Le serveur de production se reconnaît à SERVERPROPERTY('MachineName')
+         * (@@SERVERNAME, périmé, y dit SETBC-QUAL). Il est refusé tant que
+         * MCP_ALLOW_PRODUCTION_DB n'est pas vrai — à ne poser QUE sur prodccc.
+         */
+        'production_machine' => env('MCP_PRODUCTION_MACHINE', 'SETBC-PROD'),
+        'allow_production' => (bool) env('MCP_ALLOW_PRODUCTION_DB', false),
+
+        /**
+         * Vrai = accepter un compte de lecture qui pourrait écrire (ou un compte
+         * d'écriture qui pourrait changer la structure). Les lectures restent
+         * annulées, mais les DENY sur les données personnelles ne protègent plus.
+         * À n'utiliser qu'en QA, le temps de créer les comptes.
+         */
+        'accept_privileged_login' => (bool) env('MCP_ACCEPT_PRIVILEGED_LOGIN', false),
+
+        'query_timeout' => (int) env('MCP_SQL_QUERY_TIMEOUT', 10),   // secondes
+        'lock_timeout_ms' => 2000,
+        'max_rows' => 500,                                           // lignes rendues par run_select
+        'max_result_chars' => 60000,                                 // texte rendu à Claude
+        'slots' => (int) env('MCP_SQL_SLOTS', 3),                    // requêtes simultanées, tous processus
+        'queue_wait' => 5,                                           // secondes d'attente d'un créneau
+
+        // Décision D8 (19/10/2026) : un chargement complet compte jusqu'à ~1000 sacs.
+        'max_rows_per_statement' => 1000,
+        'max_rows_per_proposal' => 3000,
+    ],
 ];

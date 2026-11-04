@@ -3,7 +3,9 @@
 namespace App\Mcp;
 
 use App\Mcp\Tools\ProposeRedisChange;
+use App\Mcp\Tools\ProposeWrite;
 use App\Mcp\Tools\RedisInspect;
+use App\Mcp\Tools\RunSelect;
 use App\Mcp\Tools\SetbcGuide;
 use App\Models\User;
 use App\Support\McpAccess;
@@ -23,6 +25,8 @@ class ToolRegistry
     /** @var array<int, class-string<Tool>> */
     private const TOOLS = [
         SetbcGuide::class,
+        RunSelect::class,
+        ProposeWrite::class,
         RedisInspect::class,
         ProposeRedisChange::class,
     ];

@@ -96,7 +96,7 @@ class McpEndpointTest extends TestCase
 
         $tools = $this->postJson('/mcp', $this->rpc('tools/list'))->assertOk()->json('result.tools');
 
-        $this->assertSame(['setbc_guide', 'redis_inspect'], array_column($tools, 'name'));
+        $this->assertSame(['setbc_guide', 'run_select', 'redis_inspect'], array_column($tools, 'name'));
     }
 
     public function test_setbc_guide_rend_le_guide_et_le_journal_garde_demande_et_reponse()

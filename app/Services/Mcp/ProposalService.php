@@ -4,6 +4,12 @@ namespace App\Services\Mcp;
 
 use App\Models\McpProposal;
 use App\Models\User;
+use App\Services\Mcp\Sql\DataMap;
+use App\Services\Mcp\Sql\SqlFailed;
+use App\Services\Mcp\Sql\SqlMismatch;
+use App\Services\Mcp\Sql\SqlUnavailable;
+use App\Services\Mcp\Sql\SqlWriter;
+use App\Services\Mcp\Sql\WriteGuard;
 use App\Support\McpAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -29,6 +35,10 @@ use Throwable;
  *        l'attendu.
  * 3. Proposition, confirmation et annulation laissent leur ligne dans mcp_logs.
  *
+ * SQL (kind = sql) : la répétition est une transaction annulée (SqlWriter) ;
+ * à la confirmation, les instructions sont rejouées dans UNE transaction, et
+ * tout est annulé si un nombre de lignes diffère (statut mismatch, rien changé).
+ *
  * Redis n'a pas de retour arrière : si le résultat diffère de l'attendu (une
  * écriture concurrente entre la relecture et l'exécution, fenêtre de quelques
  * millisecondes), c'est SIGNALÉ (statut mismatch, détail dans result), pas annulé.
@@ -41,11 +51,13 @@ class ProposalService
     public const MAX_SIDE_EFFECTS = 5;
 
     private RedisKeys $redis;
+    private SqlWriter $sql;
     private McpLogger $logger;
 
-    public function __construct(RedisKeys $redis, McpLogger $logger)
+    public function __construct(RedisKeys $redis, SqlWriter $sql, McpLogger $logger)
     {
         $this->redis = $redis;
+        $this->sql = $sql;
         $this->logger = $logger;
     }
 
@@ -57,15 +69,9 @@ class ProposalService
     /** @throws InvalidArgumentException si la proposition est refusée (message pour Claude) */
     public function proposeRedis(User $user, array $operations, string $summary, array $sideEffects = []): McpProposal
     {
-        $summary = trim($summary);
-        if ($summary === '' || mb_strlen($summary) > self::MAX_TEXT) {
-            throw new InvalidArgumentException('summary is required (one sentence in French, at most ' . self::MAX_TEXT . ' characters).');
-        }
+        [$summary, $sideEffects] = $this->texts($summary, $sideEffects);
         if ($operations === [] || count($operations) > self::MAX_OPERATIONS) {
             throw new InvalidArgumentException('Give 1 to ' . self::MAX_OPERATIONS . ' operations.');
-        }
-        if (count($sideEffects) > self::MAX_SIDE_EFFECTS) {
-            throw new InvalidArgumentException('At most ' . self::MAX_SIDE_EFFECTS . ' side_effects.');
         }
 
         $rehearsals = [];
@@ -95,11 +101,35 @@ class ProposalService
             'user_id' => (string) $user->getKey(),
             'kind' => 'redis',
             'summary' => $summary,
-            'side_effects' => array_values(array_map(function ($s) {
-                return mb_substr(trim((string) $s), 0, self::MAX_TEXT);
-            }, $sideEffects)),
+            'side_effects' => $sideEffects,
             'operations' => array_column($rehearsals, 'operation'),
             'rehearsal' => $rehearsals,
+            'status' => McpProposal::PENDING,
+            'expires_at' => now()->addMinutes(self::LIFETIME_MINUTES),
+        ]);
+    }
+
+    /**
+     * Proposer des INSERT / UPDATE / DELETE : contrôlés (WriteGuard), répétés
+     * dans une transaction annulée (SqlWriter), enregistrés avec les lignes
+     * avant / après — masquées pour qui n'a pas MCP DONNEES PERSONNELLES.
+     *
+     * @throws InvalidArgumentException (SqlRefused) | SqlUnavailable | SqlFailed
+     */
+    public function proposeSql(User $user, array $statements, string $summary, array $sideEffects = []): McpProposal
+    {
+        [$summary, $sideEffects] = $this->texts($summary, $sideEffects);
+        $personal = McpAccess::allows($user, McpAccess::PERSONAL_DATA);
+        $rehearsal = $this->sql->rehearse(WriteGuard::checkAll(array_map('strval', $statements), $personal));
+
+        return McpProposal::create([
+            'id' => Str::random(22),
+            'user_id' => (string) $user->getKey(),
+            'kind' => 'sql',
+            'summary' => $summary,
+            'side_effects' => $sideEffects,
+            'operations' => array_column($rehearsal, 'sql'),
+            'rehearsal' => $personal ? $rehearsal : self::masked($rehearsal),
             'status' => McpProposal::PENDING,
             'expires_at' => now()->addMinutes(self::LIFETIME_MINUTES),
         ]);
@@ -125,6 +155,43 @@ class ProposalService
         $this->authorize($user, $proposal);
         $this->take($proposal, 'running');
 
+        [$status, $result] = $proposal->kind === 'sql'
+            ? $this->applySql($user, $proposal)
+            : $this->applyRedis($proposal);
+
+        $proposal->forceFill(['status' => $status, 'decided_at' => now(), 'result' => $result])->save();
+        $this->log($request, $user, $proposal, 'proposal.confirm', $status !== McpProposal::CONFIRMED);
+
+        return $proposal;
+    }
+
+    /** @return array{0: string, 1: array} statut, résultat */
+    private function applySql(User $user, McpProposal $proposal): array
+    {
+        try {
+            $done = $this->sql->execute($proposal->rehearsal);
+        } catch (SqlMismatch $e) {
+            return [McpProposal::MISMATCH, ['error' => $e->getMessage()]];
+        } catch (SqlFailed | SqlUnavailable $e) {
+            return [McpProposal::FAILED, ['error' => $e->getMessage()]];
+        } catch (Throwable $e) {
+            report($e);
+
+            return [McpProposal::FAILED, ['error' => 'The execution failed: ' . $e->getMessage()]];
+        }
+
+        if (! McpAccess::allows($user, McpAccess::PERSONAL_DATA)) {
+            $done = self::masked($done);
+        }
+
+        return [McpProposal::CONFIRMED, ['statements' => array_map(function ($r) {
+            return array_intersect_key($r, array_flip(['kind', 'table', 'rows', 'columns', 'before', 'after']));
+        }, $done)]];
+    }
+
+    /** @return array{0: string, 1: array} statut, résultat */
+    private function applyRedis(McpProposal $proposal): array
+    {
         $result = ['operations' => []];
         $status = McpProposal::CONFIRMED;
 
@@ -161,10 +228,7 @@ class ProposalService
             $result['error'] = 'The execution failed: ' . $e->getMessage();
         }
 
-        $proposal->forceFill(['status' => $status, 'decided_at' => now(), 'result' => $result])->save();
-        $this->log($request, $user, $proposal, 'proposal.confirm', $status !== McpProposal::CONFIRMED);
-
-        return $proposal;
+        return [$status, $result];
     }
 
     public function cancel(User $user, McpProposal $proposal, Request $request): McpProposal
@@ -176,6 +240,32 @@ class ProposalService
         $this->log($request, $user, $proposal, 'proposal.cancel', false);
 
         return $proposal;
+    }
+
+    /** @return array{0: string, 1: string[]} */
+    private function texts(string $summary, array $sideEffects): array
+    {
+        $summary = trim($summary);
+        if ($summary === '' || mb_strlen($summary) > self::MAX_TEXT) {
+            throw new InvalidArgumentException('summary is required (one sentence in French, at most ' . self::MAX_TEXT . ' characters).');
+        }
+        if (count($sideEffects) > self::MAX_SIDE_EFFECTS) {
+            throw new InvalidArgumentException('At most ' . self::MAX_SIDE_EFFECTS . ' side_effects.');
+        }
+
+        return [$summary, array_values(array_filter(array_map(function ($s) {
+            return mb_substr(trim((string) $s), 0, self::MAX_TEXT);
+        }, $sideEffects), 'strlen'))];
+    }
+
+    private static function masked(array $statements): array
+    {
+        return array_map(function ($r) {
+            $r['before'] = DataMap::maskRows($r['table'], $r['columns'], $r['before']);
+            $r['after'] = DataMap::maskRows($r['table'], $r['columns'], $r['after']);
+
+            return $r;
+        }, $statements);
     }
 
     private function authorize(User $user, McpProposal $proposal): void

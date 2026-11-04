@@ -1,0 +1,231 @@
+<?php
+
+namespace Tests\Unit\Mcp;
+
+use App\Services\Mcp\Sql\ReadGuard;
+use App\Services\Mcp\Sql\SqlLexer;
+use App\Services\Mcp\Sql\SqlRefused;
+use App\Services\Mcp\Sql\WriteGuard;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Les contrôles lexicaux des requêtes de Claude (seconde barrière, la première
+ * étant les droits des comptes SQL). Cas repris des tests sqlcheck / writecheck
+ * du serveur du Mac mini, plus les pièges propres à un découpage lexical.
+ */
+class SqlGuardsTest extends TestCase
+{
+    // ---------------------------------------------------------------- lexer
+
+    public function test_le_lexer_ignore_commentaires_et_chaines()
+    {
+        $tokens = SqlLexer::tokenize("SELECT 'DELETE ''x''' /* DROP /* imbriqué */ TABLE */ -- EXEC\n, [a]]b], N'é' FROM t");
+        $words = array_column(array_filter($tokens, function ($t) {
+            return $t['type'] === SqlLexer::WORD;
+        }), 'upper');
+
+        $this->assertSame(['SELECT', 'FROM', 'T'], array_values($words));
+        $this->assertSame("DELETE 'x'", $tokens[1]['value']);
+        $this->assertSame('a]b', $tokens[3]['value']);
+    }
+
+    /** @dataProvider nonFermes */
+    public function test_le_lexer_refuse_ce_qui_n_est_pas_ferme($sql)
+    {
+        $this->expectException(SqlRefused::class);
+        SqlLexer::tokenize($sql);
+    }
+
+    public function nonFermes(): array
+    {
+        return [
+            'chaîne' => ["SELECT 'abc"],
+            'commentaire' => ['SELECT 1 /* abc'],
+            'commentaire imbriqué' => ['SELECT 1 /* a /* b */'],
+            'crochet' => ['SELECT [abc'],
+        ];
+    }
+
+    // ---------------------------------------------------------------- lecture
+
+    /** @dataProvider lecturesAcceptees */
+    public function test_lectures_acceptees($sql, $personal = false)
+    {
+        $this->assertSame($sql, ReadGuard::check($sql, $personal));
+    }
+
+    public function lecturesAcceptees(): array
+    {
+        return [
+            'simple' => ['SELECT COUNT(*) FROM purchases'],
+            'point-virgule final' => ['SELECT id FROM purchases;'],
+            'schéma setbc_ci' => ['SELECT p.id FROM setbc_ci.purchases p WITH (NOLOCK) WHERE p.created_at >= \'2026-11-01\''],
+            'CTE' => ['WITH t AS (SELECT farmer_id, COUNT(*) n FROM purchases GROUP BY farmer_id) SELECT TOP 10 farmer_id, n FROM t ORDER BY n DESC'],
+            'jointures et sous-requête' => ['SELECT a.name, (SELECT COUNT(*) FROM farmers f WHERE f.agribusiness_id = a.id) n FROM agribusinesses a'],
+            'mot interdit dans une chaîne' => ["SELECT id FROM chargements WHERE reference = 'DELETE FROM x; EXEC y'"],
+            'mot interdit en commentaire' => ["SELECT id FROM chargements -- DROP TABLE x\n"],
+            'colonne deleted_at' => ['SELECT id FROM purchases WHERE deleted_at IS NULL'],
+            'pagination OFFSET FETCH' => ['SELECT id FROM purchases ORDER BY id OFFSET 10 ROWS FETCH NEXT 10 ROWS ONLY'],
+            'multiplication' => ['SELECT total_weight * price FROM purchases'],
+            'structure' => ['SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = \'farmers\''],
+            'données perso avec la permission' => ['SELECT lastname, phone FROM farmers', true],
+            'SELECT * sans données perso' => ['SELECT * FROM chargements'],
+        ];
+    }
+
+    /** @dataProvider lecturesRefusees */
+    public function test_lectures_refusees($sql, $personal = false)
+    {
+        $this->expectException(SqlRefused::class);
+        ReadGuard::check($sql, $personal);
+    }
+
+    public function lecturesRefusees(): array
+    {
+        return [
+            'UPDATE' => ['UPDATE purchases SET status = 1 WHERE id = 1'],
+            'deux instructions' => ['SELECT 1; SELECT 2'],
+            'écriture après lecture sans ;' => ['SELECT 1 DELETE FROM purchases WHERE id = 1'],
+            'EXEC' => ['SELECT 1 EXEC sp_who'],
+            'SELECT INTO' => ['SELECT * INTO copie FROM purchases'],
+            'linked server' => ['SELECT * FROM [DATA-VM-2].SICOPS.dbo.T'],
+            'autre base' => ['SELECT * FROM master.dbo.sysdatabases'],
+            'a..b' => ['SELECT * FROM master..sysdatabases'],
+            'OPENQUERY' => ["SELECT * FROM OPENQUERY(X, 'SELECT 1')"],
+            'OPENROWSET' => ["SELECT * FROM OPENROWSET('SQLNCLI', 'x', 'SELECT 1')"],
+            'WAITFOR' => ["SELECT 1 WAITFOR DELAY '00:01'"],
+            'verrou exclusif' => ['SELECT id FROM purchases WITH (TABLOCKX)'],
+            'UPDLOCK' => ['SELECT id FROM purchases WITH (UPDLOCK, ROWLOCK)'],
+            'xp_' => ['SELECT * FROM xp_cmdshell'],
+            'table temporaire' => ['SELECT * FROM #t'],
+            'table bloquée' => ['SELECT * FROM oauth_access_tokens'],
+            'journal MCP' => ['SELECT request FROM mcp_logs'],
+            'table bloquée entre crochets' => ['SELECT * FROM [password_resets]'],
+            'mot de passe' => ['SELECT username, password FROM users'],
+            'mot de passe même avec perso' => ['SELECT password FROM users', true],
+            'colonne perso' => ['SELECT lastname FROM farmers'],
+            'colonne perso entre crochets' => ['SELECT f.[phone] FROM farmers f'],
+            'SELECT * sur table perso' => ['SELECT * FROM farmers'],
+            'alias.* sur table perso' => ['SELECT f.* FROM farmers f'],
+            'TOP n * sur table perso' => ['SELECT TOP 5 * FROM purchases'],
+            'GPS' => ['SELECT latitude, longitude FROM purchases'],
+            'souche dbo' => ['SELECT COUNT(*) FROM dbo.purchases'],
+            'DECLARE' => ['DECLARE @x int SELECT @x'],
+            // Prudence lexicale : on ne sait pas ce que la CTE expose, purchases y figure.
+            'SELECT * sur une CTE de table perso' => ['WITH t AS (SELECT id FROM purchases) SELECT * FROM t'],
+            'pas un SELECT' => ['sp_who'],
+            'vide' => [' ; '],
+        ];
+    }
+
+    // ---------------------------------------------------------------- écriture
+
+    /** @dataProvider ecrituresAcceptees */
+    public function test_ecritures_acceptees_avec_output_a_la_bonne_place($sql, $table, $rehearsal)
+    {
+        $checked = WriteGuard::check($sql, false);
+
+        $this->assertSame($table, $checked['table']);
+        $this->assertSame($rehearsal, $checked['rehearsal_sql']);
+    }
+
+    public function ecrituresAcceptees(): array
+    {
+        return [
+            'DELETE FROM' => [
+                "DELETE FROM chargement_items WHERE code = 'SC1'",
+                'chargement_items',
+                "DELETE FROM chargement_items OUTPUT deleted.* WHERE code = 'SC1'",
+            ],
+            'DELETE sans FROM' => [
+                'DELETE chargement_items WHERE id = 3',
+                'chargement_items',
+                'DELETE chargement_items OUTPUT deleted.* WHERE id = 3',
+            ],
+            'DELETE alias FROM … JOIN' => [
+                "DELETE ci FROM chargement_items ci JOIN chargements c ON c.id = ci.chargement_id WHERE c.reference = 'X'",
+                'chargement_items',
+                "DELETE ci OUTPUT deleted.* FROM chargement_items ci JOIN chargements c ON c.id = ci.chargement_id WHERE c.reference = 'X'",
+            ],
+            'UPDATE simple' => [
+                "UPDATE sealeds SET status = 'NO USED' WHERE code IN ('A', 'B');",
+                'sealeds',
+                "UPDATE sealeds SET status = 'NO USED' OUTPUT deleted.*, inserted.* WHERE code IN ('A', 'B');",
+            ],
+            'UPDATE avec sous-requête dans SET' => [
+                'UPDATE purchases SET total_weight = (SELECT SUM(weight) FROM purchase_items pi WHERE pi.purchase_id = purchases.id) WHERE id = 5',
+                'purchases',
+                'UPDATE purchases SET total_weight = (SELECT SUM(weight) FROM purchase_items pi WHERE pi.purchase_id = purchases.id) OUTPUT deleted.*, inserted.* WHERE id = 5',
+            ],
+            'UPDATE alias FROM' => [
+                "UPDATE p SET p.farmer_id = 'x' FROM setbc_ci.purchases AS p WHERE p.reference = 'R'",
+                'purchases',
+                "UPDATE p SET p.farmer_id = 'x' OUTPUT deleted.*, inserted.* FROM setbc_ci.purchases AS p WHERE p.reference = 'R'",
+            ],
+            'INSERT VALUES' => [
+                "INSERT INTO chargement_items (chargement_id, code) VALUES (1, 'SC1')",
+                'chargement_items',
+                "INSERT INTO chargement_items (chargement_id, code) OUTPUT inserted.* VALUES (1, 'SC1')",
+            ],
+            'INSERT SELECT' => [
+                'INSERT INTO storage_chargement (storage_id, chargement_id) SELECT 4, id FROM chargements WHERE id = 9',
+                'storage_chargement',
+                'INSERT INTO storage_chargement (storage_id, chargement_id) OUTPUT inserted.* SELECT 4, id FROM chargements WHERE id = 9',
+            ],
+            'schéma setbc_ci' => [
+                'DELETE FROM setbc_ci.depotventes WHERE id = 1',
+                'depotventes',
+                'DELETE FROM setbc_ci.depotventes OUTPUT deleted.* WHERE id = 1',
+            ],
+        ];
+    }
+
+    /** @dataProvider ecrituresRefusees */
+    public function test_ecritures_refusees($sql, $personal = false)
+    {
+        $this->expectException(SqlRefused::class);
+        WriteGuard::check($sql, $personal);
+    }
+
+    public function ecrituresRefusees(): array
+    {
+        return [
+            'SELECT' => ['SELECT 1'],
+            'UPDATE sans WHERE' => ["UPDATE sealeds SET status = 'X'"],
+            'DELETE sans WHERE' => ['DELETE FROM chargement_items'],
+            'WHERE seulement dans une sous-requête' => ['UPDATE sealeds SET status = (SELECT MAX(status) FROM sealeds s WHERE s.id = 2)'],
+            'table non autorisée' => ["UPDATE users SET username = 'x' WHERE id = 1"],
+            'permissions' => ['DELETE FROM permission_role WHERE role_id = 1'],
+            'alias vers une table non autorisée' => ["UPDATE farmers SET status = 1 FROM users farmers WHERE farmers.id = 'x'"],
+            'deux instructions' => ['DELETE FROM sealeds WHERE id = 1; DELETE FROM sealeds WHERE id = 2'],
+            'deux instructions sans ;' => ['DELETE FROM sealeds WHERE id = 1 DELETE FROM sealeds WHERE id = 2'],
+            'OUTPUT du modèle' => ['DELETE FROM sealeds OUTPUT deleted.* WHERE id = 1'],
+            'OUTPUT INTO' => ['UPDATE sealeds SET status = 1 OUTPUT inserted.id INTO x WHERE id = 1'],
+            'TOP' => ['DELETE TOP (10) FROM sealeds WHERE id > 1'],
+            'indicateur de table' => ['UPDATE sealeds WITH (TABLOCKX) SET status = 1 WHERE id = 1'],
+            'CTE' => ['WITH x AS (SELECT id FROM sealeds) DELETE FROM x WHERE id = 1'],
+            'MERGE' => ['MERGE sealeds AS t USING x ON 1 = 1 WHEN MATCHED THEN DELETE'],
+            'TRUNCATE' => ['TRUNCATE TABLE sealeds'],
+            'EXEC' => ["EXEC sp_executesql N'DELETE FROM sealeds'"],
+            'autre base' => ['DELETE FROM autre.setbc_ci.sealeds WHERE id = 1'],
+            'souche dbo' => ['DELETE FROM dbo.sealeds WHERE id = 1'],
+            'table bloquée dans la sous-requête' => ['DELETE FROM sealeds WHERE code IN (SELECT id FROM oauth_access_tokens)'],
+            'colonne perso sans la permission' => ["UPDATE farmers SET phone = '0700000000' WHERE id = 'x'"],
+            'SET de session après' => ["UPDATE sealeds SET status = 1 WHERE id = 1 SET ROWCOUNT 0"],
+            'SELECT INTO' => ['INSERT INTO sealeds SELECT * INTO x FROM sealeds WHERE id = 1'],
+        ];
+    }
+
+    public function test_colonne_perso_permise_avec_la_permission()
+    {
+        $checked = WriteGuard::check("UPDATE farmers SET phone = '0700000000' WHERE id = 'x'", true);
+
+        $this->assertSame('farmers', $checked['table']);
+    }
+
+    public function test_plafond_du_nombre_d_instructions()
+    {
+        $this->expectException(SqlRefused::class);
+        WriteGuard::checkAll(array_fill(0, WriteGuard::MAX_STATEMENTS + 1, 'DELETE FROM sealeds WHERE id = 1'), false);
+    }
+}
