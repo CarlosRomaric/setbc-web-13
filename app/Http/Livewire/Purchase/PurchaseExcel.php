@@ -7,6 +7,7 @@ use App\Services\Purchase\PurchaseExportService;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
 use App\Http\Livewire\Concerns\ValidatesExportEmail;
+use App\Http\Livewire\Concerns\ValidatesExportPeriod;
 
 /**
  * ============================================================================
@@ -34,6 +35,7 @@ class PurchaseExcel extends ModalComponent
 {
     use LivewireAlert;
     use ValidatesExportEmail;
+    use ValidatesExportPeriod;
 
     public $selectedStatus;
     public $email, $queryPurchase;
@@ -72,6 +74,13 @@ class PurchaseExcel extends ModalComponent
     {
         $this->dateError = '';
         $this->lignesEstimees = null;
+
+        // ⚠️ Pas de comptage sur une date en cours de saisie : pendant qu'on
+        // tape « 2025 », le champ envoie « 0002-09-01 », que SQL Server refuse
+        // (SQLSTATE[22007]). Voir Concerns\ValidatesExportPeriod.
+        if (! $this->dateDePeriodeValide($this->startDate) || ! $this->dateDePeriodeValide($this->endDate)) {
+            return;
+        }
 
         if (empty($this->startDate) || empty($this->endDate) || $this->startDate > $this->endDate) {
             return;
@@ -113,6 +122,15 @@ class PurchaseExcel extends ModalComponent
         if (empty($this->startDate) || empty($this->endDate)) {
             $this->dateError = 'Veuillez sélectionner une période complète (date de début et date de fin)';
             $this->alert('error', 'Veuillez sélectionner une période complète');
+
+            return;
+        }
+
+        // ⚠️ Une date impossible (« 0002-09-01 », « 20255-09-01 ») est refusée
+        // ICI, avant le comptage qui la ferait rejeter par SQL Server.
+        if (! $this->dateDePeriodeValide($this->startDate) || ! $this->dateDePeriodeValide($this->endDate)) {
+            $this->dateError = $this->messageDateInvalide();
+            $this->alert('error', $this->dateError);
 
             return;
         }
