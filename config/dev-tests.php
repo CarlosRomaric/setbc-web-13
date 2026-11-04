@@ -2672,6 +2672,29 @@ return [
                             . "aucune vue ne l'ouvre).",
                     ],
                 ],
+                'purchase-export-saisie-date' => [
+                    'name' => "Extraction des achats — une date en cours de saisie n'interroge pas la base",
+                    'file' => 'tests/Feature/Purchase/PurchaseExportSaisieDateTest.php',
+                    'filter' => 'PurchaseExportSaisieDateTest',
+                    'type' => 'feature',
+                    'count' => 23,
+                    'what' => "Les fenêtres d'export des achats (historique, campagne) ne lancent aucun "
+                        . "comptage tant qu'une date n'est pas vraisemblable (année entre 2000 et 2100, "
+                        . "date réelle), et refusent une telle date au clic sur « Valider » avec un "
+                        . "message. Une fois l'année complète, le comptage et l'export reprennent.",
+                    'why' => "Incident PROD du 30/10 au 01/11/2026 : 19 SQLSTATE[22007], quatre coopératives. "
+                        . "Pendant qu'on tape « 2025 », le champ date envoie « 0002-09-01 » ; la fenêtre "
+                        . "comptait aussitôt les achats et SQL Server refusait toute date avant 1753 — "
+                        . "une fenêtre d'erreur à chaque chiffre tapé.",
+                    'guards' => [
+                        "MySQL accepte « 0002-09-01 » : le test vérifie la CAUSE (aucune requête de "
+                            . "comptage ne part, via DB::listen), pas l'erreur, invisible en local.",
+                        "16 tests sur 23 sont rouges sur le code d'avant le correctif.",
+                        "Années à cinq chiffres (« 20255 ») et dates inexistantes couvertes aussi.",
+                        "Pas de message PENDANT la saisie : l'utilisateur n'a pas fini de taper ; le "
+                            . "message n'apparaît qu'au clic sur « Valider ».",
+                    ],
+                ],
                 'export-email-all-windows' => [
                     'name' => "Toutes les extractions Excel — l'adresse email vérifiée avant le job",
                     'file' => 'tests/Feature/Exports/ExportEmailValidationTest.php',
