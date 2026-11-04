@@ -3,16 +3,17 @@
 namespace App\Http\Livewire\Farmer;
 
 use App\Models\Farmer;
+use App\Http\Livewire\Concerns\ValidatesExportEmail;
 
 use Livewire\Component;
 use App\Jobs\PurchaseFarmerDataJob;
-use Illuminate\Support\Facades\Validator;
 use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 
 class PurchaseExcel extends ModalComponent
 {
     use LivewireAlert;
+    use ValidatesExportEmail;
 
     public $email, $queryPurchase, $farmer;
     public $startDate = null;
@@ -43,16 +44,10 @@ class PurchaseExcel extends ModalComponent
         $this->emailError = '';
         $this->dateError = '';
 
-        // Les espaces d'un copier-coller sont retirés : c'est l'adresse NETTOYÉE
-        // qui partira dans le job.
-        $this->email = trim((string) $this->email);
-
-        // ⚠️ Format vérifié AVANT la mise en file : une adresse fautive ne se
-        // révélait qu'à l'envoi du mail, et l'utilisateur ne recevait rien.
-        // Explication complète dans Purchase\PurchaseExcel::exportSelected().
-        if (Validator::make(['email' => $this->email], ['email' => 'required|email:rfc,filter'])->fails()) {
-            $this->emailError = 'Veuillez renseigner une adresse email valide';
-            $this->alert('error', $this->emailError);
+        // ⚠️ Adresse nettoyée puis vérifiée AVANT la mise en file : une adresse
+        // mal formée ne se révélait qu'à l'envoi du mail, et l'utilisateur ne
+        // recevait rien. Explication complète dans Concerns\ValidatesExportEmail.
+        if (! $this->emailExportValide()) {
             return;
         }
 

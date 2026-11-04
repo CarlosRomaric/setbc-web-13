@@ -6,6 +6,7 @@ use App\Jobs\ExportChargementItemDataJob;
 use App\Services\Chargement\ChargementListService;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
+use App\Http\Livewire\Concerns\ValidatesExportEmail;
 
 /**
  * ============================================================================
@@ -45,6 +46,7 @@ use LivewireUI\Modal\ModalComponent;
 class ChargementItemExcel extends ModalComponent
 {
     use LivewireAlert;
+    use ValidatesExportEmail;
 
     public $email;
 
@@ -67,24 +69,13 @@ class ChargementItemExcel extends ModalComponent
 
         // L'adresse est la seule donnée obligatoire, et elle est validée ICI et
         // pas seulement dans le navigateur : c'est elle qui décide où part le
-        // fichier.
-        if (empty($this->email)) {
-            $this->emailError = 'Veuillez renseigner l\'email';
-            $this->alert('error', 'Veuillez renseigner l\'email');
-
-            return;
-        }
-
-        // rules() existait mais n'était jamais appelée : une adresse mal
-        // saisie (un « @ » oublié, une virgule à la place du point) partait quand même, et le
-        // mail se perdait sans que personne ne le sache. On la vérifie donc ICI,
-        // tant que l'utilisateur a encore la fenêtre sous les yeux.
-        $this->email = trim($this->email);
-
-        if (! filter_var($this->email, FILTER_VALIDATE_EMAIL)) {
-            $this->emailError = 'Adresse email invalide';
-            $this->alert('error', 'Adresse email invalide');
-
+        // fichier. rules() existait mais n'était jamais appelée : une adresse
+        // mal saisie (un « @ » oublié, une virgule à la place du point) partait
+        // quand même, et le mail se perdait sans que personne ne le sache.
+        //
+        // ⚠️ Adresse nettoyée puis vérifiée AVANT la mise en file. Explication
+        // complète dans Concerns\ValidatesExportEmail.
+        if (! $this->emailExportValide()) {
             return;
         }
 
