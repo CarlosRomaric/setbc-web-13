@@ -2672,6 +2672,34 @@ return [
                             . "aucune vue ne l'ouvre).",
                     ],
                 ],
+                'export-email-all-windows' => [
+                    'name' => "Toutes les extractions Excel — l'adresse email vérifiée avant le job",
+                    'file' => 'tests/Feature/Exports/ExportEmailValidationTest.php',
+                    // « path » et non « filter » : le filtre « ExportEmailValidationTest »
+                    // attraperait aussi PurchaseExportEmailValidationTest.
+                    'path' => 'tests/Feature/Exports/ExportEmailValidationTest.php',
+                    'type' => 'feature',
+                    'count' => 186,
+                    'what' => "Les 31 fenêtres d'export Excel (utilisateurs, producteurs, chargements, "
+                        . "achats…) refusent une adresse mal formée AVANT de mettre le job en file, et "
+                        . "affichent un message. Toutes passent par le même contrôle : le trait "
+                        . "App\\Http\\Livewire\\Concerns\\ValidatesExportEmail.",
+                    'why' => "En PROD, des extractions échouaient dans Horizon (Swift_RfcComplianceException) "
+                        . "avec « zongo445yahoo.fr », « coopcagct », « lgbianey@gmail/com » : seul le "
+                        . "champ VIDE était refusé. Le job partait, puis Swiftmailer rejetait l'adresse ; "
+                        . "le mail d'échec de failed() échouait lui aussi. L'utilisateur ne recevait rien.",
+                    'guards' => [
+                        "Le jeu de données rejoue les trois adresses des échecs Horizon, à l'identique.",
+                        "Queue::assertNothingPushed() : le test ne dépend pas du nom du job de chaque "
+                            . "fenêtre. Une fenêtre ajoutée plus tard doit être inscrite dans fenetres().",
+                        "RechargementExportExcel est appelée HORS de Livewire::test() : elle redéfinit "
+                            . "__construct() sans transmettre l'identifiant Livewire, ce qui casse l'outil "
+                            . "de test (défaut préexistant, signalé à part).",
+                        "LIMITE : le test s'arrête au refus. L'acceptation d'une bonne adresse et sa "
+                            . "transmission nettoyée au job sont vérifiées par le test des fenêtres "
+                            . "d'achats (purchase-export-email).",
+                    ],
+                ],
                 'purchase-export-stable-window' => [
                     'name' => 'Extraction des achats — un ensemble figé',
                     'file' => 'tests/Feature/Purchase/PurchaseExportStableWindowTest.php',

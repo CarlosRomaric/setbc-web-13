@@ -4,13 +4,14 @@ namespace App\Http\Livewire\Purchase;
 
 use Livewire\Component;
 use App\Jobs\PurchaseExportDataJob;
-use Illuminate\Support\Facades\Validator;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
+use App\Http\Livewire\Concerns\ValidatesExportEmail;
 
 class PurchaseUserExcel extends Component
 {
 
     use LivewireAlert;
+    use ValidatesExportEmail;
 
     public $selectedStatus;
     public $email, $queryPurchase;
@@ -25,16 +26,10 @@ class PurchaseUserExcel extends Component
         $this->emailError = '';
         $this->dateError = '';
 
-        // Les espaces d'un copier-coller sont retirés : c'est l'adresse NETTOYÉE
-        // qui partira dans le job.
-        $this->email = trim((string) $this->email);
-
-        // ⚠️ Format vérifié AVANT la mise en file : une adresse fautive ne se
-        // révélait qu'à l'envoi du mail, et l'utilisateur ne recevait rien.
-        // Explication complète dans Purchase\PurchaseExcel::exportSelected().
-        if (Validator::make(['email' => $this->email], ['email' => 'required|email:rfc,filter'])->fails()) {
-            $this->emailError = 'Veuillez renseigner une adresse email valide';
-            $this->alert('error', $this->emailError);
+        // ⚠️ Adresse nettoyée puis vérifiée AVANT la mise en file : une adresse
+        // mal formée ne se révélait qu'à l'envoi du mail, et l'utilisateur ne
+        // recevait rien. Explication complète dans Concerns\ValidatesExportEmail.
+        if (! $this->emailExportValide()) {
             return;
         }
 

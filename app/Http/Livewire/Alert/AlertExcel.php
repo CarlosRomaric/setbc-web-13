@@ -7,10 +7,12 @@ use App\Jobs\ExportAlertDataJob;
 use LivewireUI\Modal\ModalComponent;
 use App\Jobs\ExportChargementDataJob;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
+use App\Http\Livewire\Concerns\ValidatesExportEmail;
 
 class AlertExcel extends ModalComponent
 {
     use LivewireAlert;
+    use ValidatesExportEmail;
 
     public $queryAlert;
     public $email;
@@ -35,10 +37,10 @@ class AlertExcel extends ModalComponent
         $this->emailError = '';
         $this->dateError = '';
 
-        // Validation de l'email
-        if (empty($this->email)) {
-            $this->emailError = 'Veuillez renseigner l\'email';
-            $this->alert('error', 'Veuillez renseigner l\'email');
+        // ⚠️ Adresse nettoyée puis vérifiée AVANT la mise en file : une adresse
+        // mal formée ne se révélait qu'à l'envoi du mail, et l'utilisateur ne
+        // recevait rien. Explication complète dans Concerns\ValidatesExportEmail.
+        if (! $this->emailExportValide()) {
             return;
         }
 

@@ -6,6 +6,7 @@ use App\Jobs\ExportDelegationDataJob;
 use App\Support\CampagnePeriode;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
+use App\Http\Livewire\Concerns\ValidatesExportEmail;
 
 /**
  * ============================================================================
@@ -23,6 +24,7 @@ use LivewireUI\Modal\ModalComponent;
 class DelegationExcel extends ModalComponent
 {
     use LivewireAlert;
+    use ValidatesExportEmail;
 
     /** Le contexte déposé par DelegationTable::exportSelected(). */
     public $queryDelegation = [];
@@ -66,12 +68,10 @@ class DelegationExcel extends ModalComponent
     {
         $this->emailError = '';
 
-        if (empty($this->email) || ! filter_var($this->email, FILTER_VALIDATE_EMAIL)) {
-            // ⚠️ L'adresse est validée ICI, et pas seulement dans le navigateur :
-            // c'est elle qui décide où part le fichier.
-            $this->emailError = "Veuillez renseigner une adresse email valide";
-            $this->alert('error', $this->emailError);
-
+        // ⚠️ Adresse nettoyée puis vérifiée AVANT la mise en file : une adresse
+        // mal formée ne se révélait qu'à l'envoi du mail, et l'utilisateur ne
+        // recevait rien. Explication complète dans Concerns\ValidatesExportEmail.
+        if (! $this->emailExportValide()) {
             return;
         }
 
