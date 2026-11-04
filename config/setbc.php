@@ -49,6 +49,14 @@ return [
             'i.fleifel@panelys.com,g.mian@panelys.com,c.nguetta@panelys.com'
         )),
 
+        // Équipe Push, prévenue quand un TPE a une horloge déréglée (plus de
+        // 25 minutes d'écart avec le serveur). Une alerte par TPE et par jour :
+        // voir API\PushController::alerterSiHeureDecalee().
+        'tpe_heure_non_synchronisee' => explode(',', env(
+            'SETBC_MAIL_TPE_HEURE_NON_SYNCHRONISEE',
+            'i.fleifel@push-ci.com,s.ehui@push-ci.com,e.botcheme@push-ci.com,a.nadou@push-ci.com'
+        )),
+
     ],
 
     /*
