@@ -684,6 +684,30 @@ return [
                     ],
                 ],
 
+                'alerte-heure-tpe' => [
+                    'name' => 'Alerte « heure du TPE non synchronisée » — une par TPE et par jour',
+                    'file' => 'tests/Feature/Api/AlerteHeureTpeTest.php',
+                    'filter' => 'AlerteHeureTpeTest',
+                    'type' => 'feature',
+                    'count' => 8,
+                    'what' => "La demande de solde d'un TPE à l'horloge déréglée (plus de 25 minutes) "
+                        . "prévient l'équipe Push UNE fois par TPE et par jour, en file d'attente. Le "
+                        . "solde répond toujours, même si l'alerte échoue ou si l'heure du TPE est "
+                        . "illisible, et le mail se rend sans utilisateur connecté.",
+                    'why' => "Incident PROD de novembre 2026 : l'alerte partait à CHAQUE demande de solde "
+                        . "(~95 % des mails de SNT, ~900 par heure). AWS SES saturait (454 Throttling "
+                        . "failure) et refusait les autres mails, dont les extractions Excel ; un refus "
+                        . "faisait aussi échouer la demande de solde du TPE.",
+                    'guards' => [
+                        "50 demandes de solde du même TPE déréglé → exactement 1 alerte ; le lendemain, "
+                            . "une nouvelle part.",
+                        "L'ancien gabarit lisait auth()->user() : dans la file d'attente, personne n'est "
+                            . "connecté. Le mail transporte lui-même numéro et coopérative.",
+                        "7 tests sur 8 sont rouges sur le code d'avant le correctif.",
+                        "Les destinataires sont dans config/setbc.php (SETBC_MAIL_TPE_HEURE_NON_SYNCHRONISEE).",
+                    ],
+                ],
+
                 'nova-liens-cooperative' => [
                     'name' => "Liens Nova : définition des champs qui effaçaient des données",
                     'file' => 'tests/Feature/Nova/NovaLiensCooperativeTest.php',

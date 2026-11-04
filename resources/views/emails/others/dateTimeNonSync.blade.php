@@ -344,11 +344,14 @@
                                             L'utilisateur actuellement authentifié utilise un appareil dont la date et
                                             l'heure ne sont pas synchronisées.<br>
                                             Veuillez vérifier la configuration de l'appareil concerné.
+                                            {{-- ⚠️ Ces valeurs viennent du mail (App\Mail\HeureTpeNonSynchroniseeMail),
+                                                 pas de auth() : le mail est rendu dans la file d'attente,
+                                                 où personne n'est connecté. --}}
                                             Numero de l'utilisateur:
-                                            {{ auth()->user()->username }}<br>
-                                            Cooperative: {{ auth()->user()->agribusiness->name }}<br>
-                                            Date et heure actuelle: {{ date('d/m/Y H:i:s', time()) }}<br>
-                                            Date Recue du TPE: {{ $data['dateTime']->format('d/m/Y H:i:s') }}
+                                            {{ $numero }}<br>
+                                            Cooperative: {{ $cooperative }}<br>
+                                            Date et heure actuelle: {{ $heureDuServeur }}<br>
+                                            Date Recue du TPE: {{ $heureDuTpe }}
                                         </td>
                                     </tr>
                                 </table>
