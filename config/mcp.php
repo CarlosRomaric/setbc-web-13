@@ -53,8 +53,14 @@ return [
     'redirect_uris' => [
         'https://claude.ai/api/mcp/auth_callback',
         'https://claude.com/api/mcp/auth_callback',
+        // Claude Code.
         'http://localhost:*/callback',
         'http://127.0.0.1:*/callback',
+        // Claude Desktop par le relais local mcp-remote (le poste appelle /mcp
+        // lui-même : seul moyen tant que le pare-feu filtre l'étranger, donc les
+        // serveurs d'Anthropic).
+        'http://localhost:*/oauth/callback',
+        'http://127.0.0.1:*/oauth/callback',
     ],
 
     /** Nombre maximal de clients MCP enregistrés (une barrière contre le remplissage). */
