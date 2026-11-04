@@ -6,6 +6,7 @@ use App\Models\McpClient;
 use App\Models\McpLog;
 use App\Support\McpAccess;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Passport\Client;
 use Laravel\Passport\ClientRepository;
@@ -230,6 +231,56 @@ class McpOAuthTest extends TestCase
         $this->postJson('/mcp', $this->rpc('tools/list'), ['Authorization' => 'Bearer ' . $tokens->json('access_token')])
             ->assertOk()
             ->assertJsonPath('result.tools.0.name', 'setbc_guide');
+    }
+
+    /**
+     * Le vendor de Passport sur QA force les dates des jetons à NULL (retouche de
+     * janvier 2025). L'âge du jeton doit se lire dans le JWT, pas en base — sinon
+     * tout jeton paraît expiré et mcp-remote boucle sur le consentement.
+     */
+    public function test_l_age_du_jeton_se_lit_dans_le_jwt_meme_sans_date_en_base()
+    {
+        $accessToken = $this->obtainAccessToken();
+        DB::table('oauth_access_tokens')->update(['created_at' => null, 'updated_at' => null, 'expires_at' => null]);
+
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/mcp', $this->rpc('ping'), ['Authorization' => 'Bearer ' . $accessToken])
+            ->assertOk();
+
+        $this->travel(61)->minutes();
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/mcp', $this->rpc('ping'), ['Authorization' => 'Bearer ' . $accessToken])
+            ->assertStatus(401)
+            ->assertJsonPath('error_description', 'The access token has expired');
+    }
+
+    /** Enregistrement, consentement, échange du code : le jeton d'accès obtenu. */
+    private function obtainAccessToken(): string
+    {
+        $clientId = $this->postJson('/oauth/register', ['client_name' => 'Claude', 'redirect_uris' => [self::REDIRECT]])
+            ->json('client_id');
+
+        $this->actingAs($this->mcpUser(), 'web');
+        $verifier = Str::random(64);
+        $query = $this->authorizeQuery($clientId, [
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='),
+        ]);
+        $this->get('/oauth/authorize?' . http_build_query($query))->assertOk();
+
+        $approve = $this->post('/oauth/authorize', [
+            'state' => $query['state'],
+            'client_id' => $clientId,
+            'auth_token' => session('authToken'),
+        ]);
+        parse_str(parse_url($approve->headers->get('Location'), PHP_URL_QUERY), $back);
+
+        return $this->post('/oauth/token', [
+            'grant_type' => 'authorization_code',
+            'client_id' => $clientId,
+            'redirect_uri' => self::REDIRECT,
+            'code' => $back['code'],
+            'code_verifier' => $verifier,
+        ])->assertOk()->json('access_token');
     }
 
     private function authorizeQuery(string $clientId, array $overrides = []): array
