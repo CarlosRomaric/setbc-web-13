@@ -52,9 +52,7 @@ class McpAuthenticate
             return $this->unauthorized('insufficient_scope', 'The token lacks the mcp scope');
         }
 
-        // Le modèle Token de Passport n'a pas de timestamps : created_at arrive
-        // en chaîne brute, d'où le parse.
-        $issuedAt = $token->created_at !== null ? Carbon::parse($token->created_at) : null;
+        $issuedAt = $this->issuedAt($request, $token);
         if ($issuedAt === null || $issuedAt->lt(now()->subMinutes(config('mcp.access_token_minutes')))) {
             return $this->unauthorized('invalid_token', 'The access token has expired');
         }
@@ -72,6 +70,31 @@ class McpAuthenticate
         });
 
         return $next($request);
+    }
+
+    /**
+     * Date d'émission du jeton, lue dans le JWT (« iat ») et non en base.
+     *
+     * ⚠️ Sur QA, le vendor de Passport a été retouché en janvier 2025 : Token.php
+     * force created_at, updated_at et expires_at à NULL. Lu en base, chaque jeton
+     * paraissait donc expiré, et mcp-remote bouclait sur l'écran de consentement
+     * (04/11/2026). Le JWT, lui, ne dépend que de league/oauth2-server, et Passport
+     * vient d'en vérifier la signature : sa date fait foi.
+     *
+     * created_at ne sert qu'en repli, sans jeton porteur (les tests) — en chaîne
+     * brute, Token n'ayant pas de timestamps.
+     */
+    private function issuedAt(Request $request, $token): ?Carbon
+    {
+        $parts = explode('.', (string) $request->bearerToken());
+        if (count($parts) === 3) {
+            $claims = json_decode((string) base64_decode(strtr($parts[1], '-_', '+/')), true);
+            if (is_array($claims) && is_numeric($claims['iat'] ?? null)) {
+                return Carbon::createFromTimestamp((int) $claims['iat']);
+            }
+        }
+
+        return $token->created_at !== null ? Carbon::parse($token->created_at) : null;
     }
 
     private function unauthorized(string $error, string $description): JsonResponse
