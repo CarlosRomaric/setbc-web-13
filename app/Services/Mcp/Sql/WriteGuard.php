@@ -95,6 +95,9 @@ class WriteGuard extends SqlChecks
 
         $names = self::names($tokens);
         self::refuseBlockedAndSecret($names);
+        if (ReadGuard::usesTelescope($names)) {
+            throw new SqlRefused('the Telescope tables may not be used in a change');
+        }
         if (! $seesPersonalData) {
             self::refusePersonal($tokens, $names);
         }

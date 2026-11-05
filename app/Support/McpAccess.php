@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Gate;
  *  QUI PEUT UTILISER LE SERVEUR MCP, ET POUR QUOI FAIRE
  * ============================================================================
  *
- * Cinq permissions, attribuées aux rôles dans l'écran de gestion des rôles
+ * Six permissions, attribuées aux rôles dans l'écran de gestion des rôles
  * (jamais un rôle écrit en dur) :
  *
  *   MCP ACCES                 se connecter depuis Claude et lire les données,
@@ -19,6 +19,8 @@ use Illuminate\Support\Facades\Gate;
  *   MCP PROPOSER              proposer une correction (rien n'est écrit)
  *   MCP CONFIRMER             confirmer, dans le back-office, SA proposition
  *   MCP JOURNAL               lire le journal de tous les appels
+ *   MCP TELESCOPE             lire les tables Telescope (contenu compris, secrets
+ *                             masqués) — développeurs seulement (04/11/2026)
  *
  * ⚠️ Les permissions décident ce que l'utilisateur DEMANDE ; ce que la base
  * ACCEPTE dépend du compte SQL choisi en conséquence (lecture avec ou sans
@@ -35,6 +37,7 @@ class McpAccess
     public const PROPOSE = 'MCP PROPOSER';
     public const CONFIRM = 'MCP CONFIRMER';
     public const JOURNAL = 'MCP JOURNAL';
+    public const TELESCOPE = 'MCP TELESCOPE';
 
     public const ALL = [
         self::ACCESS,
@@ -42,6 +45,7 @@ class McpAccess
         self::PROPOSE,
         self::CONFIRM,
         self::JOURNAL,
+        self::TELESCOPE,
     ];
 
     public static function allows(?User $user, string $permission): bool

@@ -3,6 +3,7 @@
 namespace Tests\Unit\Mcp;
 
 use App\Services\Mcp\Sql\ReadGuard;
+use App\Services\Mcp\Sql\SecretRedactor;
 use App\Services\Mcp\Sql\SqlLexer;
 use App\Services\Mcp\Sql\SqlRefused;
 use App\Services\Mcp\Sql\WriteGuard;
@@ -227,5 +228,65 @@ class SqlGuardsTest extends TestCase
     {
         $this->expectException(SqlRefused::class);
         WriteGuard::checkAll(array_fill(0, WriteGuard::MAX_STATEMENTS + 1, 'DELETE FROM sealeds WHERE id = 1'), false);
+    }
+
+    // ---------------------------------------------------------------- Telescope
+
+    /** @dataProvider telescopeAccepte */
+    public function test_telescope_avec_la_permission($sql)
+    {
+        $this->assertSame($sql, ReadGuard::check($sql, false, true));
+    }
+
+    public function telescopeAccepte(): array
+    {
+        return [
+            'contenu, borne basse' => ["SELECT TOP 20 uuid, type, content FROM telescope_entries WHERE created_at >= '2026-11-04 08:00' AND type = 'request'"],
+            'BETWEEN' => ["SELECT COUNT(*) FROM telescope_entries e WHERE e.created_at BETWEEN '2026-11-04' AND '2026-11-05'"],
+            'borne à gauche' => ["SELECT e.content FROM telescope_entries e WHERE '2026-11-04' <= e.created_at"],
+            'étiquettes' => ["SELECT t.tag, e.content FROM telescope_entries_tags t JOIN telescope_entries e ON e.uuid = t.entry_uuid WHERE e.created_at > '2026-11-04' AND t.tag = 'Auth:12'"],
+            'monitoring sans date' => ['SELECT tag FROM telescope_monitoring'],
+            'SELECT *' => ["SELECT TOP 5 * FROM telescope_entries WHERE created_at >= '2026-11-04'"],
+        ];
+    }
+
+    /** @dataProvider telescopeRefuse */
+    public function test_telescope_refuse($sql, $telescope = true)
+    {
+        $this->expectException(SqlRefused::class);
+        ReadGuard::check($sql, true, $telescope);
+    }
+
+    public function telescopeRefuse(): array
+    {
+        return [
+            'sans la permission' => ["SELECT content FROM telescope_entries WHERE created_at >= '2026-11-04'", false],
+            'monitoring sans la permission' => ['SELECT tag FROM telescope_monitoring', false],
+            'sans date' => ["SELECT TOP 10 content FROM telescope_entries WHERE type = 'request'"],
+            'borne haute seulement' => ["SELECT TOP 10 content FROM telescope_entries WHERE created_at < '2026-11-04'"],
+            'date en ORDER BY seulement' => ['SELECT TOP 10 content FROM telescope_entries ORDER BY created_at DESC'],
+            'étiquettes sans date' => ["SELECT entry_uuid FROM telescope_entries_tags WHERE tag = 'Auth:12'"],
+        ];
+    }
+
+    public function test_telescope_jamais_en_ecriture()
+    {
+        $this->expectException(SqlRefused::class);
+        WriteGuard::check("DELETE FROM sealeds WHERE code IN (SELECT tag FROM telescope_entries_tags WHERE tag = 'x')", true);
+    }
+
+    public function test_les_secrets_du_contenu_telescope_sont_masques()
+    {
+        $content = '{"payload":{"phone":"0700","password":"x","otp":1234},"headers":{"authorization":["Bearer eyJhbGciOiJSUzI1NiJ9.abc"]},'
+            . '"response":{"access_token":"eyJabc.def","refresh_token":"def502","user":{"id":7}},"note":"\\"token\\": \\"zzz\\""}';
+
+        $masked = SecretRedactor::text($content);
+
+        foreach (['eyJ', 'def502', '1234', 'zzz'] as $secret) {
+            $this->assertStringNotContainsString($secret, $masked);
+        }
+        $this->assertStringContainsString('"phone":"0700"', $masked);
+        $this->assertStringContainsString('"user":{"id":7}', $masked);
+        $this->assertSame([['ok', 'Bearer ' . SecretRedactor::MASK]], SecretRedactor::rows([['ok', 'Bearer abcdefghijklmnop']]));
     }
 }
