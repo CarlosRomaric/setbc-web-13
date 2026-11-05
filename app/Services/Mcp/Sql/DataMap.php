@@ -21,10 +21,18 @@ final class DataMap
     public const BLOCKED_TABLES = [
         'password_resets', 'personal_access_tokens', 'otp_verifications',
         'oauth_access_tokens', 'oauth_refresh_tokens', 'oauth_auth_codes', 'oauth_clients',
-        'oauth_personal_access_clients', 'telescope_entries', 'telescope_entries_tags',
-        'telescope_monitoring', 'jobs', 'failed_jobs', 'job_batches', 'authentication_log',
+        'oauth_personal_access_clients', 'jobs', 'failed_jobs', 'job_batches', 'authentication_log',
         'sessions', 'mcp_logs', 'mcp_proposals', 'mcp_clients',
     ];
+
+    /**
+     * Telescope (04/11/2026, décision du propriétaire) : lisible avec la seule
+     * permission MCP TELESCOPE (rôle DEVELOPER), contenu compris. Le contenu
+     * garde des secrets (corps des réponses de connexion, liaisons SQL…) : ils
+     * sont masqués dans le résultat (SecretRedactor). La table pèse ~500 Go :
+     * un filtre sur created_at est exigé (ReadGuard).
+     */
+    public const TELESCOPE_TABLES = ['telescope_entries', 'telescope_entries_tags', 'telescope_monitoring'];
 
     /** Illisibles par tous, même avec MCP DONNEES PERSONNELLES. */
     public const SECRET_COLUMNS = [

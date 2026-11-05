@@ -136,6 +136,61 @@ class CompleterDelegationsProducteursTest extends TestCase
         $this->assertSame('DIVO', $farmer->fresh()->delegation);
     }
 
+    /**
+     * « Abidjan » est la bonne DR, seule son écriture diffère du référentiel.
+     *
+     * --matricule fait entrer ce producteur dans les candidats. Sans
+     * --hors-referentiel, on ne touche à rien. Avant le correctif, la commande
+     * plantait ici (« Undefined array key "" »), même en simulation.
+     */
+    public function test_une_dr_valide_mal_ecrite_ciblee_par_matricule_ne_fait_pas_planter_la_commande(): void
+    {
+        $farmer = Farmer::factory()->create(['identifier' => '02380103176', 'delegation' => 'Abidjan', 'departement' => null]);
+
+        $sortie = $this->lancer(['--appliquer' => true, '--matricule' => ['02380103176']]);
+
+        $this->assertStringContainsString('0 a modifier', $sortie);
+        $this->assertSame('Abidjan', $farmer->fresh()->delegation);
+    }
+
+    /**
+     * Avec --hors-referentiel, l'orthographe est corrigée SANS changer de région.
+     *
+     * Les deux producteurs couvrent les deux chemins qui plantaient ou se
+     * trompaient : le premier n'a aucun indice, le second a un département qui
+     * désigne une AUTRE DR (Lakota = DIVO), et il doit quand même rester à ABIDJAN.
+     */
+    public function test_hors_referentiel_corrige_l_orthographe_sans_changer_de_region(): void
+    {
+        $sansIndice = Farmer::factory()->create(['identifier' => 'FRMAB12347', 'delegation' => 'ABIDJAN.', 'departement' => null, 'agribusiness_id' => null]);
+        $autreIndice = Farmer::factory()->create(['identifier' => 'FRMAB12348', 'delegation' => 'A-BIDJAN', 'departement' => 'Lakota']);
+        $lot = '44444444-2222-3333-4444-555555555555';
+
+        $sortie = $this->lancer(['--appliquer' => true, '--hors-referentiel' => true, '--lot' => $lot]);
+
+        $this->assertStringContainsString('dont 2 corrections d orthographe', $sortie);
+        $this->assertSame('ABIDJAN', $sansIndice->fresh()->delegation);
+        $this->assertSame('ABIDJAN', $autreIndice->fresh()->delegation);
+        $this->assertSame(
+            ['orthographe', 'orthographe'],
+            DB::table('farmer_delegation_regularisations')->where('lot', $lot)->pluck('regle')->all()
+        );
+    }
+
+    /**
+     * LE CAS LE PLUS GRAVE : --matricule et --hors-referentiel combinés.
+     * DIVO est une DR valide : le matricule 02 (ABIDJAN) ne doit pas la remplacer.
+     */
+    public function test_une_dr_valide_n_est_pas_ecrasee_par_matricule_et_hors_referentiel(): void
+    {
+        $farmer = Farmer::factory()->create(['identifier' => '02380103176', 'delegation' => 'DIVO', 'departement' => null]);
+
+        $sortie = $this->lancer(['--appliquer' => true, '--hors-referentiel' => true, '--matricule' => ['02380103176']]);
+
+        $this->assertStringContainsString('0 a modifier', $sortie);
+        $this->assertSame('DIVO', $farmer->fresh()->delegation);
+    }
+
     /** --matricule restreint le périmètre et laisse une trace des valeurs d'avant. */
     public function test_le_perimetre_se_restreint_a_des_matricules_et_laisse_une_sauvegarde(): void
     {

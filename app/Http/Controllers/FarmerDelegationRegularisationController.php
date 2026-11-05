@@ -124,10 +124,27 @@ class FarmerDelegationRegularisationController extends Controller
         }
 
         // Les matricules arrivent collés depuis Excel : séparés par des retours
-        // à la ligne, des virgules ou des espaces. On ne garde que les suites de
-        // chiffres, ce qui écarte tout caractère qui n'a rien à faire là.
-        $matricules = preg_split('/[\s,;]+/', (string) ($donnees['matricules'] ?? ''), -1, PREG_SPLIT_NO_EMPTY);
-        $matricules = array_values(array_unique(array_filter($matricules, 'ctype_digit')));
+        // à la ligne, des virgules ou des espaces.
+        $saisis = preg_split('/[\s,;]+/', (string) ($donnees['matricules'] ?? ''), -1, PREG_SPLIT_NO_EMPTY);
+
+        // ⚠️ Une valeur invalide est REFUSÉE, jamais retirée en silence. Si on la
+        // retirait et qu'elle était la seule saisie, la liste deviendrait vide :
+        // pour la commande, « aucun matricule » veut dire « tous les producteurs
+        // sans DR ». Viser un producteur en traiterait alors des dizaines de milliers.
+        $invalides = array_values(array_filter($saisis, function ($saisi) {
+            return ! ctype_digit($saisi);
+        }));
+
+        if ($invalides) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Matricules refusés (chiffres uniquement) : '
+                    . implode(', ', array_slice($invalides, 0, 20))
+                    . (count($invalides) > 20 ? ', …' : ''),
+            ], 422);
+        }
+
+        $matricules = array_values(array_unique($saisis));
         sort($matricules);
         if ($matricules) {
             $options['--matricule'] = $matricules;
@@ -196,7 +213,7 @@ class FarmerDelegationRegularisationController extends Controller
         // Une écriture lancée depuis le web doit laisser une trace nominative :
         // la sortie console, elle, disparaît avec l'onglet.
         if ($appliquer) {
-            Log::warning('developer.delegations-producteurs.run: ECRITURE', [
+            Log::warning('developer.delegations-producteurs.run: ' . ($code === 0 ? 'ECRITURE' : 'ECRITURE REFUSEE'), [
                 'user_id' => auth()->id(),
                 'email' => optional(auth()->user())->email,
                 'options' => array_diff_key($options, ['--matricule' => null]),
@@ -204,6 +221,19 @@ class FarmerDelegationRegularisationController extends Controller
                 'producteurs' => $ecrits,
                 'code_sortie' => $code,
             ]);
+        }
+
+        // La commande peut se terminer normalement SANS avoir fait son travail : si
+        // une autre écriture tient le verrou, elle s'arrête avec le code 1. Répondre
+        // « succès » ferait afficher « Écriture terminée » alors que rien n'a été
+        // écrit. 409 = conflit : la demande est correcte, mais pas réalisable maintenant.
+        if ($code !== 0) {
+            return response()->json([
+                'success' => false,
+                'applique' => false,
+                'code_sortie' => $code,
+                'message' => trim($sortie) ?: 'La commande a refusé de s\'exécuter (code ' . $code . ').',
+            ], 409);
         }
 
         return response()->json([

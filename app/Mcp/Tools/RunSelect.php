@@ -37,7 +37,10 @@ class RunSelect implements Tool
             . 'At most ' . config('mcp.sql.max_rows') . " rows come back; 'truncated' tells you when there were more, so "
             . 'aggregate (COUNT, SUM, GROUP BY) instead of listing. Queries are cancelled after '
             . config('mcp.sql.query_timeout') . ' s. Personal columns (names, phones, GPS…) need the '
-            . McpAccess::PERSONAL_DATA . ' permission. Read setbc_guide first for the business rules.';
+            . McpAccess::PERSONAL_DATA . ' permission. The Telescope tables (telescope_entries: uuid, batch_id, '
+            . 'family_hash, type, content JSON, created_at; telescope_entries_tags: entry_uuid, tag) need the '
+            . McpAccess::TELESCOPE . ' permission and a lower bound on created_at (the table is about 500 GB); '
+            . 'secrets inside content are masked. Read setbc_guide first for the business rules.';
     }
 
     public function inputSchema(): array

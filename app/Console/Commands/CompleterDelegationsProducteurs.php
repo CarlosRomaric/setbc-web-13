@@ -31,6 +31,11 @@ use Illuminate\Support\Str;
  * producteur est signalé et laissé tel quel : ce n'est pas à un script de
  * trancher entre la carte et le département.
  *
+ * Une DR déjà reconnue par le référentiel n'est JAMAIS re-déduite, même si elle
+ * est citée par --matricule ou si --hors-referentiel est demandé : son orthographe
+ * peut être corrigée (« Abidjan » devient « ABIDJAN », règle « orthographe »,
+ * uniquement avec --hors-referentiel), mais on ne change pas de région.
+ *
  * Rien n'est écrit sans --appliquer ; chaque application laisse un CSV des
  * valeurs d'avant dans storage/app/relocalisations, ET une ligne par producteur
  * dans la table farmer_delegation_regularisations. C'est ce journal que la page
@@ -119,7 +124,9 @@ class CompleterDelegationsProducteurs extends Command
         $changements = [];
         $anomalies = [];
         $irresolubles = [];
-        $parRegle = ['departement' => 0, 'matricule' => 0, 'cooperative' => 0];
+        // Une clé par règle que resoudre() peut renvoyer : une règle absente d'ici
+        // ferait planter le compteur `$parRegle[...]++` (clé indéfinie).
+        $parRegle = ['departement' => 0, 'matricule' => 0, 'cooperative' => 0, 'orthographe' => 0];
         $lus = 0;
 
         $this->candidats()->chunkById(2000, function ($producteurs) use (&$changements, &$anomalies, &$irresolubles, &$parRegle, &$lus) {
@@ -135,7 +142,10 @@ class CompleterDelegationsProducteurs extends Command
                     $irresolubles[] = $p;
                     continue;
                 }
-                if (trim((string) $p->delegation) === $resolution['delegation']) {
+                // Une DR connue mais aucune règle : resoudre() dit « rien à changer ».
+                // On lit la règle plutôt que de comparer des valeurs nettoyées par
+                // trim() : cette comparaison cachait les espaces à corriger.
+                if (!$resolution['regle']) {
                     continue;
                 }
 
@@ -311,10 +321,30 @@ class CompleterDelegationsProducteurs extends Command
      */
     private function resoudre(object $p): array
     {
-        $actuelle = $this->delegationsParNom[$this->cle((string) $p->delegation)] ?? null;
-        if ($actuelle && !$this->option('hors-referentiel')) {
-            // Déjà une DR du référentiel (à la casse près) : ne rien toucher.
-            return ['delegation' => $actuelle, 'regle' => null, 'anomalie' => null];
+        $brute = trim((string) $p->delegation);
+        $actuelle = $this->delegationsParNom[$this->cle($brute)] ?? null;
+
+        if ($actuelle) {
+            // Le producteur a déjà une DR du référentiel, à l'orthographe près : on
+            // ne la re-déduit JAMAIS. Sinon, un producteur en DIVO dont le matricule
+            // commence par 02 passerait à ABIDJAN alors que sa DR est valide : le
+            // matricule dit où la carte a été émise, pas où il produit aujourd'hui.
+            //
+            // Corriger l'orthographe reste une écriture : elle n'a lieu que sur
+            // demande (--hors-referentiel). Sans cette option, on renvoie la valeur
+            // brute, ce qui fait dire à l'appelant « rien à changer » ; renvoyer le
+            // nom officiel avec une règle vide le ferait compter une règle qui
+            // n'existe pas, et la commande planterait.
+            //
+            // On compare la valeur TELLE QU'ELLE EST EN BASE, sans trim : « ABIDJAN »
+            // précédé d'une espace n'est pas la bonne écriture, même si elle y ressemble.
+            $corriger = $this->option('hors-referentiel') && (string) $p->delegation !== $actuelle;
+
+            return [
+                'delegation' => $corriger ? $actuelle : $brute,
+                'regle' => $corriger ? 'orthographe' : null,
+                'anomalie' => null,
+            ];
         }
 
         $parDepartement = $this->drParDepartement[$this->cle((string) $p->departement)] ?? null;
@@ -339,7 +369,8 @@ class CompleterDelegationsProducteurs extends Command
             return ['delegation' => $parCooperative, 'regle' => 'cooperative', 'anomalie' => null];
         }
 
-        return ['delegation' => $actuelle, 'regle' => null, 'anomalie' => null];
+        // Aucune règle ne répond : l'appelant classe le producteur en « irrésoluble ».
+        return ['delegation' => null, 'regle' => null, 'anomalie' => null];
     }
 
     /** Matricule CCC : 11 chiffres dont les deux premiers codent la DR émettrice. */
@@ -388,12 +419,13 @@ class CompleterDelegationsProducteurs extends Command
         }
 
         $this->info(sprintf(
-            '%d producteurs examines | %d a modifier (departement %d, matricule %d, cooperative %d) | %d contradictions | %d irresolubles',
+            '%d producteurs examines | %d a modifier (departement %d, matricule %d, cooperative %d) | dont %d corrections d orthographe | %d contradictions | %d irresolubles',
             $lus,
             count($changements),
             $parRegle['departement'],
             $parRegle['matricule'],
             $parRegle['cooperative'],
+            $parRegle['orthographe'],
             count($anomalies),
             count($irresolubles)
         ));

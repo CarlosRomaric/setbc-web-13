@@ -525,13 +525,18 @@
             if (!ok || !d.success) {
                 consoleSortie.textContent = d.message || 'La requête a échoué.';
                 etat.textContent = '';
+
+                // La commande a tourné mais a refusé d'écrire (verrou) : le serveur
+                // a consommé la simulation, le bouton « Écrire » doit donc se griser.
+                if (d.code_sortie !== undefined) {
+                    parametresSimules = null;
+                }
                 return;
             }
 
             // La sortie est posée telle quelle : c'est le rapport de la commande.
             consoleSortie.textContent = d.sortie || '(aucune sortie)';
-            codeSortie.textContent = 'code de sortie : ' + d.code_sortie
-                + (d.code_sortie === 0 ? '' : " — la commande a refusé d'écrire");
+            codeSortie.textContent = 'code de sortie : ' + d.code_sortie;
             etat.textContent = d.applique ? 'Écriture terminée.' : "Simulation terminée — rien n'a été modifié.";
 
             // Une simulation réussie arme le bouton pour CES paramètres ; une
