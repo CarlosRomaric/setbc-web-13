@@ -100,6 +100,20 @@ class McpSqlTest extends TestCase
         $this->assertFalse($allowed['isError'], $allowed['content'][0]['text']);
     }
 
+    public function test_telescope_reserve_a_la_permission()
+    {
+        $sql = "SELECT COUNT(*) AS n FROM telescope_entries WHERE created_at >= '2026-11-04'";
+
+        $this->actingAsMcp($this->mcpUser([McpAccess::ACCESS, McpAccess::PERSONAL_DATA]), $this->mcpClient());
+        $refused = $this->callTool('run_select', ['sql' => $sql]);
+        $this->assertTrue($refused['isError']);
+        $this->assertStringContainsString(McpAccess::TELESCOPE, $refused['content'][0]['text']);
+
+        $this->actingAsMcp($this->mcpUser([McpAccess::ACCESS, McpAccess::TELESCOPE]), $this->mcpClient());
+        $allowed = $this->callTool('run_select', ['sql' => $sql]);
+        $this->assertFalse($allowed['isError'], $allowed['content'][0]['text']);
+    }
+
     public function test_sans_compte_sql_l_outil_le_dit_sans_retomber_sur_celui_de_l_application()
     {
         config(['mcp.sql.logins.read' => ['username' => null, 'password' => null]]);

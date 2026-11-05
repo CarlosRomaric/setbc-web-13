@@ -187,8 +187,8 @@ class McpEndpointTest extends TestCase
         $this->get('/mcp')->assertStatus(405)->assertHeader('Allow', 'POST');
     }
 
-    public function test_les_permissions_mcp_sont_cinq()
+    public function test_les_permissions_mcp_sont_six()
     {
-        $this->assertCount(5, McpAccess::ALL);
+        $this->assertCount(6, McpAccess::ALL);
     }
 }
