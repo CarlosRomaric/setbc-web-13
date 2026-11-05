@@ -445,6 +445,15 @@ class ConstitutionDepuisAchatsTest extends TestCase
         $this->constitution()->creer($admin, $this->entete(), ['07242500000181']);
     }
 
+    public function test_une_cooperative_non_ouverte_est_refusee_par_le_service(): void
+    {
+        $this->acheter($this->delegueA, ['07242500000182' => 60]);
+        $this->ouvrirAuChargementDepuisAchats($this->coop, false);
+
+        $this->expectException(AuthorizationException::class);
+        $this->constitution()->creer($this->gestionnaire, $this->entete(), ['07242500000182']);
+    }
+
     // ------------------------------------------------------------------------
     // COMPLÉTER UN CHARGEMENT « EN ATTENTE »
     // ------------------------------------------------------------------------

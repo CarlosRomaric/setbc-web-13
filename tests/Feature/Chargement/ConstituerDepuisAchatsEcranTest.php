@@ -96,6 +96,25 @@ class ConstituerDepuisAchatsEcranTest extends TestCase
         Livewire::actingAs($sansCoop->fresh())->test(ConstituerDepuisAchats::class)->assertForbidden();
     }
 
+    public function test_une_cooperative_non_ouverte_est_refusee_meme_avec_la_permission(): void
+    {
+        $this->ouvrirAuChargementDepuisAchats($this->coop, false);
+        $vide = $this->chargementScanne([], 'En attente', $this->gestionnaire);
+
+        $this->actingAs($this->gestionnaire)
+            ->get(route('backend.chargements.depuis-achats'))
+            ->assertForbidden();
+
+        Livewire::actingAs($this->gestionnaire)->test(ConstituerDepuisAchats::class)->assertForbidden();
+
+        $this->actingAs($this->gestionnaire);
+        $table = new ChargementTable();
+        $actions = collect($table->columns())->first(fn ($colonne) => $colonne->text() === 'Actions');
+        $ligne = $table->query()->whereKey($vide->id)->first();
+
+        $this->assertStringNotContainsString('Compléter depuis les achats', (string) $actions->formatted($ligne, $actions));
+    }
+
     /**
      * ========================================================================
      *  ⚠️ LA PAGE /chargements NE PROPOSE PLUS « CONSTITUER DEPUIS LES ACHATS »
