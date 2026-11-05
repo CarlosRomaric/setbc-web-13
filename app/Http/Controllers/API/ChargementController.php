@@ -14,7 +14,8 @@ use App\Support\Collection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use App\Jobs\StoreChargementJob;
+use App\Services\Chargement\ChargementIntrouvable;
+use App\Services\Chargement\ClotureChargement;
 use App\Models\PurchaseItem;
 use Illuminate\Support\Facades\Redis;
 
@@ -92,20 +93,32 @@ class ChargementController extends Controller
     {
         try {
 
-            $data = $request->all();
-            $data['user_id'] = $request->user()->id;
-            StoreChargementJob::dispatch($data)->onQueue('chargement');
+            // Enregistré tout de suite : les sacs sont déjà en base depuis le
+            // scan, il ne reste que le statut (voir ClotureChargement).
+            $resultat = app(ClotureChargement::class)->enregistrer(
+                $request->user(),
+                (string) $request->get('status'),
+                $request->get('items')
+            );
 
-            $success = true;
             return response()->json([
                 'success' => true,
                 'message' => 'Les données ont bien été enregistrées.',
                 'data' => [
-                    'success' => $success,
-                    'total' => count($request->get('items'))
+                    'success' => true,
+                    'total' => count($request->get('items')),
+                    'status' => $resultat['chargement']->status,
+                    'load_quantity' => $resultat['chargement']->load_quantity,
+                    'sacs_rattrapes' => $resultat['rattrapes'],
+                    'sacs_ignores' => $resultat['ignores'],
                 ]
             ], 200);
 
+        } catch (ChargementIntrouvable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 404);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
