@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Developer;
 
+use App\Console\Commands\CompleterDelegationsProducteurs;
 use App\Models\Delegation;
 use App\Models\Farmer;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 use ZipArchive;
@@ -230,6 +232,60 @@ class FarmerDelegationRegularisationPageTest extends TestCase
 
         // 4. Une simulation ne vaut que pour UNE écriture.
         $this->lancer($dev, $ecrire)->assertStatus(422);
+    }
+
+    /**
+     * Un matricule non numérique est refusé, jamais retiré en silence : seul
+     * dans la liste, son retrait la viderait, et une liste vide veut dire
+     * « tous les producteurs sans DR ». La réponse doit aussi nommer la valeur,
+     * pour que l'utilisateur sache quoi corriger.
+     *
+     * @test
+     */
+    public function un_matricule_invalide_est_refuse_au_lieu_d_elargir_le_perimetre(): void
+    {
+        $farmer = $this->producteurSansDr();
+        $dev = $this->developpeur();
+
+        foreach (['FRMAB12346', '02990000001, FRMAB12346'] as $saisie) {
+            $reponse = $this->lancer($dev, ['matricules' => $saisie])->assertStatus(422);
+
+            $this->assertStringContainsString('FRMAB12346', $reponse->json('message'));
+        }
+
+        // La simulation refusée n'a rien armé : l'écriture reste impossible.
+        $this->lancer($dev, ['matricules' => 'FRMAB12346', 'appliquer' => true, 'confirmation' => 'REGULARISER'])
+            ->assertStatus(422);
+        $this->assertNull($farmer->fresh()->delegation);
+    }
+
+    /**
+     * Une écriture bloquée par le verrou n'est pas un succès : avant le
+     * correctif, l'écran affichait « Écriture terminée » sans rien avoir écrit.
+     *
+     * @test
+     */
+    public function une_ecriture_bloquee_par_le_verrou_n_est_pas_annoncee_comme_reussie(): void
+    {
+        $farmer = $this->producteurSansDr();
+        $dev = $this->developpeur();
+        $this->lancer($dev)->assertOk();
+
+        // On prend le verrou à la place d'une autre écriture en cours.
+        $verrou = Cache::lock(CompleterDelegationsProducteurs::VERROU, 60);
+        $this->assertTrue($verrou->get());
+
+        try {
+            $this->lancer($dev, ['appliquer' => true, 'confirmation' => 'REGULARISER'])
+                ->assertStatus(409)
+                ->assertJson(['success' => false, 'applique' => false, 'code_sortie' => 1])
+                ->assertJsonPath('message', 'Une autre ecriture est deja en cours : rien n a ete modifie. Reessayer quand elle sera terminee.');
+        } finally {
+            $verrou->release();
+        }
+
+        $this->assertNull($farmer->fresh()->delegation);
+        $this->assertSame(0, DB::table('farmer_delegation_regularisations')->where('identifier', '02990000001')->count());
     }
 
     /** @test */

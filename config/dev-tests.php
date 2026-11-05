@@ -878,7 +878,7 @@ return [
                     'file' => 'tests/Feature/Console/CompleterDelegationsProducteursTest.php',
                     'filter' => 'CompleterDelegationsProducteursTest',
                     'type' => 'feature',
-                    'count' => 11,
+                    'count' => 14,
                     'what' => "La commande farmers:completer-delegations, qui remplit farmers.delegation pour les "
                         . "producteurs qui n'en ont pas : à partir du département, puis des 2 premiers chiffres "
                         . "du matricule (comparés à delegations.identifier, « 15 » valant MAN), puis de la coopérative.",
@@ -898,6 +898,10 @@ return [
                         "⚠️ LA COURSE : une DR posée par la synchro ENTRE la lecture des candidats et l'écriture "
                             . "n'est pas écrasée, et le producteur n'entre pas au journal (le test reproduit la course "
                             . "en modifiant la base juste après la lecture).",
+                        "⚠️ Une DR déjà reconnue par le référentiel n'est jamais re-déduite : même citée par "
+                            . "--matricule avec --hors-referentiel, DIVO ne devient pas ABIDJAN à cause du matricule.",
+                        "Une DR valide mais mal écrite (« Abidjan ») ne fait plus planter la commande : elle reste "
+                            . "intacte par défaut, et --hors-referentiel corrige son orthographe sans changer de région.",
                     ],
                 ],
 
@@ -906,7 +910,7 @@ return [
                     'file' => 'tests/Feature/Developer/FarmerDelegationRegularisationPageTest.php',
                     'filter' => 'FarmerDelegationRegularisationPageTest',
                     'type' => 'feature',
-                    'count' => 10,
+                    'count' => 12,
                     'what' => "La page /developer/delegations-producteurs : lancer la commande, suivre le journal "
                         . "des producteurs régularisés, l'exporter en Excel.",
                     'why' => "La page écrit en base sur simple formulaire : ce qui la sépare d'une écriture "
@@ -924,6 +928,33 @@ return [
                             . "pas seulement le bouton grisé) ; l'ordre des cases ne compte pas ; une simulation ne "
                             . "vaut que pour une écriture.",
                         "L'export ne laisse aucun fichier vide (tempnam) dans le dossier temporaire.",
+                        "⚠️ Un matricule non numérique est refusé (422) en le nommant : retiré en silence, il "
+                            . "viderait la liste, et une liste vide veut dire « tous les producteurs sans DR ».",
+                        "Une écriture bloquée par le verrou répond 409 : l'écran n'annonce plus « Écriture "
+                            . "terminée » alors que rien n'a été écrit.",
+                    ],
+                ],
+
+                'delegations-producteurs-bords' => [
+                    'name' => "Délégations des producteurs : cas limites de l'écran",
+                    'file' => 'tests/Feature/Developer/FarmerDelegationRegularisationBordsTest.php',
+                    'filter' => 'FarmerDelegationRegularisationBordsTest',
+                    'type' => 'feature',
+                    'count' => 10,
+                    'what' => "Ce qu'un utilisateur fait sans le vouloir sur /developer/delegations-producteurs : coller "
+                        . "depuis Excel, se tromper de saisie, relancer après un refus.",
+                    'why' => "Une saisie ordinaire ne doit ni élargir le périmètre d'une écriture de masse, ni "
+                        . "provoquer une erreur 500, ni perdre le travail déjà fait.",
+                    'guards' => [
+                        "Un collage Excel (retours Windows, tabulations, doublons) désigne le bon périmètre.",
+                        "Une espace insécable ou un accent donne un refus lisible, jamais une erreur 500.",
+                        "Le message de refus cite 20 valeurs au plus.",
+                        "Un tableau ou un texte trop long est arrêté par la validation.",
+                        "Une saisie refusée n'efface pas la simulation précédente.",
+                        "Après un refus du verrou, il faut simuler de nouveau avant d'écrire.",
+                        "La correction d'orthographe garde la valeur d'avant au journal et s'affiche à l'écran.",
+                        "Une DR précédée d'une espace est nettoyée avec --hors-referentiel.",
+                        "Un pré-enregistré (KYC -2), dont l'id est le matricule, est bien traité.",
                     ],
                 ],
 
