@@ -935,6 +935,29 @@ return [
                     ],
                 ],
 
+                'delegations-producteurs-bords' => [
+                    'name' => "Délégations des producteurs : cas limites de l'écran",
+                    'file' => 'tests/Feature/Developer/FarmerDelegationRegularisationBordsTest.php',
+                    'filter' => 'FarmerDelegationRegularisationBordsTest',
+                    'type' => 'feature',
+                    'count' => 10,
+                    'what' => "Ce qu'un utilisateur fait sans le vouloir sur /developer/delegations-producteurs : coller "
+                        . "depuis Excel, se tromper de saisie, relancer après un refus.",
+                    'why' => "Une saisie ordinaire ne doit ni élargir le périmètre d'une écriture de masse, ni "
+                        . "provoquer une erreur 500, ni perdre le travail déjà fait.",
+                    'guards' => [
+                        "Un collage Excel (retours Windows, tabulations, doublons) désigne le bon périmètre.",
+                        "Une espace insécable ou un accent donne un refus lisible, jamais une erreur 500.",
+                        "Le message de refus cite 20 valeurs au plus.",
+                        "Un tableau ou un texte trop long est arrêté par la validation.",
+                        "Une saisie refusée n'efface pas la simulation précédente.",
+                        "Après un refus du verrou, il faut simuler de nouveau avant d'écrire.",
+                        "La correction d'orthographe garde la valeur d'avant au journal et s'affiche à l'écran.",
+                        "Une DR précédée d'une espace est nettoyée avec --hors-referentiel.",
+                        "Un pré-enregistré (KYC -2), dont l'id est le matricule, est bien traité.",
+                    ],
+                ],
+
                 'campaign' => [
                     'name' => 'Campagne en cours',
                     'file' => 'tests/Feature/Campaign/CurrentCampaignTest.php',

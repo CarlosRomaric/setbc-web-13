@@ -142,7 +142,10 @@ class CompleterDelegationsProducteurs extends Command
                     $irresolubles[] = $p;
                     continue;
                 }
-                if (trim((string) $p->delegation) === $resolution['delegation']) {
+                // Une DR connue mais aucune règle : resoudre() dit « rien à changer ».
+                // On lit la règle plutôt que de comparer des valeurs nettoyées par
+                // trim() : cette comparaison cachait les espaces à corriger.
+                if (!$resolution['regle']) {
                     continue;
                 }
 
@@ -332,7 +335,10 @@ class CompleterDelegationsProducteurs extends Command
             // brute, ce qui fait dire à l'appelant « rien à changer » ; renvoyer le
             // nom officiel avec une règle vide le ferait compter une règle qui
             // n'existe pas, et la commande planterait.
-            $corriger = $this->option('hors-referentiel') && $brute !== $actuelle;
+            //
+            // On compare la valeur TELLE QU'ELLE EST EN BASE, sans trim : « ABIDJAN »
+            // précédé d'une espace n'est pas la bonne écriture, même si elle y ressemble.
+            $corriger = $this->option('hors-referentiel') && (string) $p->delegation !== $actuelle;
 
             return [
                 'delegation' => $corriger ? $actuelle : $brute,
