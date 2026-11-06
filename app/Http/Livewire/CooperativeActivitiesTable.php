@@ -51,8 +51,38 @@ class CooperativeActivitiesTable extends Component
 
     public function mount($agribusinessId, $agribusinessReference)
     {
+        $this->reserverAuxDeveloppeurs();
+
         $this->agribusinessId = $agribusinessId;
         $this->agribusinessReference = $agribusinessReference;
+    }
+
+    /**
+     * Rôle DEVELOPER exigé, comme sur CooperativeMonitoringController.
+     *
+     * Contrôlé à chaque requête et pas seulement au montage : les requêtes
+     * Livewire suivantes (filtres, pagination) arrivent sur /livewire/message
+     * sans repasser par le contrôleur ni par la route de la page.
+     */
+    public function hydrate()
+    {
+        $this->reserverAuxDeveloppeurs();
+    }
+
+    /**
+     * La coopérative est fixée au montage : une propriété publique Livewire
+     * est modifiable depuis le navigateur, on refuse de la changer ensuite.
+     */
+    public function updatingAgribusinessId()
+    {
+        abort(403);
+    }
+
+    private function reserverAuxDeveloppeurs(): void
+    {
+        $user = auth()->user();
+
+        abort_unless($user && $user->hasRole('DEVELOPER'), 403, 'Access denied. DEVELOPER role required.');
     }
 
     public function updatingActivityType()
