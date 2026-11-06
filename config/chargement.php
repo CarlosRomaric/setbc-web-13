@@ -69,6 +69,8 @@ return [
         'SC130019', // ISCCB
         'SC130240', // ECAO
         'SC130151', // SOCAS CI
+        // TEST (coopérative de test en production, référence « Exercitation invento »)
+        'EXERCITATION INVENTO', // ALYSSA BRIDGES — en majuscules : coopOuverte() compare strtoupper(reference)
     ],
 
 ];
