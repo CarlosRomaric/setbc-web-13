@@ -101,9 +101,10 @@ class CooperativeActivitiesTable extends Component
 
     public function render()
     {
-        $query = MonitoringActivity::whereHas('user', function ($q) {
-            $q->where('agribusiness_id', $this->agribusinessId);
-        })->with(['user:id,firstname,lastname,email']);
+        // Filtre direct sur la colonne (indexée), pas de whereHas('user') :
+        // voir Agribusiness::monitoringActivities().
+        $query = MonitoringActivity::where('agribusiness_id', $this->agribusinessId)
+            ->with(['user:id,firstname,lastname,email']);
 
         // Apply filters
         if ($this->activityType) {

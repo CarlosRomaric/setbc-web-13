@@ -105,7 +105,11 @@ class Agribusiness extends Resource
 
             HasMany::make('Chargements', 'chargements', Chargement::class),
 
-            HasMany::make('Monitoring Activities', 'monitoringActivities', MonitoringActivity::class),
+            // Pas de liste « Monitoring Activities » ici : Nova la trie par id
+            // décroissant et SQL Server parcourait toute la table (98 Go) pour
+            // trouver 5 lignes de la coopérative — 233 Go lus et 55 s par
+            // affichage, constaté le 06/11/2026. La page dédiée ci-dessous,
+            // filtrée et paginée, la remplace.
 
             // Link to dedicated monitoring page (DEVELOPER role only)
             Text::make('Monitoring Page', function () {

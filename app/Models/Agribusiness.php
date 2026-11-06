@@ -285,16 +285,18 @@ class Agribusiness extends Model
         return $this->hasMany(Reclamation::class);
     }
 
+    /**
+     * Activités de monitoring de la coopérative, par la colonne
+     * monitoring_activities.agribusiness_id (posée à l'écriture depuis la
+     * coopérative de l'utilisateur, voir MonitoringService) et son index.
+     *
+     * Ne PAS repasser par « users » (hasManyThrough / whereHas('user')) : la
+     * jointure empêche SQL Server d'utiliser l'index et lui fait parcourir
+     * toute la table.
+     */
     public function monitoringActivities()
     {
-        return $this->hasManyThrough(
-            MonitoringActivity::class,
-            User::class,
-            'agribusiness_id', // Foreign key on users table
-            'user_id',          // Foreign key on monitoring_activities table
-            'id',               // Local key on agribusinesses table
-            'id'                // Local key on users table
-        );
+        return $this->hasMany(MonitoringActivity::class, 'agribusiness_id', 'id');
     }
 
     /**
