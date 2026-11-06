@@ -87,6 +87,14 @@ class Kernel extends ConsoleKernel
         // Exports que le mail n'a pas pu livrer : effacés à expiration (7 jours).
         $schedule->command('export-files:purge')->dailyAt('03:00');
 
+        // Journal monitoring_activities : efface au-delà d'un an, les plus
+        // anciennes d'abord, plafonné par passage (voir la commande). La nuit,
+        // quand il n'y a presque pas d'achats.
+        $schedule->command('monitoring-activities:purge')
+            ->dailyAt('03:30')
+            ->withoutOverlapping(60)
+            ->runInBackground();
+
         // Carnets utilisés avant la création de leur lot : à régulariser par
         // « sealed:create ». N'envoie rien s'il n'y a rien à signaler.
         $schedule->command('sealeds:auto-created-report')->dailyAt('07:30');
