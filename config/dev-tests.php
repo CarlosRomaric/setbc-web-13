@@ -98,6 +98,43 @@ return [
                     ],
                 ],
 
+                'forgot-password-flow' => [
+                    'name' => 'Mot de passe oublié — web et code SMS mobile',
+                    'file' => 'tests/Feature/Auth/ForgotPasswordFlowTest.php',
+                    'filter' => 'ForgotPasswordFlowTest',
+                    'type' => 'feature',
+                    'count' => 35,
+                    'what' => "Le lien reçu par e-mail (ouverture, rejeu, nouvelle demande, limite de débit) et la réinitialisation "
+                        . "par code SMS de l'API mobile, qui n'avait aucun test.",
+                    'why' => "Recette du 09/11/2026. Ces tests sont verts : s'ils passent au rouge, c'est une régression.",
+                    'guards' => [
+                        "Une nouvelle demande rend l'ancien lien inutilisable.",
+                        "Un lien ou un code SMS ne sert qu'une seule fois.",
+                        "Le code SMS d'un utilisateur ne permet pas de changer le mot de passe d'un autre.",
+                        "⚠️ Force brute : 5 codes faux détruisent le code, sur verify comme sur reset, et les demandes de code sont plafonnées à 5 par numéro.",
+                        "Le blocage d'un numéro ne touche pas les autres agents derrière la même IP.",
+                        "L'empreinte du mot de passe ne voyage pas dans la file Redis visible depuis Horizon.",
+                        "password/forgot et phone-code/{phone} répondent pareil pour un compte connu ou inconnu, blocage compris.",
+                    ],
+                ],
+
+                'forgot-password-sessions' => [
+                    'name' => 'Mot de passe oublié — coupure des accès',
+                    'file' => 'tests/Feature/Auth/ForgotPasswordSessionsTest.php',
+                    'filter' => 'ForgotPasswordSessionsTest',
+                    'type' => 'feature',
+                    'count' => 10,
+                    'what' => "Après une réinitialisation, les sessions web, les jetons de l'API et le cookie "
+                        . "« se souvenir de moi » ne donnent plus accès au compte.",
+                    'why' => "Un voleur de mot de passe gardait sa session et ses jetons, même après la réinitialisation.",
+                    'guards' => [
+                        "Les trois chemins de réinitialisation révoquent tous les jetons du compte, et seulement les siens.",
+                        "Un code SMS faux ne déconnecte personne.",
+                        "Une session ouverte avant le changement renvoie à la connexion du back-office.",
+                        "Changer son mot de passe en étant connecté ne déconnecte pas de la session en cours.",
+                    ],
+                ],
+
                 'password-enforcement' => [
                     'name' => 'Où la politique de mot de passe s\'applique — et où pas',
                     'file' => 'tests/Feature/Auth/PasswordPolicyEnforcementTest.php',

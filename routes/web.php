@@ -118,11 +118,10 @@
             Route::get('/inscription-indisponible', [CooperativeSignupController::class, 'inscriptionIndisponible'])->name('auth.signup-unavailable');
             Route::post('/check-matricule', [CooperativeSignupController::class, 'checkMatricule'])->name('auth.checkMatricule');
             Route::post('login', [LoginController::class, 'login'])->name('auth.login');
-            Route::post('forget', [PasswordController::class, 'forget'])->name('auth.forget');
+            Route::post('forget', [PasswordController::class, 'forget'])->middleware('throttle:password-forgot')->name('auth.forget');
             Route::post('restore', [PasswordController::class, 'restore'])->name('auth.restore');
             Route::post('ajax_departement', [DepartementController::class, 'byDelegation'])->name('auth.ajax_departement');
             Route::get('password-reset', [ResetPasswordController::class, 'passwordReset'])->name('users.password-reset.form');
-            Route::post('password-reset', [ResetPasswordController::class, 'changePassword'])->name('users.password-reset');
             Route::post('password-reset', [ResetPasswordController::class, 'changePassword'])->name('users.password-reset');
         });
 
