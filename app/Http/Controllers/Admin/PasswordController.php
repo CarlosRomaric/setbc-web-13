@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Notifications\Password\PasswordForgotNotification;
 use App\Notifications\Password\PasswordResetNotification;
 use App\Services\Auth\PasswordPolicy;
+use App\Services\Auth\UserAccessRevoker;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -215,9 +216,11 @@ class PasswordController extends Controller
      * majuscule et un chiffre, l'autre non. Il suffisait donc de passer par son
      * profil pour contourner la règle stricte.
      */
-    public function restore(Request $request, PasswordPolicy $policy)
+    public function restore(Request $request, PasswordPolicy $policy, UserAccessRevoker $revoker)
     {
-        $password = $request->get('password');
+        // Une requête forgée peut envoyer un tableau (password[]=…), que la
+        // politique, typée « chaîne », ferait planter. On le traite comme vide.
+        $password = is_string($request->get('password')) ? $request->get('password') : null;
 
         if (! $policy->isValid($password)) {
             return redirect()->back()->with([
@@ -236,19 +239,29 @@ class PasswordController extends Controller
         // On retrouve la demande grâce au jeton contenu dans le lien de l'e-mail.
         // firstOrFail() lève une erreur 404 si le jeton n'existe pas : un lien
         // inventé de toutes pièces ne mène donc nulle part.
+        abort_unless(is_string($request->get('token')), 404);
         $passwordReset = PasswordReset::where("token", $request->get('token'))->firstOrFail();
 
         // Le lien n'est valable que 24 h. Sans cette limite, un e-mail oublié dans
         // une boîte mail resterait une porte d'entrée ouverte pour toujours.
-        if (Carbon::now()->diffInHours(Carbon::parse($passwordReset->created_at)) > 24) {
+        if ($passwordReset->isExpired()) {
             return back()->with([
                 'status' => 'error',
-                'message' => 'Compte introuvable, veuillez vérifier votre adresse mail ou inscrivez-vous.'
+                'message' => 'Le lien a expiré, veuillez effectuer une nouvelle demande.'
             ]);
         }
 
         $user = User::where('email', $passwordReset->email)->firstOrFail();
-        $user->update(['password' => bcrypt($password)]);
+        $user->password = bcrypt($password);
+
+        // Le mot de passe provisoire vient d'être remplacé : sans cela, la
+        // connexion suivante imposerait encore un changement inutile.
+        // Affectation directe car first_activation n'est pas dans $fillable.
+        $user->first_activation = false;
+        $user->save();
+
+        // Si le compte avait été volé, le voleur ne doit pas rester connecté.
+        $revoker->revokeAll($user);
 
         // Le jeton a servi : on le supprime pour qu'il ne puisse pas resservir.
         // C'est essentiel — sans ça, le même lien permettrait de reprendre la main

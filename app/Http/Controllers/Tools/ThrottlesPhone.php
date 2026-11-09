@@ -81,8 +81,7 @@ trait ThrottlesPhone
      */
     protected function clearPasswordResetAttempts(Request $request, $phone)
     {
-        $key = Str::transliterate(Str::lower($phone).'|'.$request->ip());
-        $this->limiter()->clear($key);
+        $this->limiter()->clear($this->phoneThrottleKey($phone));
     }
 
     /**
@@ -104,7 +103,22 @@ trait ThrottlesPhone
      */
     protected function throttleKey(Request $request)
     {
-        return Str::transliterate(Str::lower($request->input('phone')).'|'.$request->ip());
+        // Le numéro arrive dans l'URL (phone-code/{phone}), pas dans les champs de
+        // la requête : input('phone') seul renvoyait null, et le compteur était
+        // alors partagé par tous les agents sortant par la même IP.
+        return $this->phoneThrottleKey($request->route('phone') ?? $request->input('phone'));
+    }
+
+    /**
+     * Une seule fabrique de clé, pour que le blocage et le déblocage visent
+     * forcément le même compteur.
+     *
+     * La clé dépend du numéro SEUL, sans l'IP : changer d'IP ne doit pas redonner
+     * de nouvelles demandes de code à celui qui cherche à forcer un compte.
+     */
+    private function phoneThrottleKey($phone): string
+    {
+        return 'phone-code-requests:' . Str::transliterate(Str::lower((string) $phone));
     }
 
     /**
