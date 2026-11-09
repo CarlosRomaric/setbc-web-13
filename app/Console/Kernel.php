@@ -38,6 +38,12 @@ class Kernel extends ConsoleKernel
         // Ne fait rien quand personne n'a ouvert l'écran depuis 3 h.
         $schedule->command('kpi:warm-statistics')->everyMinute()->withoutOverlapping(15)->runInBackground();
 
+        // Tableau de bord (/tableau-bord) : recalcule d'avance les cartes des
+        // profils nationaux et DELEGATION consultés depuis 24 h, une carte à la
+        // fois (voir App\Services\Dashboard\DashboardKpiCache). Coupe-circuit :
+        // DASHBOARD_KPI_CACHE=false.
+        $schedule->command('dashboard:warm-kpis')->everyTenMinutes()->withoutOverlapping(15)->runInBackground();
+
         // Règlement des transferts mobile money producteurs (backoff géré par la commande)
         $schedule->command('farmer-payouts:check-status')->everyTwoMinutes()->withoutOverlapping();
 

@@ -537,3 +537,65 @@ document.addEventListener('livewire:load', function () {
         loadStatsData();
     });
 });
+
+// ============================================================================
+//  FRAÎCHEUR DES CARTES — « Chiffres calculés à HH:MM » + « Actualiser »
+// ============================================================================
+//
+// Pour les profils nationaux et DELEGATION, les cartes sont calculées d'avance
+// toutes les 10 minutes (dashboard:warm-kpis) et servies depuis le cache. Le
+// serveur joint alors à chaque réponse l'heure de son calcul (en-tête
+// X-Kpi-Calcule-A). On affiche la plus ancienne : un chiffre en cache ne doit
+// JAMAIS paraître plus frais qu'il ne l'est (raison du retrait du cache le
+// 16/10/2026, commit 439e6203). Sans en-tête (profil coopérative, calcul
+// direct), rien ne s'affiche.
+var kpiForcerRecalcul = false;
+var kpiPlusAncien = null;
+
+$.ajaxPrefilter(function (options) {
+    if (kpiForcerRecalcul && /^\/(calculate-|purchase-stats)/.test(options.url)) {
+        options.url += (options.url.indexOf('?') === -1 ? '?' : '&') + 'fresh=1';
+    }
+});
+
+$(document).ajaxComplete(function (event, xhr) {
+    var calculeA = xhr.getResponseHeader('X-Kpi-Calcule-A');
+    if (!calculeA) {
+        return;
+    }
+    var date = new Date(calculeA);
+    if (isNaN(date.getTime())) {
+        return;
+    }
+    if (!kpiPlusAncien || date < kpiPlusAncien) {
+        kpiPlusAncien = date;
+    }
+    afficherFraicheurKpis();
+});
+
+function afficherFraicheurKpis() {
+    var bloc = document.getElementById('kpi-fraicheur');
+    var texte = document.getElementById('kpi-fraicheur-texte');
+    if (!bloc || !texte || !kpiPlusAncien) {
+        return;
+    }
+    var heure = kpiPlusAncien.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    var minutes = Math.max(0, Math.floor((Date.now() - kpiPlusAncien.getTime()) / 60000));
+    texte.textContent = 'Chiffres calculés à ' + heure
+        + (minutes > 0 ? ' (il y a ' + minutes + ' min)' : '');
+    bloc.style.display = '';
+}
+
+// Recalcule toutes les cartes tout de suite, sans passer par le cache.
+function actualiserKpis() {
+    kpiForcerRecalcul = true;
+    kpiPlusAncien = null;
+    try {
+        loadStatsData();
+    } finally {
+        kpiForcerRecalcul = false;
+    }
+}
+
+// « il y a N min » avance tout seul si l'écran reste ouvert.
+setInterval(afficherFraicheurKpis, 60000);
