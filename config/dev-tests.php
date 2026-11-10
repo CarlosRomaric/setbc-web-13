@@ -721,6 +721,26 @@ return [
                     ],
                 ],
 
+                'farmer-phone-list' => [
+                    'name' => 'Liste des numéros de tous les producteurs de la plateforme',
+                    'file' => 'tests/Feature/Api/FarmerPhoneListTest.php',
+                    'filter' => 'FarmerPhoneListTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "GET /api/v1/farmers/phones/archive sert aux TPE un zip (farmer-phones.json) des "
+                        . "numéros de TOUS les producteurs de la plateforme, quelle que soit la DR, sans doublon, "
+                        . "préparé toutes les heures par « zip:farmer-phones ».",
+                    'why' => "Nouvelle API exposant des données personnelles : son contenu et son accès "
+                        . "(jeton obligatoire) doivent être verrouillés dès le premier jour.",
+                    'guards' => [
+                        "Toute la plateforme, y compris les autres départements et DR (décision métier du 2026-11-10).",
+                        "Un seul fichier farmer-phones.json ; fiches bloquées (« 99… ») et fiches sans numéro exclues ; un numéro partagé par deux fiches n'apparaît qu'une fois.",
+                        "Aucun numéro perdu ni répété à la jonction de deux paquets de lecture (5001 numéros).",
+                        "401 sans jeton, application/zip + Last-Modified avec jeton, 404 tant qu'il n'a pas été généré.",
+                        "L'ancienne liste paginée GET /api/v1/farmers/phones n'existe plus (404).",
+                    ],
+                ],
+
                 'alerte-heure-tpe' => [
                     'name' => 'Alerte « heure du TPE non synchronisée » — une par TPE et par jour',
                     'file' => 'tests/Feature/Api/AlerteHeureTpeTest.php',
