@@ -251,7 +251,10 @@ class PurchaseController extends Controller
         //$farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
 
 
-        if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
+        // Un en-tête SANS sacs n'est pas un achat effectué : c'est une requête morte
+        // en route (voir PreventSameRequestSync::isAbandonedPurchase). On le laisse
+        // compléter : firstOrCreate plus bas reprend cet en-tête et y ajoute les sacs.
+        if (Purchase::where('reference_synchro', '=', $request->get('id'))->whereHas('purchaseItems')->exists()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Le paiement de la pesée a bien été effectué.',

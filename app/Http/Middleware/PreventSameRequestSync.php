@@ -38,8 +38,9 @@ class PreventSameRequestSync
             // Log::info("Hash already exists in Redis: " . $hash);
             
             // Check if this is a PAYEE purchase with no items that should be allowed to pass
-            $shouldAllowUpdate = $this->shouldAllowPurchaseUpdate($request);
-            
+            $shouldAllowUpdate = $this->shouldAllowPurchaseUpdate($request)
+                || $this->isAbandonedPurchase($request);
+
             if ($shouldAllowUpdate) {
                 // Log::info("Allowing PAYEE purchase with no items to proceed for update: " . $hash);
             } else {
@@ -351,6 +352,33 @@ class PreventSameRequestSync
      * Check if a purchase should be allowed to proceed even if hash exists
      * Allows PAYEE purchases with no purchase items to be updated
      */
+    /**
+     * UN ACHAT ABANDONNÉ À MI-CHEMIN DOIT POUVOIR ÊTRE RENVOYÉ.
+     *
+     * La clé hash: est posée AVANT le traitement et n'expire pas. Quand la 1re
+     * requête meurt après l'en-tête de l'achat mais avant ses sacs (FPM la tue à
+     * 300 s — 489 achats à 0 kg le 10/11/2026, écritures SQL figées), chaque
+     * renvoi du terminal prenait 429 et l'achat restait vide à jamais.
+     *
+     * On laisse passer le renvoi si l'en-tête du même id terminal existe SANS
+     * aucun sac et date de plus de 7 min : la 1re requête est alors forcément
+     * morte (request_terminate_timeout = 300 s ; created_at est tronqué à la
+     * minute). Avant ce délai elle peut être encore en cours, et la laisser
+     * passer doublerait les sacs.
+     */
+    private function isAbandonedPurchase(Request $request): bool
+    {
+        $id = $request->input('id');
+        if (empty($id)) {
+            return false;
+        }
+
+        return Purchase::where('reference_synchro', $id)
+            ->where('created_at', '<=', Carbon::now()->subMinutes(7))
+            ->whereDoesntHave('purchaseItems')
+            ->exists();
+    }
+
     private function shouldAllowPurchaseUpdate(Request $request)
     {
         $userId = $request->input('user_id');
