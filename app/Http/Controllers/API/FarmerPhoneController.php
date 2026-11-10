@@ -48,8 +48,8 @@ class FarmerPhoneController extends Controller
             // déploiement) : « php artisan zip:farmer-phones » le crée.
             return response()->json([
                 'success' => false,
-                'message' => 'Farmer phones file not generated yet.',
-            ], 404);
+                'message' => "La liste des numéros n'est pas encore disponible. Réessayez plus tard.",
+            ], 404, [], JSON_UNESCAPED_UNICODE); // accents lisibles tels quels
         }
 
         $response = response()->download(

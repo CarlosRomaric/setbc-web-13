@@ -726,7 +726,7 @@ return [
                     'file' => 'tests/Feature/Api/FarmerPhoneListTest.php',
                     'filter' => 'FarmerPhoneListTest',
                     'type' => 'feature',
-                    'count' => 11,
+                    'count' => 15,
                     'what' => "GET /api/v1/farmers/phones/archive sert aux TPE un zip (farmer-phones.json) des "
                         . "numéros de TOUS les producteurs de la plateforme, quelle que soit la DR, sans doublon, "
                         . "préparé toutes les heures par « zip:farmer-phones ».",
@@ -743,6 +743,9 @@ return [
                         "Recette du 2026-11-10 : une régénération pendant un téléchargement en cours réussit (échouait sous Windows).",
                         "Recette du 2026-11-10 : une version effacée pendant son téléchargement ne fait plus répondre 500 à tous les TPE.",
                         "Les .tmp d'une génération interrompue (plus d'une heure) sont effacés ; un .tmp récent (génération en cours) est conservé.",
+                        "Erreurs en français, forme {success:false, message} : 401, 404, 429 (avec Retry-After), 500 sans détail technique en QA/PROD.",
+                        "401 en JSON même sans en-tête Accept (avant : redirection 302 vers une page HTML).",
+                        "Le reste de l'API garde le message Laravel d'origine (« Unauthenticated. »).",
                     ],
                 ],
 

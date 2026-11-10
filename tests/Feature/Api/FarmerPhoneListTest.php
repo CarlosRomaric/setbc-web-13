@@ -110,11 +110,57 @@ class FarmerPhoneListTest extends TestCase
     }
 
     /** @test */
-    public function sans_jeton_le_zip_est_refuse(): void
+    public function sans_jeton_le_zip_est_refuse_avec_un_message_en_francais(): void
     {
         (new BuildFarmerPhonesZip())->run();
 
-        $this->getJson(self::URL)->assertStatus(401);
+        $this->getJson(self::URL)
+            ->assertStatus(401)
+            ->assertExactJson([
+                'success' => false,
+                'message' => "Votre session a expiré ou votre jeton n'est pas valide. Reconnectez-vous.",
+            ]);
+    }
+
+    /** @test */
+    public function sans_en_tete_accept_le_tpe_recoit_quand_meme_un_401_json(): void
+    {
+        // Sans « Accept: application/json », Laravel répondait par une redirection
+        // 302 vers une page HTML : le TPE aurait tenté de dézipper du HTML.
+        $this->get(self::URL) // get() et non getJson() : aucun en-tête Accept
+            ->assertStatus(401)
+            ->assertJson(['success' => false]);
+    }
+
+    /** @test */
+    public function trop_d_appels_donnent_un_429_en_francais_avec_retry_after(): void
+    {
+        // La limite générale de l'API est de 60 appels par minute et par utilisateur.
+        (new BuildFarmerPhonesZip())->run();
+        $this->agentDuDepartement();
+        for ($i = 0; $i < 60; $i++) {
+            $this->get(self::URL)->assertOk();
+        }
+
+        $reponse = $this->getJson(self::URL)->assertStatus(429)->assertJson(['success' => false]);
+
+        $retryAfter = $reponse->headers->get('Retry-After');
+        $this->assertNotNull($retryAfter, 'Le TPE doit savoir combien de temps attendre.');
+        $this->assertSame("Trop de requêtes. Réessayez dans {$retryAfter} secondes.", $reponse->json('message'));
+    }
+
+    /** @test */
+    public function une_erreur_serveur_renvoie_un_message_en_francais_sans_detail_technique(): void
+    {
+        config(['app.debug' => false]); // comme en QA/PROD
+        $this->agentDuDepartement();
+        Storage::shouldReceive('disk')->andThrow(new \RuntimeException('disque illisible C:\\secret'));
+
+        $reponse = $this->getJson(self::URL)->assertStatus(500)->assertExactJson([
+            'success' => false,
+            'message' => 'Une erreur est survenue sur le serveur. Réessayez plus tard.',
+        ]);
+        $this->assertStringNotContainsString('secret', $reponse->getContent());
     }
 
     /** @test */
@@ -138,7 +184,10 @@ class FarmerPhoneListTest extends TestCase
 
         $this->getJson(self::URL)
             ->assertStatus(404)
-            ->assertJson(['success' => false]);
+            ->assertExactJson([
+                'success' => false,
+                'message' => "La liste des numéros n'est pas encore disponible. Réessayez plus tard.",
+            ]);
     }
 
     /** @test */
@@ -267,6 +316,21 @@ class FarmerPhoneListTest extends TestCase
         // erreur, car elle exposerait les mêmes numéros sans passer par le fichier.
         $this->agentDuDepartement();
 
-        $this->getJson('/api/v1/farmers/phones')->assertNotFound();
+        $this->getJson('/api/v1/farmers/phones')
+            ->assertNotFound()
+            ->assertExactJson([
+                'success' => false,
+                'message' => "Cette adresse n'existe pas. Utilisez GET /api/v1/farmers/phones/archive.",
+            ]);
+    }
+
+    /** @test */
+    public function les_messages_en_francais_ne_touchent_pas_le_reste_de_l_api(): void
+    {
+        // Les autres routes gardent le message Laravel d'origine : l'application
+        // mobile peut s'appuyer dessus ailleurs.
+        $this->getJson('/api/v1/farmers')
+            ->assertStatus(401)
+            ->assertExactJson(['message' => 'Unauthenticated.']);
     }
 }
