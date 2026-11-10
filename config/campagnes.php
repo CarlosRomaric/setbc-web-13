@@ -25,6 +25,7 @@ return [
     'codes' => [
         '2324',  // Campagne 2023-2024
         '2425',  // Campagne 2024-2025
+        '2627',  // Campagne 2026-2027
     ],
 
 ];

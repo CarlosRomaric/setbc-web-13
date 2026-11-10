@@ -134,7 +134,7 @@ class ExportExcelTransactions extends Command
         Mail::send([], [], function ($message) use ($csvFilePath, $starting_date, $ending_date) {
             $message->to([
                 'i.fleifel@panelys.com',
-                'e.botcheme@panelys.com'
+                'a.nadou@push-ci.com'
             ])->subject('SETBC | Rapport Transactions (' . date('d/m/Y', strtotime($starting_date)) . ' - ' . date('d/m/Y', strtotime($ending_date)) . ')')
                 ->attach($csvFilePath);
         });
