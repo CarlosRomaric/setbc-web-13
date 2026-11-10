@@ -63,6 +63,26 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by(optional($request->user())->id ?: $request->ip());
         });
 
+        /**
+         * Formulaire public « mot de passe oublié » : 3 demandes par 10 minutes.
+         *
+         * La clé est l'ADRESSE, pas l'IP : ce qu'on protège, c'est la boîte mail
+         * visée (et notre quota d'envoi SES). Le compteur s'applique aussi aux
+         * adresses inconnues : la limite ne révèle donc pas si un compte existe.
+         */
+        RateLimiter::for('password-forgot', function (Request $request) {
+            $email = $request->input('email');
+
+            return Limit::perMinutes(10, 3)
+                ->by('password-forgot:' . (is_string($email) ? mb_strtolower(trim($email)) : $request->ip()))
+                ->response(function () {
+                    session()->now('status', 'error');
+                    session()->now('message', 'Trop de demandes pour cette adresse. Veuillez réessayer dans quelques minutes.');
+
+                    return response()->view('backend.auth.forget', [], 429);
+                });
+        });
+
         // Serveur MCP : par utilisateur (posé par McpAuthenticate, qui passe avant).
         RateLimiter::for('mcp', function (Request $request) {
             return Limit::perMinute(config('mcp.requests_per_minute'))

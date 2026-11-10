@@ -92,16 +92,23 @@
 {{--                        </span>--}}
                     </div>
                 @endif
+                @if(!empty($messages))
+                    {{-- Lien inconnu ou déjà utilisé : inutile de faire remplir le formulaire. --}}
+                    <div class="bg-red-400 border border-red-400 text-white px-4 py-3 my-2 rounded relative max-w-3xl" role="alert">
+                        <span class="block sm:inline">{{ $messages['message'] }}</span>
+                    </div>
+                    <p class="text-center mt-4"><a href="{{ route('backend.auth.showForgetForm') }}">Faire une nouvelle demande</a></p>
+                @else
                 <form method="post" action="{{ route('backend.auth.restore') }}" class="pt-6 pb-8 m-2 ">
                     @csrf
-                   <input value="{{$_GET['token']}}" name="token" type="hidden" >
+                   <input value="{{ request('token') }}" name="token" type="hidden" >
                     <h1 class="font-bold title">Nouveau mot de passe</h1>
-                        <input class="form-control"
+                        <input class="form-control" type="password" autocomplete="new-password"
                                id="password" name="password" value="" placeholder="Mot de passe" minlength="8" required>
                         @if($errors->has('password'))
                             <p class="text-red-500 text-sm">{{ $errors->first('email') }}</p>
                         @endif
-                        <input class="form-control"
+                        <input class="form-control" type="password" autocomplete="new-password"
                                id="password_confirmation" name="password_confirmation" value=""  minlength="8" required placeholder="Confirmer le mot de passe">
                         @if($errors->has('password_confirmation'))
                             <p class="text-red-500 text-sm">{{ $errors->first('email') }}</p>
@@ -110,6 +117,7 @@
                         <button class="btn-primary focus:outline-none" type="submit">Réinitialiser</button>
                     </div>
                 </form>
+                @endif
             </div>
         </div>
     </div>

@@ -7,7 +7,7 @@ use App\Http\Requests\Password\ResetPasswordRequest;
 use App\Models\PasswordReset;
 use App\Models\User;
 use App\Notifications\Password\PasswordResetNotification;
-use Carbon\Carbon;
+use App\Services\Auth\UserAccessRevoker;
 use Illuminate\Http\Request;
 
 class ResetPasswordController extends Controller
@@ -25,20 +25,22 @@ class ResetPasswordController extends Controller
 
     public function passwordReset(Request $request)
     {
+        // « string » : un jeton envoyé en tableau (token[]=…) faisait planter la vue.
         $this->validate($request, [
-            'token' => 'required'
+            'token' => 'required|string'
         ]);
 
         $passwordReset = PasswordReset::where("token", request('token'))->first();
         if ($passwordReset != null) {
-            if (Carbon::now()->diffInHours(Carbon::parse($passwordReset->created_at)) > 24) {
+            if ($passwordReset->isExpired()) {
                 return view('backend.password.link-expired');
             }
             $messages = [];
         } else {
+            // Lien inconnu ou déjà utilisé : la vue affiche ce message À LA PLACE
+            // du formulaire, pour ne pas faire saisir un mot de passe pour rien.
             $messages = [
-                'message' => 'Le lien a expiré, veuillez effectuer une nouvelle demande
-                à partir de votre application.',
+                'message' => 'Le lien a expiré, veuillez effectuer une nouvelle demande.',
                 'type' => 'alert-danger'
             ];
         }
@@ -47,10 +49,10 @@ class ResetPasswordController extends Controller
 
 
 
-    public function changePassword(ResetPasswordRequest $request)
+    public function changePassword(ResetPasswordRequest $request, UserAccessRevoker $revoker)
     {
         $passwordReset = PasswordReset::where("token", request('token'))->firstOrFail();
-        if (Carbon::now()->diffInHours(Carbon::parse($passwordReset->created_at)) > 24) {
+        if ($passwordReset->isExpired()) {
             return back()->with([
                 'message' => 'Le lien a expiré, veuillez effectuer une nouvelle demande
                 à partir de votre application mobile.',
@@ -60,6 +62,9 @@ class ResetPasswordController extends Controller
 
         $user = User::where('email', $passwordReset->email)->firstOrFail();
         $user->update(['password' => bcrypt(request('password'))]);
+
+        // Si le compte avait été volé, le voleur ne doit pas rester connecté.
+        $revoker->revokeAll($user);
 
         PasswordReset::where('email', $user->email)->delete();
 
