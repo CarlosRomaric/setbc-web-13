@@ -178,7 +178,14 @@ class FarmerPhoneListTest extends TestCase
         (new BuildFarmerPhonesZip())->run();
 
         // Seules les 2 versions les plus récentes restent ; la première est effacée.
-        $fichiers = Storage::disk('local')->files(BuildFarmerPhonesZip::DIRECTORY);
+        // On compte avec glob() + is_file() et non Storage::files() : sous Windows,
+        // un fichier tout juste effacé peut rester listé quelques instants (antivirus,
+        // indexeur qui le tenait ouvert) sans être lisible, et Storage::files() plante.
+        $dir = Storage::disk('local')->path(BuildFarmerPhonesZip::DIRECTORY);
+        $fichiers = array_map(
+            fn (string $f) => BuildFarmerPhonesZip::DIRECTORY . '/' . basename($f),
+            array_values(array_filter(glob($dir . '/*') ?: [], 'is_file'))
+        );
         $this->assertCount(2, $fichiers, 'Ni accumulation, ni fichier .tmp résiduel.');
         $this->assertNotContains($premiere, $fichiers);
 
@@ -203,6 +210,54 @@ class FarmerPhoneListTest extends TestCase
         } finally {
             fclose($enCours);
         }
+    }
+
+    /** @test */
+    public function une_version_supprimee_pendant_son_telechargement_ne_casse_pas_l_api(): void
+    {
+        // Recette du 2026-11-10 : sous Windows, une version effacée pendant qu'un
+        // TPE la télécharge reste listée dans le dossier sans être lisible. Le
+        // listage levait une exception → 500 pour TOUS les TPE et régénération
+        // en échec, tant que ce téléchargement durait.
+        $this->producteur('0707000001');
+        (new BuildFarmerPhonesZip())->run();
+        $enCours = fopen(Storage::disk('local')->path(BuildFarmerPhonesZip::latestPath()), 'rb');
+
+        try {
+            $this->producteur('0707000002');
+            (new BuildFarmerPhonesZip())->run();
+            (new BuildFarmerPhonesZip())->run(); // celle-ci efface la version ouverte
+
+            $this->agentDuDepartement();
+            $this->get(self::URL)->assertOk()->assertHeader('Content-Type', 'application/zip');
+            $this->artisan('zip:farmer-phones')->assertExitCode(0);
+            $this->assertSame(['0707000001', '0707000002'], $this->numerosDuZip());
+        } finally {
+            fclose($enCours);
+        }
+    }
+
+    /** @test */
+    public function les_restes_d_une_generation_interrompue_sont_nettoyes(): void
+    {
+        $disk = Storage::disk('local');
+        $disk->makeDirectory(BuildFarmerPhonesZip::DIRECTORY);
+        $dir = $disk->path(BuildFarmerPhonesZip::DIRECTORY);
+
+        // Un « .tmp » vieux de 2 heures : reste d'une génération tuée en route.
+        $vieux = $dir . '/farmer-phones-20261110-080000-000-aaaaaa.zip.tmp';
+        file_put_contents($vieux, 'interrompu');
+        touch($vieux, time() - 7200);
+        // Un « .tmp » tout récent : peut-être une génération EN COURS, à ne pas toucher.
+        $recent = $dir . '/farmer-phones-20261110-095959-000-bbbbbb.zip.tmp';
+        file_put_contents($recent, 'en cours');
+
+        $this->producteur('0707000001');
+        (new BuildFarmerPhonesZip())->run();
+
+        $this->assertFileDoesNotExist($vieux);
+        $this->assertFileExists($recent);
+        $this->assertSame(['0707000001'], $this->numerosDuZip(), 'Les .tmp ne sont jamais servis.');
     }
 
     /** @test */

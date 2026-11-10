@@ -726,7 +726,7 @@ return [
                     'file' => 'tests/Feature/Api/FarmerPhoneListTest.php',
                     'filter' => 'FarmerPhoneListTest',
                     'type' => 'feature',
-                    'count' => 9,
+                    'count' => 11,
                     'what' => "GET /api/v1/farmers/phones/archive sert aux TPE un zip (farmer-phones.json) des "
                         . "numéros de TOUS les producteurs de la plateforme, quelle que soit la DR, sans doublon, "
                         . "préparé toutes les heures par « zip:farmer-phones ».",
@@ -741,6 +741,8 @@ return [
                         "If-Modified-Since = Last-Modified : 304 sans contenu ; date plus ancienne : 200 et le zip.",
                         "Chaque génération publie une nouvelle version ; seules les 2 plus récentes restent, sans .tmp résiduel.",
                         "Recette du 2026-11-10 : une régénération pendant un téléchargement en cours réussit (échouait sous Windows).",
+                        "Recette du 2026-11-10 : une version effacée pendant son téléchargement ne fait plus répondre 500 à tous les TPE.",
+                        "Les .tmp d'une génération interrompue (plus d'une heure) sont effacés ; un .tmp récent (génération en cours) est conservé.",
                     ],
                 ],
 
