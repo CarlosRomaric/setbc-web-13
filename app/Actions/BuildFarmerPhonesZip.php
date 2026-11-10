@@ -37,8 +37,9 @@ use ZipArchive;
  * Le zip est d'abord écrit sous un nom « .tmp » (ignoré par l'API), puis renommé :
  * l'API ne voit jamais un fichier à moitié écrit.
  * Les anciennes versions sont supprimées ensuite, sauf l'avant-dernière (un TPE
- * a pu lire son nom juste avant la nouvelle génération). Si la suppression échoue
- * (fichier encore ouvert sous Windows), elle sera retentée à la génération suivante.
+ * a pu lire son nom juste avant la nouvelle génération). Sous Windows, un fichier
+ * en cours de téléchargement n'est réellement effacé qu'à la fin de celui-ci :
+ * voir versions() pour la façon dont on l'ignore d'ici là.
  */
 final class BuildFarmerPhonesZip
 {
@@ -115,13 +116,29 @@ final class BuildFarmerPhonesZip
         return $count;
     }
 
-    /** Noms de versions (chemins relatifs), du plus ancien au plus récent. */
+    /**
+     * Noms de versions LISIBLES (chemins relatifs), du plus ancien au plus récent.
+     *
+     * ⚠️ scandir() et non Storage::files() — recette du 2026-11-10. Sous Windows,
+     * un fichier supprimé pendant qu'un TPE le télécharge reste visible dans le
+     * dossier jusqu'à la fin du téléchargement (« suppression en attente »), mais
+     * on ne peut plus lire ses informations. Storage::files() les lit pour chaque
+     * fichier et levait alors une exception : l'API répondait 500 à TOUS les TPE et
+     * la régénération plantait, tant que ce téléchargement durait. scandir() ne
+     * lit que les noms ; is_file() écarte ensuite les fichiers en cours de
+     * suppression (il renvoie simplement false, sans exception).
+     */
     private static function versions(): array
     {
-        $versions = array_values(array_filter(
-            Storage::disk('local')->files(self::DIRECTORY),
-            fn (string $path) => preg_match(self::VERSION_PATTERN, basename($path)) === 1
-        ));
+        $dir = Storage::disk('local')->path(self::DIRECTORY);
+        $names = is_dir($dir) ? (scandir($dir) ?: []) : [];
+
+        $versions = [];
+        foreach ($names as $name) {
+            if (preg_match(self::VERSION_PATTERN, $name) === 1 && is_file($dir . '/' . $name)) {
+                $versions[] = self::DIRECTORY . '/' . $name;
+            }
+        }
         sort($versions, SORT_STRING);
 
         return $versions;
@@ -132,9 +149,20 @@ final class BuildFarmerPhonesZip
         $disk = Storage::disk('local');
 
         foreach (array_slice(self::versions(), 0, -self::KEEP) as $old) {
-            // @ : sous Windows, un fichier en cours de téléchargement ne peut pas
-            // être supprimé. Ce n'est pas grave : on réessaiera à la prochaine génération.
+            // Sous Windows, un fichier en cours de téléchargement n'est réellement
+            // effacé qu'à la fin du téléchargement ; versions() l'ignore d'ici là.
             @unlink($disk->path($old));
+        }
+
+        // Fichiers « .tmp » laissés par une génération interrompue (process tué,
+        // serveur redémarré) : l'API les ignore, mais ils s'accumuleraient. Une
+        // génération dure quelques secondes ; au-delà d'une heure, c'est un reste.
+        $dir = $disk->path(self::DIRECTORY);
+        foreach (glob($dir . '/farmer-phones-*.zip.tmp') ?: [] as $tmp) {
+            $modifie = @filemtime($tmp); // false si le fichier vient de disparaître
+            if ($modifie !== false && $modifie < time() - 3600) {
+                @unlink($tmp);
+            }
         }
     }
 
