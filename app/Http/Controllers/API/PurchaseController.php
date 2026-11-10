@@ -60,10 +60,19 @@ class PurchaseController extends Controller
         return response()->json($data, 200);
     }
 
+    /**
+     * ⚠️ « P-ddd-ddd » N'OFFRAIT QUE 810 000 RÉFÉRENCES — ÉPUISÉES LE 02/11/2026.
+     *
+     * 807 796 étaient prises : generateRef() tirait des centaines de fois avant de
+     * tomber sur une libre (une requête SQL par tirage), l'achat dépassait le délai,
+     * et la clé hash: posée par PreventSameRequestSync renvoyait 429 à chaque
+     * nouvel essai du terminal (« Échec de paiement »). Le second bloc passe à
+     * 4 chiffres : 8,1 millions de références, les anciennes restent valables.
+     */
     private function code()
     {
         $firstPrefix = random_int(100, 999);
-        $secondPrefix = random_int(100, 999);
+        $secondPrefix = random_int(1000, 9999);
 
         return "P-{$firstPrefix}-{$secondPrefix}";
     }

@@ -285,6 +285,20 @@ class PreventSameRequestSync
             'user_id' => auth()->user()->id ?? $request->input('user_id'),
         ];
 
+        /**
+         * UN DEMI-SAC REPASSE SUR LE MÊME SCELLÉ : L'ID DE L'ACHAT LE DISTINGUE.
+         *
+         * Le sac se remplit en plusieurs achats : même scellé, même producteur, même
+         * délégué, souvent même poids entier. Sans l'id, le 2e achat avait le hash
+         * du 1er et prenait 429 (cas P-581-1169 du 02/11/2026). L'id n'est ajouté
+         * QUE pour le demi-sac : 23 % des renvois du terminal changent d'id, et les
+         * achats en sacs pleins gardent donc exactement la protection d'avant —
+         * leurs clés existantes restent valables.
+         */
+        if ($request->boolean('is_demi_sac')) {
+            $obj['id'] = $request->input('id');
+        }
+
         return $obj;
     }
 
