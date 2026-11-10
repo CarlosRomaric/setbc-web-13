@@ -26,4 +26,12 @@ return [
 
     'redirect_all_to' => env('SMS_REDIRECT_ALL_TO'),
 
+    /*
+    | Jeton Bearer de la passerelle SMS ICT4DEV (sms.lorbouor.org), utilisé par
+    | Panelys\Sms\Sms (send, sendInJob, balance). Lu ici et non par env() dans la
+    | classe, pour la même raison que ci-dessus (configuration mise en cache).
+    */
+
+    'ict4dev_token' => env('ICT4DEV_TOKEN'),
+
 ];
