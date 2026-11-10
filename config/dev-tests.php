@@ -726,7 +726,7 @@ return [
                     'file' => 'tests/Feature/Api/FarmerPhoneListTest.php',
                     'filter' => 'FarmerPhoneListTest',
                     'type' => 'feature',
-                    'count' => 6,
+                    'count' => 9,
                     'what' => "GET /api/v1/farmers/phones/archive sert aux TPE un zip (farmer-phones.json) des "
                         . "numéros de TOUS les producteurs de la plateforme, quelle que soit la DR, sans doublon, "
                         . "préparé toutes les heures par « zip:farmer-phones ».",
@@ -738,6 +738,9 @@ return [
                         "Aucun numéro perdu ni répété à la jonction de deux paquets de lecture (5001 numéros).",
                         "401 sans jeton, application/zip + Last-Modified avec jeton, 404 tant qu'il n'a pas été généré.",
                         "L'ancienne liste paginée GET /api/v1/farmers/phones n'existe plus (404).",
+                        "If-Modified-Since = Last-Modified : 304 sans contenu ; date plus ancienne : 200 et le zip.",
+                        "Chaque génération publie une nouvelle version ; seules les 2 plus récentes restent, sans .tmp résiduel.",
+                        "Recette du 2026-11-10 : une régénération pendant un téléchargement en cours réussit (échouait sous Windows).",
                     ],
                 ],
 

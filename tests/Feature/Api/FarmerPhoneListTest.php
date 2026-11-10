@@ -63,7 +63,8 @@ class FarmerPhoneListTest extends TestCase
     private function numerosDuZip(): array
     {
         $zip = new ZipArchive();
-        $this->assertTrue($zip->open(Storage::disk('local')->path(BuildFarmerPhonesZip::ZIP_PATH)));
+        $this->assertNotNull(BuildFarmerPhonesZip::latestPath(), 'Aucun zip généré.');
+        $this->assertTrue($zip->open(Storage::disk('local')->path(BuildFarmerPhonesZip::latestPath())));
         $this->assertSame(1, $zip->numFiles, 'Le zip ne contient que le fichier JSON.');
         $json = $zip->getFromName(BuildFarmerPhonesZip::JSON_NAME);
         $zip->close();
@@ -138,6 +139,70 @@ class FarmerPhoneListTest extends TestCase
         $this->getJson(self::URL)
             ->assertStatus(404)
             ->assertJson(['success' => false]);
+    }
+
+    /** @test */
+    public function un_tpe_deja_a_jour_recoit_304_sans_contenu(): void
+    {
+        // Le TPE renvoie la date Last-Modified reçue la dernière fois : si le
+        // fichier n'a pas changé, il ne retélécharge pas les ~650 Ko.
+        $this->producteur('0707000001');
+        (new BuildFarmerPhonesZip())->run();
+        $this->agentDuDepartement();
+
+        $lastModified = $this->get(self::URL)->assertOk()->headers->get('Last-Modified');
+
+        $reponse = $this->get(self::URL, ['If-Modified-Since' => $lastModified]);
+        $reponse->assertStatus(304);
+        // Une réponse « fichier » n'a pas de getContent() : on capture ce qui
+        // partirait réellement sur le réseau.
+        ob_start();
+        $reponse->baseResponse->sendContent();
+        $this->assertSame('', ob_get_clean(), 'Un 304 ne transporte pas le fichier.');
+
+        // Une date plus ancienne que le fichier : le TPE est en retard, il le reçoit.
+        $this->get(self::URL, ['If-Modified-Since' => 'Mon, 01 Jan 2024 00:00:00 GMT'])
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/zip');
+    }
+
+    /** @test */
+    public function une_regeneration_publie_une_nouvelle_version_et_garde_la_precedente(): void
+    {
+        $this->producteur('0707000001');
+        (new BuildFarmerPhonesZip())->run();
+        $premiere = BuildFarmerPhonesZip::latestPath();
+
+        $this->producteur('0707000002'); // un producteur arrive entre deux générations
+        (new BuildFarmerPhonesZip())->run();
+        (new BuildFarmerPhonesZip())->run();
+
+        // Seules les 2 versions les plus récentes restent ; la première est effacée.
+        $fichiers = Storage::disk('local')->files(BuildFarmerPhonesZip::DIRECTORY);
+        $this->assertCount(2, $fichiers, 'Ni accumulation, ni fichier .tmp résiduel.');
+        $this->assertNotContains($premiere, $fichiers);
+
+        // L'API sert la plus récente, qui contient le nouveau producteur.
+        $this->assertSame(['0707000001', '0707000002'], $this->numerosDuZip());
+    }
+
+    /** @test */
+    public function la_regeneration_reussit_pendant_un_telechargement_en_cours(): void
+    {
+        // Recette du 2026-11-10 : sous Windows, remplacer un zip ouvert (TPE en
+        // train de le télécharger) échouait par « Accès refusé ». Chaque génération
+        // écrit désormais un nouveau fichier : le fichier ouvert n'est pas touché.
+        $this->producteur('0707000001');
+        (new BuildFarmerPhonesZip())->run();
+        $enCours = fopen(Storage::disk('local')->path(BuildFarmerPhonesZip::latestPath()), 'rb');
+
+        try {
+            $this->producteur('0707000002');
+            $this->artisan('zip:farmer-phones')->assertExitCode(0);
+            $this->assertSame(['0707000001', '0707000002'], $this->numerosDuZip());
+        } finally {
+            fclose($enCours);
+        }
     }
 
     /** @test */
