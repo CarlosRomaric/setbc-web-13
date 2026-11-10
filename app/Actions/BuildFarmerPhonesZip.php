@@ -27,20 +27,49 @@ use ZipArchive;
  * numéro lu ») et écrits au fil de l'eau dans un fichier temporaire : on ne garde
  * jamais toute la liste en mémoire, quel que soit le nombre de producteurs.
  *
- * REMPLACEMENT ATOMIQUE — le zip est d'abord écrit sous un nom temporaire, puis
- * renommé d'un coup. Un TPE qui télécharge pendant la génération reçoit donc
- * l'ancien fichier complet, jamais un fichier à moitié écrit.
+ * FICHIERS VERSIONNÉS — chaque génération écrit un NOUVEAU fichier, nommé
+ * d'après sa date (farmer-phones-20261110-150000-123-a1b2c3.zip), et l'API sert
+ * le plus récent (latestPath). On n'écrase donc jamais un fichier existant :
+ *  - sous Windows, remplacer un fichier qu'un TPE est en train de télécharger
+ *    échoue (« Accès refusé ») — constaté en recette le 2026-11-10 ; écrire sous
+ *    un nom neuf ne bute jamais sur un fichier ouvert ;
+ *  - deux générations simultanées n'écrivent jamais dans le même fichier.
+ * Le zip est d'abord écrit sous un nom « .tmp » (ignoré par l'API), puis renommé :
+ * l'API ne voit jamais un fichier à moitié écrit.
+ * Les anciennes versions sont supprimées ensuite, sauf l'avant-dernière (un TPE
+ * a pu lire son nom juste avant la nouvelle génération). Si la suppression échoue
+ * (fichier encore ouvert sous Windows), elle sera retentée à la génération suivante.
  */
 final class BuildFarmerPhonesZip
 {
-    /** Emplacement du zip sur le disque « local » (storage/app). */
-    public const ZIP_PATH = 'zip-files/farmer-phones/farmer-phones.zip';
+    /** Dossier des zips sur le disque « local » (storage/app). */
+    public const DIRECTORY = 'zip-files/farmer-phones';
 
     /** Nom du fichier JSON une fois le zip décompressé sur le TPE. */
     public const JSON_NAME = 'farmer-phones.json';
 
+    /** Nombre de versions conservées : la nouvelle et la précédente. */
+    private const KEEP = 2;
+
+    /**
+     * Forme exacte d'un nom de version. Le nom commence par la date (UTC, à la
+     * milliseconde) : trier les noms par ordre alphabétique les trie par date.
+     */
+    private const VERSION_PATTERN = '/^farmer-phones-\d{8}-\d{6}-\d{3}-[0-9a-f]{6}\.zip$/';
+
     /** Nombre de numéros lus par requête. */
     private const CHUNK = 5000;
+
+    /**
+     * Chemin (relatif au disque « local ») de la version la plus récente,
+     * ou null si aucune génération n'a encore eu lieu sur ce serveur.
+     */
+    public static function latestPath(): ?string
+    {
+        $versions = self::versions();
+
+        return $versions === [] ? null : end($versions);
+    }
 
     /**
      * @return int le nombre de numéros écrits dans le fichier
@@ -48,10 +77,15 @@ final class BuildFarmerPhonesZip
     public function run(): int
     {
         $disk = Storage::disk('local');
-        $disk->makeDirectory(dirname(self::ZIP_PATH));
+        $disk->makeDirectory(self::DIRECTORY);
 
-        $zipPath = $disk->path(self::ZIP_PATH);
-        // Même dossier que le zip final : le renommage final reste atomique
+        $name = sprintf(
+            'farmer-phones-%s-%s.zip',
+            now()->utc()->format('Ymd-His-v'),
+            bin2hex(random_bytes(3)) // départage deux générations de la même milliseconde
+        );
+        $zipPath = $disk->path(self::DIRECTORY . '/' . $name);
+        // Même dossier que le zip final : le renommage reste atomique
         // (un rename entre deux disques différents ne l'est pas).
         $tmpZipPath = $zipPath . '.tmp';
         $tmpJsonPath = tempnam(sys_get_temp_dir(), 'setbc_phones_');
@@ -59,7 +93,6 @@ final class BuildFarmerPhonesZip
         try {
             $count = $this->writeJson($tmpJsonPath);
 
-            @unlink($tmpZipPath); // reste éventuel d'une génération interrompue
             $zip = new ZipArchive();
             if ($zip->open($tmpZipPath, ZipArchive::CREATE) !== true) {
                 throw new RuntimeException("Impossible de créer le zip {$tmpZipPath}.");
@@ -67,14 +100,41 @@ final class BuildFarmerPhonesZip
             $zip->addFile($tmpJsonPath, self::JSON_NAME);
             $zip->close(); // c'est ici que le zip est réellement écrit sur le disque
 
+            // Le nom final n'existe pas encore : ce rename ne peut pas buter sur
+            // un fichier ouvert par un téléchargement.
             if (!rename($tmpZipPath, $zipPath)) {
-                throw new RuntimeException("Impossible de remplacer {$zipPath}.");
+                throw new RuntimeException("Impossible de publier {$zipPath}.");
             }
-
-            return $count;
         } finally {
             @unlink($tmpJsonPath);
             @unlink($tmpZipPath);
+        }
+
+        $this->deleteOldVersions();
+
+        return $count;
+    }
+
+    /** Noms de versions (chemins relatifs), du plus ancien au plus récent. */
+    private static function versions(): array
+    {
+        $versions = array_values(array_filter(
+            Storage::disk('local')->files(self::DIRECTORY),
+            fn (string $path) => preg_match(self::VERSION_PATTERN, basename($path)) === 1
+        ));
+        sort($versions, SORT_STRING);
+
+        return $versions;
+    }
+
+    private function deleteOldVersions(): void
+    {
+        $disk = Storage::disk('local');
+
+        foreach (array_slice(self::versions(), 0, -self::KEEP) as $old) {
+            // @ : sous Windows, un fichier en cours de téléchargement ne peut pas
+            // être supprimé. Ce n'est pas grave : on réessaiera à la prochaine génération.
+            @unlink($disk->path($old));
         }
     }
 
