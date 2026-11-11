@@ -129,7 +129,7 @@ Route::prefix('v1/')->group(function () {
     Route::get('farmer/{identifier}', [FarmerController::class, 'findByIdentifier']);
     Route::post('farmers-synchronisation', [FarmerController::class, 'syncFarmer']);
     // Pré-enregistrés de la coopérative du délégué : total et places restantes
-    // (agribusinesses.count_prefarmers, décrémenté par farmers-synchronisation).
+    // (limite config('cooperatives.prefarmer_limit') − pré-enregistrés en base).
     Route::get('farmers/pre-registrations', [FarmerController::class, 'preRegistrationQuota']);
     //Route::post('update-phone-farmer', [FarmerController::class, 'updatePhoneFarmer']);
     // La signature HMAC posée par Push est vérifiée ici. Le middleware se contente de
