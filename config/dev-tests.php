@@ -726,7 +726,7 @@ return [
                     'file' => 'tests/Feature/Api/FarmerPreRegistrationQuotaTest.php',
                     'filter' => 'FarmerPreRegistrationQuotaTest',
                     'type' => 'feature',
-                    'count' => 15,
+                    'count' => 21,
                     'what' => "La limite config('cooperatives.prefarmer_limit') (10) est comparée au nombre de "
                         . "pré-enregistrés (kyc '-2') de la coopérative, tous délégués confondus : total ≥ limite = "
                         . "« farmers-synchronisation » refuse les nouveaux. GET /api/v1/farmers/pre-registrations "
@@ -735,6 +735,7 @@ return [
                         . "agribusinesses.count_prefarmers, une limite de configuration comparée au total réel.",
                     'guards' => [
                         "Limite par défaut 10 ; la colonne count_prefarmers n'existe plus.",
+                        "COOPERATIVE_PREFARMER_LIMIT vide, non numérique, négative ou décimale : la limite retombe sur 10, jamais 0 ; « 0 » reste possible volontairement.",
                         "Lot trop grand : les premiers sont créés, les suivants renvoyés dans « quota_exceeded », sans SMS ni trace farmer_syncs.",
                         "Coopérative déjà à la limite ou au-dessus (pré-enregistrés d'avant) : plus rien n'est créé, restant à 0, jamais négatif.",
                         "Un pré-enregistré qui passe au KYC libère une place.",
