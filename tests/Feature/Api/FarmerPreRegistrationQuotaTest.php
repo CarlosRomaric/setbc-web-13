@@ -133,6 +133,40 @@ class FarmerPreRegistrationQuotaTest extends TestCase
         $this->assertFalse(Schema::hasColumn('agribusinesses', 'count_prefarmers'));
     }
 
+    /**
+     * Ce que devient COOPERATIVE_PREFARMER_LIMIT du .env une fois lu par
+     * config/cooperatives.php. Une erreur de saisie au déploiement ne doit
+     * jamais donner 0, qui bloquerait toutes les coopératives.
+     */
+    public function valeursEnv(): array
+    {
+        return [
+            'vide' => ['', 10],
+            'texte' => ['abc', 10],
+            'négative' => ['-5', 10],
+            'décimale' => ['12.5', 10],
+            'valide' => ['15', 15],
+            'zéro volontaire' => ['0', 0],
+        ];
+    }
+
+    /** @dataProvider valeursEnv */
+    public function test_une_valeur_env_invalide_retombe_sur_10(string $valeur, int $attendu): void
+    {
+        // env() lit putenv, $_ENV et $_SERVER : on pose la valeur partout,
+        // on relit le fichier de config tel quel, puis on nettoie.
+        putenv("COOPERATIVE_PREFARMER_LIMIT=$valeur");
+        $_ENV['COOPERATIVE_PREFARMER_LIMIT'] = $_SERVER['COOPERATIVE_PREFARMER_LIMIT'] = $valeur;
+
+        try {
+            $config = require config_path('cooperatives.php');
+            $this->assertSame($attendu, $config['prefarmer_limit']);
+        } finally {
+            putenv('COOPERATIVE_PREFARMER_LIMIT');
+            unset($_ENV['COOPERATIVE_PREFARMER_LIMIT'], $_SERVER['COOPERATIVE_PREFARMER_LIMIT']);
+        }
+    }
+
     // ------------------------------------------------------------------
     //  Synchro : limite atteinte = refus
     // ------------------------------------------------------------------
