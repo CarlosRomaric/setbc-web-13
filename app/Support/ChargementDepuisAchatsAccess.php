@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
 /**
  * ============================================================================
  *  QUI PEUT CONSTITUER UN CHARGEMENT DEPUIS LES ACHATS (SANS SCAN)
@@ -22,6 +25,10 @@ namespace App\Support;
  * `permissions` devient un Gate au démarrage (AuthServiceProvider). La
  * renommer ici sans la renommer en base retirerait l'accès à tout le monde,
  * sans erreur visible : le bouton disparaîtrait, voilà tout.
+ *
+ * ⚠️ ET LA COOPÉRATIVE DOIT ÊTRE OUVERTE. La permission dit QUI ; la liste
+ * `chargement.depuis_achats_cooperatives` (config/chargement.php, références
+ * des coopératives) dit OÙ.
  */
 class ChargementDepuisAchatsAccess
 {
@@ -31,4 +38,27 @@ class ChargementDepuisAchatsAccess
     public const ALL = [
         self::PERMISSION,
     ];
+
+    /**
+     * Le contrôle complet : la permission, un compte rattaché à une coopérative,
+     * et cette coopérative dans la liste de config/chargement.php.
+     */
+    public static function autorise(?User $user): bool
+    {
+        return $user !== null
+            && $user->can(self::PERMISSION)
+            && self::coopOuverte($user->agribusiness_id);
+    }
+
+    public static function coopOuverte($agribusinessId): bool
+    {
+        if (empty($agribusinessId)) {
+            return false;
+        }
+
+        $reference = DB::table('agribusinesses')->where('id', (string) $agribusinessId)->value('reference');
+
+        return $reference !== null
+            && in_array(strtoupper(trim($reference)), (array) config('chargement.depuis_achats_cooperatives', []), true);
+    }
 }

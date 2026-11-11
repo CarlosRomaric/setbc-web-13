@@ -61,10 +61,19 @@ class PurchaseController extends Controller
         return response()->json($data, 200);
     }
 
+    /**
+     * ⚠️ « P-ddd-ddd » N'OFFRAIT QUE 810 000 RÉFÉRENCES — ÉPUISÉES LE 02/11/2026.
+     *
+     * 807 796 étaient prises : generateRef() tirait des centaines de fois avant de
+     * tomber sur une libre (une requête SQL par tirage), l'achat dépassait le délai,
+     * et la clé hash: posée par PreventSameRequestSync renvoyait 429 à chaque
+     * nouvel essai du terminal (« Échec de paiement »). Le second bloc passe à
+     * 4 chiffres : 8,1 millions de références, les anciennes restent valables.
+     */
     private function code()
     {
         $firstPrefix = random_int(100, 999);
-        $secondPrefix = random_int(100, 999);
+        $secondPrefix = random_int(1000, 9999);
 
         return "P-{$firstPrefix}-{$secondPrefix}";
     }
@@ -245,7 +254,10 @@ class PurchaseController extends Controller
         //$farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
 
 
-        if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
+        // Un en-tête SANS sacs n'est pas un achat effectué : c'est une requête morte
+        // en route (voir PreventSameRequestSync::isAbandonedPurchase). On le laisse
+        // compléter : firstOrCreate plus bas reprend cet en-tête et y ajoute les sacs.
+        if (Purchase::where('reference_synchro', '=', $request->get('id'))->whereHas('purchaseItems')->exists()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Le paiement de la pesée a bien été effectué.',

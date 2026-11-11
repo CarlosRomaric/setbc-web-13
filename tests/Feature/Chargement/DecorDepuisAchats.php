@@ -28,7 +28,8 @@ use Tests\Support\NeutralizesShutdownObservers;
  *
  * Une coopérative de cacao (et sa voisine), deux délégués, un magasin, une
  * certification, et un gestionnaire de chargement (rôle ADG) porteur de la
- * permission CHARGEMENT DEPUIS ACHATS.
+ * permission CHARGEMENT DEPUIS ACHATS. La coopérative est dans la liste de
+ * config/chargement.php, sa voisine non.
  *
  * ⚠️ LA PERMISSION EST DONNÉE PAR GrantsPermissions, qui (re)définit le Gate :
  * créée après le démarrage de l'application, elle n'en aurait pas.
@@ -75,6 +76,7 @@ trait DecorDepuisAchats
         $delegation = Delegation::factory()->create();
         $this->coop = Agribusiness::factory()->forDelegation($delegation)->create(['departement' => 'DEPT-TEST-CHARGEMENT']);
         $this->coopVoisine = Agribusiness::factory()->forDelegation($delegation)->create();
+        $this->ouvrirAuChargementDepuisAchats($this->coop);
 
         Departement::create(['name' => 'DEPT-TEST-CHARGEMENT', 'delegation_id' => (string) $delegation->id, 'code_ccc' => '7']);
 
@@ -88,6 +90,13 @@ trait DecorDepuisAchats
         $this->delegueVoisin = $this->compte('delegue', $this->coopVoisine);
 
         $this->gestionnaire = $this->gestionnaireDeChargement();
+    }
+
+    protected function ouvrirAuChargementDepuisAchats(Agribusiness $coop, bool $ouvert = true): void
+    {
+        $liste = array_diff((array) config('chargement.depuis_achats_cooperatives', []), [$coop->reference]);
+
+        config(['chargement.depuis_achats_cooperatives' => $ouvert ? array_merge($liste, [$coop->reference]) : array_values($liste)]);
     }
 
     /** Campagnes de scellés connues, et délégations portant ces DR. */

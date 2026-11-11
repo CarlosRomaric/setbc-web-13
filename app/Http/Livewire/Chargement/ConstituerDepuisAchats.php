@@ -14,7 +14,6 @@ use App\Services\Chargement\SacsChargeables;
 use App\Services\Chargement\SacsIndisponibles;
 use App\Services\Sealed\SealedUsage;
 use App\Support\ChargementDepuisAchatsAccess;
-use Illuminate\Support\Facades\Gate;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -501,10 +500,7 @@ class ConstituerDepuisAchats extends Component
      */
     private function autoriser(): void
     {
-        abort_unless(
-            Gate::check(ChargementDepuisAchatsAccess::PERMISSION) && ! empty(auth()->user()->agribusiness_id),
-            403
-        );
+        abort_unless(ChargementDepuisAchatsAccess::autorise(auth()->user()), 403);
     }
 
     /**

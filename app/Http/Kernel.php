@@ -77,6 +77,8 @@ class Kernel extends HttpKernel
         'mcp.auth' => \App\Http\Middleware\Mcp\McpAuthenticate::class,
         'mcp.log' => \App\Http\Middleware\Mcp\McpLogRequests::class,
         'mcp.oauth' => \App\Http\Middleware\Mcp\GuardMcpOAuth::class,
+        // Cartes du tableau de bord servies depuis le cache (dashboard:warm-kpis).
+        'dashboard.kpi.cache' => \App\Http\Middleware\ServeDashboardKpiFromCache::class,
 
     ];
 

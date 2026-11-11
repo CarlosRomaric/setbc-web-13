@@ -60,6 +60,15 @@
         </div>
     @endif
 
+    {{--
+        Heure de calcul des cartes servies depuis le cache (profils nationaux et
+        DELEGATION, voir App\Services\Dashboard\DashboardKpiCache). Caché tant
+        qu'aucune réponse ne porte d'heure ; rempli par public/js/stats.js.
+    --}}
+    <div id="kpi-fraicheur" class="text-xs text-gray-500" style="display:none; text-align:right; padding-top:8px;">
+        <span id="kpi-fraicheur-texte"></span>
+        · <a href="#" onclick="actualiserKpis(); return false;" class="underline">Actualiser</a>
+    </div>
 
     @if (!auth()->user()->isAgribusinessAdmin() && !auth()->user()->isAgribusinessAdg() && !auth()->user()->isAgribusinessAdminSupervieur())
 

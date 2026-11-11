@@ -295,13 +295,13 @@ class ChargementTable extends DataTableComponent
     }
 
     /**
-     * Gate lu UNE fois par rendu : chaque Gate::check interroge les rôles en
-     * base, et actions() est appelée pour chaque ligne.
+     * Accès lu UNE fois par rendu : permission et coopérative ouverte sont lues
+     * en base, et actions() est appelée pour chaque ligne.
      */
     private function peutConstituerDepuisAchats(): bool
     {
         if ($this->peutConstituerDepuisAchats === null) {
-            $this->peutConstituerDepuisAchats = Gate::check(ChargementDepuisAchatsAccess::PERMISSION);
+            $this->peutConstituerDepuisAchats = ChargementDepuisAchatsAccess::autorise(auth()->user());
         }
 
         return $this->peutConstituerDepuisAchats;

@@ -2568,7 +2568,7 @@ return [
                     'file' => 'tests/Feature/Chargement/ConstituerDepuisAchatsEcranTest.php',
                     'filter' => 'ConstituerDepuisAchatsEcranTest',
                     'type' => 'feature',
-                    'count' => 24,
+                    'count' => 25,
                     'what' => "Le parcours « constituer un chargement depuis les achats », sans scan : "
                         . "qui ouvre l'écran, quels chargements proposent « Compléter depuis les "
                         . "achats », la sélection d'un achat entier ou de quelques sacs, le retrait "
@@ -2600,6 +2600,10 @@ return [
                             . "dépend de la permission CHARGEMENT AJOUT, qui vit EN BASE et n'est pas "
                             . "accordée au décor : l'affirmer rendrait le test rouge pour une raison "
                             . "étrangère à ce qu'il mesure.",
+                        "🔐 LA PERMISSION NE SUFFIT PAS : LA COOPÉRATIVE DOIT ÊTRE DANS LA LISTE "
+                            . "(config/chargement.php, par référence). Une coop hors liste est refusée "
+                            . "à la page, au composant, au service, et ne voit pas « Compléter depuis "
+                            . "les achats ». Le décor y inscrit sa coopérative ; sa voisine n'y est pas.",
                     ],
                 ],
 

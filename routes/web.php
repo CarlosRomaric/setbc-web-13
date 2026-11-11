@@ -89,9 +89,9 @@
     // Route::post('signup-step-2', [CooperativeSignupController::class, 'inscriptionIndisponiblePost'])->name('backend.auth.signup-step-2');
 
     Route::get('/calculate-purchase-weight/{month}/{year}', [PurchaseController::class, 'calculatePurchaseWeight']);
-    Route::get('/calculate-impacted-farmers', [StatsController::class, 'countImpactedFarmers']);
+    Route::get('/calculate-impacted-farmers', [StatsController::class, 'countImpactedFarmers'])->middleware('dashboard.kpi.cache');
     Route::get('/calculate-purchase-amount/{month}/{year}', [PurchaseController::class, 'calculatePurchaseAmount']);
-    Route::get('/calculate-purchase-weight-by-delegation',  [PurchaseController::class, 'calculatePurchaseWeightByDelegation']);
+    Route::get('/calculate-purchase-weight-by-delegation',  [PurchaseController::class, 'calculatePurchaseWeightByDelegation'])->middleware('dashboard.kpi.cache');
 
     Route::name('backend.')->group(function () {
 
@@ -187,40 +187,50 @@
             // qui force le recalcul, et une mesure en QA qui prouve le besoin.
             // Le code retiré se récupère en annulant le commit 439e6203.
             //
+            // MISE À JOUR DU 09/11/2026 : cache remis (middleware
+            // « dashboard.kpi.cache »), avec ces conditions remplies. Mesure en
+            // production d'un profil national : 18,3 s avant la dernière carte.
+            // Les cartes sont calculées d'avance toutes les 10 min par
+            // dashboard:warm-kpis, pour les seuls profils nationaux et DELEGATION ;
+            // l'écran affiche « Chiffres de HH:MM » et un bouton « Actualiser »
+            // (?fresh=1). Les coopératives restent calculées à la demande. Voir
+            // App\Services\Dashboard\DashboardKpiCache. Coupe-circuit :
+            // DASHBOARD_KPI_CACHE=false.
+            //
             // (La route /calculate-number-depot-vente a été supprimée le même
             // jour : elle visait une méthode qui n'existe pas dans StatsController
             // et répondait donc une erreur 500. Aucun écran ne l'appelait.)
-            Route::get('/calculate-total-purchase-weight', [StatsController::class, 'calculateTotalPurchaseWeight']);
-            Route::get('/calculate-amount-depot-vente', [StatsController::class, 'calculateTotalDepositSaleAmount']);
-            Route::get('/calculate-stock-depot-vente', [StatsController::class, 'calculateTotalPurchaseWeightSaleDeposit']);
-            Route::get('/calculate-actual-stock', [StatsController::class, 'calculateActualStock']);
-            Route::get('/calculate-amount-paiement-failed', [StatsController::class, 'paiementFailedTotalAmount']);
-            Route::get('/calculate-stock-paiement-failed', [StatsController::class, 'calculateTotalPaiementFailedWeight']);
-            Route::get('/calculate-number-bags', [StatsController::class, 'calculateTotalnumberBags']);
+            Route::get('/calculate-total-purchase-weight', [StatsController::class, 'calculateTotalPurchaseWeight'])->middleware('dashboard.kpi.cache');
+            Route::get('/calculate-amount-depot-vente', [StatsController::class, 'calculateTotalDepositSaleAmount'])->middleware('dashboard.kpi.cache');
+            Route::get('/calculate-stock-depot-vente', [StatsController::class, 'calculateTotalPurchaseWeightSaleDeposit'])->middleware('dashboard.kpi.cache');
+            Route::get('/calculate-actual-stock', [StatsController::class, 'calculateActualStock'])->middleware('dashboard.kpi.cache');
+            Route::get('/calculate-amount-paiement-failed', [StatsController::class, 'paiementFailedTotalAmount'])->middleware('dashboard.kpi.cache');
+            Route::get('/calculate-stock-paiement-failed', [StatsController::class, 'calculateTotalPaiementFailedWeight'])->middleware('dashboard.kpi.cache');
+            Route::get('/calculate-number-bags', [StatsController::class, 'calculateTotalnumberBags'])->middleware('dashboard.kpi.cache');
             Route::get('/diagnostic/shared-bag-codes', [StatsController::class, 'sharedBagCodes']);
-            Route::get('/calculate-number-bags-purchase-year-active', [StatsController::class, 'calculateTotalnumberBagsYearActive']);
+            Route::get('/calculate-number-bags-purchase-year-active', [StatsController::class, 'calculateTotalnumberBagsYearActive'])->middleware('dashboard.kpi.cache');
             Route::get('/calculate-number-bags-purchase-year-old/{yearId}', [StatsController::class, 'calculateTotalnumberBagsYearOld']);
-            Route::get('/calculate-total-purchases', [StatsController::class, 'calculateTotalPurchase']);
+            Route::get('/calculate-total-purchases', [StatsController::class, 'calculateTotalPurchase'])->middleware('dashboard.kpi.cache');
             Route::get('/calculate-total-purchases-year-old/{yearId}', [StatsController::class, 'calculateTotalPurchaseYearOld']);
-            Route::get('/calculate-total-stock-loaded', [StatsController::class, 'calculateTotalStockLoaded']);
-            Route::get('/calculate-number-of-chargements', [StatsController::class, 'calculateNumberOfChargements']);
-            Route::get('/calculate-total-chargement-weight', [StatsController::class, 'calculateTotalChargementWeight']);
-            Route::get('/calculate-total-purchases-day', [StatsController::class, 'calculateTotalPurchaseWeightDay']);
-            Route::get('/calculate-total-purchases-month', [StatsController::class, 'calculateTotalPurchaseWeightMonth']);
+            Route::get('/calculate-total-stock-loaded', [StatsController::class, 'calculateTotalStockLoaded'])->middleware('dashboard.kpi.cache');
+            Route::get('/calculate-number-of-chargements', [StatsController::class, 'calculateNumberOfChargements'])->middleware('dashboard.kpi.cache');
+            Route::get('/calculate-total-chargement-weight', [StatsController::class, 'calculateTotalChargementWeight'])->middleware('dashboard.kpi.cache');
+            Route::get('/calculate-total-purchases-day', [StatsController::class, 'calculateTotalPurchaseWeightDay'])->middleware('dashboard.kpi.cache');
+            Route::get('/calculate-total-purchases-month', [StatsController::class, 'calculateTotalPurchaseWeightMonth'])->middleware('dashboard.kpi.cache');
             Route::get('/calculate-achat-attendue', [StatsController::class, 'calculateAchatAttendue']);
-            Route::get('/calculate-cooperatives', [StatsController::class, 'countCooperatives']);
-            Route::get('/calculate-amount-paid-card', [StatsController::class, 'calculateTotalPurchaseDelegateCard']);
-            Route::get('/calculate-amount-paid-cash', [StatsController::class, 'calculateAmountPaidInCash']);
-            Route::get('/calculate-weight-offline', [StatsController::class, 'calculateWeightOfflinePurchases']);
-            Route::get('/calculate-total-pending-payment-amount', [StatsController::class, 'calculateTotalPendingPaymentAmount']);
-            Route::get('/calculate-total-unpaid-depot-vente-amount', [StatsController::class, 'calculateTotalUnpaidDepotVenteAmount']);
+            Route::get('/calculate-cooperatives', [StatsController::class, 'countCooperatives'])->middleware('dashboard.kpi.cache');
+            Route::get('/calculate-amount-paid-card', [StatsController::class, 'calculateTotalPurchaseDelegateCard'])->middleware('dashboard.kpi.cache');
+            Route::get('/calculate-amount-paid-cash', [StatsController::class, 'calculateAmountPaidInCash'])->middleware('dashboard.kpi.cache');
+            Route::get('/calculate-weight-offline', [StatsController::class, 'calculateWeightOfflinePurchases'])->middleware('dashboard.kpi.cache');
+            Route::get('/calculate-total-pending-payment-amount', [StatsController::class, 'calculateTotalPendingPaymentAmount'])->middleware('dashboard.kpi.cache');
+            Route::get('/calculate-total-unpaid-depot-vente-amount', [StatsController::class, 'calculateTotalUnpaidDepotVenteAmount'])->middleware('dashboard.kpi.cache');
 
             // Les indicateurs ajoutes au tableau de bord du Conseil.
-            Route::get('/calculate-total-chargement-day', [StatsController::class, 'calculateTotalChargementDay']);
-            Route::get('/calculate-total-chargement-month', [StatsController::class, 'calculateTotalChargementMonth']);
-            Route::get('/calculate-total-purchase-amount', [StatsController::class, 'calculateTotalPurchaseAmount']);
+            Route::get('/calculate-total-chargement-day', [StatsController::class, 'calculateTotalChargementDay'])->middleware('dashboard.kpi.cache');
+            Route::get('/calculate-total-chargement-month', [StatsController::class, 'calculateTotalChargementMonth'])->middleware('dashboard.kpi.cache');
+            Route::get('/calculate-total-purchase-amount', [StatsController::class, 'calculateTotalPurchaseAmount'])->middleware('dashboard.kpi.cache');
 
-            Route::get('/purchase-stats/{year}', [StatsController::class, 'getPurchaseStats']);
+            Route::get('/purchase-stats/{year}', [StatsController::class, 'getPurchaseStats'])->middleware('dashboard.kpi.cache');
 
             Route::get('/calculate-total-purchase-weight-year/{year}', [YearController::class, 'calculateTotalPurchaseWeight']);
             Route::get('/calculate-amount-depot-vente-year/{year}', [YearController::class, 'calculateTotalDepositSaleAmount']);

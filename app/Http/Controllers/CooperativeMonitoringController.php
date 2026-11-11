@@ -74,9 +74,10 @@ class CooperativeMonitoringController extends Controller
         ]);
 
         // Build query
-        $query = MonitoringActivity::whereHas('user', function ($q) use ($agribusinessId) {
-            $q->where('agribusiness_id', $agribusinessId);
-        })->with(['user:id,firstname,lastname,email']);
+        // Filtre direct sur la colonne (indexée), pas de whereHas('user') :
+        // voir Agribusiness::monitoringActivities().
+        $query = MonitoringActivity::where('agribusiness_id', $agribusinessId)
+            ->with(['user:id,firstname,lastname,email']);
 
         // Apply filters
         $this->applyFilters($query, $filters);
