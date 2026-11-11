@@ -16,8 +16,15 @@ return [
     | Modifiable par environnement sans déploiement de code :
     | COOPERATIVE_PREFARMER_LIMIT=15 dans le .env, puis php artisan config:cache.
     |
+    | ⚠️ Pas de simple (int) : (int) '' et (int) 'abc' valent 0, et une limite
+    | à 0 bloquerait TOUTES les coopératives sans la moindre erreur. On
+    | n'accepte qu'un entier ≥ 0 ; une valeur vide, non numérique ou négative
+    | retombe sur 10. « 0 » reste possible, pour bloquer volontairement.
+    |
     */
-    'prefarmer_limit' => (int) env('COOPERATIVE_PREFARMER_LIMIT', 10),
+    'prefarmer_limit' => filter_var(env('COOPERATIVE_PREFARMER_LIMIT', 10), FILTER_VALIDATE_INT, [
+        'options' => ['default' => 10, 'min_range' => 0],
+    ]),
 
     /*
     |--------------------------------------------------------------------------
