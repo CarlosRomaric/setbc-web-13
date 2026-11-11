@@ -721,6 +721,47 @@ return [
                     ],
                 ],
 
+                'farmer-preregistration-quota' => [
+                    'name' => 'Quota de 10 producteurs pré-enregistrés par coopérative',
+                    'file' => 'tests/Feature/Api/FarmerPreRegistrationQuotaTest.php',
+                    'filter' => 'FarmerPreRegistrationQuotaTest',
+                    'type' => 'feature',
+                    'count' => 12,
+                    'what' => "agribusinesses.count_prefarmers (10 par défaut) baisse de 1 par producteur créé "
+                        . "par « farmers-synchronisation », tous délégués confondus ; à 0 les nouveaux sont "
+                        . "refusés. GET /api/v1/farmers/pre-registrations renvoie le total de pré-enregistrés "
+                        . "de la coopérative du délégué et ses places restantes.",
+                    'why' => "Demande du 11/11/2026 : limiter le pré-enregistrement à 10 producteurs par "
+                        . "coopérative, quel que soit le délégué.",
+                    'guards' => [
+                        "Coopérative neuve : 10 places (défaut de la colonne).",
+                        "Lot trop grand : les premiers sont créés, les suivants renvoyés dans « quota_exceeded », sans SMS ni trace farmer_syncs.",
+                        "Deux délégués d'une même coopérative partagent les places ; une autre coopérative n'est pas touchée.",
+                        "La mise à jour d'un producteur connu ne consomme pas de place, même à 0.",
+                        "L'API ne compte que la coopérative du jeton, refuse un compte sans coopérative (400) et exige un jeton (401).",
+                    ],
+                ],
+
+                'farmer-preregistration-quota-recette' => [
+                    'name' => 'Recette QA du quota de pré-enregistrement (requêtes HTTP réelles)',
+                    'file' => 'tests/Feature/Api/FarmerPreRegistrationQuotaRecetteTest.php',
+                    'filter' => 'FarmerPreRegistrationQuotaRecetteTest',
+                    'type' => 'feature',
+                    'count' => 10,
+                    'what' => "Les cas de bord du quota count_prefarmers, joués comme le mobile (route, jeton "
+                        . "Passport, JSON) : lot égal aux places, rejeu, doublon, invalide, panne base, places "
+                        . "redonnées, compteur négatif, lecture d'une autre coopérative.",
+                    'why' => "Un compteur qui baisse est une donnée qu'on ne peut pas recalculer : chaque chemin "
+                        . "qui pourrait le faire baisser à tort (rejeu, rejet, panne) doit être verrouillé.",
+                    'guards' => [
+                        "Rejeu du même lot : aucune place consommée la 2e fois.",
+                        "Doublon de numéro ou producteur invalide : aucune place consommée.",
+                        "Panne base après le décrément : compteur restauré, aucun producteur ni SMS.",
+                        "Compteur négatif vu comme 0, sans être modifié en douce.",
+                        "Un paramètre agribusiness_id ne permet pas de lire le quota d'une autre coopérative.",
+                    ],
+                ],
+
                 'farmer-phone-list' => [
                     'name' => 'Liste des numéros de tous les producteurs de la plateforme',
                     'file' => 'tests/Feature/Api/FarmerPhoneListTest.php',
