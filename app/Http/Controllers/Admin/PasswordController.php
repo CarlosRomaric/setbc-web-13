@@ -128,9 +128,21 @@ class PasswordController extends Controller
         // Le mot de passe provisoire a été remplacé : on baisse le drapeau, sinon
         // l'utilisateur serait renvoyé indéfiniment sur ce formulaire.
         $user->first_activation = false;
+
+        // On date le changement, comme le fait l'API mobile : c'est cette date
+        // que l'application lit pour décider s'il faut faire changer le mot de
+        // passe. Sans elle, un mot de passe tout neuf passait pour « ancien ».
+        $user->last_password_change_date = now();
         $user->save();
 
-        return redirect()->route('backend.dashboard')->with('success', 'Le mot de passe a été changé avec succès.');
+        // Le message rappelle que l'ancien mot de passe (souvent celui donné par
+        // le support) ne marche plus : c'était la source de la confusion
+        // « je me suis connecté une fois, et plus jamais ensuite ».
+        return redirect()->route('backend.dashboard')->with(
+            'success',
+            'Le mot de passe a été changé avec succès. Utilisez désormais ce nouveau mot de passe, '
+                . 'sur le site comme sur l\'application mobile : l\'ancien ne fonctionne plus.'
+        );
     }
 
     /** Affiche le formulaire « j'ai oublié mon mot de passe ». */
