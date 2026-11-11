@@ -3,6 +3,24 @@
 return [
     /*
     |--------------------------------------------------------------------------
+    | Limite de producteurs pré-enregistrés par coopérative
+    |--------------------------------------------------------------------------
+    |
+    | Une coopérative ne peut pas avoir plus de « prefarmer_limit » producteurs
+    | pré-enregistrés (farmers.kyc = '-2'), tous délégués confondus. Dès que son
+    | total atteint la limite, farmers-synchronisation refuse les nouveaux.
+    |
+    | Le total est recompté à chaque synchro : un pré-enregistré qui passe au
+    | KYC (ou qui est supprimé) libère donc une place.
+    |
+    | Modifiable par environnement sans déploiement de code :
+    | COOPERATIVE_PREFARMER_LIMIT=15 dans le .env, puis php artisan config:cache.
+    |
+    */
+    'prefarmer_limit' => (int) env('COOPERATIVE_PREFARMER_LIMIT', 10),
+
+    /*
+    |--------------------------------------------------------------------------
     | Push Agri Business Campagne 2025 Cooperatives
     |--------------------------------------------------------------------------
     |

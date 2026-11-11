@@ -16,22 +16,23 @@ use Tests\TestCase;
 
 /**
  * ============================================================================
- *  RECETTE QA : QUOTA DE PRÉ-ENREGISTREMENT, PAR DE VRAIES REQUÊTES HTTP
+ *  RECETTE QA : LIMITE DE PRÉ-ENREGISTREMENT, PAR DE VRAIES REQUÊTES HTTP
  * ============================================================================
  *
  * FarmerPreRegistrationQuotaTest appelle le contrôleur directement. Ici on
  * passe par le VRAI chemin du mobile : route, middleware auth:api (jeton
- * Passport), contrôleur, réponse JSON. On vise les cas de bord que le premier
- * fichier ne couvre pas :
+ * Passport), contrôleur, réponse JSON. La limite vient de
+ * config('cooperatives.prefarmer_limit') ; les places restantes sont
+ * limite − pré-enregistrés (kyc '-2') de la coopérative.
  *
  *  Q01 la route GET existe et renvoie le bon format au délégué connecté ;
- *  Q02 lot exactement égal aux places restantes : tout passe, compteur à 0 ;
+ *  Q02 lot exactement égal aux places restantes : tout passe, restant à 0 ;
  *  Q03 rejeu du même lot (réseau coupé, le mobile renvoie) : pas de 2e décompte ;
- *  Q04 numéro en double : le producteur écarté ne consomme pas de place ;
- *  Q05 producteur invalide : ne consomme pas de place ;
- *  Q06 panne base pendant la synchro : le compteur revient à sa valeur (rollback) ;
- *  Q07 producteur refusé puis places redonnées : renvoyé, il est créé ;
- *  Q08 compteur négatif (saisie manuelle) : vu comme 0, rien n'est créé ;
+ *  Q04 numéro en double : le producteur écarté ne prend pas de place ;
+ *  Q05 producteur invalide : ne prend pas de place ;
+ *  Q06 panne base pendant la synchro : rien n'est créé, les places restent ;
+ *  Q07 producteur refusé puis limite relevée : renvoyé, il est créé ;
+ *  Q08 coopérative au-dessus de la limite : 0 place, rien n'est créé ;
  *  Q09 l'API GET reflète la synchro qui vient d'avoir lieu ;
  *  Q10 un délégué ne peut pas lire le quota d'une autre coopérative (paramètre ignoré).
  *
@@ -62,14 +63,18 @@ class FarmerPreRegistrationQuotaRecetteTest extends TestCase
     //  Outils
     // ------------------------------------------------------------------
 
-    private function fixerPlaces(int $places, ?Agribusiness $coop = null): void
+    /** Fixe la limite pour CE test (config() est remis à zéro entre deux tests). */
+    private function limite(int $limite): void
     {
-        DB::table('agribusinesses')->where('id', ($coop ?? $this->coop)->id)->update(['count_prefarmers' => $places]);
+        config(['cooperatives.prefarmer_limit' => $limite]);
     }
 
-    private function places(?Agribusiness $coop = null): int
+    /** Places restantes de la coopérative, calculées comme le contrôleur. */
+    private function places(): int
     {
-        return (int) DB::table('agribusinesses')->where('id', ($coop ?? $this->coop)->id)->value('count_prefarmers');
+        $total = Farmer::where('agribusiness_id', $this->coop->id)->where('kyc', Farmer::KYC_PRE_ENREGISTRE)->count();
+
+        return max(0, (int) config('cooperatives.prefarmer_limit') - $total);
     }
 
     /** Numéro réaliste (10 chiffres) que personne n'a en base. */
@@ -117,14 +122,15 @@ class FarmerPreRegistrationQuotaRecetteTest extends TestCase
                 'data' => [
                     'agribusiness_id' => trim((string) $this->coop->id),
                     'total_prefarmers' => 2,
-                    'count_prefarmers' => 10,
+                    'limit_prefarmers' => 10,
+                    'count_prefarmers' => 8,
                 ],
             ]);
     }
 
     public function test_q02_un_lot_egal_aux_places_restantes_passe_entierement(): void
     {
-        $this->fixerPlaces(3);
+        $this->limite(3);
 
         $this->synchroniser([$this->producteur(), $this->producteur(), $this->producteur()])
             ->assertOk()
@@ -144,12 +150,13 @@ class FarmerPreRegistrationQuotaRecetteTest extends TestCase
         $this->synchroniser($lot)
             ->assertOk()
             ->assertJsonPath('data.created', 0)
-            ->assertJsonPath('data.updated', 2);
+            ->assertJsonPath('data.updated', 2)
+            ->assertJsonPath('data.count_prefarmers', 8);
 
         $this->assertSame(8, $this->places());
     }
 
-    public function test_q04_un_numero_en_double_ne_consomme_pas_de_place(): void
+    public function test_q04_un_numero_en_double_ne_prend_pas_de_place(): void
     {
         $existant = Farmer::factory()->create(['phone' => $this->numeroLibre()]);
 
@@ -161,7 +168,7 @@ class FarmerPreRegistrationQuotaRecetteTest extends TestCase
         $this->assertSame(10, $this->places());
     }
 
-    public function test_q05_un_producteur_invalide_ne_consomme_pas_de_place(): void
+    public function test_q05_un_producteur_invalide_ne_prend_pas_de_place(): void
     {
         $this->synchroniser([$this->producteur(['phone' => '070102030'])]) // 9 chiffres
             ->assertOk()
@@ -170,12 +177,12 @@ class FarmerPreRegistrationQuotaRecetteTest extends TestCase
         $this->assertSame(10, $this->places());
     }
 
-    public function test_q06_une_panne_base_restaure_le_compteur(): void
+    public function test_q06_une_panne_base_ne_prend_aucune_place(): void
     {
-        $this->fixerPlaces(5);
+        $this->limite(5);
         $producteur = $this->producteur();
-        // La panne survient APRÈS le décrément (écriture de farmer_syncs, en fin
-        // de transaction) : c'est le pire moment, le compteur a déjà bougé.
+        // La panne survient en fin de transaction (écriture de farmer_syncs),
+        // APRÈS l'insertion du producteur : le rollback doit l'effacer.
         DB::listen(function ($query) {
             if (str_contains($query->sql, 'farmer_syncs')) {
                 throw new \RuntimeException('panne simulée');
@@ -189,14 +196,14 @@ class FarmerPreRegistrationQuotaRecetteTest extends TestCase
         Bus::assertNotDispatched(SendSmsJob::class);
     }
 
-    public function test_q07_un_producteur_refuse_est_cree_quand_on_redonne_des_places(): void
+    public function test_q07_un_producteur_refuse_est_cree_quand_on_releve_la_limite(): void
     {
-        $this->fixerPlaces(0);
+        $this->limite(0);
         $producteur = $this->producteur();
 
         $this->synchroniser([$producteur])->assertJsonPath('data.quota_exceeded_count', 1);
 
-        $this->fixerPlaces(1);
+        $this->limite(1);
         $this->synchroniser([$producteur])
             ->assertJsonPath('data.created', 1)
             ->assertJsonPath('data.count_prefarmers', 0);
@@ -204,9 +211,9 @@ class FarmerPreRegistrationQuotaRecetteTest extends TestCase
         $this->assertTrue(Farmer::where('id', $producteur['identifier'])->exists());
     }
 
-    public function test_q08_un_compteur_negatif_vaut_zero(): void
+    public function test_q08_une_cooperative_au_dessus_de_la_limite_a_zero_place(): void
     {
-        $this->fixerPlaces(-3);
+        Farmer::factory()->count(12)->create(['agribusiness_id' => $this->coop->id, 'kyc' => Farmer::KYC_PRE_ENREGISTRE]);
 
         $this->synchroniser([$this->producteur()])
             ->assertJsonPath('data.created', 0)
@@ -214,9 +221,9 @@ class FarmerPreRegistrationQuotaRecetteTest extends TestCase
             ->assertJsonPath('data.count_prefarmers', 0);
 
         Passport::actingAs($this->delegue);
-        $this->getJson(self::QUOTA)->assertJsonPath('data.count_prefarmers', 0);
-        // Le compteur n'est pas « réparé » en douce : la valeur saisie reste.
-        $this->assertSame(-3, $this->places());
+        $this->getJson(self::QUOTA)
+            ->assertJsonPath('data.total_prefarmers', 12)
+            ->assertJsonPath('data.count_prefarmers', 0);
     }
 
     public function test_q09_l_api_reflete_la_synchro_qui_vient_d_avoir_lieu(): void
@@ -232,12 +239,13 @@ class FarmerPreRegistrationQuotaRecetteTest extends TestCase
     public function test_q10_un_parametre_ne_permet_pas_de_lire_une_autre_cooperative(): void
     {
         $autre = Agribusiness::factory()->forDelegation(Delegation::factory()->create())->create();
-        $this->fixerPlaces(1, $autre);
+        Farmer::factory()->count(3)->create(['agribusiness_id' => $autre->id, 'kyc' => Farmer::KYC_PRE_ENREGISTRE]);
         Passport::actingAs($this->delegue);
 
         $this->getJson(self::QUOTA . '?agribusiness_id=' . trim((string) $autre->id))
             ->assertOk()
             ->assertJsonPath('data.agribusiness_id', trim((string) $this->coop->id))
+            ->assertJsonPath('data.total_prefarmers', 0)
             ->assertJsonPath('data.count_prefarmers', 10);
     }
 }

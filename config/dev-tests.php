@@ -722,42 +722,44 @@ return [
                 ],
 
                 'farmer-preregistration-quota' => [
-                    'name' => 'Quota de 10 producteurs pré-enregistrés par coopérative',
+                    'name' => 'Limite de 10 producteurs pré-enregistrés par coopérative',
                     'file' => 'tests/Feature/Api/FarmerPreRegistrationQuotaTest.php',
                     'filter' => 'FarmerPreRegistrationQuotaTest',
                     'type' => 'feature',
-                    'count' => 12,
-                    'what' => "agribusinesses.count_prefarmers (10 par défaut) baisse de 1 par producteur créé "
-                        . "par « farmers-synchronisation », tous délégués confondus ; à 0 les nouveaux sont "
-                        . "refusés. GET /api/v1/farmers/pre-registrations renvoie le total de pré-enregistrés "
-                        . "de la coopérative du délégué et ses places restantes.",
-                    'why' => "Demande du 11/11/2026 : limiter le pré-enregistrement à 10 producteurs par "
-                        . "coopérative, quel que soit le délégué.",
+                    'count' => 15,
+                    'what' => "La limite config('cooperatives.prefarmer_limit') (10) est comparée au nombre de "
+                        . "pré-enregistrés (kyc '-2') de la coopérative, tous délégués confondus : total ≥ limite = "
+                        . "« farmers-synchronisation » refuse les nouveaux. GET /api/v1/farmers/pre-registrations "
+                        . "renvoie le total, la limite et les places restantes de la coopérative du délégué.",
+                    'why' => "Demande du 11/11/2026, revue par le tech lead le 12/11/2026 : plus de compteur "
+                        . "agribusinesses.count_prefarmers, une limite de configuration comparée au total réel.",
                     'guards' => [
-                        "Coopérative neuve : 10 places (défaut de la colonne).",
+                        "Limite par défaut 10 ; la colonne count_prefarmers n'existe plus.",
                         "Lot trop grand : les premiers sont créés, les suivants renvoyés dans « quota_exceeded », sans SMS ni trace farmer_syncs.",
-                        "Deux délégués d'une même coopérative partagent les places ; une autre coopérative n'est pas touchée.",
-                        "La mise à jour d'un producteur connu ne consomme pas de place, même à 0.",
-                        "L'API ne compte que la coopérative du jeton, refuse un compte sans coopérative (400) et exige un jeton (401).",
+                        "Coopérative déjà à la limite ou au-dessus (pré-enregistrés d'avant) : plus rien n'est créé, restant à 0, jamais négatif.",
+                        "Un pré-enregistré qui passe au KYC libère une place.",
+                        "Les délégués d'une même coopérative partagent les places ; une autre coopérative ne compte pas.",
+                        "La mise à jour d'un producteur connu passe même à la limite.",
+                        "L'API suit la limite configurée, ne compte que la coopérative du jeton, refuse un compte sans coopérative (400) et exige un jeton (401).",
                     ],
                 ],
 
                 'farmer-preregistration-quota-recette' => [
-                    'name' => 'Recette QA du quota de pré-enregistrement (requêtes HTTP réelles)',
+                    'name' => 'Recette QA de la limite de pré-enregistrement (requêtes HTTP réelles)',
                     'file' => 'tests/Feature/Api/FarmerPreRegistrationQuotaRecetteTest.php',
                     'filter' => 'FarmerPreRegistrationQuotaRecetteTest',
                     'type' => 'feature',
                     'count' => 10,
-                    'what' => "Les cas de bord du quota count_prefarmers, joués comme le mobile (route, jeton "
-                        . "Passport, JSON) : lot égal aux places, rejeu, doublon, invalide, panne base, places "
-                        . "redonnées, compteur négatif, lecture d'une autre coopérative.",
-                    'why' => "Un compteur qui baisse est une donnée qu'on ne peut pas recalculer : chaque chemin "
-                        . "qui pourrait le faire baisser à tort (rejeu, rejet, panne) doit être verrouillé.",
+                    'what' => "Les cas de bord de la limite de pré-enregistrement, joués comme le mobile (route, "
+                        . "jeton Passport, JSON) : lot égal aux places, rejeu, doublon, invalide, panne base, limite "
+                        . "relevée, coopérative au-dessus de la limite, lecture d'une autre coopérative.",
+                    'why' => "Les places restantes sont recomptées à chaque synchro : chaque chemin qui pourrait "
+                        . "créer un pré-enregistré à tort (rejeu, rejet, panne) doit être verrouillé.",
                     'guards' => [
-                        "Rejeu du même lot : aucune place consommée la 2e fois.",
-                        "Doublon de numéro ou producteur invalide : aucune place consommée.",
-                        "Panne base après le décrément : compteur restauré, aucun producteur ni SMS.",
-                        "Compteur négatif vu comme 0, sans être modifié en douce.",
+                        "Rejeu du même lot : aucune place prise la 2e fois.",
+                        "Doublon de numéro ou producteur invalide : aucune place prise.",
+                        "Panne base après l'insertion : rollback, aucun producteur ni SMS, places intactes.",
+                        "Coopérative au-dessus de la limite : 0 place, rien n'est créé.",
                         "Un paramètre agribusiness_id ne permet pas de lire le quota d'une autre coopérative.",
                     ],
                 ],

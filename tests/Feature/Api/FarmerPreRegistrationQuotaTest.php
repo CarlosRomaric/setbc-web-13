@@ -12,27 +12,29 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
  * ============================================================================
- *  QUOTA DE PRÉ-ENREGISTREMENT : agribusinesses.count_prefarmers
+ *  LIMITE DE PRÉ-ENREGISTREMENT : config('cooperatives.prefarmer_limit')
  * ============================================================================
  *
- * Demande du 11/11/2026 : une coopérative ne peut pré-enregistrer que 10
- * producteurs depuis le mobile, QUEL QUE SOIT LE DÉLÉGUÉ. Le compteur
- * count_prefarmers (10 par défaut) perd 1 par producteur créé ; à 0, la synchro
- * refuse les nouveaux.
+ * Une coopérative ne peut pas avoir plus de « prefarmer_limit » (10) producteurs
+ * pré-enregistrés (kyc '-2'), QUEL QUE SOIT LE DÉLÉGUÉ. Il n'y a plus de
+ * compteur en base (agribusinesses.count_prefarmers est supprimée) : à chaque
+ * synchro, on compte les pré-enregistrés de la coopérative ; total ≥ limite =
+ * plus aucun nouveau.
  *
  * Vérifié ici :
- *  - une coopérative neuve a 10 places (défaut de la colonne) ;
- *  - le compteur baisse du nombre de producteurs CRÉÉS (pas des mises à jour) ;
+ *  - la limite par défaut est 10 et la colonne count_prefarmers n'existe plus ;
  *  - au-delà, les premiers du lot sont créés, les suivants renvoyés dans
  *    « quota_exceeded », sans SMS ni trace farmer_syncs ;
+ *  - une coopérative DÉJÀ à la limite (ou au-dessus) ne crée plus rien ;
+ *  - un pré-enregistré qui passe au KYC libère une place ;
  *  - les délégués d'une même coopérative partagent les places ;
- *  - GET farmers/pre-registrations renvoie le total et le restant de la
- *    coopérative du délégué connecté.
+ *  - GET farmers/pre-registrations renvoie total, limite et restant.
  */
 class FarmerPreRegistrationQuotaTest extends TestCase
 {
@@ -44,22 +46,23 @@ class FarmerPreRegistrationQuotaTest extends TestCase
         Bus::fake();
     }
 
-    private function cooperative(?int $places = null): Agribusiness
+    /** Fixe la limite pour CE test (config() est remis à zéro entre deux tests). */
+    private function limite(int $limite): void
     {
-        $dr = Delegation::factory()->create(['identifier' => '02', 'delegation_name' => 'ABIDJAN']);
-        $coop = Agribusiness::factory()->forDelegation($dr)->create();
-
-        // Sans valeur, on laisse le défaut de la colonne (10) : c'est lui qu'on teste.
-        if (!is_null($places)) {
-            DB::table('agribusinesses')->where('id', $coop->id)->update(['count_prefarmers' => $places]);
-        }
-
-        return $coop;
+        config(['cooperatives.prefarmer_limit' => $limite]);
     }
 
-    private function places(Agribusiness $coop): int
+    private function cooperative(): Agribusiness
     {
-        return (int) DB::table('agribusinesses')->where('id', $coop->id)->value('count_prefarmers');
+        $dr = Delegation::factory()->create(['identifier' => '02', 'delegation_name' => 'ABIDJAN']);
+
+        return Agribusiness::factory()->forDelegation($dr)->create();
+    }
+
+    /** Pré-enregistrés déjà en base pour la coopérative (ce que compte la synchro). */
+    private function preEnregistres(Agribusiness $coop): int
+    {
+        return Farmer::where('agribusiness_id', $coop->id)->where('kyc', Farmer::KYC_PRE_ENREGISTRE)->count();
     }
 
     private function delegue(Agribusiness $coop): User
@@ -121,15 +124,20 @@ class FarmerPreRegistrationQuotaTest extends TestCase
     }
 
     // ------------------------------------------------------------------
-    //  Synchro : décrément et refus
+    //  Configuration
     // ------------------------------------------------------------------
 
-    public function test_une_cooperative_neuve_a_10_places(): void
+    public function test_la_limite_par_defaut_est_10_et_la_colonne_n_existe_plus(): void
     {
-        $this->assertSame(10, $this->places($this->cooperative()));
+        $this->assertSame(10, config('cooperatives.prefarmer_limit'));
+        $this->assertFalse(Schema::hasColumn('agribusinesses', 'count_prefarmers'));
     }
 
-    public function test_chaque_producteur_cree_consomme_une_place(): void
+    // ------------------------------------------------------------------
+    //  Synchro : limite atteinte = refus
+    // ------------------------------------------------------------------
+
+    public function test_chaque_producteur_cree_rapproche_de_la_limite(): void
     {
         $coop = $this->cooperative();
 
@@ -138,12 +146,13 @@ class FarmerPreRegistrationQuotaTest extends TestCase
         $this->assertSame('success', $json['status']);
         $this->assertSame(3, $json['data']['created']);
         $this->assertSame(7, $json['data']['count_prefarmers']);
-        $this->assertSame(7, $this->places($coop));
+        $this->assertSame(3, $this->preEnregistres($coop));
     }
 
-    public function test_au_dela_des_places_les_premiers_sont_crees_et_les_suivants_refuses(): void
+    public function test_au_dela_de_la_limite_les_premiers_sont_crees_et_les_suivants_refuses(): void
     {
-        $coop = $this->cooperative(2);
+        $this->limite(2);
+        $coop = $this->cooperative();
         $lot = $this->lot(3);
 
         $json = $this->synchroniser($this->delegue($coop), $lot);
@@ -154,7 +163,6 @@ class FarmerPreRegistrationQuotaTest extends TestCase
         $this->assertSame(1, $json['data']['quota_exceeded_count']);
         $this->assertSame($lot[2]['identifier'], $json['data']['quota_exceeded'][0]['identifier']);
         $this->assertSame(0, $json['data']['count_prefarmers']);
-        $this->assertSame(0, $this->places($coop));
 
         $this->assertSame(2, Farmer::whereIn('id', [$lot[0]['identifier'], $lot[1]['identifier']])->count());
         $this->assertFalse(Farmer::where('id', $lot[2]['identifier'])->exists());
@@ -162,7 +170,8 @@ class FarmerPreRegistrationQuotaTest extends TestCase
 
     public function test_un_producteur_refuse_ne_recoit_ni_sms_ni_trace(): void
     {
-        $coop = $this->cooperative(1);
+        $this->limite(1);
+        $coop = $this->cooperative();
         $lot = $this->lot(2);
 
         $this->synchroniser($this->delegue($coop), $lot);
@@ -172,16 +181,49 @@ class FarmerPreRegistrationQuotaTest extends TestCase
         $this->assertFalse(DB::table('farmer_syncs')->where('farmer_id', $lot[1]['identifier'])->exists());
     }
 
-    public function test_une_cooperative_a_zero_ne_cree_plus_rien(): void
+    public function test_une_cooperative_deja_a_la_limite_ne_cree_plus_rien(): void
     {
-        $coop = $this->cooperative(0);
+        // Le cas visé par la règle : total ≥ limite, y compris des pré-enregistrés
+        // créés AVANT la mise en place de la limite.
+        $coop = $this->cooperative();
+        Farmer::factory()->count(10)->create(['agribusiness_id' => $coop->id, 'kyc' => Farmer::KYC_PRE_ENREGISTRE]);
 
         $json = $this->synchroniser($this->delegue($coop), $this->lot(1));
 
         $this->assertSame(0, $json['data']['created']);
         $this->assertSame(1, $json['data']['quota_exceeded_count']);
-        $this->assertSame(0, $this->places($coop));
+        $this->assertSame(0, $json['data']['count_prefarmers']);
+        $this->assertSame(10, $this->preEnregistres($coop));
         Bus::assertNotDispatched(SendSmsJob::class);
+    }
+
+    public function test_une_cooperative_au_dessus_de_la_limite_a_zero_place(): void
+    {
+        $coop = $this->cooperative();
+        Farmer::factory()->count(12)->create(['agribusiness_id' => $coop->id, 'kyc' => Farmer::KYC_PRE_ENREGISTRE]);
+
+        $json = $this->synchroniser($this->delegue($coop), $this->lot(1));
+
+        $this->assertSame(0, $json['data']['created']);
+        // Jamais négatif, même quand le total dépasse la limite.
+        $this->assertSame(0, $json['data']['count_prefarmers']);
+    }
+
+    public function test_un_pre_enregistre_qui_passe_au_kyc_libere_une_place(): void
+    {
+        $this->limite(1);
+        $coop = $this->cooperative();
+        $delegue = $this->delegue($coop);
+        $premier = $this->lot(1);
+        $this->synchroniser($delegue, $premier);
+
+        // Le producteur fait son KYC : il n'est plus pré-enregistré.
+        Farmer::where('id', $premier[0]['identifier'])->update(['kyc' => '1']);
+
+        $json = $this->synchroniser($delegue, $this->lot(1));
+
+        $this->assertSame(1, $json['data']['created']);
+        $this->assertSame(0, $json['data']['count_prefarmers']);
     }
 
     public function test_les_delegues_d_une_meme_cooperative_partagent_les_places(): void
@@ -194,46 +236,49 @@ class FarmerPreRegistrationQuotaTest extends TestCase
         $this->assertSame(6, $premier['data']['created']);
         $this->assertSame(4, $second['data']['created']);
         $this->assertSame(2, $second['data']['quota_exceeded_count']);
-        $this->assertSame(0, $this->places($coop));
+        $this->assertSame(10, $this->preEnregistres($coop));
     }
 
-    public function test_la_mise_a_jour_d_un_producteur_connu_ne_consomme_pas_de_place(): void
+    public function test_la_mise_a_jour_d_un_producteur_connu_passe_meme_a_la_limite(): void
     {
-        $coop = $this->cooperative(1);
+        $this->limite(1);
+        $coop = $this->cooperative();
         $delegue = $this->delegue($coop);
         $lot = $this->lot(1);
         $this->synchroniser($delegue, $lot);
 
-        // Coopérative à 0 : le délégué corrige quand même la résidence.
+        // Coopérative à la limite : le délégué corrige quand même la résidence.
         $correction = $lot[0];
         $correction['residence'] = 'Grand-Lahou';
         $json = $this->synchroniser($delegue, [$correction]);
 
         $this->assertSame(1, $json['data']['updated']);
         $this->assertSame(0, $json['data']['quota_exceeded_count']);
-        $this->assertSame(0, $this->places($coop));
         $this->assertSame('Grand-Lahou', Farmer::find($lot[0]['identifier'])->residence);
     }
 
-    public function test_la_place_d_une_autre_cooperative_n_est_pas_touchee(): void
+    public function test_les_pre_enregistres_d_une_autre_cooperative_ne_comptent_pas(): void
     {
         $coop = $this->cooperative();
-        $autre = $this->cooperative();
+        Farmer::factory()->count(10)->create([
+            'agribusiness_id' => $this->cooperative()->id,
+            'kyc' => Farmer::KYC_PRE_ENREGISTRE,
+        ]);
 
-        $this->synchroniser($this->delegue($coop), $this->lot(4));
+        $json = $this->synchroniser($this->delegue($coop), $this->lot(4));
 
-        $this->assertSame(6, $this->places($coop));
-        $this->assertSame(10, $this->places($autre));
+        $this->assertSame(4, $json['data']['created']);
+        $this->assertSame(6, $json['data']['count_prefarmers']);
     }
 
     // ------------------------------------------------------------------
     //  GET farmers/pre-registrations
     // ------------------------------------------------------------------
 
-    public function test_l_api_renvoie_le_total_et_le_restant_de_la_cooperative(): void
+    public function test_l_api_renvoie_le_total_la_limite_et_le_restant(): void
     {
         $coop = $this->cooperative();
-        // 5 pré-enregistrés d'avant le quota : comptés dans le total, pas dans les places.
+        // 5 pré-enregistrés d'avant : ils comptent dans le total ET dans la limite.
         Farmer::factory()->count(5)->create(['agribusiness_id' => $coop->id, 'kyc' => Farmer::KYC_PRE_ENREGISTRE]);
         // Un producteur avec carte : pas un pré-enregistré.
         Farmer::factory()->withCard()->create(['agribusiness_id' => $coop->id]);
@@ -244,7 +289,19 @@ class FarmerPreRegistrationQuotaTest extends TestCase
 
         $this->assertSame(200, $statut);
         $this->assertSame(8, $json['data']['total_prefarmers']);
-        $this->assertSame(7, $json['data']['count_prefarmers']);
+        $this->assertSame(10, $json['data']['limit_prefarmers']);
+        $this->assertSame(2, $json['data']['count_prefarmers']);
+    }
+
+    public function test_l_api_suit_la_limite_configuree(): void
+    {
+        $this->limite(25);
+        $coop = $this->cooperative();
+
+        [, $json] = $this->quota($this->delegue($coop));
+
+        $this->assertSame(25, $json['data']['limit_prefarmers']);
+        $this->assertSame(25, $json['data']['count_prefarmers']);
     }
 
     public function test_l_api_ne_compte_que_la_cooperative_du_delegue(): void
