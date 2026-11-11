@@ -118,11 +118,10 @@
             Route::get('/inscription-indisponible', [CooperativeSignupController::class, 'inscriptionIndisponible'])->name('auth.signup-unavailable');
             Route::post('/check-matricule', [CooperativeSignupController::class, 'checkMatricule'])->name('auth.checkMatricule');
             Route::post('login', [LoginController::class, 'login'])->name('auth.login');
-            Route::post('forget', [PasswordController::class, 'forget'])->name('auth.forget');
+            Route::post('forget', [PasswordController::class, 'forget'])->middleware('throttle:password-forgot')->name('auth.forget');
             Route::post('restore', [PasswordController::class, 'restore'])->name('auth.restore');
             Route::post('ajax_departement', [DepartementController::class, 'byDelegation'])->name('auth.ajax_departement');
             Route::get('password-reset', [ResetPasswordController::class, 'passwordReset'])->name('users.password-reset.form');
-            Route::post('password-reset', [ResetPasswordController::class, 'changePassword'])->name('users.password-reset');
             Route::post('password-reset', [ResetPasswordController::class, 'changePassword'])->name('users.password-reset');
         });
 
@@ -499,6 +498,8 @@
             });
 
             Route::prefix('gestion-scelles')->group(function () {
+                Route::view('/formats', 'admin.sealeds.formats')
+                    ->middleware('can:manageSealedFormats')->name('sealeds.formats');
                 Route::get('/', function () {
                     $user = auth()->user();
                     if (!$user->isDeveloper() && !$user->isDelegation() && !$user->isAdmin()) {
@@ -622,6 +623,13 @@
         Route::get('/developer/username-panelys', [\App\Http\Controllers\UsernamePanelysRegularisationController::class, 'index'])->name('developer.username-panelys');
         Route::post('/developer/username-panelys/run', [\App\Http\Controllers\UsernamePanelysRegularisationController::class, 'run'])->name('developer.username-panelys.run');
         Route::get('/developer/username-panelys/instantane/{nom}', [\App\Http\Controllers\UsernamePanelysRegularisationController::class, 'instantane'])->name('developer.username-panelys.instantane');
+
+        // Délégation régionale des producteurs qui n'en ont pas : lance
+        // farmers:completer-delegations, affiche le journal des producteurs
+        // régularisés et l'exporte en Excel
+        Route::get('/developer/delegations-producteurs', [\App\Http\Controllers\FarmerDelegationRegularisationController::class, 'index'])->name('developer.delegations-producteurs');
+        Route::post('/developer/delegations-producteurs/run', [\App\Http\Controllers\FarmerDelegationRegularisationController::class, 'run'])->name('developer.delegations-producteurs.run');
+        Route::get('/developer/delegations-producteurs/export', [\App\Http\Controllers\FarmerDelegationRegularisationController::class, 'export'])->name('developer.delegations-producteurs.export');
 
         // Duplicate Purchase Checker
         Route::get('/developer/duplicate-checker', [\App\Http\Controllers\DuplicatePurchaseController::class, 'index'])->name('developer.duplicate.checker');

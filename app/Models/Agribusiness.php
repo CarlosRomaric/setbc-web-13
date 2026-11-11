@@ -8,6 +8,11 @@ use DB;
 class Agribusiness extends Model
 {
 
+    public function sealedFormatAuthorizations()
+    {
+        return $this->hasMany(SealedFormatAuthorization::class);
+    }
+
     public function agribusinessSealeds()
     {
         return $this->hasMany(AgribusinessSealed::class);

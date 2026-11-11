@@ -44,12 +44,12 @@ class CreateSealedsZipByDepartment extends Command
         $departmentDr = $department->delegation_id;
         $departments = Departement::where('delegation_id', $departmentDr)->pluck('name')->toArray();
 
-	$test_sealeds = Sealed::where('lot_id','7d751935-57ac-4818-ad21-ee5058f341a0')->get()
+	$test_sealeds = Sealed::withoutAdditionalFormats()->where('lot_id','7d751935-57ac-4818-ad21-ee5058f341a0')->get()
         ->each(function($sealed) {
                 $sealed->setRelation('purchaseItem', collect([])); // Set purchaseItem as an empty collection
          });
 
-        $old_sealeds =Sealed::query()->where('created_at','<=','2023-11-31')
+        $old_sealeds =Sealed::withoutAdditionalFormats()->where('created_at','<=','2023-11-31')
             ->whereHas('lot.departement', function($query) use($departments) {
                 $query->whereIn('name', $departments);
             })
@@ -60,7 +60,7 @@ class CreateSealedsZipByDepartment extends Command
 
 	$old_sealeds = $old_sealeds->merge($test_sealeds);
 
-        $sealeds = Sealed::query()->where('code','like',$departmentDr.'232400%')
+        $sealeds = Sealed::withoutAdditionalFormats()->where('code','like',$departmentDr.'232400%')
             ->whereHas('lot.departement', function($query) use($departments) {
                 $query->whereIn('name', $departments);
             })
@@ -75,7 +75,7 @@ class CreateSealedsZipByDepartment extends Command
 
         if($departmentDr=="08")
         {
-            $duekoue_sealeds = Sealed::where("code",">","08232400540033")->where("code","<","08232400677000")->get();
+            $duekoue_sealeds = Sealed::withoutAdditionalFormats()->where("code",">","08232400540033")->where("code","<","08232400677000")->get();
             $sealeds = $sealeds->merge($duekoue_sealeds);
         }
 

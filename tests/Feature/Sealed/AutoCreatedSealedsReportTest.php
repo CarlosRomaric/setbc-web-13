@@ -5,6 +5,7 @@ namespace Tests\Feature\Sealed;
 use App\Mail\AutoCreatedSealedsReportMail;
 use App\Models\Delegation;
 use App\Models\Sealed;
+use App\Models\SealedFormat;
 use App\Models\User;
 use App\Services\Sealed\SealedUsage;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -61,6 +62,20 @@ class AutoCreatedSealedsReportTest extends TestCase
 
         $this->artisan('sealeds:auto-created-report')->assertExitCode(0);
 
+        Mail::assertNothingSent();
+    }
+
+    public function test_les_regles_regex_ne_creent_pas_de_carnets_historiques_a_generer(): void
+    {
+        foreach ([11, 12] as $length) {
+            $code = '2701' . str_pad('1', $length - 4, '0', STR_PAD_LEFT);
+            SealedFormat::create([
+                'code' => 'test_' . $length, 'name' => 'Test ' . $length,
+                'length' => $length, 'regex' => '^2701[0-9]{' . ($length - 4) . '}$',
+            ]);
+            Sealed::factory()->create(['code' => $code, 'lot_id' => null, 'auto_created_at' => now()]);
+        }
+        $this->artisan('sealeds:auto-created-report')->assertExitCode(0);
         Mail::assertNothingSent();
     }
 }

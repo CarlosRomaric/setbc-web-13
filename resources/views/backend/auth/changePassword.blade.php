@@ -108,6 +108,13 @@
                 <form method="post" action="{{ route('backend.changePassword') }}" class="pt-6 pb-8 m-2 ">
                     @csrf
                     <h4 class="font-bold title">Modifier son mot de passe </h4>
+                    {{-- Prévenir AVANT la validation : le mot de passe donné par le
+                         support cessera de fonctionner. Sans cette phrase, l'utilisateur
+                         croyait que son mot de passe « avait été cassé » à la 2e connexion. --}}
+                    <p class="text-sm" style="margin-bottom: 0.75rem;">
+                        Après validation, seul le <strong>nouveau</strong> mot de passe fonctionnera,
+                        sur le site comme sur l'application mobile. Notez-le avant de continuer.
+                    </p>
                         <div style="display:flex">
                             <input class="form-control"
                             id="oldPassword"  name="oldPassword" value="{{ old('oldPassword') }}" placeholder="Mot de passe actuel" type="password">

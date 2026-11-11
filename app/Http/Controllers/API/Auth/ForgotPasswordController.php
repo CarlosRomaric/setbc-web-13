@@ -5,7 +5,8 @@ namespace App\Http\Controllers\API\Auth;
 use App\Http\Controllers\Tools\ThrottlesPhone;
 use App\Http\Requests\Password\ChangePasswordRequest;
 use App\Http\Requests\Password\NewPasswordRequest;
-use App\Models\PhoneCode;
+use App\Services\Auth\PasswordResetCodeVerifier;
+use App\Services\Auth\UserAccessRevoker;
 use App\Utilities\HttpStatus;
 use App\Http\Requests\Password\ForgotPasswordRequest;
 use App\Models\PasswordReset;
@@ -39,24 +40,20 @@ class ForgotPasswordController extends Controller
     {
         $user = User::where('email', '=', request('email'))->first();
 
-        if ($user == null) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Si vos informations sont correcte vous recevrez un email contenant les instructions pour la réinitialisation de votre mot de passe.'
-            ], HttpStatus::HTTP_BAD_REQUEST);
+        if ($user !== null) {
+            $passwordReset = PasswordReset::updateOrCreate($request->only('email'), [
+                'token' => Str::random(60),
+                'created_at' => Carbon::now()
+            ]);
+
+            $user->notify(new PasswordForgotNotification($user, $passwordReset));
         }
 
-        $passwordReset = PasswordReset::updateOrCreate($request->only('email'), [
-            'token' => Str::random(60),
-            'created_at' => Carbon::now()
-        ]);
-
-        $user->notify(new PasswordForgotNotification($user, $passwordReset));
-
+        // Réponse IDENTIQUE que le compte existe ou non : sinon cette route publique
+        // permet de tester des adresses une à une pour dresser la liste des comptes.
         return response()->json([
             'success' => true,
-            'message' => "Un email a été envoyé à {$request->get('email')}, veuillez suivre les instructions
-            pour la réinitialisation de votre mot de passe.",
+            'message' => 'Si vos informations sont correctes, vous recevrez un email contenant les instructions pour la réinitialisation de votre mot de passe.',
         ]);
     }
 
@@ -112,7 +109,7 @@ class ForgotPasswordController extends Controller
      * @param NewPasswordRequest $request
      * @return JsonResponse
      */
-    public function reset(NewPasswordRequest $request)
+    public function reset(NewPasswordRequest $request, PasswordResetCodeVerifier $verifier, UserAccessRevoker $revoker)
     {
         $user = User::where('id', $request->get('id'))->first();
         if (!$user) {
@@ -122,12 +119,9 @@ class ForgotPasswordController extends Controller
             ], 400);
         }
 
-        $phoneCode = PhoneCode::query()
-            ->where('phone', '=', $user->phone)
-            ->where('code', '=', $request->get('code'))
-            ->first();
+        $phoneCode = $verifier->check($user->phone, $request->get('code'));
 
-        if (!$phoneCode || Carbon::now()->diffInMinutes(Carbon::parse($phoneCode->created_at)) > 1440) {
+        if (!$phoneCode) {
             return response()->json([
                 'success' => false,
                 'message' => 'Votre demande de réinitialisation de mot de passe est invalide ou a expirée, veuillez effectuer une nouvelle demande.',
@@ -140,12 +134,9 @@ class ForgotPasswordController extends Controller
         ]);
 
         if ($update) {
-            // Token revocation disabled to allow multiple device sessions
-            // $refreshTokenRepository = app(RefreshTokenRepository::class);
-            // foreach(User::find($user->id)->tokens as $token) {
-            //     $token->revoke();
-            //     $refreshTokenRepository->revokeRefreshTokensByAccessTokenId($token->id);
-            // }
+            // Contrairement à change(), personne n'a prouvé connaître l'ancien mot
+            // de passe : si le compte avait été volé, le voleur est déconnecté ici.
+            $revoker->revokeAll($user);
 
             $this->clearPasswordResetAttempts($request, $phoneCode->phone);
             $phoneCode->delete();

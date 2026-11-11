@@ -80,6 +80,14 @@ class ChargementScelleAbsentTest extends TestCase
         $this->assertNotNull($sealed->auto_created_at);
     }
 
+    public function test_un_scelle_format_supplementaire_achete_est_recree_au_scan_pour_une_cooperative_autorisee(): void
+    {
+        \App\Models\SealedFormatAuthorization::create(['format' => 'order_year_country_sequence', 'agribusiness_id' => $this->magasinier->agribusiness_id]);
+        $this->acheter('26010000001', 62);
+        $this->assertSame(200, $this->scanner('26010000001')->getStatusCode());
+        $this->assertDatabaseHas('sealeds', ['code' => '26010000001', 'statut' => 'USED']);
+    }
+
     public function test_un_demi_sac_present_dans_deux_achats_ne_cree_qu_un_scelle(): void
     {
         $this->acheter('07242599990502', 31);

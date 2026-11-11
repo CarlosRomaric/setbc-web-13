@@ -154,7 +154,72 @@ class Farmer extends Resource
 
             Text::make('Residence')->sortable()->nullable(),
 
-            BelongsTo::make('DelegationRegional', 'delegationRegional')->sortable()->nullable(),
+            /**
+             * ============================================================================
+             *  ⚠️ LA DÉLÉGATION DU PRODUCTEUR — MODIFIABLE, MAIS JAMAIS EFFACÉE PAR UN VIDE
+             * ============================================================================
+             *
+             * CE CHAMP SERT TOUS LES JOURS. Le journal Nova de PROD (action_events,
+             * au 28/10/2026) montre 541 fiches producteur auxquelles le support a
+             * donné une délégation par ce champ, dont 172 depuis le 1er octobre —
+             * typiquement « vide » → « ABIDJAN ». Il doit rester dans le formulaire.
+             *
+             * 🐞 MAIS IL EN A AUSSI EFFACÉ 9 (« AGBOVILLE » → null, « GAGNOA » →
+             * null…), alors que l'agent ne touchait qu'au téléphone ou à la date de
+             * naissance. C'est la COURSE décrite sur le champ « Agribusiness » de
+             * App\Nova\User : enregistré avant la fin du chargement de la liste, le
+             * champ part vide, et « nullable() » l'accepte. Les quatre délégations
+             * effacées existent bien dans `delegations` : ce n'était pas un problème
+             * de correspondance de nom.
+             *
+             * ⚠️ LA CLÉ, POUR QUI RELIRA. La relation relie `farmers.delegation` au
+             * NOM de la délégation (`delegation_name`), pas à son identifiant. Nova
+             * le gère correctement : la liste propose des identifiants, mais
+             * l'enregistrement passe par `associate()` (BelongsTo::fillAttributeFromRequest),
+             * qui écrit la clé DE LA RELATION — donc le nom. Le journal le confirme :
+             * ce sont des noms qui sont écrits, jamais des identifiants.
+             *
+             * DEUX VERROUS :
+             *
+             *   1. « searchable() » : seule la délégation actuelle est chargée, la
+             *      fenêtre où le champ est vide devient minuscule.
+             *
+             *   2. « fillUsing() » : un champ VIDE n'efface plus rien. On ne peut pas
+             *      exiger la délégation (beaucoup de producteurs n'en ont pas encore),
+             *      donc la règle est inverse de celle de la fiche utilisateur : un
+             *      vide est accepté, mais IGNORÉ — la délégation enregistrée reste en
+             *      place. Une valeur choisie, elle, est enregistrée exactement comme
+             *      Nova le ferait : par `associate()`, qui écrit le nom.
+             *
+             * ⚠️ CONSÉQUENCE VOULUE : on ne peut plus RETIRER la délégation d'un
+             * producteur depuis Nova. Le geste est rare (aucun cas dans le journal
+             * hors effacements accidentels) ; il passe par la page développeur de
+             * régularisation des délégations.
+             */
+            BelongsTo::make('DelegationRegional', 'delegationRegional')
+                ->sortable()
+                ->nullable()
+                ->searchable()
+                ->fillUsing(function ($request, $model, $attribute, $requestAttribute) {
+                    // Champ absent de la requête : Nova n'y touche pas non plus.
+                    if (! $request->exists($requestAttribute)) {
+                        return;
+                    }
+
+                    $valeur = $request->input($requestAttribute);
+
+                    // ⚠️ LE CŒUR DU VERROU : un vide est ignoré, jamais enregistré.
+                    if ($valeur === null || $valeur === '') {
+                        return;
+                    }
+
+                    // La même écriture que Nova : associate() pose le NOM de la
+                    // délégation dans `farmers.delegation`. La règle « Relatable »
+                    // de Nova a déjà vérifié que cette délégation existe.
+                    $model->delegationRegional()->associate(
+                        \App\Models\Delegation::query()->withoutGlobalScopes()->find($valeur)
+                    );
+                }),
 
 
             BelongsTo::make('Departement', 'departementRelation'),

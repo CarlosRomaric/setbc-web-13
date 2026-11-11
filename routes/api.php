@@ -8,6 +8,7 @@ use App\Http\Controllers\API\ChargementController;
 use App\Http\Controllers\API\FarmerArchiveController;
 use App\Http\Controllers\API\FarmerController;
 use App\Http\Controllers\API\FarmerPayoutController;
+use App\Http\Controllers\API\FarmerPhoneController;
 use App\Http\Controllers\API\FarmerHashController;
 use App\Http\Controllers\API\FeeController;
 use App\Http\Controllers\API\MobileMoneyOtpController;
@@ -119,11 +120,17 @@ Route::prefix('v1/')->group(function () {
     Route::get('simbox', [SimboxController::class, 'me']);
 
     Route::get('farmers', [FarmerController::class, 'index']);
+    // Numéros de TOUS les producteurs de la plateforme, en un fichier zip
+    // téléchargé par les TPE (régénéré toutes les heures par « zip:farmer-phones »).
+    Route::get('farmers/phones/archive', [FarmerPhoneController::class, 'archive']);
     Route::post('farmers/cards', [FarmerController::class, 'cards']);
     Route::get('farmers-archive', [FarmerArchiveController::class, 'index']);
     Route::get('farmers-hash', [FarmerHashController::class, 'index']);
     Route::get('farmer/{identifier}', [FarmerController::class, 'findByIdentifier']);
     Route::post('farmers-synchronisation', [FarmerController::class, 'syncFarmer']);
+    // Pré-enregistrés de la coopérative du délégué : total et places restantes
+    // (limite config('cooperatives.prefarmer_limit') − pré-enregistrés en base).
+    Route::get('farmers/pre-registrations', [FarmerController::class, 'preRegistrationQuota']);
     //Route::post('update-phone-farmer', [FarmerController::class, 'updatePhoneFarmer']);
     // La signature HMAC posée par Push est vérifiée ici. Le middleware se contente de
     // journaliser les écarts tant que producer-payout.webhook_verify est faux : on ne

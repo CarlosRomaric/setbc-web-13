@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Services\Sealed\SealedFormatPolicy;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Purchase;
@@ -52,6 +53,8 @@ class DepotventeController extends Controller
 
     public function storeFromSms(Request $request)
     {
+        app(SealedFormatPolicy::class)->assertItems($request->get('weights'), $request->user()->agribusiness);
+
 
         $reference = $this->generateRef();
 
@@ -146,6 +149,8 @@ class DepotventeController extends Controller
 
     public function store(Request $request)
     {
+        app(SealedFormatPolicy::class)->assertItems($request->get('weights'), $request->user()->agribusiness);
+
         $errorReason = null;
         $result = null;
 

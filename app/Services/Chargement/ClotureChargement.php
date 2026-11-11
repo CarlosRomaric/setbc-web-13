@@ -148,7 +148,7 @@ class ClotureChargement
                 continue;
             }
 
-            $scelle = Sealed::where('code', $code)->first() ?? $this->sealedUsage->findOrCreateForPurchasedCode($code);
+            $scelle = Sealed::where('code', $code)->first() ?? $this->sealedUsage->findOrCreateForPurchasedCode($code, $magasinier->agribusiness);
             if (! $scelle) {
                 $ignores[$code] = 'scellé absent de la base, code non conforme';
                 continue;

@@ -56,12 +56,13 @@ class ReportAutoCreatedSealeds extends Command
     }
 
     /**
-     * Scellés créés à l'usage sans lot, un élément par carnet de 100
+     * Scellés historiques créés à l'usage sans lot, un élément par carnet de 100
      * (séquences 1–100, 101–200…), triés par préfixe puis carnet.
+     * Les formats regex ne nécessitent pas de lot à générer : ils sont exclus.
      */
     private function carnetsEnAttente(): array
     {
-        $parCarnet = Sealed::whereNull('lot_id')
+        $parCarnet = Sealed::withoutAdditionalFormats()->whereNull('lot_id')
             ->whereNotNull('auto_created_at')
             ->get(['code', 'auto_created_at'])
             ->groupBy(function ($sealed) {

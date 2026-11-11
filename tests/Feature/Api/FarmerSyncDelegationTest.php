@@ -30,7 +30,7 @@ class FarmerSyncDelegationTest extends TestCase
 
     private function requete(User $user): Request
     {
-        return Request::create('/api/v1/farmers-synchronisation', 'POST', [
+        $requete = Request::create('/api/v1/farmers-synchronisation', 'POST', [
             'user_id' => (string) $user->id,
             'farmers' => [[
                 'identifier' => '10U29Z99133',
@@ -42,6 +42,12 @@ class FarmerSyncDelegationTest extends TestCase
                 'birth_place' => 'Dokpodon',
             ]],
         ]);
+
+        // Le contrôleur lit le délégué dans le jeton ($request->user()), plus dans
+        // user_id : on simule ici ce que ferait le middleware auth:api.
+        $requete->setUserResolver(fn () => $user);
+
+        return $requete;
     }
 
     public function test_le_producteur_synchronise_recoit_la_dr_de_la_cooperative(): void

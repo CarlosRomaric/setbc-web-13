@@ -98,6 +98,43 @@ return [
                     ],
                 ],
 
+                'forgot-password-flow' => [
+                    'name' => 'Mot de passe oublié — web et code SMS mobile',
+                    'file' => 'tests/Feature/Auth/ForgotPasswordFlowTest.php',
+                    'filter' => 'ForgotPasswordFlowTest',
+                    'type' => 'feature',
+                    'count' => 35,
+                    'what' => "Le lien reçu par e-mail (ouverture, rejeu, nouvelle demande, limite de débit) et la réinitialisation "
+                        . "par code SMS de l'API mobile, qui n'avait aucun test.",
+                    'why' => "Recette du 09/11/2026. Ces tests sont verts : s'ils passent au rouge, c'est une régression.",
+                    'guards' => [
+                        "Une nouvelle demande rend l'ancien lien inutilisable.",
+                        "Un lien ou un code SMS ne sert qu'une seule fois.",
+                        "Le code SMS d'un utilisateur ne permet pas de changer le mot de passe d'un autre.",
+                        "⚠️ Force brute : 5 codes faux détruisent le code, sur verify comme sur reset, et les demandes de code sont plafonnées à 5 par numéro.",
+                        "Le blocage d'un numéro ne touche pas les autres agents derrière la même IP.",
+                        "L'empreinte du mot de passe ne voyage pas dans la file Redis visible depuis Horizon.",
+                        "password/forgot et phone-code/{phone} répondent pareil pour un compte connu ou inconnu, blocage compris.",
+                    ],
+                ],
+
+                'forgot-password-sessions' => [
+                    'name' => 'Mot de passe oublié — coupure des accès',
+                    'file' => 'tests/Feature/Auth/ForgotPasswordSessionsTest.php',
+                    'filter' => 'ForgotPasswordSessionsTest',
+                    'type' => 'feature',
+                    'count' => 10,
+                    'what' => "Après une réinitialisation, les sessions web, les jetons de l'API et le cookie "
+                        . "« se souvenir de moi » ne donnent plus accès au compte.",
+                    'why' => "Un voleur de mot de passe gardait sa session et ses jetons, même après la réinitialisation.",
+                    'guards' => [
+                        "Les trois chemins de réinitialisation révoquent tous les jetons du compte, et seulement les siens.",
+                        "Un code SMS faux ne déconnecte personne.",
+                        "Une session ouverte avant le changement renvoie à la connexion du back-office.",
+                        "Changer son mot de passe en étant connecté ne déconnecte pas de la session en cours.",
+                    ],
+                ],
+
                 'password-enforcement' => [
                     'name' => 'Où la politique de mot de passe s\'applique — et où pas',
                     'file' => 'tests/Feature/Auth/PasswordPolicyEnforcementTest.php',
@@ -316,10 +353,14 @@ return [
                     'file' => 'tests/Feature/Auth/InscriptionRecetteTest.php',
                     'filter' => 'InscriptionRecetteTest',
                     'type' => 'feature',
-                    'count' => 11,
+                    // 13 depuis la fusion de quality_assurance : on y a gardé la version
+                    // du contrôle des noms écrite côté develop2 (App\Rules\NomPersonne)
+                    // et ses tests, à la place des six tests de la branche de test.
+                    'count' => 13,
                     'what' => "Le parcours complet étape 1 + étape 2 jusqu'en base, puis les saisies "
                         . "qu'un utilisateur réel peut faire : matricule mal formé, effectif non "
                         . "numérique, sigle avec tiret, téléphone avec lettres, nom trop long, "
+                        . "nom ou prénom avec des chiffres (PCA et gérant, accents et N' acceptés), "
                         . "Panelys en panne, retour à l'étape 1 pour corriger, reprise du "
                         . "brouillon d'une autre coopérative.",
                     'why' => "Recette de la réouverture du formulaire. Les autres tests disent que le "
@@ -379,6 +420,38 @@ return [
                         "⚠️ CE TEST NE REND PAS LA PAGE, il lit le source des vues. La rendre exigerait "
                             . "une session, des campagnes ouvertes et un formulaire ouvert — trois "
                             . "conditions sans rapport avec ce qu'on vérifie.",
+                    ],
+                ],
+
+                'gabarit-admin-assets-locaux' => [
+                    'name' => "Gabarit de l'administration — Select2 et SweetAlert servis en local",
+                    'file' => 'tests/Feature/Layout/AssetsLocauxGabaritAdministrationTest.php',
+                    'filter' => 'AssetsLocauxGabaritAdministrationTest',
+                    'type' => 'feature',
+                    'count' => 4,
+                    'what' => "Le gabarit de toutes les pages connectées (backend/layouts/app.blade.php) ne "
+                        . "charge plus rien depuis cdn.jsdelivr.net ; il référence Select2 et SweetAlert2 "
+                        . "sous public/assets/vendor/ ; chaque fichier référencé existe ; et la copie de "
+                        . "SweetAlert définit bien l'objet Swal.",
+                    'why' => "Le 29/10/2026 en QA : « on ouvre le modal de rechargement d'un délégué, on "
+                        . "lance le rechargement, rien ne se passe ». Le code n'avait pas bougé : le réseau "
+                        . "de l'entreprise coupe jsdelivr, donc SweetAlert ne se chargeait pas. Or "
+                        . "RechargerDelegue::save() ne recharge rien, il demande seulement la popup de "
+                        . "confirmation, et denied() — le vrai rechargement — n'est appelé que quand cette "
+                        . "popup renvoie « Confirmer ». Sans popup, rien ne part.",
+                    'guards' => [
+                        "TOUTES LES ALERTES LIVEWIRE DE L'ADMINISTRATION ÉTAIENT TOUCHÉES, pas seulement "
+                            . "le rechargement : livewire-alert appelle Swal.fire() sans vérifier que Swal "
+                            . "existe. L'erreur reste dans la console, l'utilisateur ne voit aucune réaction.",
+                        "PIÈGE DE DIAGNOSTIC : un curl vers jsdelivr répond 200 depuis le même poste "
+                            . "alors que le navigateur est coupé (net::ERR_CONNECTION_CLOSED). Seule la "
+                            . "console du navigateur fait foi.",
+                        "Supprimer la balise SweetAlert passerait le test « pas de jsdelivr » et "
+                            . "laisserait les popups aussi muettes qu'avant : d'où le test qui exige la "
+                            . "référence locale.",
+                        "cdnjs, code.jquery.com et unpkg.com (IMask, sans version figée) restent "
+                            . "chargés depuis l'extérieur : ils passent aujourd'hui, leur rapatriement est "
+                            . "un chantier à part.",
                     ],
                 ],
 
@@ -581,6 +654,299 @@ return [
             'summary' => "Les briques critiques du cœur métier : campagnes, scellés (traçabilité du cacao), "
                 . "scoring des coopératives, et les points d'entrée utilisés par l'application mobile.",
             'tests' => [
+                'farmer-sync-integrite' => [
+                    'name' => 'Synchro des producteurs pré-enregistrés — intégrité du lot',
+                    'file' => 'tests/Feature/Api/FarmerSyncIntegriteTest.php',
+                    'filter' => 'FarmerSyncIntegriteTest',
+                    'type' => 'feature',
+                    'count' => 9,
+                    'what' => "La route mobile « farmers-synchronisation » (FarmerController::syncFarmer) : "
+                        . "qui a le droit d'écrire, quels producteurs sont créés, mis à jour ou écartés, "
+                        . "et ce qui part en SMS.",
+                    'why' => "La revue du 2026-10-30 y a trouvé six défauts critiques : un délégué pouvait "
+                        . "écrire au nom d'un autre (user_id lu dans la requête), s'approprier les "
+                        . "producteurs d'une autre coopérative et remettre leur KYC à -2 ; la mise à jour "
+                        . "n'arrivait presque jamais (le producteur était son propre doublon) ; un champ "
+                        . "absent ou une 2e mise à jour annulait tout le lot ; le SMS partait avant "
+                        . "l'enregistrement, avec des accents perdus.",
+                    'guards' => [
+                        "Le délégué est celui du jeton : un user_id différent est refusé (403).",
+                        "Un producteur d'une autre coopérative n'est ni modifié ni réaffecté : il revient dans « conflicts ».",
+                        "Une mise à jour ne touche jamais au KYC.",
+                        "Un producteur re-synchronisé avec son propre numéro est mis à jour, pas classé en doublon.",
+                        "Deux mises à jour successives réussissent (upsert sur l'index unique de farmer_syncs).",
+                        "Un producteur sans date de naissance, ou un identifiant répété dans le lot, n'annule pas les autres.",
+                        "Le SMS contient « a été effectué avec succès » sans caractère « � ».",
+                        "⚠️ Aucune requête ne dépasse 2100 paramètres sur un lot de 600 producteurs. On mesure la CAUSE via DB::listen : MySQL accepte 2400 paramètres, seul SQL Server (QA/PROD) les refuse, un test sur le résultat serait donc vert en local.",
+                    ],
+                ],
+
+                'farmer-sync-recette' => [
+                    'name' => 'Synchro des producteurs pré-enregistrés — recette par la route HTTP',
+                    'file' => 'tests/Feature/Api/FarmerSyncRecetteTest.php',
+                    'filter' => 'FarmerSyncRecetteTest',
+                    'type' => 'feature',
+                    'count' => 16,
+                    'what' => "Les parcours du mobile sur POST /api/v1/farmers-synchronisation, avec le vrai "
+                        . "middleware auth:api : accès, création, rejeu du même lot, doublons, mises à jour, "
+                        . "validation et panne de la base.",
+                    'why' => "Le mobile renvoie un lot quand le réseau coupe avant la réponse : ce rejeu ne "
+                        . "doit ni recréer de producteurs ni renvoyer de SMS. Une panne en plein lot ne doit "
+                        . "laisser aucun producteur à moitié écrit ni envoyer de SMS « enregistrement effectué ».",
+                    'guards' => [
+                        "Sans jeton : 401. Sans user_id : le délégué du jeton est utilisé (compatibilité mobile).",
+                        "Rejeu du même lot : 0 création, 0 doublon, aucun SMS supplémentaire.",
+                        "Panne SQL : 500 sans message SQL ni fichier dans la réponse, rien d'écrit, aucun SMS.",
+                        "Doublon de numéro : la clé Redis « Farmer:sync:{identifier} » relue par PurchaseController::storeFromSms est posée.",
+                        "Le second numéro (other_phone) est contrôlé comme le premier.",
+                        "Producteur sans coopérative : rattaché, KYC conservé. Champ omis : la valeur connue n'est pas effacée.",
+                        "Accents (« Aïcha Hélène », « Méagui ») conservés en base et dans le SMS.",
+                        "Vérifié par mutation le 2026-10-30 : KYC écrasé, champ omis effacé, SMS avant le commit et prise d'un producteur d'une autre coopérative font tous échouer au moins un test.",
+                    ],
+                ],
+
+                'farmer-sync-delegation' => [
+                    'name' => 'Synchro des producteurs pré-enregistrés — DR de la coopérative',
+                    'file' => 'tests/Feature/Api/FarmerSyncDelegationTest.php',
+                    'filter' => 'FarmerSyncDelegationTest',
+                    'type' => 'feature',
+                    'count' => 2,
+                    'what' => "Le producteur synchronisé reçoit la DR de la coopérative du délégué, et une "
+                        . "coopérative dont la DR est introuvable est refusée.",
+                    'why' => "Quand agribusinesses.delegation_id ne pointait sur aucune DR, l'API écrivait "
+                        . "une DR vide sur chaque producteur, en silence.",
+                    'guards' => [
+                        "farmers.delegation = nom de la DR de la coopérative, jamais une valeur vide.",
+                        "DR introuvable : réponse 400 et aucun producteur écrit.",
+                    ],
+                ],
+
+                'farmer-preregistration-quota' => [
+                    'name' => 'Limite de 10 producteurs pré-enregistrés par coopérative',
+                    'file' => 'tests/Feature/Api/FarmerPreRegistrationQuotaTest.php',
+                    'filter' => 'FarmerPreRegistrationQuotaTest',
+                    'type' => 'feature',
+                    'count' => 21,
+                    'what' => "La limite config('cooperatives.prefarmer_limit') (10) est comparée au nombre de "
+                        . "pré-enregistrés (kyc '-2') de la coopérative, tous délégués confondus : total ≥ limite = "
+                        . "« farmers-synchronisation » refuse les nouveaux. GET /api/v1/farmers/pre-registrations "
+                        . "renvoie le total, la limite et les places restantes de la coopérative du délégué.",
+                    'why' => "Demande du 11/11/2026, revue par le tech lead le 12/11/2026 : plus de compteur "
+                        . "agribusinesses.count_prefarmers, une limite de configuration comparée au total réel.",
+                    'guards' => [
+                        "Limite par défaut 10 ; la colonne count_prefarmers n'existe plus.",
+                        "COOPERATIVE_PREFARMER_LIMIT vide, non numérique, négative ou décimale : la limite retombe sur 10, jamais 0 ; « 0 » reste possible volontairement.",
+                        "Lot trop grand : les premiers sont créés, les suivants renvoyés dans « quota_exceeded », sans SMS ni trace farmer_syncs.",
+                        "Coopérative déjà à la limite ou au-dessus (pré-enregistrés d'avant) : plus rien n'est créé, restant à 0, jamais négatif.",
+                        "Un pré-enregistré qui passe au KYC libère une place.",
+                        "Les délégués d'une même coopérative partagent les places ; une autre coopérative ne compte pas.",
+                        "La mise à jour d'un producteur connu passe même à la limite.",
+                        "L'API suit la limite configurée, ne compte que la coopérative du jeton, refuse un compte sans coopérative (400) et exige un jeton (401).",
+                    ],
+                ],
+
+                'farmer-preregistration-quota-recette' => [
+                    'name' => 'Recette QA de la limite de pré-enregistrement (requêtes HTTP réelles)',
+                    'file' => 'tests/Feature/Api/FarmerPreRegistrationQuotaRecetteTest.php',
+                    'filter' => 'FarmerPreRegistrationQuotaRecetteTest',
+                    'type' => 'feature',
+                    'count' => 10,
+                    'what' => "Les cas de bord de la limite de pré-enregistrement, joués comme le mobile (route, "
+                        . "jeton Passport, JSON) : lot égal aux places, rejeu, doublon, invalide, panne base, limite "
+                        . "relevée, coopérative au-dessus de la limite, lecture d'une autre coopérative.",
+                    'why' => "Les places restantes sont recomptées à chaque synchro : chaque chemin qui pourrait "
+                        . "créer un pré-enregistré à tort (rejeu, rejet, panne) doit être verrouillé.",
+                    'guards' => [
+                        "Rejeu du même lot : aucune place prise la 2e fois.",
+                        "Doublon de numéro ou producteur invalide : aucune place prise.",
+                        "Panne base après l'insertion : rollback, aucun producteur ni SMS, places intactes.",
+                        "Coopérative au-dessus de la limite : 0 place, rien n'est créé.",
+                        "Un paramètre agribusiness_id ne permet pas de lire le quota d'une autre coopérative.",
+                    ],
+                ],
+
+                'farmer-phone-list' => [
+                    'name' => 'Liste des numéros de tous les producteurs de la plateforme',
+                    'file' => 'tests/Feature/Api/FarmerPhoneListTest.php',
+                    'filter' => 'FarmerPhoneListTest',
+                    'type' => 'feature',
+                    'count' => 15,
+                    'what' => "GET /api/v1/farmers/phones/archive sert aux TPE un zip (farmer-phones.json) des "
+                        . "numéros de TOUS les producteurs de la plateforme, quelle que soit la DR, sans doublon, "
+                        . "préparé toutes les heures par « zip:farmer-phones ».",
+                    'why' => "Nouvelle API exposant des données personnelles : son contenu et son accès "
+                        . "(jeton obligatoire) doivent être verrouillés dès le premier jour.",
+                    'guards' => [
+                        "Toute la plateforme, y compris les autres départements et DR (décision métier du 2026-11-10).",
+                        "Un seul fichier farmer-phones.json ; fiches bloquées (« 99… ») et fiches sans numéro exclues ; un numéro partagé par deux fiches n'apparaît qu'une fois.",
+                        "Aucun numéro perdu ni répété à la jonction de deux paquets de lecture (5001 numéros).",
+                        "401 sans jeton, application/zip + Last-Modified avec jeton, 404 tant qu'il n'a pas été généré.",
+                        "L'ancienne liste paginée GET /api/v1/farmers/phones n'existe plus (404).",
+                        "If-Modified-Since = Last-Modified : 304 sans contenu ; date plus ancienne : 200 et le zip.",
+                        "Chaque génération publie une nouvelle version ; seules les 2 plus récentes restent, sans .tmp résiduel.",
+                        "Recette du 2026-11-10 : une régénération pendant un téléchargement en cours réussit (échouait sous Windows).",
+                        "Recette du 2026-11-10 : une version effacée pendant son téléchargement ne fait plus répondre 500 à tous les TPE.",
+                        "Les .tmp d'une génération interrompue (plus d'une heure) sont effacés ; un .tmp récent (génération en cours) est conservé.",
+                        "Erreurs en français, forme {success:false, message} : 401, 404, 429 (avec Retry-After), 500 sans détail technique en QA/PROD.",
+                        "401 en JSON même sans en-tête Accept (avant : redirection 302 vers une page HTML).",
+                        "Le reste de l'API garde le message Laravel d'origine (« Unauthenticated. »).",
+                    ],
+                ],
+
+                'alerte-heure-tpe' => [
+                    'name' => 'Alerte « heure du TPE non synchronisée » — une par TPE et par jour',
+                    'file' => 'tests/Feature/Api/AlerteHeureTpeTest.php',
+                    'filter' => 'AlerteHeureTpeTest',
+                    'type' => 'feature',
+                    'count' => 8,
+                    'what' => "La demande de solde d'un TPE à l'horloge déréglée (plus de 25 minutes) "
+                        . "prévient l'équipe Push UNE fois par TPE et par jour, en file d'attente. Le "
+                        . "solde répond toujours, même si l'alerte échoue ou si l'heure du TPE est "
+                        . "illisible, et le mail se rend sans utilisateur connecté.",
+                    'why' => "Incident PROD de novembre 2026 : l'alerte partait à CHAQUE demande de solde "
+                        . "(~95 % des mails de SNT, ~900 par heure). AWS SES saturait (454 Throttling "
+                        . "failure) et refusait les autres mails, dont les extractions Excel ; un refus "
+                        . "faisait aussi échouer la demande de solde du TPE.",
+                    'guards' => [
+                        "50 demandes de solde du même TPE déréglé → exactement 1 alerte ; le lendemain, "
+                            . "une nouvelle part.",
+                        "L'ancien gabarit lisait auth()->user() : dans la file d'attente, personne n'est "
+                            . "connecté. Le mail transporte lui-même numéro et coopérative.",
+                        "7 tests sur 8 sont rouges sur le code d'avant le correctif.",
+                        "Les destinataires sont dans config/setbc.php (SETBC_MAIL_TPE_HEURE_NON_SYNCHRONISEE).",
+                    ],
+                ],
+
+                'nova-liens-cooperative' => [
+                    'name' => "Liens Nova : définition des champs qui effaçaient des données",
+                    'file' => 'tests/Feature/Nova/NovaLiensCooperativeTest.php',
+                    'filter' => 'NovaLiensCooperativeTest',
+                    'type' => 'feature',
+                    'count' => 4,
+                    'what' => "La définition des liens BelongsTo des formulaires Nova, sans base ni requête : "
+                        . "mode recherche, liens obligatoires, délégation du producteur hors formulaire, "
+                        . "recherches plafonnées. La validation est testée sur les vraies routes par "
+                        . "« Fiches Nova : enregistrement réel ».",
+                    'why' => "Un lien Nova sans « searchable() » charge toute la table avant de retenir la "
+                        . "valeur actuelle : un enregistrement rapide (un changement de mot de passe) part "
+                        . "VIDE et « nullable() » l'accepte. Le journal Nova de PROD en montre 23 sur des "
+                        . "fiches utilisateur (des directeurs se retrouvaient avec des listes vides) et 9 sur "
+                        . "des fiches producteur (délégation effacée).",
+                    'guards' => [
+                        "Les liens User→coopérative, Magasin→coopérative, Dépôt-vente→coopérative, producteur "
+                            . "et achat, Activité→coopérative restent en searchable().",
+                        "Dépôt-vente→coopérative, producteur, achat et Achat→campagne ne redeviennent pas "
+                            . "nullable() : un champ vide est refusé au lieu d'effacer le lien.",
+                        "La délégation du producteur reste dans le formulaire (le support s'en sert : 541 "
+                            . "saisies en PROD), en recherche, et un enregistrement vide ne l'efface plus.",
+                        "Les recherches sur les achats et les coopératives sont plafonnées : sans plafond, "
+                            . "taper « 1 » ramenait des dizaines de milliers d'achats au navigateur.",
+                    ],
+                ],
+                'nova-enregistrement-cooperative' => [
+                    'name' => "Fiches Nova utilisateur et magasin : enregistrement réel",
+                    'file' => 'tests/Feature/Nova/NovaEnregistrementCooperativeTest.php',
+                    'filter' => 'NovaEnregistrementCooperativeTest',
+                    'type' => 'feature',
+                    'count' => 10,
+                    'what' => "Le formulaire Nova envoyé comme le navigateur, sur les vraies routes "
+                        . "PUT /nova-api/users/{id} et PUT /nova-api/storages/{id} : Nova valide et enregistre "
+                        . "lui-même, et le test vérifie la BASE après coup.",
+                    'why' => "C'est la preuve de bout en bout du verrou : un test qui reconstruirait les règles "
+                        . "à la main resterait vert si la règle changeait de place ou si Nova changeait sa façon "
+                        . "de les fusionner. Retirer le verrou, la normalisation du type ou le repli sur le type "
+                        . "enregistré fait échouer ce test — c'est vérifié.",
+                    'guards' => [
+                        "Un délégué envoyé avec une coopérative vide reçoit une 422 et garde sa coopérative EN BASE.",
+                        "Changer un mot de passe en renvoyant la coopérative passe et la conserve — le geste "
+                            . "réel du support.",
+                        "CHAQUE type de User::TYPES_RATTACHES_A_UNE_COOPERATIVE est refusé sans coopérative ; "
+                            . "CONSEIL, DELEGATION, AUTRES et PANELYS s'enregistrent sans.",
+                        "« Delegue », « delegue » ou « DELEGUE » entouré d'espaces ne contournent pas le "
+                            . "verrou : Type est un champ texte libre.",
+                        "Une requête qui n'envoie pas « type » se rabat sur le type ENREGISTRÉ du compte, au "
+                            . "lieu de désactiver le verrou.",
+                        "Un magasin envoyé avec une coopérative vide reçoit une 422 et garde la sienne ; le "
+                            . "magasin d'un ACHETEUR, lui, s'enregistre sans coopérative.",
+                        "🐞 TROUVÉ EN ÉCRIVANT CES TESTS : Rule::requiredIf() passé SEUL à ->rules() n'était "
+                            . "jamais appliqué. Nova n'enveloppe dans un tableau que les chaînes et les objets "
+                            . "« Rule » — RequiredIf n'en est pas un. D'où les crochets dans App\\Nova\\User.",
+                        "⚠️ PIÈGE DU MONTAGE : un simple Gate::define('viewNova') dans le test est ÉCRASÉ, Nova "
+                            . "redéfinit la porte à chaque requête (événement ServingNova). Le test s'inscrit "
+                            . "donc sur ce même événement. Et la modification d'un magasin passe par "
+                            . "ResourcePolicy, réservée à trois identifiants de PROD : le test n'ouvre que "
+                            . "l'action « update », par Gate::before().",
+                    ],
+                ],
+                'nova-mot-de-passe-connexions-successives' => [
+                    'name' => "Mot de passe changé dans Nova : connexions successives",
+                    'file' => 'tests/Feature/Nova/NovaMotDePasseConnexionsSuccessivesTest.php',
+                    'filter' => 'NovaMotDePasseConnexionsSuccessivesTest',
+                    'type' => 'feature',
+                    'count' => 9,
+                    'what' => "Le support change un mot de passe par la vraie route PUT /nova-api/users/{id}, "
+                        . "puis l'utilisateur se connecte DEUX fois (site et mobile). L'empreinte du mot de "
+                        . "passe est relue en base à chaque étape.",
+                    'why' => "Anomalie remontée en novembre 2026 : « la 1re connexion marche, la 2e dit mot de "
+                        . "passe incorrect ». Ce test prouve que ni Nova ni la connexion ne réécrivent le mot "
+                        . "de passe, et fige les deux mécanismes qui produisent ce symptôme.",
+                    'guards' => [
+                        "Nova enregistre le nouveau mot de passe et la connexion ne le modifie pas (site, "
+                            . "« se souvenir de moi », application mobile).",
+                        "Rouvrir la fiche Nova SANS retaper le mot de passe ne le change pas.",
+                        "Mot de passe provisoire = téléphone : le changement forcé à la 1re connexion rend "
+                            . "l'ancien mot de passe invalide à la 2e.",
+                        "Deux comptes sur un même téléphone : la connexion par téléphone vise un seul des deux "
+                            . "comptes (premier trouvé, sans ORDER BY).",
+                        "🐞 CORRIGÉ : Nova date désormais le changement (last_password_change_date), mais pas "
+                            . "quand le champ mot de passe est laissé vide.",
+                        "🐞 CORRIGÉ : l'écran « changer son mot de passe » date aussi le changement et prévient "
+                            . "que l'ancien mot de passe ne fonctionne plus.",
+                    ],
+                ],
+                'password-reset-commande' => [
+                    'name' => "Commande password:reset : ne pas écraser un changement",
+                    'file' => 'tests/Feature/Console/PasswordResetCommandTest.php',
+                    'filter' => 'PasswordResetCommandTest',
+                    'type' => 'feature',
+                    'count' => 2,
+                    'what' => "Le reset temporaire (12345678 pendant 10 s) remet l'ancien mot de passe, SAUF si "
+                        . "quelqu'un l'a changé pendant la fenêtre.",
+                    'why' => "La commande remettait l'ancienne empreinte sans condition : un mot de passe changé "
+                        . "dans Nova pendant ces 10 secondes était écrasé en silence.",
+                    'guards' => [
+                        "Sans changement pendant la fenêtre, l'empreinte d'origine revient à l'identique.",
+                        "Un changement pendant la fenêtre est conservé, et la commande l'annonce.",
+                        "La fenêtre est simulée (méthode attendre() remplacée) : le test ne dort pas 10 s.",
+                    ],
+                ],
+                'nova-recette-cooperative' => [
+                    'name' => "Recette QA des correctifs Nova : création, dépôt-vente, recherche, producteur",
+                    'file' => 'tests/Feature/Nova/NovaRecetteCooperativeTest.php',
+                    'filter' => 'NovaRecetteCooperativeTest',
+                    'type' => 'feature',
+                    'count' => 10,
+                    'what' => "Les bords que la recette du 28/10/2026 a ajoutés aux tests des fiches Nova : création "
+                        . "d'un compte, dépôt-vente dont on vide l'achat, plafond de la recherche de coopérative, "
+                        . "affichage des comptes, et délégation du producteur enregistrée par la vraie route.",
+                    'why' => "Les correctifs Nova touchent des formulaires que le support utilise tous les jours. "
+                        . "Un verrou qui bloque trop est aussi grave qu'un verrou qui laisse passer : le journal de "
+                        . "PROD montre 541 saisies de la délégation d'un producteur dans Nova, contre 9 effacements.",
+                    'guards' => [
+                        "Créer un DELEGUE sans coopérative est refusé (422) et ne crée aucun compte ; avec une "
+                            . "coopérative, ou pour un CONSEIL sans coopérative, la création passe (201).",
+                        "Vider l'achat d'un dépôt-vente est refusé, et l'achat reste en base.",
+                        "La recherche d'une coopérative depuis la fiche utilisateur renvoie au plus 50 résultats.",
+                        "La liste, la fiche et le formulaire d'un compte s'affichent toujours.",
+                        "La délégation du producteur reste dans le formulaire Nova : la recette l'avait trouvée "
+                            . "retirée (exceptOnForms), ce qui privait le support d'un geste quotidien.",
+                        "Choisir une délégation écrit son NOM dans farmers.delegation, jamais son identifiant ; "
+                            . "changer de délégation fonctionne.",
+                        "Un enregistrement envoyé avec une délégation VIDE — ce que produit la course au "
+                            . "chargement — laisse la délégation existante en place. Retirer le verrou fait "
+                            . "échouer ce test : c'est vérifié.",
+                    ],
+                ],
                 'username-panelys-ecran' => [
                     'name' => "Écran de régularisation des identifiants Panelys",
                     'file' => 'tests/Feature/Developer/UsernamePanelysRegularisationPageTest.php',
@@ -624,6 +990,122 @@ return [
                             . "Le test vérifie bien NULL et non la chaîne vide — les deux se comporteraient "
                             . "différemment face aux whereNull du reste de l'application.",
                         "Vider les ADG ne touche pas les délégués, qui eux ont un vrai compte PUSH.",
+                    ],
+                ],
+
+                'username-panelys-doublons' => [
+                    'name' => "Régularisation Panelys : mode « seulement doublons »",
+                    'file' => 'tests/Feature/Developer/UsernamePanelysDoublonsTest.php',
+                    'filter' => 'UsernamePanelysDoublonsTest',
+                    'type' => 'feature',
+                    'count' => 7,
+                    'what' => "La case « seulement doublons » de /developer/username-panelys : seuls les comptes "
+                        . "dont l'identifiant PUSH est porté par plusieurs utilisateurs sont corrigés.",
+                    'why' => "C'est la case COCHÉE PAR DÉFAUT : c'est ce mode qui partira en premier en "
+                        . "production, sur les 107 comptes qui partagent 0796000001.",
+                    'guards' => [
+                        "Un identifiant partagé par deux coopératives est corrigé sur CHACUN des comptes, "
+                            . "chacun sur le numéro de SA coopérative.",
+                        "Un compte non conforme mais SEUL sur sa valeur est laissé intact, et compté dans "
+                            . "« Ecartes par --seulement-doublons ».",
+                        "Le partage se compte sur toute la base, tous profils confondus : un délégué qui porte "
+                            . "la même valeur fait de l'administrateur un doublon, sans être modifié lui-même.",
+                        "La simulation annonce les comptes à corriger sans rien écrire.",
+                        "⚠️ « 0796000001 » et « 2250796000001 » sont le MÊME compte PUSH : les deux écritures "
+                            . "comptent comme un seul identifiant partagé. Avant, le cas réel des 107 comptes "
+                            . "(écrits sans 225) pouvait échapper au mode doublons.",
+                        "⚠️ Une correction ne CRÉE jamais de doublon : si la valeur attendue est déjà portée par "
+                            . "un autre compte (ex. un délégué qui a le même téléphone que la coopérative), le "
+                            . "compte est mis de côté et listé, au lieu d'être réécrit.",
+                        "Le superviseur, qui hérite du numéro de son administrateur (CreateUser::save), suit la "
+                            . "correction ; un superviseur qui porte une autre valeur n'est pas touché.",
+                        "⚠️ Les tests tournent sur la base locale et le repérage regarde TOUTE la table users : "
+                            . "chaque test tire une valeur PUSH aléatoire pour ne croiser aucune donnée locale.",
+                    ],
+                ],
+
+                'delegations-producteurs-commande' => [
+                    'name' => "Commande d'attribution des délégations régionales",
+                    'file' => 'tests/Feature/Console/CompleterDelegationsProducteursTest.php',
+                    'filter' => 'CompleterDelegationsProducteursTest',
+                    'type' => 'feature',
+                    'count' => 14,
+                    'what' => "La commande farmers:completer-delegations, qui remplit farmers.delegation pour les "
+                        . "producteurs qui n'en ont pas : à partir du département, puis des 2 premiers chiffres "
+                        . "du matricule (comparés à delegations.identifier, « 15 » valant MAN), puis de la coopérative.",
+                    'why' => "Un producteur sans délégation disparaît des statistiques et des filtres par DR. "
+                        . "La commande écrit en masse : une erreur de règle touche des milliers de producteurs d'un coup.",
+                    'guards' => [
+                        "La simulation (sans --appliquer) ne modifie RIEN, et n'écrit aucune ligne de journal.",
+                        "Département et matricule en désaccord : le producteur est signalé, jamais tranché par le script.",
+                        "--kyc=0 --kyc=1 laisse intacts les autres statuts (un pré-enregistré « -2 » ne bouge pas).",
+                        "Chaque producteur modifié laisse UNE ligne dans farmer_delegation_regularisations "
+                            . "(lot, nom, KYC, avant, après, règle, compte) : c'est la base du suivi et du rapport Excel.",
+                        "⚠️ Les écritures sont groupées par paquets de 150 (SQL Server refuse plus de 2 100 "
+                            . "paramètres par requête) : 320 producteurs vers 2 DR sont tous modifiés ET journalisés, "
+                            . "sans perte à la frontière d'un paquet.",
+                        "Deux écritures ne tournent jamais en même temps (verrou) : la seconde s'arrête sans rien "
+                            . "modifier, la simulation reste possible, et le verrou est rendu en fin d'écriture.",
+                        "⚠️ LA COURSE : une DR posée par la synchro ENTRE la lecture des candidats et l'écriture "
+                            . "n'est pas écrasée, et le producteur n'entre pas au journal (le test reproduit la course "
+                            . "en modifiant la base juste après la lecture).",
+                        "⚠️ Une DR déjà reconnue par le référentiel n'est jamais re-déduite : même citée par "
+                            . "--matricule avec --hors-referentiel, DIVO ne devient pas ABIDJAN à cause du matricule.",
+                        "Une DR valide mais mal écrite (« Abidjan ») ne fait plus planter la commande : elle reste "
+                            . "intacte par défaut, et --hors-referentiel corrige son orthographe sans changer de région.",
+                    ],
+                ],
+
+                'delegations-producteurs-ecran' => [
+                    'name' => "Écran de régularisation des délégations des producteurs",
+                    'file' => 'tests/Feature/Developer/FarmerDelegationRegularisationPageTest.php',
+                    'filter' => 'FarmerDelegationRegularisationPageTest',
+                    'type' => 'feature',
+                    'count' => 12,
+                    'what' => "La page /developer/delegations-producteurs : lancer la commande, suivre le journal "
+                        . "des producteurs régularisés, l'exporter en Excel.",
+                    'why' => "La page écrit en base sur simple formulaire : ce qui la sépare d'une écriture "
+                        . "accidentelle, c'est le contrôle d'accès et la phrase de confirmation.",
+                    'guards' => [
+                        "Un compte sans le rôle « developer » reçoit un 403 sur l'écran, le lancement ET l'export.",
+                        "La simulation ne modifie ni le producteur ni le journal.",
+                        "Aucune écriture sans la phrase « REGULARISER » recopiée à la main.",
+                        "Un statut KYC hors liste blanche est refusé AVANT d'atteindre la commande.",
+                        "Une écriture inscrit le compte qui l'a lancée, l'écran filtré sur le lot montre le "
+                            . "producteur, et le fichier Excel contient son matricule, son nom et sa DR.",
+                        "⚠️ SQL SERVER : un lot qui n'est pas un UUID est refusé (422) sur l'écran et l'export. "
+                            . "Sans cela, SQL Server lève une erreur de conversion (500) — MySQL, lui, ne dit rien.",
+                        "Aucune écriture sans une simulation préalable aux paramètres EXACTS (contrôle en session, "
+                            . "pas seulement le bouton grisé) ; l'ordre des cases ne compte pas ; une simulation ne "
+                            . "vaut que pour une écriture.",
+                        "L'export ne laisse aucun fichier vide (tempnam) dans le dossier temporaire.",
+                        "⚠️ Un matricule non numérique est refusé (422) en le nommant : retiré en silence, il "
+                            . "viderait la liste, et une liste vide veut dire « tous les producteurs sans DR ».",
+                        "Une écriture bloquée par le verrou répond 409 : l'écran n'annonce plus « Écriture "
+                            . "terminée » alors que rien n'a été écrit.",
+                    ],
+                ],
+
+                'delegations-producteurs-bords' => [
+                    'name' => "Délégations des producteurs : cas limites de l'écran",
+                    'file' => 'tests/Feature/Developer/FarmerDelegationRegularisationBordsTest.php',
+                    'filter' => 'FarmerDelegationRegularisationBordsTest',
+                    'type' => 'feature',
+                    'count' => 10,
+                    'what' => "Ce qu'un utilisateur fait sans le vouloir sur /developer/delegations-producteurs : coller "
+                        . "depuis Excel, se tromper de saisie, relancer après un refus.",
+                    'why' => "Une saisie ordinaire ne doit ni élargir le périmètre d'une écriture de masse, ni "
+                        . "provoquer une erreur 500, ni perdre le travail déjà fait.",
+                    'guards' => [
+                        "Un collage Excel (retours Windows, tabulations, doublons) désigne le bon périmètre.",
+                        "Une espace insécable ou un accent donne un refus lisible, jamais une erreur 500.",
+                        "Le message de refus cite 20 valeurs au plus.",
+                        "Un tableau ou un texte trop long est arrêté par la validation.",
+                        "Une saisie refusée n'efface pas la simulation précédente.",
+                        "Après un refus du verrou, il faut simuler de nouveau avant d'écrire.",
+                        "La correction d'orthographe garde la valeur d'avant au journal et s'affiche à l'écran.",
+                        "Une DR précédée d'une espace est nettoyée avec --hors-referentiel.",
+                        "Un pré-enregistré (KYC -2), dont l'id est le matricule, est bien traité.",
                     ],
                 ],
 
@@ -3766,6 +4248,33 @@ return [
                             . "séparément : ils produisent le même écran mais pas la même ligne en base.",
                         "Un barème inexploitable ne doit PAS bloquer le montant : la demande s'enregistre, "
                             . "elle ne part simplement pas. Rien n'est à ressaisir pour l'utilisateur.",
+                    ],
+                ],
+                'recharger-delegue-confirmation' => [
+                    'name' => 'Rechargement d\'un délégué — « Valider » demande la confirmation',
+                    'file' => 'tests/Feature/Rechargement/RechargerDelegueConfirmationTest.php',
+                    'filter' => 'RechargerDelegueConfirmationTest',
+                    'type' => 'feature',
+                    'count' => 4,
+                    'what' => "RechargerDelegue::save(), avec Panelys simulé : solde suffisant → popup "
+                        . "« Vous êtes sur le point de recharger X de N FCFA ? » dont le bouton « Confirmer » "
+                        . "est branché sur denied() ; solde insuffisant → simple message ; montant égal au "
+                        . "solde accepté ; montant vide refusé. Dans tous les cas, AUCUN virement n'est tenté.",
+                    'why' => "Le 29/10/2026 en QA : « on lance le rechargement, rien ne se passe ». La "
+                        . "popup ne s'affichait plus (SweetAlert bloqué sur le CDN), et c'est elle seule qui "
+                        . "déclenche le vrai rechargement. Ce test garde la moitié serveur de cette chaîne ; "
+                        . "AssetsLocauxGabaritAdministrationTest garde la moitié navigateur.",
+                    'guards' => [
+                        "save() NE DOIT JAMAIS VIRER D'ARGENT : il ne fait que demander la confirmation. "
+                            . "Le test vérifie qu'aucun appel à virtualAccountTransferSupervisorToAgent ne part "
+                            . "et qu'aucune opération CREDIT n'est créée.",
+                        "« Confirmer » est le bouton DENY de SweetAlert (pas « OK ») : si son branchement "
+                            . "sur denied() saute, la popup s'affiche mais le clic ne fait plus rien.",
+                        "denied() N'EST PAS TESTÉ ICI : il envoie un SMS par OSms en curl brut, que "
+                            . "Http::fake() n'intercepte pas — le test enverrait un vrai SMS.",
+                        "Panelys est simulé : en local, les POS de la base sont ceux de la PROD et "
+                            . "n'existent pas sur Panelys QA. Sans simulation, la popup de confirmation est "
+                            . "inatteignable.",
                     ],
                 ],
                 'rechargement-alerte-non-transmis' => [

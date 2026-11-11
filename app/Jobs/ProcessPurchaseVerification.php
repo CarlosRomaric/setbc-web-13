@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Services\Sealed\SealedFormatPolicy;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -39,6 +40,8 @@ class ProcessPurchaseVerification implements ShouldQueue
     public function handle()
     {
         $request = $this->request;
+        $user = \App\Models\User::findOrFail($request['user_id']);
+        app(SealedFormatPolicy::class)->assertItems($request['items'], $user->agribusiness);
         $data = collect();
         $verifiedPurchase = null;
         

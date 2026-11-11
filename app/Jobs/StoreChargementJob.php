@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\User;
 use App\Services\Chargement\ChargementIntrouvable;
 use App\Services\Chargement\ClotureChargement;
+use App\Services\Sealed\SealedFormatPolicy;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -37,6 +38,8 @@ class StoreChargementJob implements ShouldQueue
             Log::warning('StoreChargementJob : magasinier introuvable, job abandonné', ['user_id' => $this->request['user_id'] ?? null]);
             return;
         }
+
+        app(SealedFormatPolicy::class)->assertItems($this->request['items'], $magasinier->agribusiness);
 
         try {
             $cloture->enregistrer($magasinier, (string) $this->request['status'], $this->request['items']);

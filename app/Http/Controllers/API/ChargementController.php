@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Services\Sealed\SealedFormatPolicy;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\ChargementCreateRequest;
 use App\Models\Chargement;
@@ -91,6 +92,8 @@ class ChargementController extends Controller
      */
     public function store(ChargementCreateRequest $request)
     {
+        app(SealedFormatPolicy::class)->assertItems($request->get('items'), $request->user()->agribusiness);
+
         try {
 
             // Enregistré tout de suite : les sacs sont déjà en base depuis le

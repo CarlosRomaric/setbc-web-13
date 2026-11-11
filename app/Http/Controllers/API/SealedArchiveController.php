@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Services\Sealed\SealedFormatPolicy;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Departement;
@@ -113,17 +114,27 @@ class SealedArchiveController extends Controller
         // La forme de réponse dépend de la version de l'application :
         //  - ancienne app (< 1.27.0) : la campagne en cours, sous forme de chaîne ;
         //  - nouvelle app (>= 1.27.0) : toutes les campagnes actives, sous forme de tableau.
+        $additionalFormats = [];
+        $formats = app(SealedFormatPolicy::class)->allowedFormats($request->user()->agribusiness);
+        if ($formats) {
+            $patterns = array_column($formats, 'regex');
+            $additionalFormats = [
+                'regex' => count($patterns) === 1 ? $patterns[0] : '(?:' . implode(')|(?:', $patterns) . ')',
+                'sealed_formats' => $formats,
+            ];
+        }
+
         if ($this->isVersionOld($request->header('version-app', ''))) {
             return response()->json([
                 'status' => 200,
                 'base'   => end($bases),
-            ]);
+            ] + $additionalFormats);
         }
 
         return response()->json([
             'status' => 200,
             'base'   => array_values($bases),
-        ]);
+        ] + $additionalFormats);
     }
 
     /**
@@ -203,7 +214,7 @@ private function isVersionOld($versionString)
             'YAMOUSSOUKRO'=>[]
         ];
 
-        $sealeds = Sealed::whereIn("lot_id",$lots[$departement])->orderBy('code','asc')->get()->toArray();
+        $sealeds = Sealed::withoutAdditionalFormats()->whereIn("lot_id",$lots[$departement])->orderBy('code','asc')->get()->toArray();
         $groups = array_chunk($sealeds, 64);
         $encodedGroups = [];
         foreach ($groups as $group) {
