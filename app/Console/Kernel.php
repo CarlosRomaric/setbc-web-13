@@ -86,6 +86,10 @@ class Kernel extends ConsoleKernel
             ->runInBackground();
 
         $schedule->command('zip:create --type=all')->daily()->at('00:30');
+        // Zip des numéros de tous les producteurs, téléchargé par les TPE
+        // (GET /api/v1/farmers/phones/archive). Une lecture de la table farmers
+        // par heure, quel que soit le nombre de TPE qui se synchronisent.
+        $schedule->command('zip:farmer-phones')->hourly()->withoutOverlapping()->runInBackground();
         $schedule->command('bank:rechargements')->daily()->at('06:00');
         $schedule->command('dv:notify')->daily()->at('07:00');
         $schedule->command('depotventes:expiring')->daily()->at('08:00');

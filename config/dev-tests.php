@@ -721,6 +721,34 @@ return [
                     ],
                 ],
 
+                'farmer-phone-list' => [
+                    'name' => 'Liste des numéros de tous les producteurs de la plateforme',
+                    'file' => 'tests/Feature/Api/FarmerPhoneListTest.php',
+                    'filter' => 'FarmerPhoneListTest',
+                    'type' => 'feature',
+                    'count' => 15,
+                    'what' => "GET /api/v1/farmers/phones/archive sert aux TPE un zip (farmer-phones.json) des "
+                        . "numéros de TOUS les producteurs de la plateforme, quelle que soit la DR, sans doublon, "
+                        . "préparé toutes les heures par « zip:farmer-phones ».",
+                    'why' => "Nouvelle API exposant des données personnelles : son contenu et son accès "
+                        . "(jeton obligatoire) doivent être verrouillés dès le premier jour.",
+                    'guards' => [
+                        "Toute la plateforme, y compris les autres départements et DR (décision métier du 2026-11-10).",
+                        "Un seul fichier farmer-phones.json ; fiches bloquées (« 99… ») et fiches sans numéro exclues ; un numéro partagé par deux fiches n'apparaît qu'une fois.",
+                        "Aucun numéro perdu ni répété à la jonction de deux paquets de lecture (5001 numéros).",
+                        "401 sans jeton, application/zip + Last-Modified avec jeton, 404 tant qu'il n'a pas été généré.",
+                        "L'ancienne liste paginée GET /api/v1/farmers/phones n'existe plus (404).",
+                        "If-Modified-Since = Last-Modified : 304 sans contenu ; date plus ancienne : 200 et le zip.",
+                        "Chaque génération publie une nouvelle version ; seules les 2 plus récentes restent, sans .tmp résiduel.",
+                        "Recette du 2026-11-10 : une régénération pendant un téléchargement en cours réussit (échouait sous Windows).",
+                        "Recette du 2026-11-10 : une version effacée pendant son téléchargement ne fait plus répondre 500 à tous les TPE.",
+                        "Les .tmp d'une génération interrompue (plus d'une heure) sont effacés ; un .tmp récent (génération en cours) est conservé.",
+                        "Erreurs en français, forme {success:false, message} : 401, 404, 429 (avec Retry-After), 500 sans détail technique en QA/PROD.",
+                        "401 en JSON même sans en-tête Accept (avant : redirection 302 vers une page HTML).",
+                        "Le reste de l'API garde le message Laravel d'origine (« Unauthenticated. »).",
+                    ],
+                ],
+
                 'alerte-heure-tpe' => [
                     'name' => 'Alerte « heure du TPE non synchronisée » — une par TPE et par jour',
                     'file' => 'tests/Feature/Api/AlerteHeureTpeTest.php',
