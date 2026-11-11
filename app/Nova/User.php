@@ -79,7 +79,39 @@ class User extends Resource
 
             Text::make('Email')->sortable()->nullable(),
 
-            Password::make('Password')->onlyOnForms(),
+            /**
+             * ============================================================================
+             *  LE MOT DE PASSE — ET SA DATE DE CHANGEMENT
+             * ============================================================================
+             *
+             * 🐞 Nova était le SEUL chemin de changement de mot de passe qui
+             * n'enregistrait pas `last_password_change_date` (l'API mobile, elle,
+             * le fait : voir API\Auth\ForgotPasswordController). Un mot de passe
+             * remis par le support gardait donc une vieille date, souvent
+             * « 2023-01-01 », que les comptes reçoivent exprès à leur création.
+             *
+             * Symptôme remonté : « la 1re connexion marche, la 2e dit mot de passe
+             * incorrect ». L'application lit cette date dans la réponse de
+             * connexion ; une date ancienne la pousse à faire changer le mot de
+             * passe, et celui du support cesse alors de marcher.
+             *
+             * fillUsing() remplace le remplissage standard du champ : on refait
+             * donc nous-mêmes ce que faisait Nova (hacher, et seulement si le
+             * champ n'est pas vide — sinon rouvrir une fiche pour corriger un
+             * téléphone effacerait le mot de passe), PUIS on date le changement.
+             *
+             * ⚠️ « first_activation » n'est PAS touché ici : la fiche a sa propre
+             * case « First Activation », c'est au support de choisir s'il veut
+             * imposer un changement à la prochaine connexion.
+             */
+            Password::make('Password')
+                ->onlyOnForms()
+                ->fillUsing(function ($request, $model, $attribute, $requestAttribute) {
+                    if (! empty($request[$requestAttribute])) {
+                        $model->{$attribute} = \Illuminate\Support\Facades\Hash::make($request[$requestAttribute]);
+                        $model->last_password_change_date = now();
+                    }
+                }),
 
             Text::make('Type')->sortable(),
 

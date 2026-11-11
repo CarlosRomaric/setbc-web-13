@@ -875,6 +875,48 @@ return [
                             . "l'action « update », par Gate::before().",
                     ],
                 ],
+                'nova-mot-de-passe-connexions-successives' => [
+                    'name' => "Mot de passe changé dans Nova : connexions successives",
+                    'file' => 'tests/Feature/Nova/NovaMotDePasseConnexionsSuccessivesTest.php',
+                    'filter' => 'NovaMotDePasseConnexionsSuccessivesTest',
+                    'type' => 'feature',
+                    'count' => 9,
+                    'what' => "Le support change un mot de passe par la vraie route PUT /nova-api/users/{id}, "
+                        . "puis l'utilisateur se connecte DEUX fois (site et mobile). L'empreinte du mot de "
+                        . "passe est relue en base à chaque étape.",
+                    'why' => "Anomalie remontée en novembre 2026 : « la 1re connexion marche, la 2e dit mot de "
+                        . "passe incorrect ». Ce test prouve que ni Nova ni la connexion ne réécrivent le mot "
+                        . "de passe, et fige les deux mécanismes qui produisent ce symptôme.",
+                    'guards' => [
+                        "Nova enregistre le nouveau mot de passe et la connexion ne le modifie pas (site, "
+                            . "« se souvenir de moi », application mobile).",
+                        "Rouvrir la fiche Nova SANS retaper le mot de passe ne le change pas.",
+                        "Mot de passe provisoire = téléphone : le changement forcé à la 1re connexion rend "
+                            . "l'ancien mot de passe invalide à la 2e.",
+                        "Deux comptes sur un même téléphone : la connexion par téléphone vise un seul des deux "
+                            . "comptes (premier trouvé, sans ORDER BY).",
+                        "🐞 CORRIGÉ : Nova date désormais le changement (last_password_change_date), mais pas "
+                            . "quand le champ mot de passe est laissé vide.",
+                        "🐞 CORRIGÉ : l'écran « changer son mot de passe » date aussi le changement et prévient "
+                            . "que l'ancien mot de passe ne fonctionne plus.",
+                    ],
+                ],
+                'password-reset-commande' => [
+                    'name' => "Commande password:reset : ne pas écraser un changement",
+                    'file' => 'tests/Feature/Console/PasswordResetCommandTest.php',
+                    'filter' => 'PasswordResetCommandTest',
+                    'type' => 'feature',
+                    'count' => 2,
+                    'what' => "Le reset temporaire (12345678 pendant 10 s) remet l'ancien mot de passe, SAUF si "
+                        . "quelqu'un l'a changé pendant la fenêtre.",
+                    'why' => "La commande remettait l'ancienne empreinte sans condition : un mot de passe changé "
+                        . "dans Nova pendant ces 10 secondes était écrasé en silence.",
+                    'guards' => [
+                        "Sans changement pendant la fenêtre, l'empreinte d'origine revient à l'identique.",
+                        "Un changement pendant la fenêtre est conservé, et la commande l'annonce.",
+                        "La fenêtre est simulée (méthode attendre() remplacée) : le test ne dort pas 10 s.",
+                    ],
+                ],
                 'nova-recette-cooperative' => [
                     'name' => "Recette QA des correctifs Nova : création, dépôt-vente, recherche, producteur",
                     'file' => 'tests/Feature/Nova/NovaRecetteCooperativeTest.php',

@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use Illuminate\Console\Command;
 use App\Models\User;
 use App\Models\UserActivity;
+use Illuminate\Support\Facades\DB;
 class PasswordReset extends Command
 {
     /**
@@ -49,7 +50,8 @@ class PasswordReset extends Command
         }
 
         $user_password = $user->password;
-        $user->password = bcrypt('12345678');
+        $temporaire = bcrypt('12345678');
+        $user->password = $temporaire;
         $user->save();
 
         // Log the activity if logged user ID is provided
@@ -66,14 +68,44 @@ class PasswordReset extends Command
             );
         }
 
-        for ($i=0; $i < 10; $i++) {
+        $this->attendre();
+
+        /**
+         * 🐞 On remettait l'ancienne empreinte SANS CONDITION. Si le support
+         * changeait le mot de passe dans Nova (ou l'utilisateur sur son écran)
+         * pendant ces 10 secondes, ce nouveau mot de passe était écrasé en
+         * silence par l'ancien.
+         *
+         * On ne restaure donc que si l'empreinte en base est TOUJOURS celle du
+         * mot de passe temporaire. La condition est dans la requête elle-même
+         * (WHERE password = ...) : la vérification et l'écriture se font en un
+         * seul geste, sans fenêtre entre les deux.
+         *
+         * DB::table() plutôt que $user->save() : $user est la copie en mémoire
+         * d'il y a 10 secondes, elle ne sait rien de ce qui a pu changer depuis.
+         */
+        $restaure = DB::table('users')
+            ->where('id', $user->id)
+            ->where('password', $temporaire)
+            ->update(['password' => $user_password]);
+
+        if ($restaure === 0) {
+            $this->warn('Le mot de passe a été changé pendant la fenêtre : ancien mot de passe NON restauré.');
+        }
+
+        return 0;
+    }
+
+    /**
+     * La fenêtre de 10 secondes pendant laquelle « 12345678 » fonctionne.
+     * Isolée dans sa propre méthode pour qu'un test puisse la remplacer
+     * (et simuler un changement de mot de passe pendant l'attente).
+     */
+    protected function attendre(): void
+    {
+        for ($i = 0; $i < 10; $i++) {
             print($i);
             sleep(1);
         }
-
-        $user->password = $user_password;
-        $user->save();
-
-        return 0;
     }
 }
