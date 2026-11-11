@@ -410,8 +410,67 @@ class FarmerController extends Controller
             }
         }
 
+        // Producteurs NOUVEAUX écartés parce que la coopérative n'a plus de place
+        // de pré-enregistrement (rempli dans la transaction ci-dessous).
+        $quotaFarmers = [];
+        // Places restantes APRÈS cette synchro, renvoyées au mobile.
+        $remainingAfter = null;
+
         try {
-            DB::transaction(function () use ($toInsert, $toUpdate, $syncRecords) {
+            DB::transaction(function () use (&$toInsert, &$newFarmers, &$syncRecords, &$quotaFarmers, &$remainingAfter, $toUpdate, $user) {
+                // ============================================================
+                //  QUOTA : agribusinesses.count_prefarmers (10 par défaut)
+                // ============================================================
+                // Le compteur appartient à la COOPÉRATIVE : tous ses délégués
+                // puisent dans les mêmes places. Chaque producteur NOUVEAU en
+                // consomme une ; la mise à jour d'un producteur connu, aucune.
+                //
+                // Lu et décrémenté DANS la transaction, ligne verrouillée : sans
+                // verrou, deux délégués qui synchronisent en même temps liraient
+                // tous les deux « 2 places » et en créeraient 4. Le verrou fait
+                // attendre le second jusqu'au commit du premier ; il relit alors
+                // le compteur à jour.
+                $remaining = $this->lockRemainingPreRegistrations((string) $user->agribusiness_id);
+
+                if (count($toInsert) > $remaining) {
+                    // On garde les premiers du lot, dans l'ordre envoyé par le
+                    // mobile, et on renvoie les suivants.
+                    $refused = array_slice($toInsert, $remaining);
+                    $toInsert = array_slice($toInsert, 0, $remaining);
+                    $newFarmers = $toInsert;
+
+                    $refusedIds = [];
+                    foreach ($refused as $farmer) {
+                        $refusedIds[$farmer['id']] = true;
+                        $quotaFarmers[] = [
+                            'identifier' => $farmer['identifier'],
+                            'name' => $farmer['firstname'] . ' ' . $farmer['lastname'],
+                            'reason' => 'La coopérative n\'a plus de place de pré-enregistrement',
+                        ];
+                    }
+
+                    // Pas de trace « created » pour un producteur qui n'est pas créé.
+                    $syncRecords = array_values(array_filter($syncRecords, function ($record) use ($refusedIds) {
+                        return !($record['action'] === 'created' && isset($refusedIds[$record['farmer_id']]));
+                    }));
+
+                    Log::warning('farmers-synchronisation : quota de pré-enregistrés épuisé', [
+                        'agribusiness_id' => $user->agribusiness_id,
+                        'user_id' => $user->id,
+                        'refused' => array_keys($refusedIds),
+                    ]);
+                }
+
+                // Décrément en une requête, dans la même transaction que
+                // l'insertion : si l'insertion échoue, le compteur est restauré
+                // avec elle (rollback). Jamais de places perdues ni gagnées.
+                if (count($toInsert) > 0) {
+                    DB::table('agribusinesses')
+                        ->where('id', $user->agribusiness_id)
+                        ->decrement('count_prefarmers', count($toInsert));
+                }
+                $remainingAfter = $remaining - count($toInsert);
+
                 // 17 colonnes par producteur : 100 × 17 = 1700 paramètres, sous la
                 // limite SQL Server de 2100.
                 foreach (array_chunk($toInsert, 100) as $chunk) {
@@ -484,6 +543,10 @@ class FarmerController extends Controller
                 'invalid_count' => count($invalidFarmers),
                 'conflicts' => $conflictFarmers,
                 'conflicts_count' => count($conflictFarmers),
+                'quota_exceeded' => $quotaFarmers,
+                'quota_exceeded_count' => count($quotaFarmers),
+                // Places de pré-enregistrement qu'il reste à la coopérative.
+                'count_prefarmers' => $remainingAfter,
             ]
         ];
 
@@ -498,6 +561,9 @@ class FarmerController extends Controller
         if (count($conflictFarmers) > 0) {
             $messages[] = count($conflictFarmers) . ' producteurs d\'une autre coopérative';
         }
+        if (count($quotaFarmers) > 0) {
+            $messages[] = count($quotaFarmers) . ' producteurs refusés (plus de place de pré-enregistrement pour la coopérative)';
+        }
         if (count($messages) > 0) {
             $response['status'] = 'partial_success';
             $response['message'] = 'Synchronisation terminée avec ' . implode(' et ', $messages);
@@ -505,6 +571,76 @@ class FarmerController extends Controller
 
         // Final JSON encoding safety check
         return response()->json($response, 200, [], JSON_INVALID_UTF8_SUBSTITUTE);
+    }
+
+    /**
+     * GET /api/v1/farmers/pre-registrations
+     *
+     * Pour la coopérative du délégué CONNECTÉ (jeton, jamais un paramètre) :
+     *  - total_prefarmers : tous ses producteurs pré-enregistrés (kyc '-2'),
+     *    y compris ceux d'avant la mise en place du quota ;
+     *  - count_prefarmers : les places de pré-enregistrement qu'il lui reste.
+     *
+     * Le mobile l'appelle pour afficher le restant avant d'enregistrer.
+     * Couvert par tests/Feature/Api/FarmerPreRegistrationQuotaTest.php.
+     */
+    public function preRegistrationQuota(Request $request)
+    {
+        $user = $request->user();
+
+        if (!$user->agribusiness_id) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Votre compte n\'est rattaché à aucune coopérative',
+            ], 400);
+        }
+
+        $count = DB::table('agribusinesses')
+            ->where('id', $user->agribusiness_id)
+            ->value('count_prefarmers');
+
+        if (is_null($count)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Coopérative introuvable',
+            ], 404);
+        }
+
+        // ⚠️ kyc est du TEXTE en prod : comparé en chaîne.
+        $total = Farmer::where('agribusiness_id', $user->agribusiness_id)
+            ->where('kyc', '=', Farmer::KYC_PRE_ENREGISTRE)
+            ->count();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Quota de pré-enregistrement de la coopérative',
+            'data' => [
+                'agribusiness_id' => trim((string) $user->agribusiness_id),
+                'total_prefarmers' => $total,
+                'count_prefarmers' => max(0, (int) $count),
+            ],
+        ]);
+    }
+
+    /**
+     * Places de pré-enregistrement restantes de la coopérative
+     * (agribusinesses.count_prefarmers), ligne VERROUILLÉE jusqu'au commit.
+     *
+     * ⚠️ À appeler DANS une transaction, sinon le verrou est relâché aussitôt
+     * (voir l'explication dans syncFarmer). lockForUpdate() donne
+     * « FOR UPDATE » sur MySQL et « WITH (ROWLOCK, UPDLOCK, HOLDLOCK) » sur
+     * SQL Server.
+     *
+     * Une valeur négative (saisie à la main) compte comme 0.
+     */
+    private function lockRemainingPreRegistrations(string $agribusinessId): int
+    {
+        $count = DB::table('agribusinesses')
+            ->where('id', $agribusinessId)
+            ->lockForUpdate()
+            ->value('count_prefarmers');
+
+        return max(0, (int) $count);
     }
 
     /**
