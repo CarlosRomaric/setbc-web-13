@@ -9,7 +9,7 @@
     <form wire:submit.prevent="save" novalidate>
         <div class="sf-tabs" aria-label="Sections du formulaire">
             <button type="button" wire:click="$set('tab', 'format')" class="sf-tab {{ $tab === 'format' ? 'sf-tab-active' : '' }}" aria-pressed="{{ $tab === 'format' ? 'true' : 'false' }}" aria-controls="sf-format-panel"><i class="fas fa-barcode" aria-hidden="true"></i> Format du scellé</button>
-            <button type="button" wire:click="$set('tab', 'cooperatives')" class="sf-tab {{ $tab === 'cooperatives' ? 'sf-tab-active' : '' }}" aria-pressed="{{ $tab === 'cooperatives' ? 'true' : 'false' }}" aria-controls="sf-cooperatives-panel"><i class="far fa-building" aria-hidden="true"></i> Coopératives <span class="sf-tab-count">{{ count((array) $cooperativeIds) }}</span></button>
+            <button type="button" wire:click="$set('tab', 'cooperatives')" class="sf-tab {{ $tab === 'cooperatives' ? 'sf-tab-active' : '' }}" aria-pressed="{{ $tab === 'cooperatives' ? 'true' : 'false' }}" aria-controls="sf-cooperatives-panel"><i class="far fa-building" aria-hidden="true"></i> Coopératives <span class="sf-tab-count">{{ $appliesToAll ? 'Toutes' : count((array) $cooperativeIds) }}</span></button>
         </div>
         <div class="sf-modal-body">
             @if ($errors->any())
@@ -35,6 +35,10 @@
                 </div>
             </section>
             <section id="sf-cooperatives-panel" @if($tab !== 'cooperatives') hidden @endif aria-label="Coopératives habilitées">
+                <div class="sf-field">
+                    <label class="sf-cooperative-choice" for="sf-applies-to-all"><input id="sf-applies-to-all" type="checkbox" wire:model="appliesToAll" aria-describedby="sf-applies-to-all-help"><span><strong>Appliquer à toutes les coopératives</strong><small id="sf-applies-to-all-help">Y compris celles créées plus tard. La sélection ci-dessous est conservée et reprend effet si vous décochez.</small></span></label>
+                </div>
+                @if (! $appliesToAll)
                 <div class="sf-cooperative-grid">
                     <div>
                         <h3 class="sf-subtitle">Rechercher des coopératives</h3>
@@ -60,12 +64,13 @@
                         </div>
                     </div>
                 </div>
+                @endif
                 @error('cooperativeIds') <p class="sf-field-error" role="alert">{{ $message }}</p> @enderror
                 @error('cooperativeIds.*') <p class="sf-field-error" role="alert">{{ $message }}</p> @enderror
             </section>
         </div>
         <footer class="sf-modal-footer">
-            <span class="sf-footer-note">{{ count((array) $cooperativeIds) }} coopérative(s) habilitée(s) à l’enregistrement</span>
+            <span class="sf-footer-note">{{ $appliesToAll ? 'Toutes les coopératives habilitées à l’enregistrement' : count((array) $cooperativeIds) . ' coopérative(s) habilitée(s) à l’enregistrement' }}</span>
             <div class="sf-footer-actions"><button type="button" wire:click="$emit('closeModal')" class="sf-button" wire:loading.attr="disabled" wire:target="save">Annuler</button><button type="submit" class="sf-button sf-button-primary" wire:loading.attr="disabled" wire:target="save"><span wire:loading.remove wire:target="save">{{ $editingCode ? 'Enregistrer les modifications' : 'Ajouter la règle' }}</span><span wire:loading wire:target="save">Enregistrement…</span></button></div>
         </footer>
     </form>

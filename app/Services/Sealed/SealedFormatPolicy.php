@@ -62,9 +62,16 @@ class SealedFormatPolicy
             return [];
         }
         // La relation est mémorisée pour l'opération, sans cache persistant de révocation.
-        $authorized = $agribusiness->sealedFormatAuthorizations->pluck('format')->all();
-        $active = array_filter(self::definitions(), fn ($format) => $format['active'] ?? true);
-        return array_intersect_key($active, array_flip($authorized));
+        $authorized = array_flip($agribusiness->sealedFormatAuthorizations->pluck('format')->all());
+        $allowed = [];
+        foreach (self::definitions() as $code => $format) {
+            // Une règle « toutes les coopératives » n'a pas besoin d'habilitation ; désactivée, elle n'ouvre rien.
+            if (($format['active'] ?? true) && (($format['all'] ?? false) || isset($authorized[$code]))) {
+                unset($format['all']);
+                $allowed[$code] = $format;
+            }
+        }
+        return $allowed;
     }
 
     public function enabled(?Agribusiness $agribusiness, ?string $code = null): bool
