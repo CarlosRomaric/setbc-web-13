@@ -37,6 +37,8 @@ use App\Mail\DuplicateSealedMail;
 
 class PurchaseController extends Controller
 {
+    /** Poids cumulé maximum (kg) des lignes d'achat d'un même scellé, demi-sacs compris. */
+    public const POIDS_MAX_PAR_SCELLE = 110;
 
     /**
      *
@@ -1206,6 +1208,30 @@ class PurchaseController extends Controller
                 'success' => false,
                 'message' => 'Ce scellé n\'a pas été utilisé pour un achat.',
                 'data' => $data
+            ], 400);
+        }
+
+        // Un même scellé peut figurer sur plusieurs achats (achat de demi-sacs),
+        // mais le poids cumulé de toutes ses lignes ne peut pas dépasser un sac.
+        $lignesDuScelle = PurchaseItem::where('code', '=', $code)
+            ->selectRaw('COUNT(*) as nb, COALESCE(SUM(weight), 0) as poids')
+            ->first();
+
+        if ((float) $lignesDuScelle->poids > self::POIDS_MAX_PAR_SCELLE) {
+            \Log::warning('Sealed total weight exceeds maximum', [
+                'sealed_code' => $code,
+                'purchase_items_count' => (int) $lignesDuScelle->nb,
+                'total_weight' => (float) $lignesDuScelle->poids,
+                'max_weight' => self::POIDS_MAX_PAR_SCELLE,
+                'user_id' => auth()->user()->id
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => (int) $lignesDuScelle->nb > 1
+                    ? 'Scellé rejeté : il figure sur plusieurs achats (poids cumulé supérieur à ' . self::POIDS_MAX_PAR_SCELLE . ' kg). Veuillez contacter le support SNT pour le remplacer.'
+                    : 'Scellé rejeté : son poids dépasse ' . self::POIDS_MAX_PAR_SCELLE . ' kg. Veuillez contacter le support SNT pour le remplacer.',
+                'data' => null
             ], 400);
         }
 
