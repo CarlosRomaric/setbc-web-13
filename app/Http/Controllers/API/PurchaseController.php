@@ -9,6 +9,7 @@ use Carbon\Carbon;
 use App\Models\Year;
 use App\Models\Farmer;
 use App\Services\Farmer\PurchaseFarmerResolver;
+use App\Services\Farmer\PreEnregistrementsEnAttente;
 use App\Models\FarmerMobileMoneyNumber;
 use App\Models\Sealed;
 use App\Jobs\SendSmsJob;
@@ -240,6 +241,12 @@ class PurchaseController extends Controller
         }
         $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
         $farmer = Farmer::where('phone', '=', $request->get('phone'))->orWhere('id', $request->get('farmer_id'))->first();
+
+        // Producteur refusé à la synchro pour la limite de pré-enregistrement :
+        // la limite bloque sa création, pas son achat. On le crée maintenant.
+        if (is_null($farmer)) {
+            $farmer = app(PreEnregistrementsEnAttente::class)->creerPourAchat($request->get('farmer_id'), $user);
+        }
 
         // Fiche pré-enregistrée doublée d'une fiche carte (même téléphone) :
         // l'achat va à la fiche carte.
@@ -831,6 +838,9 @@ class PurchaseController extends Controller
             $farmer = $farmerPhone;
         } elseif (!is_null($farmerId)) {
             $farmer = $farmerId;
+        } elseif ($retenu = app(PreEnregistrementsEnAttente::class)->creerPourAchat($request->get('farmer_id'), $user)) {
+            // Refusé à la synchro pour la limite : créé à son achat (voir store()).
+            $farmer = $retenu;
         } else {
             return response()->json([
                 'success' => false,

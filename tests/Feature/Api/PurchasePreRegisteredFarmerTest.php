@@ -264,4 +264,76 @@ class PurchasePreRegisteredFarmerTest extends TestCase
         $this->assertNotNull($purchase);
         $this->assertSame('0700000001', $purchase->mobile_money_phone);
     }
+
+    // ------------------------------------------------------------------------
+    // PRODUCTEUR REFUSÉ À LA SYNCHRO (LIMITE) : CRÉÉ À SON ACHAT
+    // ------------------------------------------------------------------------
+
+    /** La fiche telle que la synchro l'aurait insérée, retenue au refus. */
+    private function ficheRefusee(string $agribusinessId): array
+    {
+        $id = 'TQ' . strtoupper(substr(uniqid(), -9));
+
+        return [
+            'id' => $id,
+            'identifier' => $id,
+            'numPieceIdentite' => null,
+            'lastname' => 'BONY',
+            'firstname' => 'KOUADIO',
+            'phone' => '0500000077',
+            'other_phone' => null,
+            'residence' => 'Gouabo',
+            'sub_prefecture' => null,
+            'birthday' => '1988-05-06',
+            'birth_place' => 'Gouabo',
+            'departement' => 'Grand-Lahou',
+            'delegation' => 'ABIDJAN',
+            'agribusiness_id' => $agribusinessId,
+            'kyc' => '-2',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+    }
+
+    public function test_un_producteur_refuse_a_la_synchro_est_cree_a_son_achat(): void
+    {
+        $fiche = $this->ficheRefusee((string) $this->delegue->agribusiness_id);
+        app(\App\Services\Farmer\PreEnregistrementsEnAttente::class)->retenir($fiche);
+
+        $this->postJson('/api/v1/purchase/store', $this->payload([
+            'farmer_id' => $fiche['id'],
+            'phone' => $fiche['phone'],
+            'amount_push' => 0,
+        ]))->assertOk();
+
+        $farmer = Farmer::find($fiche['id']);
+        $this->assertNotNull($farmer);
+        $this->assertSame('-2', trim((string) $farmer->kyc));
+        $this->assertSame('BONY', $farmer->lastname);
+        $this->assertSame(1, Purchase::where('farmer_id', $fiche['id'])->count());
+    }
+
+    public function test_une_fiche_retenue_par_une_autre_cooperative_n_est_pas_creee(): void
+    {
+        $autre = Agribusiness::factory()->create();
+        $fiche = $this->ficheRefusee((string) $autre->id);
+        app(\App\Services\Farmer\PreEnregistrementsEnAttente::class)->retenir($fiche);
+
+        $this->postJson('/api/v1/purchase/store', $this->payload([
+            'farmer_id' => $fiche['id'],
+            'phone' => $fiche['phone'],
+            'amount_push' => 0,
+        ]))->assertStatus(400)->assertJsonFragment(['message' => "Ce producteur n'existe pas."]);
+
+        $this->assertFalse(Farmer::where('id', $fiche['id'])->exists());
+    }
+
+    public function test_un_producteur_inconnu_et_jamais_refuse_reste_refuse(): void
+    {
+        $this->postJson('/api/v1/purchase/store', $this->payload([
+            'farmer_id' => 'TQINCONNU01',
+            'phone' => '0500000066',
+            'amount_push' => 0,
+        ]))->assertStatus(400)->assertJsonFragment(['message' => "Ce producteur n'existe pas."]);
+    }
 }
