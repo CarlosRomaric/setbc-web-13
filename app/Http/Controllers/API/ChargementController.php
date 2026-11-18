@@ -323,46 +323,51 @@ class ChargementController extends Controller
                     $dataChrg = collect(Redis::zrange('mag:' . $userId, 0, -1))->toArray();
                 }
                 $sealeds = [];
-                // Afficher les données
 
                 if (empty($dataChrg)) {
-                    $dataChrg = $chargement->chargementItems->pluck('code');
+                    $dataChrg = $this->codesDuChargementEnBase($chargement);
                 }
+
+                // Une requête par paquet de codes, plus une par sac : 2 à 3
+                // requêtes par sac faisaient 62 s pour 844 sacs (18/11/2026),
+                // le TPE abandonnant vers 30 s.
+                $achatsParCode = $this->achatsParCode($dataChrg);
+                $storageId = null;
 
                 foreach ($dataChrg as $element) {
 
-                    $purchase_item = PurchaseItem::with('purchase')
-                        ->where('code', $element)
-                        ->get();
-                    $total_weight = 0;
-                    if ($purchase_item->count() > 1) {
-                        foreach ($purchase_item as $pi) {
-                            $total_weight = $total_weight + $pi->weight;
-                        }
+                    $purchase_items = $achatsParCode[(string) $element] ?? [];
 
-                    }
-                    $purchase_item = $purchase_item->first();
-
-                    if (!is_null($purchase_item)) {
-                        $obj = (object) [
-
-                            'code' => $purchase_item->code,
-                            'weight' => $total_weight == 0 ? $purchase_item->weight : $total_weight,
-                            'purchase_id' => $purchase_item->purchase->id,
-                            'chargement_id' => $chargement->id,
-                            'status' => 'CORRECT',
-                            'storage_id' => $chargement->storages->first()->id
-                        ];
-
-                        array_push($sealeds, $obj);
-
-                    } else {
+                    if (empty($purchase_items)) {
                         return response()->json([
                             'code' => 400,
                             'message' => 'Purchase Item with code ' . $element . 'is not found'
                         ]);
                     }
 
+                    // Même règle qu'avant : poids cumulé si le scellé figure
+                    // dans plusieurs achats, sinon le poids de son seul achat.
+                    $purchase_item = $purchase_items[0];
+                    $weight = $purchase_item->weight;
+                    if (count($purchase_items) > 1) {
+                        $weight = 0;
+                        foreach ($purchase_items as $pi) {
+                            $weight = $weight + $pi->weight;
+                        }
+                    }
+
+                    if ($storageId === null) {
+                        $storageId = $chargement->storages->first()->id;
+                    }
+
+                    $sealeds[] = (object) [
+                        'code' => $purchase_item->code,
+                        'weight' => $weight,
+                        'purchase_id' => $purchase_item->purchase_id,
+                        'chargement_id' => $chargement->id,
+                        'status' => 'CORRECT',
+                        'storage_id' => $storageId
+                    ];
                 }
 
             } else {
@@ -385,6 +390,49 @@ class ChargementController extends Controller
             return response()->json(['error' => 'Chargement not found'], 404);
         }
 
+    }
+
+    /**
+     * Les codes des sacs d'un chargement, en une requête (l'accesseur
+     * ChargementItem::code chargeait le scellé sac par sac).
+     */
+    private function codesDuChargementEnBase(Chargement $chargement): array
+    {
+        return ChargementItem::query()
+            ->toBase()
+            ->leftJoin('sealeds', 'sealeds.id', '=', 'chargement_items.sealed_id')
+            ->where('chargement_items.chargement_id', $chargement->id)
+            ->orderBy('chargement_items.created_at')
+            ->pluck('sealeds.code')
+            ->map(function ($code) {
+                return (string) $code;
+            })
+            ->all();
+    }
+
+    /**
+     * Les lignes d'achat de ces codes, groupées par code. Par paquets de 1 000 :
+     * SQL Server refuse plus de 2 100 paramètres par requête.
+     */
+    private function achatsParCode($codes): array
+    {
+        $parCode = [];
+        $codes = collect($codes)->map(function ($code) {
+            return (string) $code;
+        })->unique()->values();
+
+        foreach ($codes->chunk(1000) as $paquet) {
+            $lignes = PurchaseItem::query()
+                ->toBase()
+                ->whereIn('code', $paquet->values()->all())
+                ->get(['code', 'weight', 'purchase_id']);
+
+            foreach ($lignes as $ligne) {
+                $parCode[(string) $ligne->code][] = $ligne;
+            }
+        }
+
+        return $parCode;
     }
 
     public function changeStatus(Request $request, $reference)
