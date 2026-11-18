@@ -27,7 +27,7 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
-        $schedule->command('chargement:statut')->everyThreeMinutes();
+        $schedule->command('chargement:statut')->everyThreeMinutes()->withoutOverlapping(10);
 
         // Serveur MCP : révoque les jetons OAuth de Claude au-delà de leur durée
         // de vie (voir la commande). Sans effet tant qu'aucun client MCP n'existe.

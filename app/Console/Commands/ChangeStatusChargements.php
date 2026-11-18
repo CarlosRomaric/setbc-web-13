@@ -2,8 +2,9 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Chargement;
+use Carbon\Carbon;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 class ChangeStatusChargements extends Command
 {
@@ -38,25 +39,35 @@ class ChangeStatusChargements extends Command
      */
     public function handle()
     {
-        $threeMinutesAgo = now()->subMinutes(3)->toDateTimeString();
+        $threeMinutesAgo = now()->subMinutes(3);
 
-        // SQL Server syntax
-        $affectedRows = \DB::update("
-            UPDATE c
-            SET c.status = 'En attente'
-            FROM chargements c
-            INNER JOIN (
-                SELECT ci1.chargement_id, ci1.created_at
-                FROM chargement_items ci1
-                LEFT JOIN chargement_items ci2
-                    ON ci1.chargement_id = ci2.chargement_id
-                    AND ci1.created_at < ci2.created_at
-                WHERE ci2.id IS NULL
-            ) last_items ON c.id = last_items.chargement_id
-            WHERE c.status = 'Démarré'
-            AND last_items.created_at < ?
-        ", [$threeMinutesAgo]);
+        // Dernier scan par MAX(created_at), chargements « Démarré » seulement.
+        // L'ancienne requête trouvait le dernier sac par une auto-jointure
+        // (ci1.created_at < ci2.created_at) sur tout chargement_items : 2,3
+        // milliards de paires en prod (18/11/2026), ~3 min par passage, toutes
+        // les 3 min. L'UPDATE tenait pendant ce temps les verrous sur
+        // chargements : toutes les mises en pause / clôtures des TPE
+        // (lockForUpdate de ClotureChargement) attendaient sa fin, jusqu'à 280 s.
+        $affectedRows = DB::table('chargements')
+            ->where('status', 'Démarré')
+            ->where(
+                DB::raw('(SELECT MAX(ci.created_at) FROM chargement_items ci WHERE ci.chargement_id = chargements.id)'),
+                '<',
+                $this->pourLaBase($threeMinutesAgo)
+            )
+            ->update(['status' => 'En attente']);
 
         $this->info("$affectedRows chargement(s) mis en attente après 3 minutes d'inactivité");
+    }
+
+    /**
+     * Sur SQL Server, une date « Y-m-d H:i:s » est lue selon la langue de la
+     * connexion : format sans séparateurs, comme App\Services\Chargement\ClotureChargement.
+     */
+    private function pourLaBase(Carbon $date): string
+    {
+        return DB::connection()->getDriverName() === 'mysql'
+            ? $date->format('Y-m-d H:i:s')
+            : $date->format('Ymd H:i:s');
     }
 }
