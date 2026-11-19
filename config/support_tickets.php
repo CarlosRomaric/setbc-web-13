@@ -42,6 +42,16 @@ return [
         'Autres',
     ],
 
+    // Fonctions rattachées à une coopérative : pour elles, la coopérative (et
+    // son matricule SCxxxxxx) est obligatoire. Pour les autres, les deux
+    // champs sont masqués dans le formulaire et facultatifs côté serveur.
+    'fonctions_cooperative' => [
+        'Directeur de coopérative',
+        'Délégué',
+        'Gestionnaire de chargement',
+        'Magasinier',
+    ],
+
     'domaines_resolution' => [
         'SUPPORT SETBC',
         'IT SETBC',

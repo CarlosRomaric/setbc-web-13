@@ -33,7 +33,10 @@ class SupportTicketBackOfficeFormTest extends TestCase
         Storage::fake('public');
 
         $this->delegation = Delegation::factory()->create(['delegation_name' => 'DUEKOUE TEST']);
-        $this->coop = Agribusiness::factory()->forDelegation($this->delegation)->create(['name' => 'COOP TEST SUPPORT']);
+        $this->coop = Agribusiness::factory()->forDelegation($this->delegation)->create([
+            'name' => 'COOP TEST SUPPORT',
+            'reference' => 'SC999001',
+        ]);
     }
 
     private function donnees(array $surcharge = []): array
@@ -46,7 +49,7 @@ class SupportTicketBackOfficeFormTest extends TestCase
             'canal_contact' => 'Appel',
             'fonction_appelant' => 'Gestionnaire de chargement',
             'cooperative' => 'COOP TEST SUPPORT',
-            'matricule' => 'M-001',
+            'matricule' => 'SC999001',
             'delegation_regionale' => 'DUEKOUE TEST',
             'localite' => 'Duekoue',
             'motif_appel' => 'Anomalies Chargement',
@@ -64,7 +67,124 @@ class SupportTicketBackOfficeFormTest extends TestCase
             ->assertOk()
             ->assertSee('Nouveau ticket de support')
             ->assertSee('Anomalies Chargement')
-            ->assertSee('data-delegation="DUEKOUE TEST"', false);
+            ->assertSee('data-delegation="DUEKOUE TEST"', false)
+            ->assertSee('data-reference="SC999001"', false)
+            ->assertSee('<option value="SC999001" data-cooperative="COOP TEST SUPPORT">', false);
+    }
+
+    /** @return array<string, array{string}> */
+    public function fonctionsRattacheesACooperative(): array
+    {
+        return [
+            'Directeur de coopérative' => ['Directeur de coopérative'],
+            'Délégué' => ['Délégué'],
+            'Gestionnaire de chargement' => ['Gestionnaire de chargement'],
+            'Magasinier' => ['Magasinier'],
+        ];
+    }
+
+    /** @dataProvider fonctionsRattacheesACooperative */
+    public function test_la_cooperative_est_obligatoire_pour_une_fonction_de_cooperative(string $fonction): void
+    {
+        $this->actingAs($this->userWithRole('DEVELOPER'));
+
+        $this->postJson(route('support.tickets.store'), $this->donnees([
+            'fonction_appelant' => $fonction,
+            'cooperative' => '',
+            'matricule' => '',
+        ]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['cooperative' => 'La coopérative est obligatoire pour cette fonction de l\'appelant.']);
+    }
+
+    /** @return array<string, array{string}> */
+    public function fonctionsHorsCooperative(): array
+    {
+        // Les data providers tournent avant le démarrage de l'application : pas de config() ici.
+        return [
+            'PCA' => ['PCA'],
+            'Producteur' => ['Producteur'],
+            'Agent CCC' => ['Agent CCC'],
+            'Animateur PUSH' => ['Animateur PUSH'],
+            'Autres' => ['Autres'],
+        ];
+    }
+
+    /** @dataProvider fonctionsHorsCooperative */
+    public function test_la_cooperative_est_facultative_pour_les_autres_fonctions(string $fonction): void
+    {
+        $this->actingAs($this->userWithRole('DEVELOPER'));
+
+        $id = $this->postJson(route('support.tickets.store'), $this->donnees([
+            'fonction_appelant' => $fonction,
+            'cooperative' => '',
+            'matricule' => '',
+        ]))->assertCreated()->json('ticket.id');
+
+        $ticket = SupportTicket::findOrFail($id);
+        $this->assertNull($ticket->cooperative);
+        $this->assertNull($ticket->matricule);
+    }
+
+    public function test_le_matricule_seul_suffit_la_cooperative_est_deduite(): void
+    {
+        $this->actingAs($this->userWithRole('DEVELOPER'));
+
+        $id = $this->postJson(route('support.tickets.store'), $this->donnees([
+            'cooperative' => '',
+            'matricule' => 'SC999001',
+        ]))->assertCreated()->json('ticket.id');
+
+        $this->assertSame('COOP TEST SUPPORT', SupportTicket::findOrFail($id)->cooperative);
+    }
+
+    public function test_la_cooperative_seule_suffit_le_matricule_est_deduit(): void
+    {
+        $this->actingAs($this->userWithRole('DEVELOPER'));
+
+        $id = $this->postJson(route('support.tickets.store'), $this->donnees([
+            'cooperative' => 'COOP TEST SUPPORT',
+            'matricule' => '',
+        ]))->assertCreated()->json('ticket.id');
+
+        $this->assertSame('SC999001', SupportTicket::findOrFail($id)->matricule);
+    }
+
+    public function test_un_nom_porte_par_deux_cooperatives_ne_devine_pas_le_matricule(): void
+    {
+        Agribusiness::factory()->create(['name' => 'COOP TEST SUPPORT', 'reference' => 'SC999002']);
+        $this->actingAs($this->userWithRole('DEVELOPER'));
+
+        $id = $this->postJson(route('support.tickets.store'), $this->donnees([
+            'matricule' => '',
+        ]))->assertCreated()->json('ticket.id');
+
+        $this->assertNull(SupportTicket::findOrFail($id)->matricule);
+    }
+
+    public function test_un_matricule_d_une_autre_cooperative_est_refuse(): void
+    {
+        Agribusiness::factory()->create(['name' => 'AUTRE COOP', 'reference' => 'SC999003']);
+        $this->actingAs($this->userWithRole('DEVELOPER'));
+
+        $this->postJson(route('support.tickets.store'), $this->donnees([
+            'cooperative' => 'COOP TEST SUPPORT',
+            'matricule' => 'SC999003',
+        ]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['matricule' => 'Ce matricule n\'est pas celui de la coopérative choisie.']);
+    }
+
+    public function test_un_matricule_inconnu_est_refuse(): void
+    {
+        $this->actingAs($this->userWithRole('DEVELOPER'));
+
+        $this->postJson(route('support.tickets.store'), $this->donnees([
+            'cooperative' => '',
+            'matricule' => 'SC000000',
+        ]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['matricule' => 'Ce matricule ne correspond à aucune coopérative.']);
     }
 
     public function test_un_developpeur_enregistre_un_ticket(): void
@@ -172,7 +292,9 @@ class SupportTicketBackOfficeFormTest extends TestCase
 
         $id = $this->postJson(route('support.tickets.store'), $this->donnees([
             'status' => 'pending',
+            'fonction_appelant' => 'Agent CCC',
             'cooperative' => '',
+            'matricule' => '',
             'delegation_regionale' => '',
             'domaine_resolution' => '',
         ]))->assertCreated()->json('ticket.id');

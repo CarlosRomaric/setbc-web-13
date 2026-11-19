@@ -59,10 +59,36 @@ class SupportTicketVisualizationController extends Controller
             ->leftJoin('delegations', 'delegations.id', '=', 'agribusinesses.delegation_id')
             ->whereNotNull('agribusinesses.name')
             ->orderBy('agribusinesses.name')
-            ->get(['agribusinesses.name', 'delegations.delegation_name'])
-            ->unique('name')
+            ->get(['agribusinesses.name', 'agribusinesses.reference', 'delegations.delegation_name'])
             ->map(function ($coop) {
-                return ['name' => trim($coop->name), 'delegation' => $coop->delegation_name];
+                return [
+                    'name' => trim($coop->name),
+                    'reference' => $coop->reference !== null ? trim($coop->reference) : null,
+                    'delegation' => $coop->delegation_name,
+                ];
+            });
+
+        // Liste « Matricule » : une entrée par référence SCxxxxxx, avec sa coopérative.
+        $matricules = $cooperatives
+            ->filter(function ($coop) {
+                return $coop['reference'] !== null && $coop['reference'] !== '';
+            })
+            ->unique('reference')
+            ->sortBy('reference')
+            ->values();
+
+        // Liste « Coopérative » : un nom n'apparaît qu'une fois ; sa référence n'est
+        // reprise que si le nom n'en désigne qu'une (sinon, le matricule se choisit à part).
+        $cooperatives = $cooperatives
+            ->groupBy('name')
+            ->map(function ($memesNoms) {
+                $references = $memesNoms->pluck('reference')->filter()->unique();
+
+                return [
+                    'name' => $memesNoms->first()['name'],
+                    'reference' => $references->count() === 1 ? $references->first() : null,
+                    'delegation' => $memesNoms->pluck('delegation')->filter()->first(),
+                ];
             })
             ->values();
 
@@ -75,6 +101,8 @@ class SupportTicketVisualizationController extends Controller
             'motifs_appel' => config('support_tickets.motifs_appel'),
             'delegations' => DB::table('delegations')->orderBy('delegation_name')->pluck('delegation_name'),
             'cooperatives' => $cooperatives,
+            'matricules' => $matricules,
+            'fonctions_cooperative' => config('support_tickets.fonctions_cooperative'),
             'attachments' => config('support_tickets.attachments'),
         ];
     }

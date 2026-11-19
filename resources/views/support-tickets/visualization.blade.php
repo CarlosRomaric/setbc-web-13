@@ -657,6 +657,10 @@
             grid-column: 1 / -1;
         }
 
+        .form-field[hidden] {
+            display: none;
+        }
+
         .form-field label {
             font-size: 13px;
             color: #4b5563;
@@ -1046,18 +1050,24 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="form-field" data-field="cooperative">
-                                <label for="nt-cooperative">Coopérative</label>
+                            <div class="form-field coop-only" data-field="cooperative" hidden>
+                                <label for="nt-cooperative">Coopérative <span class="required">*</span></label>
                                 <select id="nt-cooperative" name="cooperative">
-                                    <option value="">— Aucune —</option>
+                                    <option value="">— Choisir —</option>
                                     @foreach ($formOptions['cooperatives'] as $coop)
-                                        <option value="{{ $coop['name'] }}" data-delegation="{{ $coop['delegation'] }}">{{ $coop['name'] }}</option>
+                                        <option value="{{ $coop['name'] }}" data-delegation="{{ $coop['delegation'] }}" data-reference="{{ $coop['reference'] }}">{{ $coop['name'] }}</option>
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="form-field" data-field="matricule">
+                            <div class="form-field coop-only" data-field="matricule" hidden>
                                 <label for="nt-matricule">Matricule</label>
-                                <input type="text" id="nt-matricule" name="matricule" maxlength="255" autocomplete="off">
+                                <select id="nt-matricule" name="matricule">
+                                    <option value="">— Choisir —</option>
+                                    @foreach ($formOptions['matricules'] as $coop)
+                                        <option value="{{ $coop['reference'] }}" data-cooperative="{{ $coop['name'] }}">{{ $coop['reference'] }} — {{ $coop['name'] }}</option>
+                                    @endforeach
+                                </select>
+                                <span class="form-hint">Référence SC de la coopérative ; se remplit avec elle.</span>
                             </div>
                             <div class="form-field" data-field="delegation_regionale">
                                 <label for="nt-delegation">Délégation régionale</label>
@@ -1145,24 +1155,68 @@
             document.getElementById('new-ticket-modal').classList.add('show');
 
             if (!newTicketSelect2Ready) {
-                // La délégation suit la coopérative choisie (select2 ou liste simple).
+                // Coopérative et matricule (référence SC) se remplissent l'un l'autre ;
+                // la délégation suit la coopérative. Marche avec select2 ou en liste simple.
                 $('#nt-cooperative').on('change', function () {
-                    const delegation = $(this).find(':selected').data('delegation');
-                    if (delegation) {
-                        $('#nt-delegation').val(delegation);
+                    const selected = $(this).find(':selected');
+                    if (selected.data('delegation')) {
+                        $('#nt-delegation').val(selected.data('delegation'));
+                    }
+                    const reference = selected.data('reference');
+                    if ($(this).val() === '') {
+                        setSelectValue('#nt-matricule', '');
+                    } else if (reference && $('#nt-matricule').val() !== String(reference)) {
+                        setSelectValue('#nt-matricule', String(reference));
+                    } else if (!reference) {
+                        // Nom porté par plusieurs coopératives : le matricule se choisit à part.
+                        const current = $('#nt-matricule').find(':selected').data('cooperative');
+                        if (current !== $(this).val()) setSelectValue('#nt-matricule', '');
                     }
                 });
-                // Recherche dans les ~700 coopératives et ~40 motifs ; si le CDN select2
-                // ne répond pas, les listes simples restent utilisables.
+                $('#nt-matricule').on('change', function () {
+                    const cooperative = $(this).find(':selected').data('cooperative');
+                    if (cooperative && $('#nt-cooperative').val() !== cooperative) {
+                        $('#nt-cooperative').val(cooperative).trigger('change');
+                    }
+                });
+                $('#nt-fonction').on('change', toggleCooperativeFields);
+
+                // Recherche dans les ~700 coopératives et matricules et ~40 motifs ; si le
+                // CDN select2 ne répond pas, les listes simples restent utilisables.
                 if ($.fn.select2) {
                     const parent = $('#new-ticket-modal');
-                    $('#nt-cooperative').select2({ dropdownParent: parent, placeholder: '— Aucune —', allowClear: true, width: '100%' });
+                    $('#nt-cooperative').select2({ dropdownParent: parent, placeholder: '— Choisir —', allowClear: true, width: '100%' });
+                    $('#nt-matricule').select2({ dropdownParent: parent, placeholder: '— Choisir —', allowClear: true, width: '100%' });
                     $('#nt-motif').select2({ dropdownParent: parent, width: '100%' });
                 }
                 newTicketSelect2Ready = true;
             }
+            toggleCooperativeFields();
 
             setTimeout(() => document.getElementById('nt-phone').focus(), 50);
+        }
+
+        // Fonctions rattachées à une coopérative : coopérative obligatoire et visible.
+        const FONCTIONS_COOPERATIVE = @json($formOptions['fonctions_cooperative']);
+
+        // Change la valeur d'une liste sans relancer ses écouteurs 'change',
+        // en tenant select2 à jour s'il est chargé.
+        function setSelectValue(selector, value) {
+            $(selector).val(value);
+            if ($.fn.select2) $(selector).trigger('change.select2');
+        }
+
+        function toggleCooperativeFields() {
+            const visible = FONCTIONS_COOPERATIVE.includes(document.getElementById('nt-fonction').value);
+            document.querySelectorAll('#new-ticket-form .coop-only').forEach(field => {
+                field.hidden = !visible;
+            });
+            document.getElementById('nt-cooperative').required = visible;
+            if (!visible) {
+                // Champs masqués : on ne les envoie pas avec une ancienne valeur.
+                setSelectValue('#nt-cooperative', '');
+                setSelectValue('#nt-matricule', '');
+            }
         }
 
         function closeNewTicketModal() {
@@ -1174,8 +1228,9 @@
             form.reset();
             document.getElementById('nt-call-time').value = nowForDatetimeLocal();
             document.getElementById('nt-call-time').max = nowForDatetimeLocal();
-            $('#nt-cooperative, #nt-motif').val('');
-            if ($.fn.select2) $('#nt-cooperative, #nt-motif').trigger('change.select2');
+            $('#nt-cooperative, #nt-matricule, #nt-motif').val('');
+            if ($.fn.select2) $('#nt-cooperative, #nt-matricule, #nt-motif').trigger('change.select2');
+            toggleCooperativeFields();
             clearNewTicketErrors();
             showNewTicketAlert('', null);
         }
