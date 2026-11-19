@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Log;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Resources\FarmerResource;
+use App\Services\Farmer\PreEnregistrementsEnAttente;
 use Illuminate\Support\Facades\Validator;
 
 class FarmerController extends Controller
@@ -445,6 +446,9 @@ class FarmerController extends Controller
                     $refusedIds = [];
                     foreach ($refused as $farmer) {
                         $refusedIds[$farmer['id']] = true;
+                        // Refusé à la création, pas à l'achat : sa fiche est
+                        // gardée pour être créée à son premier achat.
+                        app(PreEnregistrementsEnAttente::class)->retenir($farmer);
                         $quotaFarmers[] = [
                             'identifier' => $farmer['identifier'],
                             'name' => $farmer['firstname'] . ' ' . $farmer['lastname'],

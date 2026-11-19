@@ -317,6 +317,7 @@ return [
         | virgules) s'y AJOUTE, pour parer au plus pressé sans déploiement.
         */
         'ne_jamais_fermer' => array_merge([
+            'Exercitation invento',
 
             // 'SC012345', // motif — demandé par X — 2026-09-01
 

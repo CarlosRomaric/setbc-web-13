@@ -9,6 +9,7 @@ use Carbon\Carbon;
 use App\Models\Year;
 use App\Models\Farmer;
 use App\Services\Farmer\PurchaseFarmerResolver;
+use App\Services\Farmer\PreEnregistrementsEnAttente;
 use App\Models\FarmerMobileMoneyNumber;
 use App\Models\Sealed;
 use App\Jobs\SendSmsJob;
@@ -37,6 +38,8 @@ use App\Mail\DuplicateSealedMail;
 
 class PurchaseController extends Controller
 {
+    /** Poids cumulé maximum (kg) des lignes d'achat d'un même scellé, demi-sacs compris. */
+    public const POIDS_MAX_PAR_SCELLE = 110;
 
     /**
      *
@@ -61,10 +64,19 @@ class PurchaseController extends Controller
         return response()->json($data, 200);
     }
 
+    /**
+     * ⚠️ « P-ddd-ddd » N'OFFRAIT QUE 810 000 RÉFÉRENCES — ÉPUISÉES LE 02/11/2026.
+     *
+     * 807 796 étaient prises : generateRef() tirait des centaines de fois avant de
+     * tomber sur une libre (une requête SQL par tirage), l'achat dépassait le délai,
+     * et la clé hash: posée par PreventSameRequestSync renvoyait 429 à chaque
+     * nouvel essai du terminal (« Échec de paiement »). Le second bloc passe à
+     * 4 chiffres : 8,1 millions de références, les anciennes restent valables.
+     */
     private function code()
     {
         $firstPrefix = random_int(100, 999);
-        $secondPrefix = random_int(100, 999);
+        $secondPrefix = random_int(1000, 9999);
 
         return "P-{$firstPrefix}-{$secondPrefix}";
     }
@@ -230,6 +242,12 @@ class PurchaseController extends Controller
         $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
         $farmer = Farmer::where('phone', '=', $request->get('phone'))->orWhere('id', $request->get('farmer_id'))->first();
 
+        // Producteur refusé à la synchro pour la limite de pré-enregistrement :
+        // la limite bloque sa création, pas son achat. On le crée maintenant.
+        if (is_null($farmer)) {
+            $farmer = app(PreEnregistrementsEnAttente::class)->creerPourAchat($request->get('farmer_id'), $user);
+        }
+
         // Fiche pré-enregistrée doublée d'une fiche carte (même téléphone) :
         // l'achat va à la fiche carte.
         $farmer = PurchaseFarmerResolver::resolve($farmer);
@@ -245,7 +263,10 @@ class PurchaseController extends Controller
         //$farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
 
 
-        if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
+        // Un en-tête SANS sacs n'est pas un achat effectué : c'est une requête morte
+        // en route (voir PreventSameRequestSync::isAbandonedPurchase). On le laisse
+        // compléter : firstOrCreate plus bas reprend cet en-tête et y ajoute les sacs.
+        if (Purchase::where('reference_synchro', '=', $request->get('id'))->whereHas('purchaseItems')->exists()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Le paiement de la pesée a bien été effectué.',
@@ -817,6 +838,9 @@ class PurchaseController extends Controller
             $farmer = $farmerPhone;
         } elseif (!is_null($farmerId)) {
             $farmer = $farmerId;
+        } elseif ($retenu = app(PreEnregistrementsEnAttente::class)->creerPourAchat($request->get('farmer_id'), $user)) {
+            // Refusé à la synchro pour la limite : créé à son achat (voir store()).
+            $farmer = $retenu;
         } else {
             return response()->json([
                 'success' => false,
@@ -1194,6 +1218,30 @@ class PurchaseController extends Controller
                 'success' => false,
                 'message' => 'Ce scellé n\'a pas été utilisé pour un achat.',
                 'data' => $data
+            ], 400);
+        }
+
+        // Un même scellé peut figurer sur plusieurs achats (achat de demi-sacs),
+        // mais le poids cumulé de toutes ses lignes ne peut pas dépasser un sac.
+        $lignesDuScelle = PurchaseItem::where('code', '=', $code)
+            ->selectRaw('COUNT(*) as nb, COALESCE(SUM(weight), 0) as poids')
+            ->first();
+
+        if ((float) $lignesDuScelle->poids > self::POIDS_MAX_PAR_SCELLE) {
+            \Log::warning('Sealed total weight exceeds maximum', [
+                'sealed_code' => $code,
+                'purchase_items_count' => (int) $lignesDuScelle->nb,
+                'total_weight' => (float) $lignesDuScelle->poids,
+                'max_weight' => self::POIDS_MAX_PAR_SCELLE,
+                'user_id' => auth()->user()->id
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => (int) $lignesDuScelle->nb > 1
+                    ? 'Scellé rejeté : il figure sur plusieurs achats (poids cumulé supérieur à ' . self::POIDS_MAX_PAR_SCELLE . ' kg). Veuillez contacter le support SNT pour le remplacer.'
+                    : 'Scellé rejeté : son poids dépasse ' . self::POIDS_MAX_PAR_SCELLE . ' kg. Veuillez contacter le support SNT pour le remplacer.',
+                'data' => null
             ], 400);
         }
 

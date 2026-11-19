@@ -39,6 +39,7 @@ class ChargementController extends Controller
     public function depuisAchats(?Chargement $chargement = null)
     {
         $this->authorize(ChargementDepuisAchatsAccess::PERMISSION);
+        abort_unless(ChargementDepuisAchatsAccess::autorise(auth()->user()), 403, 'Le chargement depuis les achats n\'est pas ouvert à votre coopérative.');
 
         return view('backend.chargement.depuis-achats', [
             'chargementId' => optional($chargement)->id,

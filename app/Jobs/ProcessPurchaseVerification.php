@@ -92,16 +92,22 @@ class ProcessPurchaseVerification implements ShouldQueue
                 }
     
                 if (!is_null($item->purchase_id)) {
-                    $verifiedPurchase = VerifiedPurchase::updateOrCreate(
-                        ['purchase_id' => $item->purchase_id],
-                        [
-                            'reference' => $this->purchaseReceiptReference(),
-                            'storage_id' => $item->storage_id,
-                            'user_id' => $request['user_id'],
-                            'latitude' => $item->latitude ?? 0,
-                            'longitude' => $item->longitude ?? 0,
-                        ]
-                    );
+                    $verifiedPurchase = VerifiedPurchase::firstOrNew(['purchase_id' => $item->purchase_id]);
+
+                    // Le numéro de reçu n'est tiré qu'à la création : une
+                    // vérification existante (autre sac du même achat, nouveau
+                    // scan) garde le sien. Avant le 09/11/2026 il était retiré à
+                    // chaque sac, ce qui changeait le reçu et usait les numéros.
+                    if (!$verifiedPurchase->exists) {
+                        $verifiedPurchase->reference = VerifiedPurchase::nouvelleReference();
+                    }
+
+                    $verifiedPurchase->fill([
+                        'storage_id' => $item->storage_id,
+                        'user_id' => $request['user_id'],
+                        'latitude' => $item->latitude ?? 0,
+                        'longitude' => $item->longitude ?? 0,
+                    ])->save();
     
                     VerifiedPurchaseItem::updateOrCreate(
                         ['verified_purchase_id' => $verifiedPurchase->id, 'code' => $item->code],
@@ -123,23 +129,5 @@ class ProcessPurchaseVerification implements ShouldQueue
                 Log::error("Error processing item: " . $th->getMessage());
             }
         }
-    }
-    
-
-    private function generatePurchaseReceiptRef()
-    {
-        $firstPrefix = random_int(100, 999);
-        $secondPrefix = random_int(100, 999);
-
-        return "REP-{$firstPrefix}-{$secondPrefix}";
-    }
-
-    private function purchaseReceiptReference()
-    {
-        $reference = $this->generatePurchaseReceiptRef();
-        if (VerifiedPurchase::query()->where('reference', '=', $reference)->exists()) {
-            $this->purchaseReceiptReference();
-        }
-        return $reference;
     }
 }

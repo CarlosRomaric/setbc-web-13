@@ -217,6 +217,10 @@ class ConstitutionDepuisAchats
         if (empty($gestionnaire->agribusiness_id)) {
             throw new AuthorizationException('Votre compte n\'est rattaché à aucune coopérative.');
         }
+
+        if (! ChargementDepuisAchatsAccess::coopOuverte($gestionnaire->agribusiness_id)) {
+            throw new AuthorizationException('Le chargement depuis les achats n\'est pas ouvert à votre coopérative.');
+        }
     }
 
     /** Les règles de la fenêtre « Nouveau chargement », plus les appartenances. */

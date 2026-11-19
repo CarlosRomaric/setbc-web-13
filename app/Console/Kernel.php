@@ -38,6 +38,12 @@ class Kernel extends ConsoleKernel
         // Ne fait rien quand personne n'a ouvert l'écran depuis 3 h.
         $schedule->command('kpi:warm-statistics')->everyMinute()->withoutOverlapping(15)->runInBackground();
 
+        // Tableau de bord (/tableau-bord) : recalcule d'avance les cartes des
+        // profils nationaux et DELEGATION consultés depuis 24 h, une carte à la
+        // fois (voir App\Services\Dashboard\DashboardKpiCache). Coupe-circuit :
+        // DASHBOARD_KPI_CACHE=false.
+        $schedule->command('dashboard:warm-kpis')->everyTenMinutes()->withoutOverlapping(15)->runInBackground();
+
         // Règlement des transferts mobile money producteurs (backoff géré par la commande)
         $schedule->command('farmer-payouts:check-status')->everyTwoMinutes()->withoutOverlapping();
 
@@ -90,6 +96,14 @@ class Kernel extends ConsoleKernel
 
         // Exports que le mail n'a pas pu livrer : effacés à expiration (7 jours).
         $schedule->command('export-files:purge')->dailyAt('03:00');
+
+        // Journal monitoring_activities : efface au-delà d'un an, les plus
+        // anciennes d'abord, plafonné par passage (voir la commande). La nuit,
+        // quand il n'y a presque pas d'achats.
+        $schedule->command('monitoring-activities:purge')
+            ->dailyAt('03:30')
+            ->withoutOverlapping(60)
+            ->runInBackground();
 
         // Carnets utilisés avant la création de leur lot : à régulariser par
         // « sealed:create ». N'envoie rien s'il n'y a rien à signaler.
