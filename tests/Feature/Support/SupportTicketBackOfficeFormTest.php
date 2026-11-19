@@ -5,10 +5,14 @@ namespace Tests\Feature\Support;
 use App\Models\Agribusiness;
 use App\Models\Delegation;
 use App\Models\SupportTicket;
+use App\Models\TicketAttachment;
 use App\Models\User;
+use Mockery;
+use App\Services\Support\EnregistrerTicketSupport;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Tests\Support\GrantsPermissions;
 use Tests\TestCase;
 
@@ -128,6 +132,126 @@ class SupportTicketBackOfficeFormTest extends TestCase
         ]))->assertStatus(422)->assertJsonValidationErrors(['attachments.0']);
     }
 
+    public function test_un_appel_manque_s_enregistre_sans_duree(): void
+    {
+        $this->actingAs($this->userWithRole('DEVELOPER'));
+
+        $id = $this->postJson(route('support.tickets.store'), $this->donnees([
+            'call_type' => 'missed',
+            'call_duration' => '',
+        ]))->assertCreated()->json('ticket.id');
+
+        $ticket = SupportTicket::findOrFail($id);
+        $this->assertSame('missed', $ticket->call_type);
+        $this->assertNull($ticket->call_duration);
+    }
+
+    public function test_un_numero_international_saisi_avec_espaces_est_accepte_et_colle(): void
+    {
+        $this->actingAs($this->userWithRole('DEVELOPER'));
+
+        $id = $this->postJson(route('support.tickets.store'), $this->donnees([
+            'phone_number' => '+225 07 00 00 00 01',
+        ]))->assertCreated()->json('ticket.id');
+
+        $this->assertSame('+2250700000001', SupportTicket::findOrFail($id)->phone_number);
+    }
+
+    public function test_un_numero_avec_des_lettres_est_refuse(): void
+    {
+        $this->actingAs($this->userWithRole('DEVELOPER'));
+
+        $this->postJson(route('support.tickets.store'), $this->donnees(['phone_number' => '07ABC12345']))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['phone_number']);
+    }
+
+    public function test_un_ticket_en_attente_sans_cooperative_ni_delegation_est_accepte(): void
+    {
+        $this->actingAs($this->userWithRole('DEVELOPER'));
+
+        $id = $this->postJson(route('support.tickets.store'), $this->donnees([
+            'status' => 'pending',
+            'cooperative' => '',
+            'delegation_regionale' => '',
+            'domaine_resolution' => '',
+        ]))->assertCreated()->json('ticket.id');
+
+        $ticket = SupportTicket::findOrFail($id);
+        $this->assertSame('pending', $ticket->status);
+        $this->assertNull($ticket->cooperative);
+        $this->assertNull($ticket->delegation_regionale);
+        $this->assertNull($ticket->domaine_resolution);
+    }
+
+    public function test_les_valeurs_hors_liste_et_trop_longues_sont_refusees(): void
+    {
+        $this->actingAs($this->userWithRole('DEVELOPER'));
+
+        $this->postJson(route('support.tickets.store'), $this->donnees([
+            'canal_contact' => 'Fax',
+            'domaine_resolution' => 'Eric',
+            'delegation_regionale' => 'DELEGATION INCONNUE',
+            'call_type' => 'transfere',
+            'status' => 'annule',
+            'call_duration' => -5,
+            'notes' => str_repeat('x', 5001),
+        ]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors([
+                'canal_contact', 'domaine_resolution', 'delegation_regionale',
+                'call_type', 'status', 'call_duration', 'notes',
+            ]);
+    }
+
+    public function test_plus_de_cinq_pieces_jointes_sont_refusees(): void
+    {
+        $this->actingAs($this->userWithRole('DEVELOPER'));
+
+        $fichiers = [];
+        for ($i = 1; $i <= 6; $i++) {
+            $fichiers[] = UploadedFile::fake()->image("capture-{$i}.png");
+        }
+
+        $this->postJson(route('support.tickets.store'), $this->donnees(['attachments' => $fichiers]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['attachments']);
+    }
+
+    public function test_une_piece_jointe_de_plus_de_10_mo_est_refusee(): void
+    {
+        $this->actingAs($this->userWithRole('DEVELOPER'));
+
+        $this->postJson(route('support.tickets.store'), $this->donnees([
+            'attachments' => [UploadedFile::fake()->create('scan.pdf', 10241, 'application/pdf')],
+        ]))->assertStatus(422)->assertJsonValidationErrors(['attachments.0']);
+    }
+
+    public function test_si_une_piece_jointe_echoue_ni_le_ticket_ni_les_fichiers_ne_restent(): void
+    {
+        $agent = $this->userWithRole('DEVELOPER');
+        $avant = SupportTicket::count();
+
+        // Le 2e fichier échoue à l'écriture, alors que le 1er est déjà sur le disque
+        // et sa ligne ticket_attachments déjà insérée.
+        $enPanne = Mockery::mock(UploadedFile::fake()->image('b.png'))->makePartial();
+        $enPanne->shouldReceive('storeAs')->andThrow(new RuntimeException('panne simulée'));
+
+        try {
+            app(EnregistrerTicketSupport::class)->handle($agent, collect($this->donnees())->except('attachments')->all(), [
+                UploadedFile::fake()->image('a.png'),
+                $enPanne,
+            ]);
+            $this->fail('La panne aurait dû remonter.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('panne simulée', $e->getMessage());
+        }
+
+        $this->assertSame($avant, SupportTicket::count(), 'le ticket est annulé avec la transaction');
+        $this->assertSame(0, TicketAttachment::where('file_name', 'a.png')->count(), 'la ligne de la 1re pièce jointe aussi');
+        $this->assertSame([], Storage::disk('public')->allFiles('support-tickets'), 'les fichiers déjà écrits sont supprimés');
+    }
+
     public function test_un_autre_profil_ne_peut_pas_enregistrer(): void
     {
         $this->actingAs(User::factory()->create());
@@ -138,5 +262,26 @@ class SupportTicketBackOfficeFormTest extends TestCase
     public function test_un_visiteur_non_connecte_ne_peut_pas_enregistrer(): void
     {
         $this->postJson(route('support.tickets.store'), $this->donnees())->assertUnauthorized();
+    }
+
+    public function test_un_autre_profil_ne_voit_pas_la_page_du_formulaire(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->get(route('support.tickets.visualization'))->assertForbidden();
+    }
+
+    public function test_le_ticket_saisi_apparait_dans_les_donnees_et_le_detail_de_la_page(): void
+    {
+        $this->actingAs($this->userWithRole('DEVELOPER'));
+
+        $id = $this->postJson(route('support.tickets.store'), $this->donnees())->assertCreated()->json('ticket.id');
+
+        $donnees = $this->getJson(route('support.tickets.data'))->assertOk();
+        $this->assertContains($id, collect($donnees->json('tickets'))->pluck('id')->all());
+
+        $this->getJson(route('support.tickets.show', $id))
+            ->assertOk()
+            ->assertJsonPath('motif_appel', 'Anomalies Chargement');
     }
 }
