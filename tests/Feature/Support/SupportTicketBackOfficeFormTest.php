@@ -175,6 +175,39 @@ class SupportTicketBackOfficeFormTest extends TestCase
             ->assertJsonValidationErrors(['matricule' => 'Ce matricule n\'est pas celui de la coopérative choisie.']);
     }
 
+    /** @return array<string, array{string}> */
+    public function motifsAjoutes(): array
+    {
+        return [
+            'Réclamation Achat' => ['Réclamation Achat'],
+            'Assistance' => ['Assistance'],
+            'Échec de connexion' => ['Échec de connexion'],
+        ];
+    }
+
+    /** @dataProvider motifsAjoutes */
+    public function test_les_nouveaux_motifs_sont_proposes_et_acceptes(string $motif): void
+    {
+        $this->actingAs($this->userWithRole('DEVELOPER'));
+
+        $this->get(route('support.tickets.visualization'))->assertSee('<option value="' . e($motif) . '">', false);
+
+        $this->postJson(route('support.tickets.store'), $this->donnees(['motif_appel' => $motif]))
+            ->assertCreated()
+            ->assertJsonPath('ticket.motif_appel', $motif);
+    }
+
+    public function test_l_ancien_motif_probleme_de_connexion_n_est_plus_propose(): void
+    {
+        $this->actingAs($this->userWithRole('DEVELOPER'));
+
+        $this->get(route('support.tickets.visualization'))->assertDontSee('<option value="Problème de connexion">', false);
+
+        $this->postJson(route('support.tickets.store'), $this->donnees(['motif_appel' => 'Problème de connexion']))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['motif_appel']);
+    }
+
     public function test_un_matricule_inconnu_est_refuse(): void
     {
         $this->actingAs($this->userWithRole('DEVELOPER'));

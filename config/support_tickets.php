@@ -80,7 +80,7 @@ return [
         'Échec enregistrement producteur',
         'Échec création compte de coopérative',
         'Problème synchronisation données',
-        'Problème de connexion',
+        'Échec de connexion',
         'Problème de paiement',
         'Problème d\'appareil',
         'Problème impression reçu',
@@ -102,6 +102,8 @@ return [
         'Débit compte SETBC',
         'Doublon de transaction',
         'Réclamation',
+        'Réclamation Achat',
+        'Assistance',
         'Autres requêtes SETBC',
     ],
 
