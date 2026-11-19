@@ -147,6 +147,12 @@ class SupportTicketVisualizationController extends Controller
             'incoming' => SupportTicket::where('call_type', 'incoming')->count(),
             'outgoing' => SupportTicket::where('call_type', 'outgoing')->count(),
             'missed' => SupportTicket::where('call_type', 'missed')->count(),
+            // Coopératives ayant fait l'objet d'au moins un ticket : chacune ne compte
+            // qu'une fois, quel que soit son nombre de tickets (COUNT DISTINCT).
+            'cooperatives' => SupportTicket::whereNotNull('cooperative')
+                ->where('cooperative', '<>', '')
+                ->distinct()
+                ->count('cooperative'),
         ];
 
         // Get tickets by date (last 30 days)

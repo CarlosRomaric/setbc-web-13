@@ -175,6 +175,30 @@ class SupportTicketBackOfficeFormTest extends TestCase
             ->assertJsonValidationErrors(['matricule' => 'Ce matricule n\'est pas celui de la coopérative choisie.']);
     }
 
+    public function test_la_carte_cooperatives_compte_chaque_cooperative_une_seule_fois(): void
+    {
+        $this->actingAs($this->userWithRole('DEVELOPER'));
+        $avant = $this->getJson(route('support.tickets.data'))->assertOk()->json('stats.cooperatives');
+
+        Agribusiness::factory()->create(['name' => 'COOP TEST SUPPORT 2', 'reference' => 'SC999004']);
+        // Trois tickets pour la même coopérative, un pour une autre, un sans coopérative.
+        foreach (range(1, 3) as $i) {
+            $this->postJson(route('support.tickets.store'), $this->donnees())->assertCreated();
+        }
+        $this->postJson(route('support.tickets.store'), $this->donnees([
+            'cooperative' => 'COOP TEST SUPPORT 2', 'matricule' => 'SC999004',
+        ]))->assertCreated();
+        $this->postJson(route('support.tickets.store'), $this->donnees([
+            'fonction_appelant' => 'Agent CCC', 'cooperative' => '', 'matricule' => '',
+        ]))->assertCreated();
+
+        $this->getJson(route('support.tickets.data'))
+            ->assertOk()
+            ->assertJsonPath('stats.cooperatives', $avant + 2);
+
+        $this->get(route('support.tickets.visualization'))->assertSee('id="stat-cooperatives"', false);
+    }
+
     /** @return array<string, array{string}> */
     public function motifsAjoutes(): array
     {

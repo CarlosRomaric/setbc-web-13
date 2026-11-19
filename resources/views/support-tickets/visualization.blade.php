@@ -848,6 +848,10 @@
                 <h3>Manqués</h3>
                 <div class="value" id="stat-missed">-</div>
             </div>
+            <div class="stat-card" title="Nombre de coopératives différentes ayant fait l'objet d'au moins un ticket">
+                <h3>Coopératives</h3>
+                <div class="value" id="stat-cooperatives">-</div>
+            </div>
         </div>
 
         <div class="filters">
@@ -1404,6 +1408,7 @@
             document.getElementById('stat-incoming').textContent = stats.incoming.toLocaleString();
             document.getElementById('stat-outgoing').textContent = stats.outgoing.toLocaleString();
             document.getElementById('stat-missed').textContent = stats.missed.toLocaleString();
+            document.getElementById('stat-cooperatives').textContent = stats.cooperatives.toLocaleString();
         }
 
         // Update charts with improved rendering
