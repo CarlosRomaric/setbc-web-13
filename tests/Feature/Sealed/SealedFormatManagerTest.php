@@ -105,6 +105,54 @@ class SealedFormatManagerTest extends TestCase
         $this->assertArrayHasKey($format->code, $data['sealed_formats']);
     }
 
+    public function test_une_regle_pour_toutes_les_cooperatives_sapplique_sans_habilitation(): void
+    {
+        $coop = Agribusiness::factory()->create();
+        $this->newRule()->set('appliesToAll', true)->call('save')->assertHasNoErrors();
+        $format = SealedFormat::where('name', 'Année et pays')->firstOrFail();
+        $this->assertTrue($format->applies_to_all);
+        $this->assertDatabaseMissing('sealed_format_authorizations', ['format' => $format->code]);
+
+        // Une coopérative créée après la règle en profite aussi.
+        $later = Agribusiness::factory()->create();
+        app(SealedFormatRegistry::class)->forget();
+        foreach ([$coop, $later] as $agribusiness) {
+            $this->assertTrue(app(SealedFormatPolicy::class)->enabled($agribusiness->fresh(), '27010000001'));
+            $this->assertArrayNotHasKey('all', app(SealedFormatPolicy::class)->allowedFormats($agribusiness->fresh())[$format->code]);
+        }
+        $this->assertFalse(app(SealedFormatPolicy::class)->enabled($coop->fresh(), '28010000001'));
+
+        $this->manager()->assertSee('Toutes');
+    }
+
+    public function test_decocher_toutes_revient_aux_cooperatives_selectionnees(): void
+    {
+        $selected = Agribusiness::factory()->create();
+        $other = Agribusiness::factory()->create();
+        $this->newRule()->set('appliesToAll', true)->set('cooperativeIds', [(string) $selected->id])->call('save')->assertHasNoErrors();
+        $format = SealedFormat::where('name', 'Année et pays')->firstOrFail();
+
+        $this->manager(EditSealedFormat::class, ['code' => $format->code])
+            ->assertSet('appliesToAll', true)
+            ->set('appliesToAll', false)->call('save')->assertHasNoErrors();
+
+        app(SealedFormatRegistry::class)->forget();
+        $this->assertFalse($format->fresh()->applies_to_all);
+        $this->assertTrue(app(SealedFormatPolicy::class)->enabled($selected->fresh(), '27010000001'));
+        $this->assertFalse(app(SealedFormatPolicy::class)->enabled($other->fresh(), '27010000001'));
+    }
+
+    public function test_une_regle_globale_supprimee_nouvre_plus_rien(): void
+    {
+        $coop = Agribusiness::factory()->create();
+        $this->newRule()->set('appliesToAll', true)->call('save')->assertHasNoErrors();
+        $format = SealedFormat::where('name', 'Année et pays')->firstOrFail();
+
+        $this->manager(DeleteSealedFormat::class, ['code' => $format->code])->call('delete');
+        app(SealedFormatRegistry::class)->forget();
+        $this->assertFalse(app(SealedFormatPolicy::class)->enabled($coop->fresh(), '27010000001'));
+    }
+
     public function test_une_regex_invalide_ne_cree_pas_de_regle(): void
     {
         $this->newRule()->set('regex', '^([0-9]$')->call('save')->assertHasErrors('regex');

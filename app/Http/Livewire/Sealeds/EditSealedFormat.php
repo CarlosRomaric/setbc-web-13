@@ -20,6 +20,7 @@ class EditSealedFormat extends ModalComponent
     public $regex = '';
     public $length = 11;
     public $cooperativeIds = [];
+    public $appliesToAll = false;
     public $cooperativeSearch = '';
     public $tab = 'format';
 
@@ -37,6 +38,7 @@ class EditSealedFormat extends ModalComponent
             $this->name = $format->name;
             $this->regex = $format->regex;
             $this->length = $format->length;
+            $this->appliesToAll = (bool) $format->applies_to_all;
             $this->cooperativeIds = SealedFormatAuthorization::where('format', $code)->pluck('agribusiness_id')->all();
         }
     }
@@ -55,6 +57,7 @@ class EditSealedFormat extends ModalComponent
                 'name' => 'required|string|max:100',
                 'regex' => 'required|string|max:1000',
                 'length' => 'required|integer|min:1|max:18|not_in:14',
+                'appliesToAll' => 'boolean',
                 'cooperativeIds' => 'array',
                 'cooperativeIds.*' => 'required|string|max:36|distinct',
             ], [
@@ -85,7 +88,9 @@ class EditSealedFormat extends ModalComponent
                 if ($format->exists && $format->length !== $definition['length']) {
                     throw ValidationException::withMessages(['length' => 'La longueur d’une règle existante ne peut pas changer. Créez une autre règle.']);
                 }
-                $format->fill($definition + ['name' => $this->name])->save();
+                // La sélection est conservée même pour une règle globale : décocher « toutes »
+                // revient aux coopératives choisies auparavant.
+                $format->fill($definition + ['name' => $this->name, 'applies_to_all' => (bool) $this->appliesToAll])->save();
                 SealedFormatAuthorization::where('format', $format->code)->delete();
                 foreach (array_chunk($this->cooperativeIds, 100) as $ids) {
                     SealedFormatAuthorization::insert(array_map(function ($id) use ($format) {
@@ -109,7 +114,7 @@ class EditSealedFormat extends ModalComponent
         Gate::authorize('manageSealedFormats');
         $cooperatives = collect();
         $selectedCooperatives = collect();
-        if ($this->tab !== 'cooperatives') {
+        if ($this->tab !== 'cooperatives' || $this->appliesToAll) {
             return view('livewire.sealeds.edit-sealed-format', compact('cooperatives', 'selectedCooperatives'));
         }
         $search = is_string($this->cooperativeSearch) ? substr($this->cooperativeSearch, 0, 100) : '';

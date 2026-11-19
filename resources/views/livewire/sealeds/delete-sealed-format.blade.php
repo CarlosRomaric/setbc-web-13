@@ -2,7 +2,7 @@
     <header class="sf-modal-header"><div><h2>Supprimer cette règle ?</h2><p>Les habilitations associées seront retirées.</p></div><button type="button" wire:click="$emit('closeModal')" class="sf-icon-button" aria-label="Fermer la confirmation" wire:loading.attr="disabled" wire:target="delete"><i class="fas fa-times" aria-hidden="true"></i></button></header>
     <div class="sf-delete-body">
         <div class="sf-delete-rule"><strong>{{ $format->name }}</strong><code>{{ $format->regex }}</code></div>
-        <p><strong>{{ $format->authorizations_count }} coopérative(s)</strong> perdront l’accès à cette règle. Les achats et scellés déjà enregistrés seront conservés.</p>
+        <p><strong>{{ $format->applies_to_all ? 'Toutes les coopératives' : $format->authorizations_count . ' coopérative(s)' }}</strong> perdront l’accès à cette règle. Les achats et scellés déjà enregistrés seront conservés.</p>
         <p class="sf-help">La règle sera retirée de la liste et des prochaines synchronisations mobiles.</p>
         <p class="sf-help">Les achats hors ligne en attente peuvent être refusés à leur synchronisation.</p>
     </div>

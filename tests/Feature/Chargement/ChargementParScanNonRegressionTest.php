@@ -116,6 +116,44 @@ class ChargementParScanNonRegressionTest extends TestCase
         $this->assertSame(['07242500000412'], array_map('strval', array_keys($proposes)));
     }
 
+    public function test_un_demi_sac_sur_deux_achats_sous_110_kg_est_accepte(): void
+    {
+        $this->acheter($this->delegueA, ['07242500000421' => 50]);
+        $this->acheter($this->delegueA, ['07242500000421' => 55]);
+        $aScanner = $this->chargementScanne([], 'En attente');
+
+        $reponse = $this->scanner($this->compte('MAGASINIER', $this->coop), $aScanner, '07242500000421');
+
+        $this->assertSame(200, $reponse->getStatusCode());
+        $this->assertSame(['07242500000421'], $this->codesDuChargement($aScanner));
+    }
+
+    public function test_un_scelle_sur_plusieurs_achats_au_dela_de_110_kg_est_rejete(): void
+    {
+        $this->acheter($this->delegueA, ['07242500000431' => 60]);
+        $this->acheter($this->delegueA, ['07242500000431' => 62]);
+        $aScanner = $this->chargementScanne([], 'En attente');
+
+        $reponse = $this->scanner($this->compte('MAGASINIER', $this->coop), $aScanner, '07242500000431');
+
+        $this->assertSame(400, $reponse->getStatusCode());
+        $this->assertStringContainsString('plusieurs achats', $reponse->getData(true)['message']);
+        $this->assertStringContainsString('support SNT', $reponse->getData(true)['message']);
+        $this->assertSame([], $this->codesDuChargement($aScanner));
+        $this->assertSame('En attente', $aScanner->fresh()->status);
+    }
+
+    public function test_un_scelle_unique_au_dela_de_110_kg_est_rejete(): void
+    {
+        $this->acheter($this->delegueA, ['07242500000441' => 115]);
+        $aScanner = $this->chargementScanne([], 'En attente');
+
+        $reponse = $this->scanner($this->compte('MAGASINIER', $this->coop), $aScanner, '07242500000441');
+
+        $this->assertSame(400, $reponse->getStatusCode());
+        $this->assertStringContainsString('dépasse 110 kg', $reponse->getData(true)['message']);
+    }
+
     private function scanner($magasinier, Chargement $chargement, string $code)
     {
         $this->clesRedis[] = 'chrg:' . $chargement->reference;

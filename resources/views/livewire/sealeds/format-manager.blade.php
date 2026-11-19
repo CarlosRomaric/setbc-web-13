@@ -44,7 +44,7 @@
                                 <code>{{ $format->id }}</code>
                             </th>
                             <td data-label="Regex"><code class="sf-regex">{{ $format->regex }}</code></td>
-                            <td data-label="Coopératives" class="sf-count-column"><span class="sf-count {{ $format->authorizations_count ? 'sf-count-active' : '' }}">{{ $format->authorizations_count }}</span></td>
+                            <td data-label="Coopératives" class="sf-count-column">@if ($format->applies_to_all)<span class="sf-count sf-count-active">Toutes</span>@else<span class="sf-count {{ $format->authorizations_count ? 'sf-count-active' : '' }}">{{ $format->authorizations_count }}</span>@endif</td>
                             <td class="sf-row-actions">
                                 <button type="button" wire:click="$emit('openModal', 'sealeds.edit-sealed-format', {{ json_encode(['code' => $format->code]) }})" class="sf-button sf-button-small" aria-label="Modifier la règle {{ $format->name }}"><i class="far fa-edit" aria-hidden="true"></i><span>Modifier</span></button>
                                 <button type="button" wire:click="$emit('openModal', 'sealeds.delete-sealed-format', {{ json_encode(['code' => $format->code]) }})" class="sf-icon-button sf-icon-danger" aria-label="Supprimer la règle {{ $format->name }}" title="Supprimer la règle"><i class="far fa-trash-alt" aria-hidden="true"></i></button>

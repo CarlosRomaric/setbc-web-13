@@ -366,4 +366,43 @@ class FarmerPreRegistrationQuotaTest extends TestCase
     {
         $this->getJson('/api/v1/farmers/pre-registrations')->assertStatus(401);
     }
+
+    public function test_un_producteur_refuse_pour_la_limite_est_retenu_pour_son_achat(): void
+    {
+        $this->limite(1);
+        $coop = $this->cooperative();
+        $delegue = $this->delegue($coop);
+        $lot = $this->lot(2);
+
+        $this->synchroniser($delegue, $lot);
+
+        // Refusé à la création...
+        $this->assertFalse(Farmer::where('id', $lot[1]['identifier'])->exists());
+
+        // ...mais créé dès que son achat arrive, malgré la limite atteinte.
+        $farmer = app(\App\Services\Farmer\PreEnregistrementsEnAttente::class)
+            ->creerPourAchat($lot[1]['identifier'], $delegue);
+
+        $this->assertNotNull($farmer);
+        $this->assertSame($lot[1]['phone'], trim((string) $farmer->phone));
+        $this->assertSame((string) $coop->id, trim((string) $farmer->agribusiness_id));
+        $this->assertSame(2, $this->preEnregistres($coop));
+
+        // Une seule fois : la fiche retenue est consommée.
+        $this->assertNull(app(\App\Services\Farmer\PreEnregistrementsEnAttente::class)
+            ->creerPourAchat($lot[1]['identifier'], $delegue));
+    }
+
+    public function test_un_producteur_cree_normalement_n_est_pas_retenu(): void
+    {
+        $this->limite(5);
+        $coop = $this->cooperative();
+        $delegue = $this->delegue($coop);
+        $lot = $this->lot(1);
+
+        $this->synchroniser($delegue, $lot);
+
+        $this->assertNull(app(\App\Services\Farmer\PreEnregistrementsEnAttente::class)
+            ->creerPourAchat($lot[0]['identifier'], $delegue));
+    }
 }
