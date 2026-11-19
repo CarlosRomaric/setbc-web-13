@@ -598,13 +598,229 @@
         .clickable-row:hover {
             background-color: #f3f4f6 !important;
         }
+
+        /* Formulaire « Nouveau ticket » */
+        .header-with-action {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .btn-new-ticket {
+            font-size: 15px;
+            padding: 12px 22px;
+        }
+
+        .btn-secondary {
+            background: #f3f4f6;
+            color: #374151;
+        }
+
+        .btn-secondary:hover {
+            background: #e5e7eb;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .ticket-form fieldset {
+            border: none;
+            margin-bottom: 20px;
+        }
+
+        .ticket-form legend {
+            font-size: 13px;
+            font-weight: 700;
+            color: #667eea;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+        }
+
+        .form-field {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-field.full {
+            grid-column: 1 / -1;
+        }
+
+        .form-field[hidden] {
+            display: none;
+        }
+
+        .form-field label {
+            font-size: 13px;
+            color: #4b5563;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .form-field label .required {
+            color: #dc2626;
+        }
+
+        .form-field input,
+        .form-field select,
+        .form-field textarea {
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            width: 100%;
+        }
+
+        .form-field textarea {
+            min-height: 90px;
+            resize: vertical;
+        }
+
+        .form-field input:focus,
+        .form-field select:focus,
+        .form-field textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-field.has-error input,
+        .form-field.has-error select,
+        .form-field.has-error textarea,
+        .form-field.has-error .select2-selection {
+            border-color: #dc2626;
+        }
+
+        .field-error {
+            color: #dc2626;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .form-hint {
+            color: #6b7280;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .choice-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .choice-group label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 999px;
+            cursor: pointer;
+            font-weight: 500;
+            margin: 0;
+        }
+
+        .choice-group input {
+            width: auto;
+            accent-color: #667eea;
+        }
+
+        .choice-group label:has(input:checked) {
+            border-color: #667eea;
+            background: #eef0fd;
+            color: #3b4cc0;
+        }
+
+        .form-alert {
+            padding: 12px 14px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .form-alert.show {
+            display: block;
+        }
+
+        .form-alert.error {
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .form-alert.success {
+            background: #ecfdf5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding-top: 16px;
+            border-top: 2px solid #e5e7eb;
+        }
+
+        #new-ticket-modal .select2-container {
+            width: 100% !important;
+        }
+
+        #new-ticket-modal .select2-container .select2-selection--single {
+            height: 42px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+        }
+
+        #new-ticket-modal .select2-container .select2-selection__rendered {
+            line-height: 38px;
+            padding-left: 10px;
+        }
+
+        #new-ticket-modal .select2-container .select2-selection__arrow {
+            height: 40px;
+        }
+
+        .select2-dropdown {
+            z-index: 10000;
+        }
+
+        @media (max-width: 600px) {
+            .btn-new-ticket {
+                width: 100%;
+            }
+
+            .form-actions {
+                flex-direction: column-reverse;
+            }
+
+            .form-actions .btn {
+                width: 100%;
+            }
+        }
     </style>
 </head>
 <body>
     <div class="container">
-        <div class="header">
-            <h1>📊 Support Tickets Visualization</h1>
-            <p>Analyse et visualisation des tickets de support - Accès développeur</p>
+        <div class="header header-with-action">
+            <div>
+                <h1>📊 Support Tickets Visualization</h1>
+                <p>Analyse et visualisation des tickets de support - Accès développeur</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-new-ticket" onclick="openNewTicketModal()">＋ Nouveau ticket</button>
         </div>
 
         <div class="stats-grid">
@@ -631,6 +847,10 @@
             <div class="stat-card">
                 <h3>Manqués</h3>
                 <div class="value" id="stat-missed">-</div>
+            </div>
+            <div class="stat-card" title="Nombre de coopératives différentes ayant fait l'objet d'au moins un ticket">
+                <h3>Coopératives</h3>
+                <div class="value" id="stat-cooperatives">-</div>
             </div>
         </div>
 
@@ -776,9 +996,343 @@
         </div>
     </div>
 
+    <!-- Formulaire « Nouveau ticket » : mêmes champs que l'application mobile Support Call center -->
+    <div id="new-ticket-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="new-ticket-title">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="new-ticket-title">Nouveau ticket de support</h2>
+                <button type="button" class="modal-close" onclick="closeNewTicketModal()" aria-label="Fermer">×</button>
+            </div>
+            <div class="modal-body">
+                <div id="new-ticket-alert" class="form-alert" role="alert"></div>
+
+                <form id="new-ticket-form" class="ticket-form" novalidate>
+                    <fieldset>
+                        <legend>Appel</legend>
+                        <div class="form-grid">
+                            <div class="form-field full" data-field="call_type">
+                                <label>Type d'appel <span class="required">*</span></label>
+                                <div class="choice-group">
+                                    @foreach ($formOptions['call_types'] as $value => $label)
+                                        <label><input type="radio" name="call_type" value="{{ $value }}" @if ($loop->first) checked @endif> {{ $label }}</label>
+                                    @endforeach
+                                </div>
+                            </div>
+                            <div class="form-field" data-field="phone_number">
+                                <label for="nt-phone">Numéro de téléphone <span class="required">*</span></label>
+                                <input type="tel" id="nt-phone" name="phone_number" inputmode="tel" placeholder="0700000000" autocomplete="off" required>
+                            </div>
+                            <div class="form-field" data-field="call_time">
+                                <label for="nt-call-time">Date et heure <span class="required">*</span></label>
+                                <input type="datetime-local" id="nt-call-time" name="call_time" required>
+                            </div>
+                            <div class="form-field" data-field="call_duration">
+                                <label for="nt-duration">Durée (minutes)</label>
+                                <input type="number" id="nt-duration" min="0" step="0.5" placeholder="ex. 3">
+                                <span class="form-hint">Laisser vide pour un appel manqué.</span>
+                            </div>
+                            <div class="form-field" data-field="canal_contact">
+                                <label for="nt-canal">Canal de contact <span class="required">*</span></label>
+                                <select id="nt-canal" name="canal_contact" required>
+                                    @foreach ($formOptions['canaux_contact'] as $canal)
+                                        <option value="{{ $canal }}">{{ $canal }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <fieldset>
+                        <legend>Appelant</legend>
+                        <div class="form-grid">
+                            <div class="form-field" data-field="fonction_appelant">
+                                <label for="nt-fonction">Fonction de l'appelant <span class="required">*</span></label>
+                                <select id="nt-fonction" name="fonction_appelant" required>
+                                    <option value="">— Choisir —</option>
+                                    @foreach ($formOptions['fonctions_appelant'] as $fonction)
+                                        <option value="{{ $fonction }}">{{ $fonction }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="form-field coop-only" data-field="cooperative" hidden>
+                                <label for="nt-cooperative">Coopérative <span class="required">*</span></label>
+                                <select id="nt-cooperative" name="cooperative">
+                                    <option value="">— Choisir —</option>
+                                    @foreach ($formOptions['cooperatives'] as $coop)
+                                        <option value="{{ $coop['name'] }}" data-delegation="{{ $coop['delegation'] }}" data-reference="{{ $coop['reference'] }}">{{ $coop['name'] }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="form-field coop-only" data-field="matricule" hidden>
+                                <label for="nt-matricule">Matricule</label>
+                                <select id="nt-matricule" name="matricule">
+                                    <option value="">— Choisir —</option>
+                                    @foreach ($formOptions['matricules'] as $coop)
+                                        <option value="{{ $coop['reference'] }}" data-cooperative="{{ $coop['name'] }}">{{ $coop['reference'] }} — {{ $coop['name'] }}</option>
+                                    @endforeach
+                                </select>
+                                <span class="form-hint">Référence SC de la coopérative ; se remplit avec elle.</span>
+                            </div>
+                            <div class="form-field" data-field="delegation_regionale">
+                                <label for="nt-delegation">Délégation régionale</label>
+                                <select id="nt-delegation" name="delegation_regionale">
+                                    <option value="">— Aucune —</option>
+                                    @foreach ($formOptions['delegations'] as $delegation)
+                                        <option value="{{ $delegation }}">{{ $delegation }}</option>
+                                    @endforeach
+                                </select>
+                                <span class="form-hint">Remplie d'après la coopérative choisie.</span>
+                            </div>
+                            <div class="form-field" data-field="localite">
+                                <label for="nt-localite">Localité</label>
+                                <input type="text" id="nt-localite" name="localite" maxlength="255">
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <fieldset>
+                        <legend>Requête</legend>
+                        <div class="form-grid">
+                            <div class="form-field" data-field="motif_appel">
+                                <label for="nt-motif">Motif de l'appel <span class="required">*</span></label>
+                                <select id="nt-motif" name="motif_appel" required>
+                                    <option value="">— Choisir —</option>
+                                    @foreach ($formOptions['motifs_appel'] as $motif)
+                                        <option value="{{ $motif }}">{{ $motif }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="form-field" data-field="domaine_resolution">
+                                <label for="nt-domaine">Domaine de résolution</label>
+                                <select id="nt-domaine" name="domaine_resolution">
+                                    <option value="">— Aucun —</option>
+                                    @foreach ($formOptions['domaines_resolution'] as $domaine)
+                                        <option value="{{ $domaine }}">{{ $domaine }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="form-field full" data-field="notes">
+                                <label for="nt-notes">Notes</label>
+                                <textarea id="nt-notes" name="notes" maxlength="5000" placeholder="Ce que l'appelant demande, ce qui a été fait…"></textarea>
+                            </div>
+                            <div class="form-field full" data-field="attachments">
+                                <label for="nt-attachments">Pièces jointes</label>
+                                <input type="file" id="nt-attachments" name="attachments[]" multiple
+                                       accept=".{{ str_replace(',', ',.', $formOptions['attachments']['mimes']) }}">
+                                <span class="form-hint">{{ $formOptions['attachments']['max_files'] }} fichiers max, {{ intdiv($formOptions['attachments']['max_kb'], 1024) }} Mo chacun (images, PDF, Word).</span>
+                            </div>
+                            <div class="form-field full" data-field="status">
+                                <label>Statut <span class="required">*</span></label>
+                                <div class="choice-group">
+                                    @foreach ($formOptions['statuses'] as $value => $label)
+                                        <label><input type="radio" name="status" value="{{ $value }}" @if ($value === 'done') checked @endif> {{ $label }}</label>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="closeNewTicketModal()">Annuler</button>
+                        <button type="submit" class="btn btn-primary" id="nt-submit">Enregistrer le ticket</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <script>
         // Global data storage
         let ticketsData = null;
+
+        // ---------- Formulaire « Nouveau ticket » ----------
+        let newTicketSelect2Ready = false;
+
+        function nowForDatetimeLocal() {
+            const d = new Date();
+            d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+            return d.toISOString().slice(0, 16);
+        }
+
+        function openNewTicketModal() {
+            resetNewTicketForm();
+            document.getElementById('new-ticket-modal').classList.add('show');
+
+            if (!newTicketSelect2Ready) {
+                // Coopérative et matricule (référence SC) se remplissent l'un l'autre ;
+                // la délégation suit la coopérative. Marche avec select2 ou en liste simple.
+                $('#nt-cooperative').on('change', function () {
+                    const selected = $(this).find(':selected');
+                    if (selected.data('delegation')) {
+                        $('#nt-delegation').val(selected.data('delegation'));
+                    }
+                    const reference = selected.data('reference');
+                    if ($(this).val() === '') {
+                        setSelectValue('#nt-matricule', '');
+                    } else if (reference && $('#nt-matricule').val() !== String(reference)) {
+                        setSelectValue('#nt-matricule', String(reference));
+                    } else if (!reference) {
+                        // Nom porté par plusieurs coopératives : le matricule se choisit à part.
+                        const current = $('#nt-matricule').find(':selected').data('cooperative');
+                        if (current !== $(this).val()) setSelectValue('#nt-matricule', '');
+                    }
+                });
+                $('#nt-matricule').on('change', function () {
+                    const cooperative = $(this).find(':selected').data('cooperative');
+                    if (cooperative && $('#nt-cooperative').val() !== cooperative) {
+                        $('#nt-cooperative').val(cooperative).trigger('change');
+                    }
+                });
+                $('#nt-fonction').on('change', toggleCooperativeFields);
+
+                // Recherche dans les ~700 coopératives et matricules et ~40 motifs ; si le
+                // CDN select2 ne répond pas, les listes simples restent utilisables.
+                if ($.fn.select2) {
+                    const parent = $('#new-ticket-modal');
+                    $('#nt-cooperative').select2({ dropdownParent: parent, placeholder: '— Choisir —', allowClear: true, width: '100%' });
+                    $('#nt-matricule').select2({ dropdownParent: parent, placeholder: '— Choisir —', allowClear: true, width: '100%' });
+                    $('#nt-motif').select2({ dropdownParent: parent, width: '100%' });
+                }
+                newTicketSelect2Ready = true;
+            }
+            toggleCooperativeFields();
+
+            setTimeout(() => document.getElementById('nt-phone').focus(), 50);
+        }
+
+        // Fonctions rattachées à une coopérative : coopérative obligatoire et visible.
+        const FONCTIONS_COOPERATIVE = @json($formOptions['fonctions_cooperative']);
+
+        // Change la valeur d'une liste sans relancer ses écouteurs 'change',
+        // en tenant select2 à jour s'il est chargé.
+        function setSelectValue(selector, value) {
+            $(selector).val(value);
+            if ($.fn.select2) $(selector).trigger('change.select2');
+        }
+
+        function toggleCooperativeFields() {
+            const visible = FONCTIONS_COOPERATIVE.includes(document.getElementById('nt-fonction').value);
+            document.querySelectorAll('#new-ticket-form .coop-only').forEach(field => {
+                field.hidden = !visible;
+            });
+            document.getElementById('nt-cooperative').required = visible;
+            if (!visible) {
+                // Champs masqués : on ne les envoie pas avec une ancienne valeur.
+                setSelectValue('#nt-cooperative', '');
+                setSelectValue('#nt-matricule', '');
+            }
+        }
+
+        function closeNewTicketModal() {
+            document.getElementById('new-ticket-modal').classList.remove('show');
+        }
+
+        function resetNewTicketForm() {
+            const form = document.getElementById('new-ticket-form');
+            form.reset();
+            document.getElementById('nt-call-time').value = nowForDatetimeLocal();
+            document.getElementById('nt-call-time').max = nowForDatetimeLocal();
+            $('#nt-cooperative, #nt-matricule, #nt-motif').val('');
+            if ($.fn.select2) $('#nt-cooperative, #nt-matricule, #nt-motif').trigger('change.select2');
+            toggleCooperativeFields();
+            clearNewTicketErrors();
+            showNewTicketAlert('', null);
+        }
+
+        function clearNewTicketErrors() {
+            document.querySelectorAll('#new-ticket-form .form-field').forEach(field => {
+                field.classList.remove('has-error');
+                const err = field.querySelector('.field-error');
+                if (err) err.remove();
+            });
+        }
+
+        function showNewTicketAlert(message, type) {
+            const alert = document.getElementById('new-ticket-alert');
+            alert.textContent = message;
+            alert.className = 'form-alert' + (type ? ' show ' + type : '');
+        }
+
+        function showNewTicketErrors(errors) {
+            let first = null;
+            Object.entries(errors).forEach(([name, messages]) => {
+                const key = name.startsWith('attachments') ? 'attachments' : name;
+                const field = document.querySelector(`#new-ticket-form [data-field="${key}"]`);
+                if (!field) return;
+                field.classList.add('has-error');
+                if (!field.querySelector('.field-error')) {
+                    const err = document.createElement('span');
+                    err.className = 'field-error';
+                    err.textContent = messages[0];
+                    field.appendChild(err);
+                }
+                first = first || field;
+            });
+            if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        document.getElementById('new-ticket-form').addEventListener('submit', function (event) {
+            event.preventDefault();
+            clearNewTicketErrors();
+            showNewTicketAlert('', null);
+
+            const form = event.target;
+            const data = new FormData(form);
+
+            // La durée se saisit en minutes, l'API la stocke en secondes (comme le mobile).
+            const minutes = document.getElementById('nt-duration').value;
+            if (minutes !== '') {
+                data.set('call_duration', Math.round(parseFloat(minutes) * 60));
+            }
+
+            const submit = document.getElementById('nt-submit');
+            submit.disabled = true;
+            submit.textContent = 'Enregistrement…';
+
+            fetch('{{ route('support.tickets.store') }}', {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    'Accept': 'application/json',
+                },
+                body: data,
+            })
+            .then(async response => {
+                const body = await response.json().catch(() => ({}));
+                if (response.status === 422) {
+                    showNewTicketAlert('Le ticket n\'a pas été enregistré : corrigez les champs en rouge.', 'error');
+                    showNewTicketErrors(body.errors || {});
+                    return;
+                }
+                if (response.status === 419) {
+                    showNewTicketAlert('Votre session a expiré : rechargez la page puis recommencez.', 'error');
+                    return;
+                }
+                if (!response.ok) {
+                    showNewTicketAlert(body.message && response.status === 403 ? body.message : 'Erreur serveur : le ticket n\'a pas été enregistré. Réessayez.', 'error');
+                    return;
+                }
+                resetNewTicketForm();
+                showNewTicketAlert((body.message || 'Ticket enregistré.') + ' Vous pouvez saisir le suivant.', 'success');
+                applyFilters();
+            })
+            .catch(() => {
+                showNewTicketAlert('Connexion impossible : le ticket n\'a pas été enregistré. Réessayez.', 'error');
+            })
+            .finally(() => {
+                submit.disabled = false;
+                submit.textContent = 'Enregistrer le ticket';
+            });
+        });
+
+        document.getElementById('new-ticket-modal').addEventListener('click', function (event) {
+            if (event.target === this) closeNewTicketModal();
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') closeNewTicketModal();
+        });
+        // ---------- Fin formulaire « Nouveau ticket » ----------
 
         // Load data on page load
         document.addEventListener('DOMContentLoaded', function() {
@@ -854,6 +1408,7 @@
             document.getElementById('stat-incoming').textContent = stats.incoming.toLocaleString();
             document.getElementById('stat-outgoing').textContent = stats.outgoing.toLocaleString();
             document.getElementById('stat-missed').textContent = stats.missed.toLocaleString();
+            document.getElementById('stat-cooperatives').textContent = stats.cooperatives.toLocaleString();
         }
 
         // Update charts with improved rendering
