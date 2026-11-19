@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SupportTicket\StoreSupportTicketRequest;
 use App\Models\SupportTicket;
 use App\Models\Purchase;
+use App\Services\Support\EnregistrerTicketSupport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
@@ -25,7 +27,56 @@ class SupportTicketVisualizationController extends Controller
             abort(403, 'Accès non autorisé. Seuls les développeurs peuvent accéder à cette page.');
         }
 
-        return view('support-tickets.visualization');
+        return view('support-tickets.visualization', [
+            'formOptions' => $this->formOptions(),
+        ]);
+    }
+
+    /**
+     * Enregistrer un ticket saisi depuis le back-office (même formulaire que le mobile).
+     */
+    public function store(StoreSupportTicketRequest $request, EnregistrerTicketSupport $enregistrer)
+    {
+        $ticket = $enregistrer->handle(
+            $request->user(),
+            collect($request->validated())->except('attachments')->all(),
+            $request->file('attachments', [])
+        );
+
+        return response()->json([
+            'message' => 'Ticket ' . $ticket->ticket_number . ' enregistré.',
+            'ticket' => $ticket,
+        ], 201);
+    }
+
+    /**
+     * Listes de valeurs du formulaire « Nouveau ticket ».
+     * Chaque coopérative porte le nom de sa délégation pour la pré-remplir.
+     */
+    private function formOptions(): array
+    {
+        $cooperatives = DB::table('agribusinesses')
+            ->leftJoin('delegations', 'delegations.id', '=', 'agribusinesses.delegation_id')
+            ->whereNotNull('agribusinesses.name')
+            ->orderBy('agribusinesses.name')
+            ->get(['agribusinesses.name', 'delegations.delegation_name'])
+            ->unique('name')
+            ->map(function ($coop) {
+                return ['name' => trim($coop->name), 'delegation' => $coop->delegation_name];
+            })
+            ->values();
+
+        return [
+            'call_types' => config('support_tickets.call_types'),
+            'statuses' => config('support_tickets.statuses'),
+            'canaux_contact' => config('support_tickets.canaux_contact'),
+            'fonctions_appelant' => config('support_tickets.fonctions_appelant'),
+            'domaines_resolution' => config('support_tickets.domaines_resolution'),
+            'motifs_appel' => config('support_tickets.motifs_appel'),
+            'delegations' => DB::table('delegations')->orderBy('delegation_name')->pluck('delegation_name'),
+            'cooperatives' => $cooperatives,
+            'attachments' => config('support_tickets.attachments'),
+        ];
     }
 
     /**
