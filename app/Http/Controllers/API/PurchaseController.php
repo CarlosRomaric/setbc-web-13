@@ -35,6 +35,7 @@ use Panelys\Push\Facades\Push as PanelysPush;
 use App\Http\Requests\API\PurchaseVerificationRequest;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\DuplicateSealedMail;
+use App\Support\Interblocage;
 
 class PurchaseController extends Controller
 {
@@ -1370,9 +1371,13 @@ class PurchaseController extends Controller
                     // Log::info("inside if statement");
                     Redis::zadd('chrg:' . request()->get('reference'), $code, $code);
                     $chargement->status = "Démarré";
-                    $chargement->save();
-
-                    $chargement->update(['status' => 'Démarré']);
+                    // Deadlock (40001) le 19/11/2026 sur cet UPDATE, entre ce
+                    // scan et deux pauses du même chargement : le scellé était
+                    // déjà dans le zset Redis mais pas en base, et le TPE
+                    // recevait une 500. Requête autonome : on la rejoue.
+                    Interblocage::rejouer(function () use ($chargement) {
+                        $chargement->save();
+                    });
 
 
 

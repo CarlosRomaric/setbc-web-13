@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Chargement;
 
+use App\Console\Commands\ChangeStatusChargements;
 use App\Models\Chargement;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -69,6 +71,63 @@ class StatutChargementInactifTest extends TestCase
         $this->assertSame('En pause', $enPause->fresh()->status);
         $this->assertSame('Terminé', $termine->fresh()->status);
         $this->assertSame('Démarré', $vide->fresh()->status);
+    }
+
+    public function test_un_chargement_verrouille_est_laisse_au_passage_suivant_sans_bloquer_les_autres(): void
+    {
+        // 19/11/2026 : une ligne tenue par une autre transaction arrêtait
+        // l'UPDATE global 3 à 5 min, et tout chargements gelait derrière lui.
+        $this->acheter($this->delegueA, ['07242500000731' => 60, '07242500000732' => 60]);
+        $verrouille = $this->chargementScanne(['07242500000731'], 'Démarré');
+        $libre = $this->chargementScanne(['07242500000732'], 'Démarré');
+        $this->dernierScanIlYa($verrouille, 5);
+        $this->dernierScanIlYa($libre, 5);
+
+        $this->app->instance(ChangeStatusChargements::class, new class((string) $verrouille->id) extends ChangeStatusChargements {
+            private $idVerrouille;
+
+            public function __construct(string $idVerrouille)
+            {
+                parent::__construct();
+                $this->idVerrouille = $idVerrouille;
+            }
+
+            protected function basculer(string $id, string $limite): int
+            {
+                if ($id === $this->idVerrouille) {
+                    throw new QueryException('update [chargements] ...', [], new \PDOException('[SQL Server]Lock request time out period exceeded.'));
+                }
+
+                return parent::basculer($id, $limite);
+            }
+        });
+
+        $this->artisan('chargement:statut')->assertExitCode(0);
+
+        $this->assertSame('Démarré', $verrouille->fresh()->status);
+        $this->assertSame('En attente', $libre->fresh()->status);
+    }
+
+    public function test_un_scan_arrive_entre_la_lecture_et_la_bascule_garde_le_chargement_demarre(): void
+    {
+        $this->acheter($this->delegueA, ['07242500000741' => 60]);
+        $chargement = $this->chargementScanne(['07242500000741'], 'Démarré');
+        $this->dernierScanIlYa($chargement, 5);
+
+        // Le TPE scanne juste après la lecture des candidats : la bascule
+        // revérifie la règle sur la ligne, elle ne se fie pas à la liste.
+        $this->app->instance(ChangeStatusChargements::class, new class extends ChangeStatusChargements {
+            protected function basculer(string $id, string $limite): int
+            {
+                DB::table('chargement_items')->where('chargement_id', $id)->update(['created_at' => now()]);
+
+                return parent::basculer($id, $limite);
+            }
+        });
+
+        $this->artisan('chargement:statut')->assertExitCode(0);
+
+        $this->assertSame('Démarré', $chargement->fresh()->status);
     }
 
     private function dernierScanIlYa(Chargement $chargement, int $minutes): void
