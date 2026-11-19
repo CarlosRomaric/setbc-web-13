@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SupportTicket\StoreSupportTicketRequest;
 use App\Models\SupportTicket;
 use App\Models\Purchase;
+use App\Services\Support\EnregistrerTicketSupport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
@@ -25,7 +27,84 @@ class SupportTicketVisualizationController extends Controller
             abort(403, 'Accès non autorisé. Seuls les développeurs peuvent accéder à cette page.');
         }
 
-        return view('support-tickets.visualization');
+        return view('support-tickets.visualization', [
+            'formOptions' => $this->formOptions(),
+        ]);
+    }
+
+    /**
+     * Enregistrer un ticket saisi depuis le back-office (même formulaire que le mobile).
+     */
+    public function store(StoreSupportTicketRequest $request, EnregistrerTicketSupport $enregistrer)
+    {
+        $ticket = $enregistrer->handle(
+            $request->user(),
+            collect($request->validated())->except('attachments')->all(),
+            $request->file('attachments', [])
+        );
+
+        return response()->json([
+            'message' => 'Ticket ' . $ticket->ticket_number . ' enregistré.',
+            'ticket' => $ticket,
+        ], 201);
+    }
+
+    /**
+     * Listes de valeurs du formulaire « Nouveau ticket ».
+     * Chaque coopérative porte le nom de sa délégation pour la pré-remplir.
+     */
+    private function formOptions(): array
+    {
+        $cooperatives = DB::table('agribusinesses')
+            ->leftJoin('delegations', 'delegations.id', '=', 'agribusinesses.delegation_id')
+            ->whereNotNull('agribusinesses.name')
+            ->orderBy('agribusinesses.name')
+            ->get(['agribusinesses.name', 'agribusinesses.reference', 'delegations.delegation_name'])
+            ->map(function ($coop) {
+                return [
+                    'name' => trim($coop->name),
+                    'reference' => $coop->reference !== null ? trim($coop->reference) : null,
+                    'delegation' => $coop->delegation_name,
+                ];
+            });
+
+        // Liste « Matricule » : une entrée par référence SCxxxxxx, avec sa coopérative.
+        $matricules = $cooperatives
+            ->filter(function ($coop) {
+                return $coop['reference'] !== null && $coop['reference'] !== '';
+            })
+            ->unique('reference')
+            ->sortBy('reference')
+            ->values();
+
+        // Liste « Coopérative » : un nom n'apparaît qu'une fois ; sa référence n'est
+        // reprise que si le nom n'en désigne qu'une (sinon, le matricule se choisit à part).
+        $cooperatives = $cooperatives
+            ->groupBy('name')
+            ->map(function ($memesNoms) {
+                $references = $memesNoms->pluck('reference')->filter()->unique();
+
+                return [
+                    'name' => $memesNoms->first()['name'],
+                    'reference' => $references->count() === 1 ? $references->first() : null,
+                    'delegation' => $memesNoms->pluck('delegation')->filter()->first(),
+                ];
+            })
+            ->values();
+
+        return [
+            'call_types' => config('support_tickets.call_types'),
+            'statuses' => config('support_tickets.statuses'),
+            'canaux_contact' => config('support_tickets.canaux_contact'),
+            'fonctions_appelant' => config('support_tickets.fonctions_appelant'),
+            'domaines_resolution' => config('support_tickets.domaines_resolution'),
+            'motifs_appel' => config('support_tickets.motifs_appel'),
+            'delegations' => DB::table('delegations')->orderBy('delegation_name')->pluck('delegation_name'),
+            'cooperatives' => $cooperatives,
+            'matricules' => $matricules,
+            'fonctions_cooperative' => config('support_tickets.fonctions_cooperative'),
+            'attachments' => config('support_tickets.attachments'),
+        ];
     }
 
     /**
@@ -68,6 +147,12 @@ class SupportTicketVisualizationController extends Controller
             'incoming' => SupportTicket::where('call_type', 'incoming')->count(),
             'outgoing' => SupportTicket::where('call_type', 'outgoing')->count(),
             'missed' => SupportTicket::where('call_type', 'missed')->count(),
+            // Coopératives ayant fait l'objet d'au moins un ticket : chacune ne compte
+            // qu'une fois, quel que soit son nombre de tickets (COUNT DISTINCT).
+            'cooperatives' => SupportTicket::whereNotNull('cooperative')
+                ->where('cooperative', '<>', '')
+                ->distinct()
+                ->count('cooperative'),
         ];
 
         // Get tickets by date (last 30 days)
