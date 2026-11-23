@@ -215,6 +215,42 @@ class PushPaymentSwitchTest extends TestCase
         $this->assertFalse($composant->awaitingConfirmation);
     }
 
+    private function echecs(int $nombre): array
+    {
+        $ids = [];
+        for ($i = 1; $i <= $nombre; $i++) {
+            $ids[] = (string) PaiementFailed::forceCreate([
+                'reference' => "P-LIST-00{$i}", 'pos_id' => 'POS-001', 'sender' => '2250700000000',
+                'receiver' => $this->farmer->phone, 'amount' => 1000 * $i, 'type' => 'ONLINE',
+                'reason' => 'panne', 'user_id' => $this->delegue->id, 'status' => 'IMPAYE',
+                'created_at' => now()->subMinutes(10 - $i), 'updated_at' => now()->subMinutes(10 - $i),
+            ])->id;
+        }
+
+        return $ids;
+    }
+
+    public function test_coupe_le_mobile_ne_voit_que_les_2_derniers_paiements_en_attente(): void
+    {
+        $ids = $this->echecs(6);
+        $this->couper();
+
+        $data = $this->getJson('/api/v1/payment-failed')->assertOk()->json('data');
+
+        // Les 2 plus récents, du plus ancien au plus récent ; les 4 autres restent en base.
+        $this->assertSame([$ids[4], $ids[5]], array_column($data, 'id'));
+        $this->assertSame(6, PaiementFailed::where('user_id', $this->delegue->id)->count());
+    }
+
+    public function test_ouvert_le_mobile_voit_tous_les_paiements_en_attente(): void
+    {
+        $ids = $this->echecs(6);
+
+        $data = $this->getJson('/api/v1/payment-failed')->assertOk()->json('data');
+
+        $this->assertSame($ids, array_column($data, 'id'));
+    }
+
     public function test_reste_de_depot_vente_a_zero_quand_coupe(): void
     {
         $this->couper();
