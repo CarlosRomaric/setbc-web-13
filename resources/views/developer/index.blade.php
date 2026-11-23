@@ -157,6 +157,75 @@
             <p>Accès aux outils de développement avancés et utilitaires système</p>
         </div>
 
+        <!-- Interrupteur des paiements Push -->
+        <div class="mb-5 row">
+            <div class="mx-auto col-lg-8">
+                <div class="developer-card" style="border: 2px solid {{ $pushPayments['enabled'] ? '#27ae60' : '#e74c3c' }};">
+                    <div class="mb-3 text-center">
+                        <i class="fas fa-power-off tool-icon" style="color: {{ $pushPayments['enabled'] ? '#27ae60' : '#e74c3c' }};"></i>
+                        <h3>Paiements Push</h3>
+                        @if($pushPayments['enabled'])
+                            <span class="badge bg-success fs-6">ACTIVÉS</span>
+                        @else
+                            <span class="badge bg-danger fs-6">DÉSACTIVÉS</span>
+                        @endif
+                    </div>
+
+                    @if(session('push_payments_status'))
+                        <div class="alert alert-info">{{ session('push_payments_status') }}</div>
+                    @endif
+                    @error('reason')
+                        <div class="alert alert-danger">{{ $message }}</div>
+                    @enderror
+
+                    @if(! $pushPayments['enabled'])
+                        <div class="alert alert-danger">
+                            <strong>Aucun paiement Push ne peut être effectué.</strong>
+                            Les paiements total, mixte, Mobile Money et les relances échouent et sont
+                            enregistrés dans les paiements échoués. Le dépôt-vente (création et règlement)
+                            est bloqué, sans enregistrement dans les paiements échoués.
+                        </div>
+                    @endif
+
+                    @if($pushPayments['updated_at'])
+                        <p class="text-muted small">
+                            Dernière bascule le {{ \Carbon\Carbon::parse($pushPayments['updated_at'])->format('d/m/Y à H:i') }}
+                            @if($pushPayments['updated_by'])
+                                par {{ $pushPayments['updated_by']->firstname }} {{ $pushPayments['updated_by']->lastname }}
+                            @endif
+                            @if($pushPayments['reason'])
+                                — motif : « {{ $pushPayments['reason'] }} »
+                            @endif
+                        </p>
+                    @endif
+
+                    <form method="POST" action="{{ route('developer.push-payments.update') }}"
+                          onsubmit="return confirm('{{ $pushPayments['enabled'] ? 'Désactiver TOUS les paiements Push ? Ils échoueront et le dépôt-vente sera bloqué.' : 'Réactiver les paiements Push ?' }}');">
+                        @csrf
+                        <input type="hidden" name="enabled" value="{{ $pushPayments['enabled'] ? 0 : 1 }}">
+                        @if($pushPayments['enabled'])
+                            <div class="row align-items-end">
+                                <div class="col-md-8">
+                                    <label for="pushPaymentsReason" class="form-label fw-bold">Motif de la coupure :</label>
+                                    <input type="text" class="form-control" id="pushPaymentsReason" name="reason"
+                                           maxlength="500" required placeholder="Ex. : incident Panelys en cours" value="{{ old('reason') }}">
+                                </div>
+                                <div class="col-md-4">
+                                    <button type="submit" class="btn btn-danger btn-lg w-100">
+                                        <i class="fas fa-ban me-2"></i> Désactiver
+                                    </button>
+                                </div>
+                            </div>
+                        @else
+                            <button type="submit" class="btn btn-success btn-lg w-100">
+                                <i class="fas fa-check me-2"></i> Réactiver les paiements Push
+                            </button>
+                        @endif
+                    </form>
+                </div>
+            </div>
+        </div>
+
         <!-- Zip Farmer Tool -->
         <div class="mb-5 row">
             <div class="mx-auto col-lg-8">

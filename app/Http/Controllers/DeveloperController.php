@@ -20,7 +20,9 @@ class DeveloperController extends Controller
 
         $delegations = Delegation::orderBy('delegation_name')->get(['id', 'delegation_name']);
 
-        return view('developer.index', compact('delegations'));
+        $pushPayments = \App\Services\Push\PushPaymentSwitch::state();
+
+        return view('developer.index', compact('delegations', 'pushPayments'));
     }
 
     public function executeZip(Request $request)
