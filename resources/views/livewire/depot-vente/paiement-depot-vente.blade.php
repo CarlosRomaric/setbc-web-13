@@ -29,6 +29,13 @@
 
 
     <x-slot name="content">
+        @if($pushPaymentsDisabled)
+            {{-- Interrupteur « paiements Push » coupé depuis le portail développeur --}}
+            <div class="p-4 mb-4 font-semibold text-center text-red-800 bg-red-100 border border-red-300 rounded-md">
+                {{ \App\Services\Push\PushPaymentSwitch::MESSAGE }}<br>
+                Le règlement des dépôts-ventes est indisponible jusqu'à leur rétablissement.
+            </div>
+        @endif
         @if($step ===1)
             <div class="pl-32 font-semibold col-md-12">
 
@@ -423,7 +430,9 @@
                 </span>
             @endif
 
-            @if($step < 2)
+            @if($pushPaymentsDisabled)
+                {{-- Aucun bouton de paiement : save() et denied() refusent de toute façon. --}}
+            @elseif($step < 2)
                 <span class="flex rounded-md shadow-sm sm:w-auto">
                     <button class="px-6 py-2 bg-green-500 btn-primary" wire:click="paiementTotal" type="button">
                         <span>Paiement Total</span>

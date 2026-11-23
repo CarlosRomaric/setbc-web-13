@@ -69,6 +69,9 @@ class Kernel extends HttpKernel
         'custom_rate_limiter' => \App\Http\Middleware\PreventSameRequest::class,
         'custom_rate_limiter_sync' => \App\Http\Middleware\PreventSameRequestSync::class,
         'custom_rate_limiter_dv'=> \App\Http\Middleware\PreventSameRequestDepotVente::class,
+        // Refuse les dépôts-ventes quand les paiements Push sont coupés (portail
+        // développeur). À placer AVANT custom_rate_limiter_dv sur la route.
+        'push.payments.dv' => \App\Http\Middleware\BlockDepotVenteWhenPushPaymentsDisabled::class,
         // Vérifie la signature HMAC des webhooks Push. Journalise sans rejeter tant que
         // producer-payout.webhook_verify est faux.
         'push.webhook.signature' => \App\Http\Middleware\VerifyPushWebhookSignature::class,
