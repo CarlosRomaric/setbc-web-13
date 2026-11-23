@@ -35,10 +35,28 @@ class PaiementController extends Controller
      */
     public function failed(Request $request)
     {
-        $data = PaiementFailed::with('purchase.purchaseItems', 'purchase.user', 'purchase.year.speculation', 'purchase.farmer')->where('user_id', '=', auth()->user()->id)
-            ->isUnPaid()
-            ->orderBy('created_at')
-            ->get();
+        $query = PaiementFailed::with('purchase.purchaseItems', 'purchase.user', 'purchase.year.speculation', 'purchase.farmer')->where('user_id', '=', auth()->user()->id)
+            ->isUnPaid();
+
+        /**
+         * ⚠️ PAIEMENTS PUSH COUPÉS : ON NE MONTRE QUE LES 2 DERNIERS.
+         *
+         * Le mobile bloque le bouton « Achat » au-delà de 5 paiements en
+         * attente. Pendant une coupure, chaque achat carte part en échec : en
+         * cinq achats, le délégué ne pourrait plus travailler. On ne renvoie
+         * donc que les 2 plus récents ; les autres restent en base (IMPAYE),
+         * visibles au back-office, et réapparaissent sur le mobile dès que les
+         * paiements sont rétablis.
+         */
+        if (PushPaymentSwitch::isDisabled()) {
+            $data = $query->orderByDesc('created_at')
+                ->limit(PushPaymentSwitch::PENDING_VISIBLE_WHEN_DISABLED)
+                ->get()
+                ->sortBy('created_at')
+                ->values();
+        } else {
+            $data = $query->orderBy('created_at')->get();
+        }
 
         foreach ($data as $record) {
             // Loop through each purchase item and assign the amount_push value to the amount key
