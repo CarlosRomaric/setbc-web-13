@@ -29,6 +29,7 @@ use App\Http\Controllers\API\TransactionHistoryController;
 use App\Http\Controllers\API\UserController;
 use App\Http\Controllers\API\PanelysController;
 use App\Http\Controllers\API\YearController;
+use App\Http\Controllers\API\PendingPaymentController;
 use App\Http\Controllers\API\AgribusinessController;
 use App\Http\Controllers\API\BackupController;
 use App\Http\Controllers\API\DepotventeController;
@@ -225,6 +226,10 @@ Route::prefix('v1/')->group(function () {
     Route::get('certifications', [CertificationController::class, 'index']);
 
     Route::get('years', [YearController::class, 'index']);
+
+    // Nombre de paiements en attente par campagne en cours (years.pending_payments_count).
+    // ⚠️ auth:api est porté par le contrôleur, pas par ce groupe.
+    Route::get('pending-payments', [PendingPaymentController::class, 'index']);
 
     /**
      * Forgot password

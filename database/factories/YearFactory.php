@@ -32,6 +32,7 @@ class YearFactory extends Factory
             'code_ccc' => null,
             'tolerance_min_chargement' => 0,
             'tolerance_max_chargement' => 0,
+            'pending_payments_count' => 0,
         ];
     }
 

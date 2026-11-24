@@ -44,13 +44,15 @@
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="year">
-                        Date de création
+                        Année ou date de création
                     </label>
+                    {{-- Texte et non « date » : les campagnes récentes stockent une année seule
+                         (« 2027 »), qu'un champ date afficherait vide. --}}
                     <input
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('year.year') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
                         wire:model.lazy="year.year"
-                        name="year" id="year" type="date" placeholder="" >
+                        name="year" id="year" type="text" maxlength="10" placeholder="AAAA ou AAAA-MM-JJ" >
                     @error('year.year')
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
@@ -202,6 +204,19 @@
                         wire:model.lazy="year.year_end_at"
                         name="year_end_at" id="year_end_at" min="{{date('Y-m-d')}}"  max="{{date('Y-m-d',strtotime($year->year_start_at.' +1 year'))}}" type="date" placeholder="">
                     @error('year.year_end_at')
+                        <p class="text-red-500 text-sm">{{ $message }}</p>
+                    @enderror
+                </div>
+                <div class="w-full px-3 mb-6 md:mb-0">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="pending_payments_count">
+                        Nombre de paiements en attente
+                    </label>
+                    <input
+                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('year.pending_payments_count') ? ' border-red-500' : '' }} rounded
+                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
+                        wire:model.lazy="year.pending_payments_count"
+                        name="pending_payments_count" id="pending_payments_count" type="number" min="0" step="1" placeholder="0">
+                    @error('year.pending_payments_count')
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>

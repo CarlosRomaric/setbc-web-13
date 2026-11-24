@@ -5,12 +5,11 @@ namespace App\Http\Livewire\Year;
 use App\Models\Year;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
-use Illuminate\Support\Facades\DB;
-use App\Models\Farmer;
-use App\Models\QuotaFarmer;
+use App\Jobs\RecalculerQuotasCampagneJob;
 
 class EditYear extends ModalComponent
 {
+    use \Illuminate\Foundation\Auth\Access\AuthorizesRequests;
     use LivewireAlert;
 
     public $year;
@@ -27,15 +26,35 @@ class EditYear extends ModalComponent
         'year.year_end_at' => 'required|string',
         'year.price' => 'required|numeric|min:500',
         'year.yield' => 'required|numeric|min:1',
-        'year.year' => 'required|date',
+        // ⚠️ DEUX FORMATS COEXISTENT EN PRODUCTION dans years.year :
+        //   - une date complète (« 2024-10-01 ») pour les campagnes jusqu'en 2025 ;
+        //   - une année seule (« 2027 ») depuis qu'elles sont créées dans Nova,
+        //     dont le champ « Année » est un texte.
+        // L'ancienne règle « date » refusait « 2027 » : aucune campagne récente
+        // ne pouvait être enregistrée par cette modale. On accepte les deux.
+        'year.year' => ['required', 'regex:/^\d{4}(-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]))?$/'],
         'year.min_weight' => 'required|numeric|max:year.max_weight',
         'year.max_weight' => 'required|numeric',
         'year.tare' => 'required|numeric|min:1',
         'year.push_percent' => 'required|numeric|min:1|max:100',
+        // ⚠️ Livewire 2 n'enregistre que les propriétés du modèle qui ont une règle :
+        // sans cette ligne, la valeur saisie serait ignorée sans erreur.
+        'year.pending_payments_count' => 'required|integer|min:0',
     ];
 
+    /**
+     * ⚠️ LE DROIT EST VÉRIFIÉ ICI, PAS SEULEMENT SUR LE BOUTON « MODIFIER ».
+     *
+     * Une modale LivewireUI s'ouvre depuis n'importe quelle page du back-office
+     * par Livewire.emit('openModal', 'year.edit-year', {year: …}) : masquer le
+     * bouton ne protège de rien. Sans ce contrôle, un compte sans aucune
+     * permission changeait le prix bord champ d'une campagne en cours
+     * (reproduit en recette locale le 2026-11-24).
+     */
     public function mount(Year $year)
     {
+        $this->authorize('CAMPAGNE EDITION');
+
         $this->year = $year;
     }
 
@@ -47,9 +66,17 @@ class EditYear extends ModalComponent
     	];
 	}
 
-    public function denied() 
+    /**
+     * Réponse « Oui » à la confirmation. C'est une méthode PUBLIQUE, donc
+     * appelable directement depuis le navigateur sans passer par update() :
+     * on y refait le contrôle du droit ET la validation avant d'écrire.
+     */
+    public function denied()
     {
-       $this->save();
+        $this->authorize('CAMPAGNE EDITION');
+        $this->valider();
+
+        $this->save();
     }
 
     public function cancelled() 
@@ -57,30 +84,30 @@ class EditYear extends ModalComponent
         
     }
 
-	public function save(){
-        
+    /**
+     * protected : Livewire ne laisse pas le navigateur appeler une méthode non
+     * publique. On n'arrive ici que par denied(), après droit et validation.
+     */
+	protected function save(){
+
         $this->year->update();
-    
-        DB::table('quota_farmers')
-        ->where('year_id', $this->year->id)
-        ->delete();
-        
-        foreach(Farmer::all() as $farmer):
 
-            $quota_farmer = new QuotaFarmer;
-            $plots = 0;
-
-            foreach($farmer->plot as $plot):
-                $plots += $plot->area;
-            endforeach;
-
-            $quota_farmer->quota = $this->year->yield * $plots * 1.05;
-            $quota_farmer->farmer_id = $farmer->id;
-            $quota_farmer->year_id = $this->year->id;
-
-            $quota_farmer->save();
-
-        endforeach;
+        /*
+         * ⚠️ RECALCUL DES QUOTAS PRODUCTEURS : DÉSACTIVÉ (2026-11).
+         *
+         * Pourquoi : depuis 2023 plus aucune campagne n'a de quota (rendements
+         * à 999 / 9 999 / 99 999 pour ne bloquer personne), et l'ancienne
+         * boucle sur Farmer::all() (1,15 M producteurs, 1 requête + 1 INSERT
+         * chacun) n'allait jamais au bout : la modale plantait après avoir
+         * effacé les quotas.
+         *
+         * Pour le réactiver, décommenter la ligne ci-dessous. Le calcul est
+         * fait en 2 requêtes SQL (voir App\Actions\RecalculerQuotasCampagne),
+         * dans une file d'attente : la modale n'attend pas.
+         * Penser à ne le déclencher que si le rendement change :
+         *   if ($this->year->wasChanged('yield')) { ... }
+         */
+        // RecalculerQuotasCampagneJob::dispatch((string) $this->year->id);
 
         //$this->reset();
         $this->closeModal();
@@ -98,14 +125,12 @@ class EditYear extends ModalComponent
 
     public function update()
     {
-       $this->year->price = (string) $this->year->price;
+        // Revérifié à chaque requête : entre l'ouverture et le clic, le
+        // composant a fait un aller-retour par le navigateur.
+        $this->authorize('CAMPAGNE EDITION');
 
-    	$this->rules['year.min_weight']='required|numeric|min:1|max:'.$this->year->max_weight;
-    	$this->rules['year.year_end_at']='required|date|after:'.$this->year->year_start_at.'|before:'.date('Y-m-d',strtotime($this->year->year_start_at.' + 1 year'));
-    	$this->rules['year.year_start_at']='required|date|before:'.$this->year->year_end_at;
-    
-        $this->validate();
-    
+        $this->valider();
+
          $this->alert('warning', 'Êtes vous certain de vouloir modifier les paramètres de la campagne ?', [
             'showDenyButton' => true,
             'denyButtonText' => 'Oui',
@@ -115,6 +140,18 @@ class EditYear extends ModalComponent
             'onDismissed' => 'cancelled',
             'timer' => 30000,
         ]);
+    }
+
+    /** Règles qui dépendent des valeurs saisies, puis validation. */
+    private function valider(): void
+    {
+        $this->year->price = (string) $this->year->price;
+
+    	$this->rules['year.min_weight']='required|numeric|min:1|max:'.$this->year->max_weight;
+    	$this->rules['year.year_end_at']='required|date|after:'.$this->year->year_start_at.'|before:'.date('Y-m-d',strtotime($this->year->year_start_at.' + 1 year'));
+    	$this->rules['year.year_start_at']='required|date|before:'.$this->year->year_end_at;
+
+        $this->validate();
     }
 
     public function render()

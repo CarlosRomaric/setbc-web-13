@@ -169,6 +169,13 @@ class Year extends Resource
                 })
                 ->sortable(),
 
+            Number::make('Paiements en attente', 'pending_payments_count')
+                ->default(0)
+                ->min(0)
+                ->step(1)
+                ->rules('required', 'integer', 'min:0')
+                ->sortable(),
+
             Text::make('ID CCC', 'ccc_id')->nullable(),
             HasMany::make("Achats", 'purchases', Purchase::class)
         ];
