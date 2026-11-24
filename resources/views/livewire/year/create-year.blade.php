@@ -241,6 +241,19 @@
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
+                <div class="w-full px-3 mb-6 md:mb-0">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="pending_payments_count">
+                        Nombre de paiements en attente
+                    </label>
+                    <input
+                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('year.pending_payments_count') ? ' border-red-500' : '' }} rounded
+                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
+                        wire:model.lazy="year.pending_payments_count"
+                        name="pending_payments_count" id="pending_payments_count" type="number" min="0" step="1" placeholder="0">
+                    @error('year.pending_payments_count')
+                        <p class="text-red-500 text-sm">{{ $message }}</p>
+                    @enderror
+                </div>
             </div>
             
         </x-slot>

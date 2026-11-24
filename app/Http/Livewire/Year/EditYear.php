@@ -32,6 +32,9 @@ class EditYear extends ModalComponent
         'year.max_weight' => 'required|numeric',
         'year.tare' => 'required|numeric|min:1',
         'year.push_percent' => 'required|numeric|min:1|max:100',
+        // ⚠️ Livewire 2 n'enregistre que les propriétés du modèle qui ont une règle :
+        // sans cette ligne, la valeur saisie serait ignorée sans erreur.
+        'year.pending_payments_count' => 'required|integer|min:0',
     ];
 
     public function mount(Year $year)
