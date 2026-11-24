@@ -1379,9 +1379,12 @@ class PurchaseController extends Controller
                 // Log::info("sealeds: " . json_encode($sealeds));
                 $itemsWeight = PurchaseItem::whereIn('code', $sealeds)->sum('weight');
 
-                $scelle = PurchaseItem::where('code', $code)->first();
+                // Poids du sac = somme de TOUS les achats de ce scellé (demi-sac).
+                // Avant le 24/11/2026, seul le premier achat trouvé était retenu :
+                // CHRG-79-00017387-23-25 enregistré 435,5 kg trop léger.
+                $poidsDuSac = round((float) $lignesDuScelle->poids, 2);
 
-                $itemsWeight += $scelle->weight;
+                $itemsWeight += $poidsDuSac;
                 //update the if statement to check if the item weight if less than by 10% or greater than by 10% or equal than the quantity pass
 
                 $totalWeight = $chargement->quantity;
@@ -1411,7 +1414,7 @@ class PurchaseController extends Controller
                         $chargementItem->chargement_id = $chargement->id;
                         $chargementItem->storage_id = $chargement->storages->first()->id;
                         $chargementItem->user_id = auth()->user()->id;
-                        $chargementItem->weight = $scelle->weight;
+                        $chargementItem->weight = $poidsDuSac;
                         $chargementItem->sealed_id = $sealed->id;
                         $chargementItem->save();
                     } catch (\Illuminate\Database\QueryException $e) {
