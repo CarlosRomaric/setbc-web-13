@@ -249,7 +249,7 @@
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('year.pending_payments_limit') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
                         wire:model.lazy="year.pending_payments_limit"
-                        name="pending_payments_limit" id="pending_payments_limit" type="number" min="0" step="1" placeholder="Vide = pas de limite">
+                        name="pending_payments_limit" id="pending_payments_limit" type="number" min="0" step="1" placeholder="Obligatoire (0 = aucun paiement en attente)" required>
                     @error('year.pending_payments_limit')
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
