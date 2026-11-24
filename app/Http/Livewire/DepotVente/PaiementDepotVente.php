@@ -8,32 +8,30 @@ use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Panelys\Push\Facades\Push as PanelysPush;
 use App\Services\Push\PushPaymentSwitch;
-use Exception;
+use Illuminate\Support\Facades\DB;
 use Log;
-use Symfony\Polyfill\Intl\Idn\Info;
 use Carbon\Carbon;
 
 class PaiementDepotVente extends ModalComponent
 {
     use LivewireAlert;
 
+    /** Plafond carte d'un producteur kyc 1 (FCFA). */
+    public const MAX_CARD_AMOUNT_KYC_1 = 4000000;
+
+    /** Plafond carte d'un producteur kyc 0 / null (FCFA). */
+    public const MAX_CARD_AMOUNT_KYC_0 = 200000;
+
     public $depotvente;
-    public $amount_carte;
     public $soldeAgribusiness;
     public $cardAmount = 0;  // Initialisation explicite
     public $cashAmount = 0;  // Initialisation explicite
     public $amountTotal = 0; // Assure-toi que c'est bien défini avant le rendu
-    public $amountMaxCard = 2000000; // Valeur par défaut
-    public $percentMinCash, $amountMinCard, $visibleAmountCard;
-    public $year;
-    public $user;
+    public $amountMaxCard = self::MAX_CARD_AMOUNT_KYC_1; // Valeur par défaut
+    public $amountMinCard;
     public $posId;
     public $result;
-    public $visibleAmountToEnter = 0;
-    public $errorReason;
     public $step = 1;
-    public $cardAmountFormatted = '';
-    public $cashAmountFormatted = '';
 
     // Montants figés après validation dans save(). denied() s'appuie
     // uniquement sur ces valeurs pour ne PAS dépendre de la valeur de
@@ -46,8 +44,6 @@ class PaiementDepotVente extends ModalComponent
     // alors flouté et non-interactif, jusqu'à confirmation / annulation / échec.
     public $awaitingConfirmation = false;
 
-    protected $listeners = ['updateAmounts'];
-
     public function rules()
     {
         return [
@@ -59,10 +55,14 @@ class PaiementDepotVente extends ModalComponent
                 function ($attribute, $value, $fail) {
                     $value = (int) $this->cleanAmount($value);
                     $amountMinCard =  (int) $this->cleanAmount($this->amountMinCard);
-                    $amountMaxCard =  (int) $this->cleanAmount($this->amountMaxCard);
+                    // Plafond recalculé côté serveur : $amountMaxCard est une
+                    // propriété publique, donc modifiable depuis le navigateur.
+                    $amountMaxCard =  $this->resolveMaxCardAmount();
                     $amountTotal =  (int) $this->cleanAmount($this->amountTotal);
 
-                    if ($this->step === 4) {
+                    // Le tout-espèces dépend du kyc en base, jamais de $step
+                    // (propriété publique, modifiable depuis le navigateur).
+                    if ($this->isCashOnly()) {
                         $this->cardAmount = 0; // Fixe la valeur à 0
                         return;
                     }
@@ -134,30 +134,55 @@ class PaiementDepotVente extends ModalComponent
         return (int) round($total * 0.2);
     }
 
-    public function updateAmounts($amounts)
+    /**
+     * Plafond carte selon le kyc du producteur, lu en base et jamais dans une
+     * propriété publique : '1' → 4 000 000, '0' / null / '' → 200 000,
+     * '-1' et toute autre valeur → 0 (pas de paiement carte).
+     */
+    private function resolveMaxCardAmount(): int
     {
-        $this->cardAmount = $amounts['cardAmount'];
-        $this->cashAmount = $amounts['cashAmount'];
+        $kyc = $this->depotvente->farmer->kyc;
+
+        if ($kyc === '1' || $kyc === 1) {
+            return self::MAX_CARD_AMOUNT_KYC_1;
+        }
+
+        if ($kyc === null || $kyc === '' || $kyc === '0' || $kyc === 0) {
+            return self::MAX_CARD_AMOUNT_KYC_0;
+        }
+
+        return 0;
+    }
+
+    /** Carte non activée (kyc '-1') : le producteur est réglé tout en espèces. */
+    private function isCashOnly(): bool
+    {
+        return (string) $this->depotvente->farmer->kyc === '-1';
+    }
+
+    /** Montant total de la vente, relu en base (somme des sacs). */
+    private function freshTotalAmount(): int
+    {
+        return (int) $this->depotvente->purchase->purchaseItems()->sum('amount');
     }
 
     public function mount(Depotvente $depotvente)
     {
+        // Seule la coopérative du dépôt-vente peut le régler : le paiement part
+        // de SON compte Push (pos_id de l'utilisateur connecté).
+        abort_unless(
+            (string) $depotvente->agribusiness_id === (string) auth()->user()->agribusiness_id,
+            403
+        );
+
         $this->depotvente = $depotvente;
-        $this->amount_carte = 0;
         $this->amountTotal = $this->depotvente->purchase->purchaseItems->sum('amount');
         $this->cardAmount = $this->amountTotal;
 
         // Minimum carte selon le kyc (kyc 0 / null → 20 000, sinon 20 %).
         $this->amountMinCard = $this->resolveMinCardAmount();
-        $this->amountMaxCard = 2000000;
+        $this->amountMaxCard = self::MAX_CARD_AMOUNT_KYC_1;
         $this->posId = auth()->user()->agribusiness->pos_id;
-    }
-
-    // Nouvelle méthode pour formater les montants
-    public function amountsUpdated($amounts)
-    {
-        $this->cardAmount = $amounts['cardAmount'];
-        $this->cashAmount = $amounts['cashAmount'];
     }
 
     public function getListeners()
@@ -230,15 +255,26 @@ class PaiementDepotVente extends ModalComponent
             return;
         }
 
-        // Source de vérité unique : les montants figés dans save().
-        $cardAmount    = (int) $this->confirmedCardAmount;
-        $cashAmount    = (int) $this->confirmedCashAmount;
-        $amountTotal   = (int) $this->cleanAmount($this->amountTotal);
-        $amountMinCard = (int) $this->cleanAmount($this->amountMinCard);
-        $solde         = (int) $this->cleanAmount($this->soldeAgribusiness);
-        $kyc           = $this->depotvente->farmer->kyc ?? null;
+        // Toutes les propriétés publiques peuvent être modifiées depuis le
+        // navigateur : le total, le minimum, le plafond, l'espèce et le solde
+        // sont donc RECALCULÉS ici, et le montant carte figé est revérifié.
+        $cardAmount    = $this->isCashOnly() ? 0 : (int) $this->confirmedCardAmount;
+        $amountTotal   = $this->freshTotalAmount();
+        $this->amountTotal = $amountTotal;
+        $amountMinCard = $this->resolveMinCardAmount();
+        $amountMaxCard = $this->resolveMaxCardAmount();
+        $cashAmount    = max($amountTotal - $cardAmount, 0);
+        $solde         = (int) $this->cleanAmount($this->agribusinessSolde());
 
-        if ($this->step !== 4 && $cardAmount < $amountMinCard) {
+        if ($cardAmount < 0 || $cardAmount > $amountMaxCard) {
+            $this->alert('error', 'Le montant sur carte dépasse le plafond autorisé de ' . format_amount($amountMaxCard) . ' FCFA. Le paiement a été annulé.', [
+                'position' => 'center',
+                'timer'    => 10000,
+            ]);
+            return;
+        }
+
+        if (! $this->isCashOnly() && $cardAmount < $amountMinCard) {
             $this->alert('error', 'Le montant sur carte (' . format_amount($cardAmount) . ' FCFA) est inférieur au minimum requis (' . format_amount($amountMinCard) . ' FCFA). Le paiement a été annulé.', [
                 'position' => 'center',
                 'timer'    => 10000,
@@ -257,35 +293,112 @@ class PaiementDepotVente extends ModalComponent
         Log::info("amount_carte: " . $cardAmount);
         Log::info("solde Cooperative: " . $solde);
 
-        if ($solde > 0 && $solde >= $cardAmount) {
-            $purchase = Purchase::find($this->depotvente->purchase_id);
+        if (!($solde > 0 && $solde >= $cardAmount)) {
+            $this->alert('warning', "Le solde de votre coopérative est inférieur au montant à régler, veuillez recharger votre compte.");
+            return;
+        }
+
+        // Un seul virement par dépôt-vente, même sur double clic, rejeu réseau
+        // ou deux onglets : la ligne est verrouillée et son statut relu en base
+        // avant d'appeler Push. Un second appel attend le verrou, puis voit
+        // status = 1 et s'arrête.
+        $issue = DB::transaction(function () use ($cardAmount, $cashAmount) {
+            $depot = Depotvente::whereKey($this->depotvente->getKey())->lockForUpdate()->first();
+
+            if (is_null($depot) || (string) $depot->status === '1') {
+                return 'deja_paye';
+            }
+
+            // Un virement précédent a un résultat inconnu : seul le support,
+            // après vérification chez Push, peut débloquer le dépôt-vente.
+            if (! is_null($depot->push_incertain_at)) {
+                return 'incertain_existant';
+            }
+
+            $purchase = Purchase::find($depot->purchase_id);
+
+            // L'achat peut avoir été réglé par un autre chemin (API, correction)
+            // sans que le dépôt-vente soit soldé : on ne paie pas deux fois.
+            if ($purchase->status === 'PAYE') {
+                return 'deja_paye';
+            }
 
             $this->result = PanelysPush::transferByMatricule($cardAmount, $this->posId, '225' . $this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier, $purchase->reference);
 
             Log::info(json_encode($this->result));
-            if (isset($this->result['success'])) {
-                if ($this->result['success'] == true) {
-                    $this->depotvente->status = 1;
-                    $this->depotvente->save();
-                    $purchase = Purchase::find($this->depotvente->purchase_id);
-                    $purchase->amount_push = $cardAmount;
-                    $purchase->cash_amount = $cashAmount;
-                    $purchase->status = "PAYE";
-                    $purchase->reference = $this->result['data']['transactionId'];
-                    $purchase->date_paiement = Carbon::now()->format('Ymd H:0:0');
-                    $purchase->save();
-                    $this->alert('success', 'Rechargement effectué avec succès');
-                    $this->closeModal();
-                    $this->emit('refreshList');
-                } else {
-                    $this->alert('warning', "Attention, cette carte a atteint sa limite de transaction et ne peut recevoir ce montant. Veuillez contacter le support pour assistance.", ['timer' => 10000]);
+
+            if (empty($this->result['success'])) {
+                // Push a répondu (data = sa réponse) : refus franc, l'argent
+                // n'est pas parti. Pas de réponse exploitable (délai dépassé,
+                // coupure) : le virement a PU partir → on bloque toute relance.
+                if (is_array($this->result['data'] ?? null)) {
+                    return 'refuse';
                 }
-            } else {
-                $this->alert('warning', "Attention, cette carte a atteint sa limite de transaction et ne peut recevoir ce montant. Veuillez contacter le support pour assistance.", ['timer' => 10000]);
+
+                $depot->push_incertain_at = Carbon::now();
+                $depot->save();
+
+                Log::critical('Dépôt-vente : virement Push au résultat inconnu, paiement bloqué', [
+                    'depotvente_id' => $depot->getKey(),
+                    'purchase_id'   => $purchase->getKey(),
+                    'reference'     => $purchase->reference,
+                    'amount_push'   => $cardAmount,
+                    'push'          => $this->result,
+                ]);
+
+                return 'incertain';
             }
-        } else {
-            $this->alert('warning', "Le solde de votre coopérative est inférieur au montant à régler, veuillez recharger votre compte.");
+
+            // Trace avant écriture : si l'enregistrement échouait, le virement
+            // Push resterait retrouvable par sa référence.
+            Log::warning('Dépôt-vente payé par Push', [
+                'depotvente_id'  => $depot->getKey(),
+                'purchase_id'    => $purchase->getKey(),
+                'amount_push'    => $cardAmount,
+                'transaction_id' => $this->result['data']['transactionId'] ?? null,
+            ]);
+
+            $depot->status = 1;
+            $depot->save();
+
+            $purchase->amount_push = $cardAmount;
+            $purchase->cash_amount = $cashAmount;
+            $purchase->status = "PAYE";
+            $purchase->reference = $this->result['data']['transactionId'];
+            // Portable MySQL / SQL Server (l'ancien format 'Ymd H:0:0' était refusé par MySQL).
+            $purchase->date_paiement = Carbon::now()->startOfHour();
+            $purchase->save();
+
+            return 'paye';
+        });
+
+        if ($issue === 'deja_paye') {
+            $this->alert('info', 'Ce dépôt-vente est déjà réglé. Aucun nouveau paiement n\'a été effectué.', ['timer' => 8000]);
+            $this->closeModal();
+            $this->emit('refreshList');
+            return;
         }
+
+        if ($issue === 'incertain' || $issue === 'incertain_existant') {
+            $this->alert('error', "Le résultat du virement vers la carte du producteur est inconnu (pas de réponse de Push). Ne relancez pas le paiement : contactez le support, qui vérifiera si l'argent est arrivé.", [
+                'position' => 'center',
+                'timer'    => 15000,
+            ]);
+            return;
+        }
+
+        if ($issue === 'refuse') {
+            $motif = $this->result['data']['msg'] ?? null;
+            $this->alert('warning', 'Le virement a été refusé par Push' . ($motif ? ' : ' . $motif : '') . '. Aucun montant n\'a été débité. Veuillez contacter le support pour assistance.', ['timer' => 10000]);
+            return;
+        }
+
+        $this->depotvente->status = 1;
+        $this->confirmedCardAmount = null;
+        $this->confirmedCashAmount = null;
+        $this->alert('success', 'Rechargement effectué avec succès');
+        $this->closeModal();
+        $this->emit('refreshList');
     }
 
     public function cancelled()
@@ -321,29 +434,23 @@ class PaiementDepotVente extends ModalComponent
 
     }
 
-    public function paiementCash()
-    {
-        $this->setStep(4);
-        $this->cashAmount = $this->amountTotal;
-    }
-
     private function determineStep($defaultStep = 2)
     {
         $kyc = $this->depotvente->farmer->kyc ?? null;
 
         // kyc null/vide est assimilé à kyc 0 → carte limitée à 200 000 FCFA.
-        $messages = [
-            '-1' => "Attention! La carte du producteur n'est pas activée. Veuillez régler ce producteur en espèces",
-            '0'  => "La carte du producteur est limitée à 200 000 FCFA.",
-            '1'  => "La carte du producteur est limitée à 2 000 000 FCFA.",
-            null => "La carte du producteur est limitée à 200 000 FCFA."
-        ];
-
         $limits = [
             '-1' => null,
-            '0'  => 200000,
-            '1'  => 2000000,
-            null => 200000
+            '0'  => self::MAX_CARD_AMOUNT_KYC_0,
+            '1'  => self::MAX_CARD_AMOUNT_KYC_1,
+            null => self::MAX_CARD_AMOUNT_KYC_0,
+        ];
+
+        $messages = [
+            '-1' => "Attention! La carte du producteur n'est pas activée. Veuillez régler ce producteur en espèces",
+            '0'  => 'La carte du producteur est limitée à ' . format_amount($limits['0']) . ' FCFA.',
+            '1'  => 'La carte du producteur est limitée à ' . format_amount($limits['1']) . ' FCFA.',
+            null => 'La carte du producteur est limitée à ' . format_amount($limits[null]) . ' FCFA.',
         ];
 
         if (isset($messages[$kyc])) {
@@ -383,7 +490,7 @@ class PaiementDepotVente extends ModalComponent
         $amountTotal = (int) $this->cleanAmount($this->amountTotal);
 
         // En paiement cash (step 4), tout est en espèces.
-        $cardAmount = $this->step === 4 ? 0 : (int) $this->cleanAmount($this->cardAmount);
+        $cardAmount = $this->isCashOnly() ? 0 : (int) $this->cleanAmount($this->cardAmount);
 
         if ($cardAmount > $amountTotal) {
             $this->alert('error', 'Le montant sur carte dépasse le montant total de la vente. Veuillez corriger le montant.', [

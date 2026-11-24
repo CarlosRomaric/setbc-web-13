@@ -12,7 +12,8 @@
          });
     ?>
 
- @if($row->status=="0")
+ {{-- Achat déjà PAYE (réglé par un autre chemin) : plus de bouton de paiement. --}}
+ @if($row->status=="0" && optional($row->purchase)->status !== 'PAYE')
     @if(strtotime($date_jour) < strtotime($dateAlertJ15))
         <a class="flex items-center text-center my-2 mx-1" onclick="Livewire.emit('openModal', 'depot-vente.paiement-depot-vente', {{ json_encode(['depotvente'=> $row->id]) }} )">
             <button class="inline-block px-6 bg-white btn-green hover:bg-gray-100 text-gray-800 font-semibold py-2 px-4 border border-gray-400 outline-none focus:shadow-outline rounded shadow mx-1">{{ $nameOne }} <i class="fa fa-money-bill"></i> </button>
