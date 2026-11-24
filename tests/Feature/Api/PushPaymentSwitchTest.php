@@ -242,13 +242,14 @@ class PushPaymentSwitchTest extends TestCase
         $this->assertSame(6, PaiementFailed::where('user_id', $this->delegue->id)->count());
     }
 
-    public function test_ouvert_le_mobile_voit_tous_les_paiements_en_attente(): void
+    public function test_ouvert_le_mobile_ne_voit_aussi_que_les_2_derniers_paiements_en_attente(): void
     {
         $ids = $this->echecs(6);
 
         $data = $this->getJson('/api/v1/payment-failed')->assertOk()->json('data');
 
-        $this->assertSame($ids, array_column($data, 'id'));
+        $this->assertSame([$ids[4], $ids[5]], array_column($data, 'id'));
+        $this->assertSame(6, PaiementFailed::where('user_id', $this->delegue->id)->count());
     }
 
     public function test_reste_de_depot_vente_a_zero_quand_coupe(): void
