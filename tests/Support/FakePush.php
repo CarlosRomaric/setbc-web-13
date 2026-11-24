@@ -40,6 +40,13 @@ class FakePush extends Push
      */
     public bool $shouldFail = false;
 
+    /**
+     * Quand ce drapeau est levé, Push ne répond pas (délai dépassé, coupure) :
+     * la vraie classe renvoie alors success = false SANS réponse exploitable
+     * (data = null). On ne sait pas si le virement est parti.
+     */
+    public bool $noResponse = false;
+
     public function transferByMatricule($amount, $posId, $senderNumber, $matricule, $reference, $metadata = null): array
     {
         $this->transfers[] = [
@@ -50,6 +57,14 @@ class FakePush extends Push
             'reference' => $reference,
             'metadata' => $metadata,
         ];
+
+        if ($this->noResponse) {
+            return [
+                'success' => false,
+                'message' => 'UV transfer to the farmer failed.',
+                'data' => null,
+            ];
+        }
 
         if ($this->shouldFail) {
             // On reproduit la forme EXACTE que renvoie la vraie classe en cas de
