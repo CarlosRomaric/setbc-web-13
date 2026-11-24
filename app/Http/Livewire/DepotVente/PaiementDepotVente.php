@@ -16,13 +16,19 @@ class PaiementDepotVente extends ModalComponent
 {
     use LivewireAlert;
 
+    /** Plafond carte d'un producteur kyc 1 (FCFA). */
+    public const MAX_CARD_AMOUNT_KYC_1 = 4000000;
+
+    /** Plafond carte d'un producteur kyc 0 / null (FCFA). */
+    public const MAX_CARD_AMOUNT_KYC_0 = 200000;
+
     public $depotvente;
     public $amount_carte;
     public $soldeAgribusiness;
     public $cardAmount = 0;  // Initialisation explicite
     public $cashAmount = 0;  // Initialisation explicite
     public $amountTotal = 0; // Assure-toi que c'est bien défini avant le rendu
-    public $amountMaxCard = 2000000; // Valeur par défaut
+    public $amountMaxCard = self::MAX_CARD_AMOUNT_KYC_1; // Valeur par défaut
     public $percentMinCash, $amountMinCard, $visibleAmountCard;
     public $year;
     public $user;
@@ -148,7 +154,7 @@ class PaiementDepotVente extends ModalComponent
 
         // Minimum carte selon le kyc (kyc 0 / null → 20 000, sinon 20 %).
         $this->amountMinCard = $this->resolveMinCardAmount();
-        $this->amountMaxCard = 2000000;
+        $this->amountMaxCard = self::MAX_CARD_AMOUNT_KYC_1;
         $this->posId = auth()->user()->agribusiness->pos_id;
     }
 
@@ -305,18 +311,18 @@ class PaiementDepotVente extends ModalComponent
         $kyc = $this->depotvente->farmer->kyc ?? null;
 
         // kyc null/vide est assimilé à kyc 0 → carte limitée à 200 000 FCFA.
-        $messages = [
-            '-1' => "Attention! La carte du producteur n'est pas activée. Veuillez régler ce producteur en espèces",
-            '0'  => "La carte du producteur est limitée à 200 000 FCFA.",
-            '1'  => "La carte du producteur est limitée à 2 000 000 FCFA.",
-            null => "La carte du producteur est limitée à 200 000 FCFA."
-        ];
-
         $limits = [
             '-1' => null,
-            '0'  => 200000,
-            '1'  => 2000000,
-            null => 200000
+            '0'  => self::MAX_CARD_AMOUNT_KYC_0,
+            '1'  => self::MAX_CARD_AMOUNT_KYC_1,
+            null => self::MAX_CARD_AMOUNT_KYC_0,
+        ];
+
+        $messages = [
+            '-1' => "Attention! La carte du producteur n'est pas activée. Veuillez régler ce producteur en espèces",
+            '0'  => 'La carte du producteur est limitée à ' . format_amount($limits['0']) . ' FCFA.',
+            '1'  => 'La carte du producteur est limitée à ' . format_amount($limits['1']) . ' FCFA.',
+            null => 'La carte du producteur est limitée à ' . format_amount($limits[null]) . ' FCFA.',
         ];
 
         if (isset($messages[$kyc])) {
