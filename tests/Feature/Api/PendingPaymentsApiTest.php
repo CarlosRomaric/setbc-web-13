@@ -49,6 +49,33 @@ class PendingPaymentsApiTest extends TestCase
         $this->assertSame(5, $parId[(string) $cafe->id]['pending_payments_count']);
     }
 
+    /**
+     * La base elle-même refuse un nombre négatif (contrainte CHECK) : c'est ce
+     * qui protège SQL Server, où la colonne n'est pas non signée.
+     */
+    public function test_la_base_refuse_un_nombre_negatif(): void
+    {
+        $year = Year::factory()->create();
+
+        $this->expectException(\Illuminate\Database\QueryException::class);
+
+        \Illuminate\Support\Facades\DB::table('years')
+            ->where('id', $year->id)
+            ->update(['pending_payments_count' => -1]);
+    }
+
+    /** Le mobile reçoit des entiers JSON, jamais des chaînes (cas du pilote sqlsrv). */
+    public function test_les_nombres_sont_des_entiers_json(): void
+    {
+        Passport::actingAs(User::factory()->create());
+        Year::factory()->current()->create(['pending_payments_count' => 3]);
+
+        $json = $this->getJson('/api/v1/pending-payments')->assertOk()->json('data');
+
+        $this->assertIsInt($json['total']);
+        $this->assertIsInt($json['campaigns'][0]['pending_payments_count']);
+    }
+
     public function test_sans_campagne_en_cours_le_total_vaut_zero(): void
     {
         Passport::actingAs(User::factory()->create());

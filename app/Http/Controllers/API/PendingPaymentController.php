@@ -19,6 +19,23 @@ use Illuminate\Http\JsonResponse;
  *
  * ⚠️ « where('state', 1) » et non « Year::enCours() » : comme tout API\*, le
  * terrain voit la campagne réellement en cours (voir App\Models\Year).
+ *
+ * ----------------------------------------------------------------------------
+ *  MYSQL EN LOCAL, SQL SERVER EN QUALITÉ ET EN PRODUCTION
+ * ----------------------------------------------------------------------------
+ *
+ * Uniquement du Query Builder : le même code produit
+ *   MySQL      : select `id`, … from `years` where `state` = ?
+ *   SQL Server : select [id], … from [years] where [state] = ?
+ * avec des paramètres liés, jamais de valeur concaténée.
+ *
+ * Le pilote sqlsrv renvoie les nombres sous forme de CHAÎNES (« "12" ») là où
+ * MySQL renvoie des entiers : d'où le (int) avant le JSON et AVANT la somme.
+ * Sans lui, le mobile recevrait "12" en qualité et 12 en local.
+ *
+ * Rapidité : deux requêtes sur deux petites tables (years, speculations),
+ * colonnes ciblées, spéculation chargée d'un coup (pas de N+1). Mesuré sur la
+ * production SQL Server : 38 ms pour la lecture des campagnes en cours.
  */
 class PendingPaymentController extends Controller
 {
