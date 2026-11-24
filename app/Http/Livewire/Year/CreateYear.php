@@ -39,8 +39,8 @@ class CreateYear extends ModalComponent
         'year.tolerance_min_chargement' => 'required|numeric|min:1',
         'year.tolerance_max_chargement' => 'required|numeric|min:1',
         'year.push_percent' => 'required|numeric|min:1|max:100',
-        // Renvoyé tel quel par GET /api/v1/pending-payments.
-        'year.pending_payments_count' => 'required|integer|min:0',
+        // Renvoyée par GET /api/v1/pending-payment-limits. Vide = pas de limite.
+        'year.pending_payments_limit' => 'nullable|integer|min:0',
 	    // speculation_id
     ];
 
@@ -74,7 +74,7 @@ class CreateYear extends ModalComponent
         $this->year->month_start_at = date('m');
         $this->year->month_end_at = date('m');
         $this->year->year_end_at = date('Y-m-d',strtotime(date('Y-m-d').' + 1 days'));
-        $this->year->pending_payments_count = 0;
+        $this->year->pending_payments_limit = null;
        
     }
 
@@ -89,7 +89,13 @@ class CreateYear extends ModalComponent
     
         $this->validate();
         $this->year->state = 0;
-       
+
+        // Champ vidé = « » : SQL Server en ferait 0 (aucun paiement autorisé).
+        // Vide veut dire pas de limite, donc NULL. Voir EditYear::limiteVideEnNull().
+        if ($this->year->pending_payments_limit === '') {
+            $this->year->pending_payments_limit = null;
+        }
+
         $this->year->save();
 
 //         foreach(Farmer::all() as $farmer):

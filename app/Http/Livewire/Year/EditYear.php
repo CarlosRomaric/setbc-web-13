@@ -39,7 +39,8 @@ class EditYear extends ModalComponent
         'year.push_percent' => 'required|numeric|min:1|max:100',
         // ⚠️ Livewire 2 n'enregistre que les propriétés du modèle qui ont une règle :
         // sans cette ligne, la valeur saisie serait ignorée sans erreur.
-        'year.pending_payments_count' => 'required|integer|min:0',
+        // Vide = pas de limite. Voir aussi limiteVideEnNull().
+        'year.pending_payments_limit' => 'nullable|integer|min:0',
     ];
 
     /**
@@ -90,6 +91,7 @@ class EditYear extends ModalComponent
      */
 	protected function save(){
 
+        $this->limiteVideEnNull();
         $this->year->update();
 
         /*
@@ -143,6 +145,19 @@ class EditYear extends ModalComponent
     }
 
     /** Règles qui dépendent des valeurs saisies, puis validation. */
+    /**
+     * ⚠️ Un champ vidé arrive du navigateur en chaîne vide « ». SQL Server la
+     * convertit en 0 dans une colonne INT : la campagne passerait de « pas de
+     * limite » à « aucun paiement en attente autorisé », et bloquerait tout le
+     * terrain. Vide veut dire NULL, explicitement.
+     */
+    private function limiteVideEnNull(): void
+    {
+        if ($this->year->pending_payments_limit === '') {
+            $this->year->pending_payments_limit = null;
+        }
+    }
+
     private function valider(): void
     {
         $this->year->price = (string) $this->year->price;
