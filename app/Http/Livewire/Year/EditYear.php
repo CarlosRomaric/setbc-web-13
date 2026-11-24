@@ -5,9 +5,7 @@ namespace App\Http\Livewire\Year;
 use App\Models\Year;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
-use Illuminate\Support\Facades\DB;
-use App\Models\Farmer;
-use App\Models\QuotaFarmer;
+use App\Jobs\RecalculerQuotasCampagneJob;
 
 class EditYear extends ModalComponent
 {
@@ -63,27 +61,23 @@ class EditYear extends ModalComponent
 	public function save(){
         
         $this->year->update();
-    
-        DB::table('quota_farmers')
-        ->where('year_id', $this->year->id)
-        ->delete();
-        
-        foreach(Farmer::all() as $farmer):
 
-            $quota_farmer = new QuotaFarmer;
-            $plots = 0;
-
-            foreach($farmer->plot as $plot):
-                $plots += $plot->area;
-            endforeach;
-
-            $quota_farmer->quota = $this->year->yield * $plots * 1.05;
-            $quota_farmer->farmer_id = $farmer->id;
-            $quota_farmer->year_id = $this->year->id;
-
-            $quota_farmer->save();
-
-        endforeach;
+        /*
+         * ⚠️ RECALCUL DES QUOTAS PRODUCTEURS : DÉSACTIVÉ (2026-11).
+         *
+         * Pourquoi : depuis 2023 plus aucune campagne n'a de quota (rendements
+         * à 999 / 9 999 / 99 999 pour ne bloquer personne), et l'ancienne
+         * boucle sur Farmer::all() (1,15 M producteurs, 1 requête + 1 INSERT
+         * chacun) n'allait jamais au bout : la modale plantait après avoir
+         * effacé les quotas.
+         *
+         * Pour le réactiver, décommenter la ligne ci-dessous. Le calcul est
+         * fait en 2 requêtes SQL (voir App\Actions\RecalculerQuotasCampagne),
+         * dans une file d'attente : la modale n'attend pas.
+         * Penser à ne le déclencher que si le rendement change :
+         *   if ($this->year->wasChanged('yield')) { ... }
+         */
+        // RecalculerQuotasCampagneJob::dispatch((string) $this->year->id);
 
         //$this->reset();
         $this->closeModal();
