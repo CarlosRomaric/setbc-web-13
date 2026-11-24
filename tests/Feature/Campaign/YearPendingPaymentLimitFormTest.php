@@ -91,18 +91,17 @@ class YearPendingPaymentLimitFormTest extends TestCase
         $this->assertSame(5, (int) $year->pending_payments_limit);
     }
 
-    public function test_une_creation_sans_limite_enregistre_null(): void
+    /** La limite est obligatoire à la création : sans elle, rien n'est créé. */
+    public function test_une_creation_sans_limite_est_refusee(): void
     {
         $this->actingAs($this->gestionnaire());
 
         $this->creation()
             ->set('year.pending_payments_limit', '')
             ->call('save')
-            ->assertHasNoErrors();
+            ->assertHasErrors(['year.pending_payments_limit' => 'required']);
 
-        $year = Year::where('year_start_at', '2027-10-01')->latest('created_at')->first();
-        $this->assertNotNull($year);
-        $this->assertNull($year->pending_payments_limit);
+        $this->assertSame(0, Year::where('year_start_at', '2027-10-01')->where('type', 'Campagne principale')->count());
     }
 
     /** Anomalie A2 : le message d'erreur nomme le champ en français. */
@@ -176,10 +175,11 @@ class YearPendingPaymentLimitFormTest extends TestCase
     }
 
     /**
-     * Vider le champ retire la limite : NULL en base, et surtout pas 0, que
-     * SQL Server tirerait de la chaîne vide et qui bloquerait tout le terrain.
+     * La limite est obligatoire à la modification : vider le champ est refusé
+     * et la limite en place est conservée. (Sans ce refus, SQL Server aurait
+     * converti la chaîne vide en 0 et bloqué tout le terrain.)
      */
-    public function test_vider_le_champ_retire_la_limite(): void
+    public function test_vider_le_champ_est_refuse(): void
     {
         $this->actingAs($this->gestionnaire());
         $year = $this->campagne(['pending_payments_limit' => 10]);
@@ -187,9 +187,23 @@ class YearPendingPaymentLimitFormTest extends TestCase
         Livewire::test(EditYear::class, ['year' => $year])
             ->set('year.pending_payments_limit', '')
             ->call('denied')
-            ->assertHasNoErrors();
+            ->assertHasErrors(['year.pending_payments_limit' => 'required']);
 
-        $this->assertNull($year->fresh()->pending_payments_limit);
+        $this->assertSame(10, (int) $year->fresh()->pending_payments_limit);
+    }
+
+    /**
+     * Une campagne enregistrée avant cette règle n'a pas de limite : l'ouvrir
+     * en modification oblige à en saisir une avant d'enregistrer.
+     */
+    public function test_une_campagne_sans_limite_doit_en_recevoir_une_a_la_modification(): void
+    {
+        $this->actingAs($this->gestionnaire());
+        $year = $this->campagne(['pending_payments_limit' => null]);
+
+        Livewire::test(EditYear::class, ['year' => $year])
+            ->call('update')
+            ->assertHasErrors(['year.pending_payments_limit' => 'required']);
     }
 
     public function test_zero_est_une_limite_valide(): void

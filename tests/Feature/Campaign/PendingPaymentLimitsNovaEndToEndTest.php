@@ -52,16 +52,29 @@ class PendingPaymentLimitsNovaEndToEndTest extends TestCase
         $this->assertSame(10, $this->limiteLueParLeMobile($year));
     }
 
-    public function test_vider_le_champ_dans_nova_retire_la_limite(): void
+    /** La limite est obligatoire dans Nova : la vider est refusé, l'ancienne reste. */
+    public function test_vider_le_champ_dans_nova_est_refuse(): void
     {
         $year = Year::factory()->current()->create(['pending_payments_limit' => 10]);
 
         $this->actingAs($this->adminNova())
             ->putJson("/nova-api/years/{$year->id}", ['pending_payments_limit' => null])
-            ->assertOk();
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('pending_payments_limit');
 
-        $this->assertNull($year->fresh()->pending_payments_limit);
-        $this->assertNull($this->limiteLueParLeMobile($year));
+        $this->assertSame(10, (int) $year->fresh()->pending_payments_limit);
+        $this->assertSame(10, $this->limiteLueParLeMobile($year));
+    }
+
+    /** Une modification Nova qui n'envoie pas la limite est refusée elle aussi. */
+    public function test_une_modification_nova_sans_limite_est_refusee(): void
+    {
+        $year = Year::factory()->current()->create(['pending_payments_limit' => null]);
+
+        $this->actingAs($this->adminNova())
+            ->putJson("/nova-api/years/{$year->id}", ['price' => 1300])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('pending_payments_limit');
     }
 
     public function test_nova_refuse_une_limite_negative(): void
