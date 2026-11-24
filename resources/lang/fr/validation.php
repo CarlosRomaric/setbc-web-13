@@ -167,6 +167,7 @@ return [
         'day'                   => 'jour',
         'month'                 => 'mois',
         'year'                  => 'année',
+        'pending_payments_limit' => 'limite de paiements en attente',
         'hour'                  => 'heure',
         'minute'                => 'minute',
         'second'                => 'seconde',

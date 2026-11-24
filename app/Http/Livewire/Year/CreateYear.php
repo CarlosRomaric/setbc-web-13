@@ -90,6 +90,24 @@ class CreateYear extends ModalComponent
         $this->validate();
         $this->year->state = 0;
 
+        /*
+         * ⚠️ LE NOM N'EST PAS SAISI : IL EST CALCULÉ.
+         *
+         * Le champ « Libellé » a été retiré de ce formulaire en avril 2023, mais
+         * rien ne le remplaçait : en local (MySQL) la création échouait
+         * (« Field 'name' doesn't have a default value »), et en qualité comme
+         * en production (SQL Server, colonne nullable) elle créait une campagne
+         * SANS NOM, que le mobile recevait avec year_name = null.
+         *
+         * On reprend le format des campagnes existantes en production :
+         *   « Campagne principale 2026-2027 » = type + année de début + année de fin.
+         */
+        $this->year->name = self::nomDeCampagne(
+            (string) $this->year->type,
+            (string) $this->year->year_start_at,
+            (string) $this->year->year_end_at
+        );
+
         // Champ vidé = « » : SQL Server en ferait 0 (aucun paiement autorisé).
         // Vide veut dire pas de limite, donc NULL. Voir EditYear::limiteVideEnNull().
         if ($this->year->pending_payments_limit === '') {
@@ -127,6 +145,20 @@ class CreateYear extends ModalComponent
         ]);
 
         $this->emit('refreshList');
+    }
+
+    /**
+     * « Campagne principale » + 2026-09-01 + 2027-08-31 -> « Campagne principale 2026-2027 ».
+     * Une campagne qui tient dans une seule année garde une seule année.
+     */
+    public static function nomDeCampagne(string $type, string $debut, string $fin): string
+    {
+        $anneeDebut = Carbon::parse($debut)->year;
+        $anneeFin = Carbon::parse($fin)->year;
+
+        $annees = $anneeDebut === $anneeFin ? (string) $anneeDebut : $anneeDebut . '-' . $anneeFin;
+
+        return trim($type) . ' ' . $annees;
     }
 
     public function render()
