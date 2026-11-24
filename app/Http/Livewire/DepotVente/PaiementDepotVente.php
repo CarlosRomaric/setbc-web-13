@@ -7,9 +7,7 @@ use App\Models\Purchase;
 use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Panelys\Push\Facades\Push as PanelysPush;
-use Exception;
 use Log;
-use Symfony\Polyfill\Intl\Idn\Info;
 use Carbon\Carbon;
 
 class PaiementDepotVente extends ModalComponent
@@ -23,22 +21,15 @@ class PaiementDepotVente extends ModalComponent
     public const MAX_CARD_AMOUNT_KYC_0 = 200000;
 
     public $depotvente;
-    public $amount_carte;
     public $soldeAgribusiness;
     public $cardAmount = 0;  // Initialisation explicite
     public $cashAmount = 0;  // Initialisation explicite
     public $amountTotal = 0; // Assure-toi que c'est bien défini avant le rendu
     public $amountMaxCard = self::MAX_CARD_AMOUNT_KYC_1; // Valeur par défaut
-    public $percentMinCash, $amountMinCard, $visibleAmountCard;
-    public $year;
-    public $user;
+    public $amountMinCard;
     public $posId;
     public $result;
-    public $visibleAmountToEnter = 0;
-    public $errorReason;
     public $step = 1;
-    public $cardAmountFormatted = '';
-    public $cashAmountFormatted = '';
 
     // Montants figés après validation dans save(). denied() s'appuie
     // uniquement sur ces valeurs pour ne PAS dépendre de la valeur de
@@ -50,8 +41,6 @@ class PaiementDepotVente extends ModalComponent
     // Vrai pendant l'affichage de la popup de confirmation : le formulaire est
     // alors flouté et non-interactif, jusqu'à confirmation / annulation / échec.
     public $awaitingConfirmation = false;
-
-    protected $listeners = ['updateAmounts'];
 
     public function rules()
     {
@@ -139,16 +128,9 @@ class PaiementDepotVente extends ModalComponent
         return (int) round($total * 0.2);
     }
 
-    public function updateAmounts($amounts)
-    {
-        $this->cardAmount = $amounts['cardAmount'];
-        $this->cashAmount = $amounts['cashAmount'];
-    }
-
     public function mount(Depotvente $depotvente)
     {
         $this->depotvente = $depotvente;
-        $this->amount_carte = 0;
         $this->amountTotal = $this->depotvente->purchase->purchaseItems->sum('amount');
         $this->cardAmount = $this->amountTotal;
 
@@ -156,13 +138,6 @@ class PaiementDepotVente extends ModalComponent
         $this->amountMinCard = $this->resolveMinCardAmount();
         $this->amountMaxCard = self::MAX_CARD_AMOUNT_KYC_1;
         $this->posId = auth()->user()->agribusiness->pos_id;
-    }
-
-    // Nouvelle méthode pour formater les montants
-    public function amountsUpdated($amounts)
-    {
-        $this->cardAmount = $amounts['cardAmount'];
-        $this->cashAmount = $amounts['cashAmount'];
     }
 
     public function getListeners()
@@ -215,7 +190,6 @@ class PaiementDepotVente extends ModalComponent
         $amountTotal   = (int) $this->cleanAmount($this->amountTotal);
         $amountMinCard = (int) $this->cleanAmount($this->amountMinCard);
         $solde         = (int) $this->cleanAmount($this->soldeAgribusiness);
-        $kyc           = $this->depotvente->farmer->kyc ?? null;
 
         if ($this->step !== 4 && $cardAmount < $amountMinCard) {
             $this->alert('error', 'Le montant sur carte (' . format_amount($cardAmount) . ' FCFA) est inférieur au minimum requis (' . format_amount($amountMinCard) . ' FCFA). Le paiement a été annulé.', [
@@ -298,12 +272,6 @@ class PaiementDepotVente extends ModalComponent
         $this->cardAmount = $this->amountTotal;
         $this->cashAmount = 0;
 
-    }
-
-    public function paiementCash()
-    {
-        $this->setStep(4);
-        $this->cashAmount = $this->amountTotal;
     }
 
     private function determineStep($defaultStep = 2)
