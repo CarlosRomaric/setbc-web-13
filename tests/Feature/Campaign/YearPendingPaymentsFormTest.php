@@ -4,10 +4,11 @@ namespace Tests\Feature\Campaign;
 
 use App\Http\Livewire\Year\CreateYear;
 use App\Http\Livewire\Year\EditYear;
-use App\Models\Speculation;
+use App\Models\User;
 use App\Models\Year;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Livewire\Livewire;
+use Tests\Support\GrantsPermissions;
 use Tests\TestCase;
 
 /**
@@ -18,6 +19,17 @@ use Tests\TestCase;
 class YearPendingPaymentsFormTest extends TestCase
 {
     use DatabaseTransactions;
+    use GrantsPermissions;
+
+    /** Un gestionnaire des campagnes : création et modification autorisées. */
+    private function gestionnaire(): User
+    {
+        $user = $this->userWithRole('QA GESTION CAMPAGNES');
+        $this->grantPermission($user, 'CAMPAGNE AJOUT');
+        $this->grantPermission($user, 'CAMPAGNE EDITION');
+
+        return $user;
+    }
 
     /**
      * On ne va pas jusqu'à l'INSERT : le formulaire de création ne lie pas
@@ -26,6 +38,8 @@ class YearPendingPaymentsFormTest extends TestCase
      */
     public function test_la_creation_lie_et_valide_le_nombre_de_paiements_en_attente(): void
     {
+        $this->actingAs($this->gestionnaire());
+
         Livewire::test(CreateYear::class)
             ->assertSet('year.pending_payments_count', 0)
             ->set('year.pending_payments_count', 42)
@@ -41,6 +55,7 @@ class YearPendingPaymentsFormTest extends TestCase
 
     public function test_la_modification_refuse_un_nombre_negatif(): void
     {
+        $this->actingAs($this->gestionnaire());
         $year = Year::factory()->create();
 
         Livewire::test(EditYear::class, ['year' => $year])
@@ -51,6 +66,7 @@ class YearPendingPaymentsFormTest extends TestCase
 
     public function test_la_modification_accepte_un_nombre_positif(): void
     {
+        $this->actingAs($this->gestionnaire());
         $year = Year::factory()->create(['name' => 'Campagne test', 'year_start_at' => now()->toDateString(), 'year_end_at' => now()->addMonths(6)->toDateString()]);
 
         Livewire::test(EditYear::class, ['year' => $year])

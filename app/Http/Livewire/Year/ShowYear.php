@@ -11,6 +11,7 @@ use App\Models\QuotaFarmer;
 
 class ShowYear extends ModalComponent
 {
+    use \Illuminate\Foundation\Auth\Access\AuthorizesRequests;
     use LivewireAlert;
 
     public $year;
@@ -35,6 +36,10 @@ class ShowYear extends ModalComponent
 
     public function mount(Year $year)
     {
+        // Lecture seule, mais elle affiche prix et paramètres de la campagne :
+        // même droit que la liste des campagnes. Voir EditYear::mount().
+        $this->authorize('CAMPAGNE LISTE');
+
         $this->year = $year;
     }
 

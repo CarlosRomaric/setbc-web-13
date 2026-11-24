@@ -12,6 +12,7 @@ use Carbon\Carbon;
 
 class CreateYear extends ModalComponent
 {
+    use \Illuminate\Foundation\Auth\Access\AuthorizesRequests;
     use LivewireAlert;
 
     public $year;
@@ -58,8 +59,15 @@ class CreateYear extends ModalComponent
         'Decembre'
     ];
 
+    /**
+     * ⚠️ Droit vérifié dans le composant : la modale s'ouvre depuis n'importe
+     * quelle page par Livewire.emit('openModal', 'year.create-year'), masquer
+     * le bouton ne suffit pas. Voir EditYear::mount().
+     */
     public function mount()
     {
+        $this->authorize('CAMPAGNE AJOUT');
+
         $this->year = new Year();
         $this->year->year = date('Y-m-d');
         $this->year->year_start_at = date('Y-m-d');
@@ -72,6 +80,9 @@ class CreateYear extends ModalComponent
 
     public function save()
     {
+        // Revérifié à l'enregistrement : c'est une nouvelle requête.
+        $this->authorize('CAMPAGNE AJOUT');
+
     	$this->rules['year.min_weight']='required|numeric|min:0|max:'.$this->year->max_weight;
     	$this->rules['year.year_end_at']='required|date|after:'.$this->year->year_start_at.'|before:'.date('Y-m-d',strtotime($this->year->year_start_at.' + 1 year'));
     	$this->rules['year.year_start_at']='required|date|before:'.$this->year->year_end_at;
