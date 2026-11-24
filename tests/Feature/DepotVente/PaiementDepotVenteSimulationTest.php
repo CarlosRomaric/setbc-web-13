@@ -348,6 +348,89 @@ class PaiementDepotVenteSimulationTest extends TestCase
         $this->assertCount(0, $this->push->transfers);
     }
 
+    /** Achat déjà PAYE par un autre chemin, dépôt-vente resté ouvert : pas de second paiement. */
+    public function test_achat_deja_paye_ne_repart_pas(): void
+    {
+        $depot = $this->depotVente(1_000_000, '1');
+        $depot->purchase->forceFill(['status' => 'PAYE'])->save();
+
+        $this->payer($depot, 'paiementTotal', 1_000_000)->call('denied');
+
+        $this->assertCount(0, $this->push->transfers);
+        $this->assertSame(0, (int) $depot->fresh()->status);
+    }
+
+    /** Passer en « tout espèces » depuis le navigateur ne contourne pas le minimum carte. */
+    public function test_tout_especes_force_pour_un_kyc1_est_refuse(): void
+    {
+        $depot = $this->depotVente(1_000_000, '1');
+
+        Livewire::test(PaiementDepotVente::class, ['depotvente' => $depot])
+            ->call('paiementMixte')
+            ->set('step', 4)
+            ->set('cardAmount', 0)
+            ->call('save')
+            ->assertHasErrors('cardAmount');
+
+        $this->assertCount(0, $this->push->transfers);
+    }
+
+    /** Étape forcée à 4 après validation : le montant carte validé est quand même versé. */
+    public function test_etape_forcee_apres_validation_ne_change_pas_la_repartition(): void
+    {
+        $depot = $this->depotVente(1_000_000, '1');
+
+        $this->payer($depot, 'paiementMixte', 600_000)
+            ->set('step', 4)
+            ->call('denied');
+
+        $this->assertPaye($depot, 600_000, 400_000);
+    }
+
+    /** Non-régression : un producteur kyc -1 est toujours réglé tout en espèces. */
+    public function test_kyc_moins_1_est_regle_tout_en_especes(): void
+    {
+        $depot = $this->depotVente(500_000, '-1');
+
+        $this->payer($depot, 'paiementTotal', 500_000)
+            ->assertSet('step', 4)
+            ->assertHasNoErrors()
+            ->call('denied');
+
+        $this->assertPaye($depot, 0, 500_000);
+    }
+
+    /** Push ne répond pas : le dépôt est bloqué, une relance ne déclenche aucun virement. */
+    public function test_resultat_push_inconnu_bloque_toute_relance(): void
+    {
+        $this->push->noResponse = true;
+        $depot = $this->depotVente(1_000_000, '1');
+
+        $this->payer($depot, 'paiementTotal', 1_000_000)->call('denied');
+
+        $this->assertCount(1, $this->push->transfers);
+        $this->assertNotNull($depot->fresh()->push_incertain_at);
+        $this->assertNonPaye($depot);
+
+        // Push répond de nouveau, l'agent relance depuis une nouvelle modale.
+        $this->push->noResponse = false;
+        $this->payer($depot->fresh(), 'paiementTotal', 1_000_000)->call('denied');
+
+        $this->assertCount(1, $this->push->transfers, 'Une relance a été envoyée malgré un virement au résultat inconnu.');
+        $this->assertNonPaye($depot);
+    }
+
+    /** Refus franc de Push : pas de blocage, le dépôt reste payable. */
+    public function test_refus_franc_de_push_ne_bloque_pas_le_depot(): void
+    {
+        $this->push->shouldFail = true;
+        $depot = $this->depotVente(1_000_000, '1');
+
+        $this->payer($depot, 'paiementTotal', 1_000_000)->call('denied');
+
+        $this->assertNull($depot->fresh()->push_incertain_at);
+    }
+
     /** Un dépôt déjà réglé ne repart pas, même depuis une modale restée ouverte. */
     public function test_depot_deja_regle_ne_repart_pas(): void
     {
