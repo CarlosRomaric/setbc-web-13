@@ -39,8 +39,9 @@ class CreateYear extends ModalComponent
         'year.tolerance_min_chargement' => 'required|numeric|min:1',
         'year.tolerance_max_chargement' => 'required|numeric|min:1',
         'year.push_percent' => 'required|numeric|min:1|max:100',
-        // Renvoyé tel quel par GET /api/v1/pending-payments.
-        'year.pending_payments_count' => 'required|integer|min:0',
+        // Renvoyée par GET /api/v1/pending-payment-limits. Obligatoire ;
+        // 0 = aucun paiement en attente autorisé. Voir EditYear::$rules.
+        'year.pending_payments_limit' => 'required|integer|min:0',
 	    // speculation_id
     ];
 
@@ -74,7 +75,7 @@ class CreateYear extends ModalComponent
         $this->year->month_start_at = date('m');
         $this->year->month_end_at = date('m');
         $this->year->year_end_at = date('Y-m-d',strtotime(date('Y-m-d').' + 1 days'));
-        $this->year->pending_payments_count = 0;
+        $this->year->pending_payments_limit = null;
        
     }
 
@@ -89,7 +90,25 @@ class CreateYear extends ModalComponent
     
         $this->validate();
         $this->year->state = 0;
-       
+
+        /*
+         * ⚠️ LE NOM N'EST PAS SAISI : IL EST CALCULÉ.
+         *
+         * Le champ « Libellé » a été retiré de ce formulaire en avril 2023, mais
+         * rien ne le remplaçait : en local (MySQL) la création échouait
+         * (« Field 'name' doesn't have a default value »), et en qualité comme
+         * en production (SQL Server, colonne nullable) elle créait une campagne
+         * SANS NOM, que le mobile recevait avec year_name = null.
+         *
+         * On reprend le format des campagnes existantes en production :
+         *   « Campagne principale 2026-2027 » = type + année de début + année de fin.
+         */
+        $this->year->name = self::nomDeCampagne(
+            (string) $this->year->type,
+            (string) $this->year->year_start_at,
+            (string) $this->year->year_end_at
+        );
+
         $this->year->save();
 
 //         foreach(Farmer::all() as $farmer):
@@ -121,6 +140,20 @@ class CreateYear extends ModalComponent
         ]);
 
         $this->emit('refreshList');
+    }
+
+    /**
+     * « Campagne principale » + 2026-09-01 + 2027-08-31 -> « Campagne principale 2026-2027 ».
+     * Une campagne qui tient dans une seule année garde une seule année.
+     */
+    public static function nomDeCampagne(string $type, string $debut, string $fin): string
+    {
+        $anneeDebut = Carbon::parse($debut)->year;
+        $anneeFin = Carbon::parse($fin)->year;
+
+        $annees = $anneeDebut === $anneeFin ? (string) $anneeDebut : $anneeDebut . '-' . $anneeFin;
+
+        return trim($type) . ' ' . $annees;
     }
 
     public function render()

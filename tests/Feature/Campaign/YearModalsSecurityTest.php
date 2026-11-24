@@ -44,7 +44,7 @@ class YearModalsSecurityTest extends TestCase
             'push_percent' => 10,
             'max_weight' => 1000,
             'min_weight' => 1,
-            'pending_payments_count' => 0,
+            'pending_payments_limit' => 0,
         ], $attributs));
     }
 
@@ -107,11 +107,11 @@ class YearModalsSecurityTest extends TestCase
         $campagne = $this->campagne();
 
         Livewire::test(EditYear::class, ['year' => $campagne])
-            ->set('year.pending_payments_count', -7)
+            ->set('year.pending_payments_limit', -7)
             ->call('denied')
-            ->assertHasErrors(['year.pending_payments_count' => 'min']);
+            ->assertHasErrors(['year.pending_payments_limit' => 'min']);
 
-        $this->assertSame(0, (int) $campagne->fresh()->pending_payments_count);
+        $this->assertSame(0, (int) $campagne->fresh()->pending_payments_limit);
     }
 
     public function test_l_enregistrement_n_est_pas_appelable_depuis_le_navigateur(): void
@@ -134,12 +134,12 @@ class YearModalsSecurityTest extends TestCase
         $campagne = $this->campagne(['year' => '2027']);
 
         Livewire::test(EditYear::class, ['year' => $campagne])
-            ->set('year.pending_payments_count', 7)
+            ->set('year.pending_payments_limit', 7)
             ->call('denied')
             ->assertHasNoErrors();
 
         $campagne->refresh();
-        $this->assertSame(7, (int) $campagne->pending_payments_count);
+        $this->assertSame(7, (int) $campagne->pending_payments_limit);
         $this->assertSame('2027', (string) $campagne->year, 'Le format stocké ne doit pas être réécrit.');
     }
 
@@ -149,11 +149,11 @@ class YearModalsSecurityTest extends TestCase
         $campagne = $this->campagne(['year' => '2024-10-01']);
 
         Livewire::test(EditYear::class, ['year' => $campagne])
-            ->set('year.pending_payments_count', 3)
+            ->set('year.pending_payments_limit', 3)
             ->call('denied')
             ->assertHasNoErrors();
 
-        $this->assertSame(3, (int) $campagne->fresh()->pending_payments_count);
+        $this->assertSame(3, (int) $campagne->fresh()->pending_payments_limit);
     }
 
     /** @dataProvider anneesInvalides */

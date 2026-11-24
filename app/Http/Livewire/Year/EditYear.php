@@ -39,7 +39,11 @@ class EditYear extends ModalComponent
         'year.push_percent' => 'required|numeric|min:1|max:100',
         // ⚠️ Livewire 2 n'enregistre que les propriétés du modèle qui ont une règle :
         // sans cette ligne, la valeur saisie serait ignorée sans erreur.
-        'year.pending_payments_count' => 'required|integer|min:0',
+        // Obligatoire à chaque enregistrement : une campagne en cours doit avoir
+        // une limite. 0 = aucun paiement en attente autorisé.
+        // ⚠️ « required » refuse aussi la chaîne vide d'un champ vidé, que SQL
+        // Server aurait sinon convertie en 0 sans prévenir.
+        'year.pending_payments_limit' => 'required|integer|min:0',
     ];
 
     /**

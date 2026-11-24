@@ -169,11 +169,14 @@ class Year extends Resource
                 })
                 ->sortable(),
 
-            Number::make('Paiements en attente', 'pending_payments_count')
-                ->default(0)
+            // Limite que l'application mobile ne doit pas dépasser pour cette campagne.
+            // Obligatoire à la création et à la modification ; 0 = aucun paiement
+            // en attente autorisé. Mêmes règles que les modales CreateYear/EditYear.
+            Number::make('Limite de paiements en attente', 'pending_payments_limit')
                 ->min(0)
                 ->step(1)
                 ->rules('required', 'integer', 'min:0')
+                ->help('Obligatoire. Nombre maximum de paiements en attente pour cette campagne ; 0 = aucun paiement en attente autorisé.')
                 ->sortable(),
 
             Text::make('ID CCC', 'ccc_id')->nullable(),
