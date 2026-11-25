@@ -138,27 +138,34 @@ class AgribusinessController extends Controller
         ]);
     }
 
+    /**
+     * Données rendues côté serveur pour la fiche coopérative.
+     *
+     * ⚠️ La vue backend.agribusiness.show n'affiche que le nom, la campagne et
+     * le solde du compte de la coopérative : toutes les cartes chiffrées (poids,
+     * sacs, stock, montants…) sont chargées APRÈS l'affichage, en AJAX, par
+     * public/js/stats.js (routes /calculate-*), sur la coopérative posée en
+     * session plus haut. Leur ancien rendu serveur est commenté dans la vue.
+     *
+     * 🐞 Ce tableau calculait pourtant encore une quinzaine de totaux en PHP,
+     * achat par achat et sac par sac (N+1 sur purchase_items, total_purchase et
+     * actual_stock sur TOUTES les campagnes, deux appels Panelys pour le solde),
+     * puis les jetait. Le temps de réponse suivait donc la taille de la
+     * coopérative : 15 à 43 s pour quelques centaines d'achats, et au-delà de la
+     * limite de 60 s (public/index.php) pour COOPRAMA- CA, SC030039, ~2 250
+     * achats et ~15 600 sacs sur la campagne. La requête était tuée avant de
+     * répondre et la fiche ne s'ouvrait jamais pour le DR.
+     *
+     * Ne remettre ici une valeur que si la vue l'affiche réellement.
+     */
     public function formatData()
     {
         return [
             "agribusiness"=> $this->agribusiness,
-            'total_purchase_weight'=> $this->total_purchase_weight() / 1000,
-            'total_purchase_sms'=> $this->total_purchase_sms(),
             'year'=> $this->year(),
-            'total_purchase' => $this->total_purchase(),
-            'total_purchase_delegue'=> $this->total_purchase_delegue(),
             'year_name'=> $this->year_name(),
-        	'no_sync'=>$this->no_sync_purchase() / 1000,
             'agribusiness_name'=> $this->agribusiness->name,
-        	'paiement_failed_total_amount' => $this->paiementFailedTotalAmount(),
             'agribusiness_solde'=>$this->agribusinessSolde(),
-            'solde_delegue'=>$this->soldeDelegue(),
-            'number_bags'=>$this->number_bags(),
-            'actual_stock'=>$this->actual_stock()/1000,
-            'total_purchase_weight_sale_deposit'=>$this->total_purchase_weight_sale_deposit(),
-            'total_paiement_failed_weight'=>$this->total_paiement_failed_weight(),
-            'total_purchase_delegue_carte'=> $this->total_purchase_delegue_carte(),
-            'total_purchase_delegue_espece'=> $this->total_purchase_delegue_espece(),
         ];
     }
 
