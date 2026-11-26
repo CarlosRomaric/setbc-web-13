@@ -57,6 +57,38 @@ return [
             'i.fleifel@push-ci.com,s.ehui@push-ci.com,e.botcheme@push-ci.com,a.nadou@push-ci.com'
         )),
 
+        // Prévenus quand un disque du serveur dépasse le seuil d'alerte
+        // (commande « disque:surveiller », voir « surveillance_disque » plus bas).
+        'disque_presque_plein' => explode(',', env(
+            'SETBC_MAIL_DISQUE_PRESQUE_PLEIN',
+            'c.nguetta@panelys.com'
+        )),
+
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Surveillance de l'espace disque
+    |--------------------------------------------------------------------------
+    |
+    | Un disque plein arrête les sessions (déconnexions, erreurs 419), le cache
+    | et donc les tâches planifiées (statuts des paiements producteurs), la
+    | compilation des vues, les exports, les ZIP et les journaux. La commande
+    | « disque:surveiller » (toutes les 30 minutes) prévient avant.
+    |
+    | Une alerte par jour tant que le disque reste au-dessus du seuil, et une
+    | immédiate à chaque nouveau palier de 5 % (90, 95, 100).
+    |
+    */
+
+    'surveillance_disque' => [
+        // ⚠️ Pas de (float) ni de (int) ici : « 9O » deviendrait 9 et « abc » 0
+        // sans que personne ne le voie. La valeur brute est vérifiée par la
+        // commande, qui refuse tout ce qui n'est pas un nombre propre.
+        'seuil' => env('SETBC_DISQUE_SEUIL_ALERTE', 90),
+        'rappel_heures' => env('SETBC_DISQUE_RAPPEL_HEURES', 24),
+        // Un seul mail par disque physique, même si plusieurs dossiers y sont.
+        'chemins' => [base_path(), storage_path()],
     ],
 
     /*
