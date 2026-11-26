@@ -11,7 +11,6 @@ use App\Models\Departement;
 use App\Models\Certification;
 use App\Models\AgribusinessCSV;
 use App\Models\AgribusinessSign;
-use App\Models\User;
 use Illuminate\Support\Facades\Mail;
 
 class RegisterController extends Controller
@@ -109,8 +108,7 @@ class RegisterController extends Controller
         //dd($agribusiness_sign);
     	if($agribusiness_sign->save()){
             Log::info("inside save");
-        	$user = new User;
-        	AgribusinessSign::post($user->token(),$agribusiness_sign);
+        	app(\App\Services\Signup\EnvoiDemandePush::class)->envoyer($agribusiness_sign);
 
         	Mail::send('backend.user.createCooperative',[ 'data' => $agribusiness_sign->toArray()], function($message) {
     			$message->to(['e.botcheme@panelys.com','i.fleifel@panelys.com'])->subject('Demande Création de compte admin coopérative');

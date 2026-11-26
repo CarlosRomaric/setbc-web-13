@@ -2,91 +2,59 @@
 
 namespace App\Nova\Actions;
 
+use App\Services\Signup\EnvoiDemandePush;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Collection;
 use Laravel\Nova\Actions\Action;
 use Laravel\Nova\Fields\ActionFields;
-use App\Models\AgribusinessSign;
-use Log;
 
+/**
+ * Renvoie une ou plusieurs demandes de coopérative à Panelys et AFFICHE CE QUE
+ * PANELYS A RÉPONDU.
+ *
+ * Avant, l'action disait « Replay réussi » dès que Panelys répondait quoi que
+ * ce soit, refus compris. Et comme Telescope ignore les requêtes nova-api*,
+ * la vraie réponse n'était visible que dans laravel.log. Le message affiché
+ * est maintenant le seul retour dont l'opérateur a besoin : code HTTP et texte
+ * de Panelys, demande par demande.
+ */
 class ReplayCreationCooperative extends Action
 {
     use InteractsWithQueue, Queueable;
 
     /**
-     * Perform the action on the given models.
-     *
      * @param  \Laravel\Nova\Fields\ActionFields  $fields
      * @param  \Illuminate\Support\Collection  $models
      * @return mixed
      */
     public function handle(ActionFields $fields, Collection $models)
     {
-        $path = url('/storage').'/';
+        $envoi = app(EnvoiDemandePush::class);
+        $lignes = [];
+        $echecs = 0;
 
-        foreach($models as $agribusiness_sign)
-        {
-            // Build data as array - PHP will handle all escaping automatically
-            $data = [
-                "name" => $agribusiness_sign->name ?? '',
-                "matriculeCooperative" => $agribusiness_sign->matricule ?? '',
-                "sigle" => $agribusiness_sign->sigle ?? '',
-                "contactLastname" => $agribusiness_sign->managerfistname ?? '',
-                "contactFirstname" => $agribusiness_sign->managerlastname ?? '',
-                "contact" => $agribusiness_sign->phone_pca ?? '',
-                "address" => $agribusiness_sign->address ?? '',
-                "area" => $agribusiness_sign->area ?? '',
-                "city" => $agribusiness_sign->area ?? '',
-                "postalCode" => "00225",
-                "email" => $agribusiness_sign->email ?? '',
-                "photoCommercialRegister" => $path.$agribusiness_sign->photo_commercial_register,
-                "photoDFE" => $path.$agribusiness_sign->photo_dfe,
-                "photoPieceIdentite" => [
-                    "pca" => [
-                        "recto" => $path.$agribusiness_sign->picture_front_identity_document_pca,
-                        "verso" => $path.$agribusiness_sign->picture_back_identity_document_pca
-                    ],
-                    "gerant" => [
-                        "recto" => $path.$agribusiness_sign->picture_front_identity_document_manager,
-                        "verso" => $path.$agribusiness_sign->picture_back_identity_document_manager
-                    ]
-                ],
-                "photoProfil" => $path.$agribusiness_sign->portrait_photo_manager,
-                "fullName" => ($agribusiness_sign->managerfistname ?? '') . ' ' . ($agribusiness_sign->managerlastname ?? ''),
-                "lastname" => $agribusiness_sign->managerlastname ?? '',
-                "firstname" => $agribusiness_sign->managerfistname ?? '',
-                "contactDelegue" => str_replace(' ', '', $agribusiness_sign->phone ?? ''),
-                "emailDelegue" => $agribusiness_sign->email ?? '',
-                "cityDelegue" => $agribusiness_sign->city ?? '',
-                "delegueBirthdate" => "",
-                "delegueBirthplace" => ""
-            ];
+        foreach ($models as $agribusiness_sign) {
+            $reponse = $envoi->envoyer($agribusiness_sign);
 
-            Log::info("ReplayCreationCooperative: Processing AgribusinessSign ID {$agribusiness_sign->id}", $data);
-
-            try {
-                $result = AgribusinessSign::retry($data);
-                Log::info("ReplayCreationCooperative: Result for AgribusinessSign ID {$agribusiness_sign->id}", ['result' => $result]);
-
-                if ($result) {
-                    return Action::message('Replay réussi pour ' . $agribusiness_sign->name);
-                } else {
-                    return Action::danger('Échec du replay pour ' . $agribusiness_sign->name);
-                }
-            } catch (\Exception $e) {
-                Log::error('ReplayCreationCooperative: Exception', [
-                    'message' => $e->getMessage(),
-                    'agribusiness_sign_id' => $agribusiness_sign->id,
-                    'name' => $agribusiness_sign->name
-                ]);
-
-                return Action::danger('Erreur lors du replay pour ' . $agribusiness_sign->name . ': ' . $e->getMessage());
+            if (! $reponse->acceptee) {
+                $echecs++;
             }
+
+            $lignes[] = sprintf(
+                '%s %s (%s) — %s%s',
+                $reponse->acceptee ? '✅' : '❌',
+                $agribusiness_sign->matricule,
+                $agribusiness_sign->name,
+                $reponse->message,
+                $reponse->statutHttp !== null ? " [HTTP {$reponse->statutHttp}] ".$reponse->corps : ''
+            );
         }
 
-        return Action::message('Tous les replays ont été traités');
+        // Le toast Nova n'affiche pas les retours à la ligne.
+        $message = implode(' | ', $lignes);
+
+        return $echecs > 0 ? Action::danger($message) : Action::message($message);
     }
 
     /**
