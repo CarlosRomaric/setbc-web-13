@@ -6,6 +6,7 @@ use App\Mail\DisquePresquePleinMail;
 use App\Services\Systeme\EspaceDisque;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -203,5 +204,58 @@ class SurveillerDisqueTest extends TestCase
         $this->assertSame('0,30 * * * *', $event->expression);
         $this->assertFalse($event->withoutOverlapping);
         $this->assertFalse($event->onOneServer);
+        $this->assertTrue($event->runInBackground, 'L\'alerte ne doit pas attendre les tâches lentes de :00 et :30.');
+    }
+
+    /**
+     * @dataProvider seuilsInvalides
+     */
+    public function test_un_seuil_invalide_est_refuse_au_lieu_de_tomber_a_zero($seuil): void
+    {
+        $this->occupation['/code'] = 50;
+
+        $this->artisan('disque:surveiller', ['--seuil' => $seuil])->assertExitCode(1);
+
+        Mail::assertNothingSent();
+    }
+
+    public function seuilsInvalides(): array
+    {
+        return ['texte' => ['abc'], 'zéro' => ['0'], 'au-delà de 100' => ['150']];
+    }
+
+    public function test_un_seuil_invalide_dans_la_config_est_aussi_refuse(): void
+    {
+        config(['setbc.surveillance_disque.seuil' => 'quatre-vingt-dix']);
+
+        $this->artisan('disque:surveiller')->assertExitCode(1);
+
+        Mail::assertNothingSent();
+    }
+
+    public function test_un_envoi_rate_est_signale_et_retente_au_passage_suivant(): void
+    {
+        $this->occupation['/code'] = 93;
+        $erreurs = $this->spy(ExceptionHandler::class);
+        Mail::shouldReceive('to')->once()->andThrow(new \RuntimeException('454 Throttling failure'));
+
+        $this->artisan('disque:surveiller')->assertExitCode(1);
+
+        $erreurs->shouldHaveReceived('report')->once()
+            ->with(\Mockery::on(fn ($e) => $e->getMessage() === '454 Throttling failure'));
+        // Rien n'a été mémorisé : le prochain passage retentera l'envoi.
+        $this->assertNull(Cache::get('surveillance-disque:' . md5('1')));
+    }
+
+    public function test_une_mesure_impossible_est_signalee_au_lieu_de_rester_muette(): void
+    {
+        config(['setbc.surveillance_disque.chemins' => ['/introuvable']]);
+        $erreurs = $this->spy(ExceptionHandler::class);
+
+        $this->artisan('disque:surveiller')->assertExitCode(1);
+
+        $erreurs->shouldHaveReceived('report')->once()
+            ->with(\Mockery::on(fn ($e) => str_contains($e->getMessage(), '/introuvable')));
+        Mail::assertNothingSent();
     }
 }

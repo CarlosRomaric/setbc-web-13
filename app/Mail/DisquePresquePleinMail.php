@@ -2,7 +2,6 @@
 
 namespace App\Mail;
 
-use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 
 /**
@@ -24,8 +23,6 @@ use Illuminate\Mail\Mailable;
  */
 class DisquePresquePleinMail extends Mailable
 {
-    use Queueable;
-
     /**
      * @param array<int, array{chemin: string, total: float, libre: float, utilise: float, pourcentage: float}> $disques
      *        les disques au-dessus du seuil

@@ -822,7 +822,7 @@ return [
                     'file' => 'tests/Feature/Console/SurveillerDisqueTest.php',
                     'filter' => 'SurveillerDisqueTest',
                     'type' => 'feature',
-                    'count' => 9,
+                    'count' => 15,
                     'what' => "La commande disque:surveiller (toutes les 30 minutes) envoie un mail quand "
                         . "un disque du serveur dépasse 90 % : une fois, puis à chaque palier de 5 % et "
                         . "chaque jour tant qu'il reste plein. Le mail part même si le cache est en panne.",
@@ -836,7 +836,12 @@ return [
                         "Le code et storage/ sur le même disque ne font qu'une ligne dans le mail.",
                         "Cache illisible (No space left on device) : le mail part quand même.",
                         "Mail sans file d'attente ni vue Blade : Redis et la compilation des vues tombent avec le disque.",
-                        "Planifiée sans withoutOverlapping() : son verrou vit dans le cache.",
+                        "Planifiée sans withoutOverlapping() (son verrou vit dans le cache) et en arrière-plan, "
+                            . "pour ne pas attendre les tâches lentes de :00 et :30.",
+                        "Un seuil invalide (« abc », 0, 150), en option ou dans le .env, est refusé au lieu de "
+                            . "tomber à 0 % et d'alerter sur tout.",
+                        "Un envoi raté ou une mesure impossible passe par report() (Telescope, APM) : "
+                            . "une surveillance en panne ne reste plus muette.",
                         "Seuil, rappel et destinataires dans config/setbc.php (SETBC_DISQUE_SEUIL_ALERTE, "
                             . "SETBC_DISQUE_RAPPEL_HEURES, SETBC_MAIL_DISQUE_PRESQUE_PLEIN).",
                     ],

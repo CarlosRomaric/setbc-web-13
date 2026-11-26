@@ -37,13 +37,29 @@ class SurveillerDisque extends Command
 
     public function handle(EspaceDisque $espace): int
     {
-        $seuil = (float) ($this->option('seuil') ?? config('setbc.surveillance_disque.seuil', 90));
+        $seuil = $this->option('seuil') ?? config('setbc.surveillance_disque.seuil', 90);
+
+        // (float) 'abc' vaut 0 : une faute de frappe mettrait le seuil à 0 %
+        // et déclencherait une alerte sur n'importe quel disque.
+        if (! is_numeric($seuil) || $seuil < 1 || $seuil > 100) {
+            $this->error('Seuil invalide « ' . $seuil . ' » : un nombre entre 1 et 100 est attendu.');
+
+            return 1;
+        }
+
+        $seuil = (float) $seuil;
         $rappel = (int) config('setbc.surveillance_disque.rappel_heures', 24);
 
         $disques = $this->mesurer($espace);
 
         if (empty($disques)) {
-            $this->error('Aucun disque lisible.');
+            // Planifiée, la sortie console ne va nulle part : sans report(), une
+            // surveillance qui ne mesure rien (open_basedir, droits) resterait
+            // muette pour toujours. report() passe par Telescope et l'APM.
+            $message = 'Surveillance du disque impossible : aucun dossier lisible parmi '
+                . implode(', ', (array) config('setbc.surveillance_disque.chemins', []));
+            report(new \RuntimeException($message));
+            $this->error($message);
 
             return 1;
         }
@@ -97,6 +113,9 @@ class SurveillerDisque extends Command
                 new DisquePresquePleinMail(array_values($aSignaler), $seuil, gethostname() ?: 'inconnu')
             );
         } catch (\Throwable $e) {
+            // Même raison : sans report(), une alerte qui ne part plus (SES
+            // saturé, identifiants expirés) ne laisserait aucune trace.
+            report($e);
             $this->error('Échec de l\'envoi de l\'alerte : ' . $e->getMessage());
 
             return 1;
