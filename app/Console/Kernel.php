@@ -97,6 +97,11 @@ class Kernel extends ConsoleKernel
         // Exports que le mail n'a pas pu livrer : effacés à expiration (7 jours).
         $schedule->command('export-files:purge')->dailyAt('03:00');
 
+        // Alerte mail quand le disque dépasse 90 %. Volontairement SANS
+        // withoutOverlapping() : son verrou vit dans le cache, qui cesse
+        // d'écrire justement quand le disque est plein.
+        $schedule->command('disque:surveiller')->everyThirtyMinutes();
+
         // Journal monitoring_activities : efface au-delà d'un an, les plus
         // anciennes d'abord, plafonné par passage (voir la commande). La nuit,
         // quand il n'y a presque pas d'achats.
