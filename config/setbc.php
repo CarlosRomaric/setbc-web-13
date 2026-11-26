@@ -61,7 +61,7 @@ return [
         // (commande « disque:surveiller », voir « surveillance_disque » plus bas).
         'disque_presque_plein' => explode(',', env(
             'SETBC_MAIL_DISQUE_PRESQUE_PLEIN',
-            'c.nguetta@panelys.com'
+            'c.nguetta@push-ci.com,agbozia@push-ci.com,a.nadou@push-ci.com,i.fleifel@push-ci.com'
         )),
 
     ],
