@@ -7,6 +7,7 @@ use App\Services\Systeme\EspaceDisque;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -231,6 +232,119 @@ class SurveillerDisqueTest extends TestCase
         $this->artisan('disque:surveiller')->assertExitCode(1);
 
         Mail::assertNothingSent();
+    }
+
+    /**
+     * ANO-02 : la valeur passe par config/setbc.php, comme en vrai. Avant le
+     * correctif, ce fichier la convertissait en nombre : « 9O » devenait 9 %
+     * et « 22,5 » 22 %, sans aucun refus.
+     *
+     * @dataProvider valeursEnvInvalides
+     */
+    public function test_une_valeur_mal_saisie_dans_le_env_est_refusee_et_affichee_telle_quelle(
+        string $variable,
+        string $valeur
+    ): void {
+        $this->occupation['/code'] = 50;
+        $this->chargerConfigAvecEnv([$variable => $valeur]);
+
+        $this->assertSame(1, Artisan::call('disque:surveiller'));
+        $this->assertStringContainsString('« ' . $valeur . ' »', Artisan::output());
+
+        Mail::assertNothingSent();
+    }
+
+    public function valeursEnvInvalides(): array
+    {
+        return [
+            'seuil avec la lettre O' => ['SETBC_DISQUE_SEUIL_ALERTE', '9O'],
+            'seuil avec virgule décimale' => ['SETBC_DISQUE_SEUIL_ALERTE', '22,5'],
+            'seuil en toutes lettres' => ['SETBC_DISQUE_SEUIL_ALERTE', 'quatre-vingt-dix'],
+            'rappel illisible (valait 0 h : un mail toutes les 30 min)' => ['SETBC_DISQUE_RAPPEL_HEURES', 'abc'],
+            'rappel à zéro' => ['SETBC_DISQUE_RAPPEL_HEURES', '0'],
+            'rappel décimal' => ['SETBC_DISQUE_RAPPEL_HEURES', '1.5'],
+        ];
+    }
+
+    public function test_des_valeurs_correctes_du_env_sont_appliquees(): void
+    {
+        $this->occupation['/code'] = 91;
+        $this->chargerConfigAvecEnv(['SETBC_DISQUE_SEUIL_ALERTE' => '92.5', 'SETBC_DISQUE_RAPPEL_HEURES' => '12']);
+
+        $this->surveiller();
+        Mail::assertNothingSent(); // 91 % < 92,5 %
+
+        $this->occupation['/code'] = 93;
+        $this->surveiller();
+        $this->travel(12)->hours();
+        $this->surveiller();
+
+        Mail::assertSent(DisquePresquePleinMail::class, 2); // alerte, puis rappel à 12 h
+    }
+
+    public function test_sans_variable_dans_le_env_les_valeurs_par_defaut_s_appliquent(): void
+    {
+        $this->chargerConfigAvecEnv([]);
+
+        $this->assertEquals(90, config('setbc.surveillance_disque.seuil'));
+        $this->assertEquals(24, config('setbc.surveillance_disque.rappel_heures'));
+    }
+
+    /**
+     * ANO-01 : sur téléphone, le tableau à quatre colonnes débordait et cachait
+     * l'espace libre. Les chiffres de l'urgence viennent maintenant avant le
+     * chemin, qui peut aller à la ligne.
+     */
+    public function test_le_mail_montre_l_urgence_avant_le_chemin_sans_tableau_qui_deborde(): void
+    {
+        $this->occupation['/code'] = 96;
+
+        $this->surveiller();
+
+        Mail::assertSent(DisquePresquePleinMail::class, function (DisquePresquePleinMail $mail) {
+            $mail->build();
+            $html = (string) (fn () => $this->html)->call($mail);
+
+            $pourcentage = strpos($html, '96,0 % occupé');
+            $libre = strpos($html, '20,00 Go libres');
+            $chemin = strpos($html, '/code');
+
+            return ! str_contains($html, '<table')
+                && $pourcentage !== false && $libre !== false && $chemin !== false
+                && $pourcentage < $chemin && $libre < $chemin
+                && str_contains($html, 'word-break:break-all">/code')
+                && str_contains($html, '#dc3545'); // rouge à partir de 95 %
+        });
+    }
+
+    /** Recharge config/setbc.php comme au démarrage, avec ces variables d'environnement. */
+    private function chargerConfigAvecEnv(array $variables): void
+    {
+        foreach (['SETBC_DISQUE_SEUIL_ALERTE', 'SETBC_DISQUE_RAPPEL_HEURES'] as $nom) {
+            $this->definirEnv($nom, $variables[$nom] ?? null);
+        }
+
+        $notifications = config('setbc.notifications');
+        config(['setbc' => require config_path('setbc.php')]);
+        config(['setbc.notifications' => $notifications, 'setbc.surveillance_disque.chemins' => ['/code']]);
+
+        $this->beforeApplicationDestroyed(function () {
+            $this->definirEnv('SETBC_DISQUE_SEUIL_ALERTE', null);
+            $this->definirEnv('SETBC_DISQUE_RAPPEL_HEURES', null);
+        });
+    }
+
+    private function definirEnv(string $nom, ?string $valeur): void
+    {
+        if ($valeur === null) {
+            putenv($nom);
+            unset($_ENV[$nom], $_SERVER[$nom]);
+
+            return;
+        }
+
+        putenv($nom . '=' . $valeur);
+        $_ENV[$nom] = $_SERVER[$nom] = $valeur;
     }
 
     public function test_un_envoi_rate_est_signale_et_retente_au_passage_suivant(): void

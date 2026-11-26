@@ -48,7 +48,20 @@ class SurveillerDisque extends Command
         }
 
         $seuil = (float) $seuil;
-        $rappel = (int) config('setbc.surveillance_disque.rappel_heures', 24);
+
+        // Même piège : (int) 'abc' vaut 0, soit un mail toutes les 30 minutes.
+        $rappel = filter_var(
+            config('setbc.surveillance_disque.rappel_heures', 24),
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]]
+        );
+
+        if ($rappel === false) {
+            $this->error('Délai de rappel invalide « ' . config('setbc.surveillance_disque.rappel_heures')
+                . ' » : un nombre entier d\'heures, au moins 1, est attendu.');
+
+            return 1;
+        }
 
         $disques = $this->mesurer($espace);
 

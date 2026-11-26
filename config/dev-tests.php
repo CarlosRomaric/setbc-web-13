@@ -822,7 +822,7 @@ return [
                     'file' => 'tests/Feature/Console/SurveillerDisqueTest.php',
                     'filter' => 'SurveillerDisqueTest',
                     'type' => 'feature',
-                    'count' => 15,
+                    'count' => 24,
                     'what' => "La commande disque:surveiller (toutes les 30 minutes) envoie un mail quand "
                         . "un disque du serveur dépasse 90 % : une fois, puis à chaque palier de 5 % et "
                         . "chaque jour tant qu'il reste plein. Le mail part même si le cache est en panne.",
@@ -842,6 +842,11 @@ return [
                             . "tomber à 0 % et d'alerter sur tout.",
                         "Un envoi raté ou une mesure impossible passe par report() (Telescope, APM) : "
                             . "une surveillance en panne ne reste plus muette.",
+                        "Recette du 2026-11-26 (ANO-02) : « 9O » dans le .env devenait un seuil de 9 % et "
+                            . "« abc » un rappel de 0 h (un mail toutes les 30 min). config/setbc.php ne convertit "
+                            . "plus : la commande refuse la valeur et l'affiche telle quelle.",
+                        "Recette du 2026-11-26 (ANO-01) : sur téléphone, le tableau du mail cachait l'espace "
+                            . "libre. Le pourcentage et l'espace libre passent avant le chemin, qui va à la ligne.",
                         "Seuil, rappel et destinataires dans config/setbc.php (SETBC_DISQUE_SEUIL_ALERTE, "
                             . "SETBC_DISQUE_RAPPEL_HEURES, SETBC_MAIL_DISQUE_PRESQUE_PLEIN).",
                     ],

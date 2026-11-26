@@ -49,33 +49,31 @@ class DisquePresquePleinMail extends Mailable
     {
         $e = fn ($texte) => htmlspecialchars((string) $texte, ENT_QUOTES, 'UTF-8');
 
-        $lignes = '';
+        // Un bloc par disque, pas un tableau : sur téléphone, un tableau à quatre
+        // colonnes débordait (le chemin ne peut pas aller à la ligne) et cachait
+        // l'espace libre. Les deux chiffres qui décident de l'urgence viennent
+        // en premier ; le chemin, en dessous, peut se couper n'importe où.
+        $blocs = '';
         foreach ($this->disques as $disque) {
             $couleur = $disque['pourcentage'] >= 95 ? '#dc3545' : '#fd7e14';
-            $lignes .= '<tr>'
-                . '<td style="padding:6px 10px;border:1px solid #ddd">' . $e($disque['chemin']) . '</td>'
-                . '<td style="padding:6px 10px;border:1px solid #ddd;color:' . $couleur . ';font-weight:bold">'
-                . $e($this->nombre($disque['pourcentage'])) . ' %</td>'
-                . '<td style="padding:6px 10px;border:1px solid #ddd">' . $e($this->taille($disque['libre'])) . '</td>'
-                . '<td style="padding:6px 10px;border:1px solid #ddd">' . $e($this->taille($disque['total'])) . '</td>'
-                . '</tr>';
+            $blocs .= '<div style="border-left:4px solid ' . $couleur . ';background:#f8f8f8;padding:8px 12px;margin:0 0 10px">'
+                . '<div style="font-size:20px;font-weight:bold;color:' . $couleur . '">'
+                . $e($this->nombre($disque['pourcentage'])) . ' % occupé</div>'
+                . '<div><strong>' . $e($this->taille($disque['libre'])) . ' libres</strong> sur '
+                . $e($this->taille($disque['total'])) . '</div>'
+                . '<div style="color:#777;font-size:12px;word-break:break-all">' . $e($disque['chemin']) . '</div>'
+                . '</div>';
         }
 
         return '<div style="font-family:Arial,sans-serif;font-size:14px;color:#222">'
             . '<p>Bonjour,</p>'
             . '<p>Sur le serveur <strong>' . $e($this->serveur) . '</strong> (' . $e(config('app.url')) . '), '
             . 'l\'espace disque a dépassé le seuil d\'alerte de <strong>' . $e($this->nombre($this->seuil)) . ' %</strong>.</p>'
-            . '<table style="border-collapse:collapse">'
-            . '<tr style="background:#f4f4f4">'
-            . '<th style="padding:6px 10px;border:1px solid #ddd;text-align:left">Dossier</th>'
-            . '<th style="padding:6px 10px;border:1px solid #ddd;text-align:left">Occupé</th>'
-            . '<th style="padding:6px 10px;border:1px solid #ddd;text-align:left">Libre</th>'
-            . '<th style="padding:6px 10px;border:1px solid #ddd;text-align:left">Total</th>'
-            . '</tr>' . $lignes . '</table>'
+            . $blocs
             . '<p><strong>Ce qui s\'arrête quand le disque est plein :</strong> sessions (déconnexions, erreurs 419), '
             . 'cache et tâches planifiées (statuts des paiements producteurs), pages (vues non compilées), '
             . 'exports Excel et ZIP, envois de pièces, journaux.</p>'
-            . '<p><strong>À regarder en premier :</strong> <code>du -sh ' . $e(storage_path()) . '/* | sort -h</code> '
+            . '<p><strong>À regarder en premier :</strong> <code style="word-break:break-all">du -sh ' . $e(storage_path()) . '/* | sort -h</code> '
             . '(journaux, ZIP, exports, sauvegardes).</p>'
             . '<p style="color:#777;font-size:12px">Alerte automatique (commande « disque:surveiller »). '
             . 'Elle est renvoyée chaque jour tant que le disque reste au-dessus du seuil, '

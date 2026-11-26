@@ -82,8 +82,11 @@ return [
     */
 
     'surveillance_disque' => [
-        'seuil' => (float) env('SETBC_DISQUE_SEUIL_ALERTE', 90),
-        'rappel_heures' => (int) env('SETBC_DISQUE_RAPPEL_HEURES', 24),
+        // ⚠️ Pas de (float) ni de (int) ici : « 9O » deviendrait 9 et « abc » 0
+        // sans que personne ne le voie. La valeur brute est vérifiée par la
+        // commande, qui refuse tout ce qui n'est pas un nombre propre.
+        'seuil' => env('SETBC_DISQUE_SEUIL_ALERTE', 90),
+        'rappel_heures' => env('SETBC_DISQUE_RAPPEL_HEURES', 24),
         // Un seul mail par disque physique, même si plusieurs dossiers y sont.
         'chemins' => [base_path(), storage_path()],
     ],
