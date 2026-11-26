@@ -49,6 +49,14 @@ class ClotureChargement
 {
     public const STATUT_TERMINE = 'Terminé';
 
+    /**
+     * Le 19/11/2026, deux mises en pause du même chargement, relâchées en même
+     * temps qu'un scan, ont été victimes d'un deadlock (40001) et le TPE a reçu
+     * une 500. SQL Server a déjà annulé la transaction : DB::transaction la
+     * rejoue en entier (le Redis n'est touché qu'après le commit).
+     */
+    private const ESSAIS_SUR_INTERBLOCAGE = 3;
+
     /** @var SealedUsage */
     private $sealedUsage;
 
@@ -88,7 +96,7 @@ class ClotureChargement
             $chargement->save();
 
             return ['chargement' => $chargement, 'deja_termine' => false, 'rattrapes' => $rattrapes, 'ignores' => $ignores];
-        });
+        }, self::ESSAIS_SUR_INTERBLOCAGE);
 
         // Les scans sans référence de chargement ; StoreChargementJob la vidait aussi.
         Redis::del('mag:' . $magasinier->id);

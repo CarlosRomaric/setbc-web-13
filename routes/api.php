@@ -141,7 +141,7 @@ Route::prefix('v1/')->group(function () {
     Route::get('purchases', [PurchaseController::class, 'index']);
     Route::middleware('custom_rate_limiter_sync')->post('purchase/store', [PurchaseController::class, 'store']); //TOMIGRATE
     Route::post('/purchase', [PurchaseController::class, 'update']);
-    Route::middleware('custom_rate_limiter_dv')->post('depotvente/store', [DepotventeController::class, 'store']);
+    Route::middleware(['push.payments.dv', 'custom_rate_limiter_dv'])->post('depotvente/store', [DepotventeController::class, 'store']);
     Route::post('depotvente/sms', [DepotventeController::class, 'storeFromSms']);
     Route::get('depotvente/limite', [DepotventeController::class, 'limite']);
     Route::get('depotvente', [DepotventeController::class, 'index']);

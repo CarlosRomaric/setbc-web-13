@@ -32,9 +32,11 @@ use Illuminate\Support\Facades\Redis;
 use App\Jobs\ProcessPurchaseVerification;
 use Illuminate\Database\Eloquent\Builder;
 use Panelys\Push\Facades\Push as PanelysPush;
+use App\Services\Push\PushPaymentSwitch;
 use App\Http\Requests\API\PurchaseVerificationRequest;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\DuplicateSealedMail;
+use App\Support\Interblocage;
 
 class PurchaseController extends Controller
 {
@@ -526,7 +528,15 @@ class PurchaseController extends Controller
         isset($metadata->purchase_items) && is_array($metadata->purchase_items) && array_map(fn($item) => [$item->created_at = Carbon::now()->format('Ymd H:i:s'), $item->updated_at = Carbon::now()->format('Ymd H:i:s')], $metadata->purchase_items);
         $metadata = json_encode($metadata);
 
-        if ($isMobileMoney) {
+        // Paiements Push coupés depuis le portail développeur : tout ce qui
+        // devait passer par Push (carte en total ou mixte, Mobile Money) échoue
+        // sans appeler Panelys et part dans paiement_failed, relançable une fois
+        // les paiements rétablis. Un achat tout en espèces n'est pas concerné.
+        $bloqueParInterrupteur = ($isMobileMoney || $amountPush > 0) && PushPaymentSwitch::isDisabled();
+
+        if ($bloqueParInterrupteur) {
+            $result = PushPaymentSwitch::failureResult();
+        } elseif ($isMobileMoney) {
             // ACHAT MOBILE MONEY : dépôt sur le compte push du producteur PUIS
             // transfert Mobile Money automatique, via l'API partenaire Panelys
             // (parcours interop « farmer payout » : dépôt par matricule + cash-out
@@ -741,7 +751,9 @@ class PurchaseController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Echec de paiement, la pesée a bien été enregistrée. Veuillez réessayer le paiement dans le menu <<Paiement en attente.>>',
+                'message' => $bloqueParInterrupteur
+                    ? PushPaymentSwitch::MESSAGE . ' La pesée a bien été enregistrée. Vous pourrez relancer le paiement dans le menu <<Paiement en attente>> une fois les paiements rétablis.'
+                    : 'Echec de paiement, la pesée a bien été enregistrée. Veuillez réessayer le paiement dans le menu <<Paiement en attente.>>',
                 'data' => Purchase::with('farmer', 'user', 'purchaseItems', 'year.speculation')
                     ->where('id', '=', $purchase->id)
                     ->first(),
@@ -1100,12 +1112,19 @@ class PurchaseController extends Controller
 
                 ]);
             }
+        } elseif (PushPaymentSwitch::isDisabled()) {
+            // Paiements Push coupés : même chemin qu'un transfert refusé
+            // (paiement_failed, achat IMPAYE), sans appeler Panelys.
+            $result = PushPaymentSwitch::failureResult();
         } else {
             try {
                 $result = PanelysPush::transferByMatricule($amountPush, $posId, $senderNumber, $farmer->identifier, $reference);
             } catch (Exception $e) {
                 $errorReason = $e->getMessage();
             }
+        }
+
+        if (is_null($purchaseSms)) {
 
             if (is_array($result) && $result['success']) {
                 $reference = $result['data']['transactionId'];
@@ -1145,10 +1164,17 @@ class PurchaseController extends Controller
                     'user_id' => $user->id
                 ]);
 
+                // quantity, user_id et year_id sont NOT NULL dans purchase_sms :
+                // sans eux l'insertion levait une erreur APRÈS l'écriture de
+                // paiement_failed, et l'achat restait au statut NULL (500 au mobile).
                 PurchaseSms::create([
                     'reference' => $reference,
                     'purchase_id' => $purchase->id,
-                    'status' => 'EN ATTENTE'
+                    'status' => 'EN ATTENTE',
+                    'amount_push' => $amountPush,
+                    'quantity' => (int) $quantity,
+                    'user_id' => $user->id,
+                    'year_id' => $year->id,
                 ]);
 
                 Purchase::find($purchase->id)->update(['status' => 'IMPAYE', 'updated_at' => Carbon::now()->format('Ymd H:i:s')]);
@@ -1353,9 +1379,12 @@ class PurchaseController extends Controller
                 // Log::info("sealeds: " . json_encode($sealeds));
                 $itemsWeight = PurchaseItem::whereIn('code', $sealeds)->sum('weight');
 
-                $scelle = PurchaseItem::where('code', $code)->first();
+                // Poids du sac = somme de TOUS les achats de ce scellé (demi-sac).
+                // Avant le 24/11/2026, seul le premier achat trouvé était retenu :
+                // CHRG-79-00017387-23-25 enregistré 435,5 kg trop léger.
+                $poidsDuSac = round((float) $lignesDuScelle->poids, 2);
 
-                $itemsWeight += $scelle->weight;
+                $itemsWeight += $poidsDuSac;
                 //update the if statement to check if the item weight if less than by 10% or greater than by 10% or equal than the quantity pass
 
                 $totalWeight = $chargement->quantity;
@@ -1370,9 +1399,13 @@ class PurchaseController extends Controller
                     // Log::info("inside if statement");
                     Redis::zadd('chrg:' . request()->get('reference'), $code, $code);
                     $chargement->status = "Démarré";
-                    $chargement->save();
-
-                    $chargement->update(['status' => 'Démarré']);
+                    // Deadlock (40001) le 19/11/2026 sur cet UPDATE, entre ce
+                    // scan et deux pauses du même chargement : le scellé était
+                    // déjà dans le zset Redis mais pas en base, et le TPE
+                    // recevait une 500. Requête autonome : on la rejoue.
+                    Interblocage::rejouer(function () use ($chargement) {
+                        $chargement->save();
+                    });
 
 
 
@@ -1381,7 +1414,7 @@ class PurchaseController extends Controller
                         $chargementItem->chargement_id = $chargement->id;
                         $chargementItem->storage_id = $chargement->storages->first()->id;
                         $chargementItem->user_id = auth()->user()->id;
-                        $chargementItem->weight = $scelle->weight;
+                        $chargementItem->weight = $poidsDuSac;
                         $chargementItem->sealed_id = $sealed->id;
                         $chargementItem->save();
                     } catch (\Illuminate\Database\QueryException $e) {

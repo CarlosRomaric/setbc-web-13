@@ -165,6 +165,45 @@ class Farmer extends Model
             ->where('phone', '<>', '');
     }
 
+    /**
+     * Statut kyc déduit d'une ligne du fichier clients de PUSH : groupe 1 = KYC
+     * complet ('1'), tout autre groupe = carte active plafonnée ('0') ; sans
+     * groupe, on retombe sur is_verified (null = fiche non vérifiée, '-1').
+     */
+    public static function kycDepuisLignePush($ligne): string
+    {
+        if (!is_null($ligne->customer_group_id ?? null)) {
+            return $ligne->customer_group_id == 1 ? '1' : '0';
+        }
+        // Même ordre de comparaison qu'avant (null == 0 vaut vrai en PHP).
+        $verifie = $ligne->is_verified ?? null;
+        if ($verifie == 0) {
+            return '0';
+        }
+        return $verifie == 1 ? '1' : '-1';
+    }
+
+    /**
+     * Le kyc à garder quand la synchro PUSH repasse sur une fiche existante :
+     * jamais plus bas qu'une carte déjà connue ('0', '1', ...). Une fiche
+     * pré-enregistrée ('-2'), non vérifiée ('-1') ou illisible ('(NULL)') prend
+     * la valeur de PUSH.
+     *
+     * ⚠️ La synchro ne RÉTROGRADE jamais une carte déplafonnée ('1' ou plus) :
+     * le fichier de PUSH classe hors du groupe 1 des cartes que PUSH plafonne
+     * pourtant à 15 M, et chaque synchro remettait à 0 (200 000 F) les cartes
+     * déplafonnées sur SNT — 12 478 fiches le 21/11/2026. Une baisse légitime
+     * passe par /api/v1/update-farmer-kyc, pas par ce fichier.
+     */
+    public static function kycApresSynchroPush($actuel, string $push): string
+    {
+        $actuel = is_null($actuel) ? '' : trim((string) $actuel);
+        if (is_numeric($actuel) && (int) $actuel >= 0 && (int) $push < (int) $actuel) {
+            return $actuel;
+        }
+        return $push;
+    }
+
     public function isPreRegistered(): bool
     {
         return (string) $this->kyc === self::KYC_PRE_ENREGISTRE;

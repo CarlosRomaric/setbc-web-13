@@ -8,6 +8,8 @@ use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Panelys\Push\Facades\Push as PanelysPush;
 use Illuminate\Support\Facades\DB;
+use App\Services\Push\PushPaymentSwitch;
+use Exception;
 use Log;
 use Carbon\Carbon;
 
@@ -212,11 +214,37 @@ class PaiementDepotVente extends ModalComponent
         }
     }
 
+    /**
+     * Paiements Push coupés depuis le portail développeur : le règlement d'un
+     * dépôt-vente est refusé, sans rien écrire dans paiement_failed (il n'y a
+     * pas de paiement en échec, seulement une opération refusée).
+     */
+    private function refuserSiPaiementsPushCoupes(): bool
+    {
+        if (PushPaymentSwitch::isEnabled()) {
+            return false;
+        }
+
+        $this->awaitingConfirmation = false;
+        $this->alert('error', PushPaymentSwitch::MESSAGE . ' Le règlement des dépôts-ventes est indisponible.', [
+            'position' => 'center',
+            'timer'    => 10000,
+        ]);
+
+        return true;
+    }
+
     public function denied()
     {
         // La confirmation est levée : le formulaire redevient actif (le spinner
         // de chargement prend le relais pendant le virement).
         $this->awaitingConfirmation = false;
+
+        // Revérifié ici et pas seulement dans save() : l'interrupteur a pu être
+        // coupé pendant que la confirmation était affichée.
+        if ($this->refuserSiPaiementsPushCoupes()) {
+            return;
+        }
 
         // Sécurité : denied() ne doit jamais s'exécuter sans des montants
         // validés au préalable par save().
@@ -450,6 +478,10 @@ class PaiementDepotVente extends ModalComponent
 
     public function save()
     {
+        if ($this->refuserSiPaiementsPushCoupes()) {
+            return;
+        }
+
         if (is_null($this->cashAmount)) {
             $this->cashAmount = 0;
         }
@@ -519,6 +551,7 @@ class PaiementDepotVente extends ModalComponent
             'isValidateDisabled'  => $soldeInsuffisant || $cardBelowMin,
             'soldeInsuffisant'    => $soldeInsuffisant,
             'cardBelowMin'        => $cardBelowMin,
+            'pushPaymentsDisabled' => PushPaymentSwitch::isDisabled(),
         ];
         return view('livewire.depot-vente.paiement-depot-vente', $data);
     }

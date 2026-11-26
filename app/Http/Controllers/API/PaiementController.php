@@ -13,6 +13,7 @@ use App\Models\PurchaseSms;
 use Carbon\Carbon;
 use Exception;
 use Panelys\Push\Facades\Push as PanelysPush;
+use App\Services\Push\PushPaymentSwitch;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -34,10 +35,24 @@ class PaiementController extends Controller
      */
     public function failed(Request $request)
     {
-        $data = PaiementFailed::with('purchase.purchaseItems', 'purchase.user', 'purchase.year.speculation', 'purchase.farmer')->where('user_id', '=', auth()->user()->id)
-            ->isUnPaid()
-            ->orderBy('created_at')
-            ->get();
+        $query = PaiementFailed::with('purchase.purchaseItems', 'purchase.user', 'purchase.year.speculation', 'purchase.farmer')->where('user_id', '=', auth()->user()->id)
+            ->isUnPaid();
+
+        /**
+         * ⚠️ ON NE MONTRE QUE LES 2 DERNIERS PAIEMENTS EN ATTENTE.
+         *
+         * Le mobile bloque le bouton « Achat » au-delà de 5 paiements en
+         * attente : quand Push échoue en série (coupure décidée au portail
+         * développeur ou panne de Push), le délégué ne pourrait plus
+         * travailler. On ne renvoie donc que les 2 plus récents, que les
+         * paiements soient coupés ou non ; les autres restent en base
+         * (IMPAYE) et visibles au back-office.
+         */
+        $data = $query->orderByDesc('created_at')
+            ->limit(PushPaymentSwitch::PENDING_VISIBLE)
+            ->get()
+            ->sortBy('created_at')
+            ->values();
 
         foreach ($data as $record) {
             // Loop through each purchase item and assign the amount_push value to the amount key
@@ -178,6 +193,20 @@ class PaiementController extends Controller
         }
 
         $estMobileMoney = $purchase && $purchase->gateway === Purchase::GATEWAY_MOBILE_MONEY;
+
+        /**
+         * Paiements Push coupés depuis le portail développeur : la relance
+         * échoue sans appeler Panelys. La ligne paiement_failed est laissée
+         * telle quelle — le paiement reste « en attente » et pourra être
+         * relancé une fois les paiements rétablis. 400 et non 503 : le mobile
+         * traite un 5xx comme une panne passagère et recommence en boucle.
+         */
+        if (($estMobileMoney || $amount > 0) && PushPaymentSwitch::isDisabled()) {
+            return response()->json([
+                'success' => false,
+                'message' => PushPaymentSwitch::MESSAGE . ' Le paiement reste en attente : relancez-le une fois les paiements rétablis.',
+            ], 400);
+        }
 
         if ($estMobileMoney) {
             /**

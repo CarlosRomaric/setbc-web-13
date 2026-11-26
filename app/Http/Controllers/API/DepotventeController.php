@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 
 use App\Services\Sealed\SealedFormatPolicy;
 use App\Http\Controllers\Controller;
+use App\Services\Push\PushPaymentSwitch;
 use Illuminate\Http\Request;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
@@ -45,9 +46,16 @@ class DepotventeController extends Controller
             ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
             ->sum('purchase_items.weight');
 
+        // Paiements Push coupés (portail développeur) : plus aucun dépôt-vente
+        // possible, le reste affiché tombe à zéro. La création elle-même est
+        // refusée par le middleware push.payments.dv.
+        $pushPaymentsEnabled = PushPaymentSwitch::isEnabled();
+
         return response()->json([
             'depotVentesUtilise' => $utilise,
-            'depotVentesRestant' => 40000 - $utilise
+            'depotVentesRestant' => $pushPaymentsEnabled ? 40000 - $utilise : 0,
+            'pushPaymentsEnabled' => $pushPaymentsEnabled,
+            'message' => $pushPaymentsEnabled ? null : PushPaymentSwitch::MESSAGE,
         ]);
     }
 

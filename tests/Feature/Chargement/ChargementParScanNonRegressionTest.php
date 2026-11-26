@@ -128,6 +128,24 @@ class ChargementParScanNonRegressionTest extends TestCase
         $this->assertSame(['07242500000421'], $this->codesDuChargement($aScanner));
     }
 
+    /**
+     * CHRG-79-00017387-23-25 (SC040018, 23/11/2026) : un demi-sac de 3 achats
+     * (33 + 19 + 23 kg) était enregistré à 19 kg — le premier achat trouvé.
+     */
+    public function test_un_demi_sac_est_enregistre_au_poids_cumule_de_ses_achats(): void
+    {
+        $this->acheter($this->delegueA, ['07242500000451' => 33]);
+        $this->acheter($this->delegueA, ['07242500000451' => 19]);
+        $this->acheter($this->delegueA, ['07242500000451' => 23.5]);
+        $aScanner = $this->chargementScanne([], 'En attente');
+
+        $reponse = $this->scanner($this->compte('MAGASINIER', $this->coop), $aScanner, '07242500000451');
+
+        $this->assertSame(200, $reponse->getStatusCode());
+        $this->assertEqualsWithDelta(75.5, (float) ChargementItem::where('chargement_id', $aScanner->id)->sum('weight'), 0.001);
+        $this->assertSame(1, ChargementItem::where('chargement_id', $aScanner->id)->count());
+    }
+
     public function test_un_scelle_sur_plusieurs_achats_au_dela_de_110_kg_est_rejete(): void
     {
         $this->acheter($this->delegueA, ['07242500000431' => 60]);

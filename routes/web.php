@@ -615,6 +615,10 @@
         Route::get('/developer/zip/output', [\App\Http\Controllers\DeveloperController::class, 'getZipOutput'])->name('developer.zip.output');
         Route::get('/developer/system-info', [\App\Http\Controllers\DeveloperController::class, 'getSystemInfo'])->name('developer.system.info');
 
+        // Interrupteur des paiements Push (rôle « developer », vérifié dans le
+        // contrôleur) : coupé, tout paiement Push échoue et le dépôt-vente est bloqué.
+        Route::post('/developer/push-payments', [\App\Http\Controllers\PushPaymentSwitchController::class, 'update'])->name('developer.push-payments.update');
+
         // Lanceur de tests (rôle « developer » + interdit en production, cf. TestRunnerController)
         Route::get('/developer/tests', [\App\Http\Controllers\TestRunnerController::class, 'index'])->name('developer.tests');
         Route::post('/developer/tests/run', [\App\Http\Controllers\TestRunnerController::class, 'run'])->name('developer.tests.run');
