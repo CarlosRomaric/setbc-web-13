@@ -84,6 +84,23 @@ class ZipItemsCommandTest extends TestCase
     }
 
     /** @test */
+    public function chaque_sac_porte_la_certification_de_son_achat()
+    {
+        $certifie = Purchase::factory()->byUser($this->delegue)->create(['certifications' => 'RAINFOREST']);
+        $this->sac($certifie, 'CODE-R', 50);
+
+        $sansCertification = Purchase::factory()->byUser($this->delegue)->create(['certifications' => null]);
+        $this->sac($sansCertification, 'CODE-N', 40);
+
+        $this->artisan('zip:items', ['--coop' => $this->coop->reference])->assertExitCode(0);
+
+        $parCode = collect($this->lignesDuZip())->keyBy('code');
+        $this->assertSame('RAINFOREST', $parCode['CODE-R']['certification']);
+        $this->assertArrayHasKey('certification', $parCode['CODE-N'], 'le champ existe même vide');
+        $this->assertNull($parCode['CODE-N']['certification']);
+    }
+
+    /** @test */
     public function since_restreint_les_sacs_exportes_mais_pas_le_poids_total()
     {
         $achat = Purchase::factory()->byUser($this->delegue)->create();

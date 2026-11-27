@@ -4,7 +4,6 @@ namespace App\Services\Signup;
 
 use App\Models\Agribusiness;
 use App\Models\AgribusinessSign;
-use App\Models\User;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use RuntimeException;
@@ -131,25 +130,20 @@ class CooperativeSignupService
      *
      * ⚠️ L'échec n'interrompt PAS le processus, et c'est volontaire : la demande
      * est déjà écrite, elle ne doit pas être perdue parce que Panelys est
-     * momentanément injoignable. Le back-office dispose de l'action Nova
-     * « ReplayCreationCooperative » exactement pour rejouer cet appel.
+     * momentanément injoignable ou la refuse. Le back-office dispose de l'action
+     * Nova « ReplayCreationCooperative » exactement pour rejouer cet appel, et
+     * elle affiche la réponse de Panelys.
      *
-     * Sans ce try/catch, une coupure réseau chez Panelys ferait remonter une
-     * exception jusqu'à l'utilisateur APRÈS que sa demande a été enregistrée : il
-     * verrait une erreur, recommencerait, et se heurterait alors au contrôle
+     * Si l'envoi levait une exception, une coupure réseau chez Panelys
+     * remonterait jusqu'à l'utilisateur APRÈS que sa demande a été enregistrée :
+     * il verrait une erreur, recommencerait, et se heurterait alors au contrôle
      * d'unicité. Le pire des deux mondes.
      */
     private function pousserVersPanelys(AgribusinessSign $agribusiness_sign): void
     {
-        try {
-            $user = new User;
-            AgribusinessSign::post($user->token(), $agribusiness_sign);
-        } catch (\Throwable $e) {
-            Log::error('Demande coopérative : appel initCoopCreation en échec', [
-                'matricule' => $agribusiness_sign->matricule,
-                'erreur' => $e->getMessage(),
-            ]);
-        }
+        // EnvoiDemandePush ne lève pas d'exception et journalise lui-même un
+        // refus de Panelys (Log::error avec la réponse reçue).
+        app(EnvoiDemandePush::class)->envoyer($agribusiness_sign);
     }
 
     /**
