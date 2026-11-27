@@ -39,24 +39,20 @@ class PaiementController extends Controller
             ->isUnPaid();
 
         /**
-         * ⚠️ PAIEMENTS PUSH COUPÉS : ON NE MONTRE QUE LES 2 DERNIERS.
+         * ⚠️ ON NE MONTRE QUE LES 2 DERNIERS PAIEMENTS EN ATTENTE.
          *
          * Le mobile bloque le bouton « Achat » au-delà de 5 paiements en
-         * attente. Pendant une coupure, chaque achat carte part en échec : en
-         * cinq achats, le délégué ne pourrait plus travailler. On ne renvoie
-         * donc que les 2 plus récents ; les autres restent en base (IMPAYE),
-         * visibles au back-office, et réapparaissent sur le mobile dès que les
-         * paiements sont rétablis.
+         * attente : quand Push échoue en série (coupure décidée au portail
+         * développeur ou panne de Push), le délégué ne pourrait plus
+         * travailler. On ne renvoie donc que les 2 plus récents, que les
+         * paiements soient coupés ou non ; les autres restent en base
+         * (IMPAYE) et visibles au back-office.
          */
-        if (PushPaymentSwitch::isDisabled()) {
-            $data = $query->orderByDesc('created_at')
-                ->limit(PushPaymentSwitch::PENDING_VISIBLE_WHEN_DISABLED)
-                ->get()
-                ->sortBy('created_at')
-                ->values();
-        } else {
-            $data = $query->orderBy('created_at')->get();
-        }
+        $data = $query->orderByDesc('created_at')
+            ->limit(PushPaymentSwitch::PENDING_VISIBLE)
+            ->get()
+            ->sortBy('created_at')
+            ->values();
 
         foreach ($data as $record) {
             // Loop through each purchase item and assign the amount_push value to the amount key

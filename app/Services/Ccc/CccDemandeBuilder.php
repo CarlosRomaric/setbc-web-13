@@ -401,13 +401,11 @@ class CccDemandeBuilder
     /**
      * Nettoie un texte libre venu du Conseil, et le tronque.
      *
-     * ⚠️ CE NETTOYAGE N'EST PAS COSMÉTIQUE. AgribusinessSign::post construit le
-     * corps JSON envoyé à Panelys PAR CONCATÉNATION DE CHAÎNES, sans échappement.
-     * Une guillemet double, un antislash ou un retour à la ligne dans un nom de
-     * coopérative produirait un JSON invalide, et l'appel échouerait en silence.
-     *
-     * Les champs saisis au formulaire sont relativement propres ; ceux d'un
-     * référentiel rempli à la main sur des années le sont beaucoup moins.
+     * Historiquement, ce nettoyage protégeait l'envoi à Panelys, qui construisait
+     * son JSON par concaténation de chaînes : une guillemet double, un antislash
+     * ou un retour à la ligne le rendaient invalide. EnvoiDemandePush échappe
+     * désormais correctement ; on garde le nettoyage pour avoir des noms propres
+     * en base (un référentiel rempli à la main sur des années ne l'est pas).
      */
     private function assainir(string $texte, int $longueurMax): string
     {

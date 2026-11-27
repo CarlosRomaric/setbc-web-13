@@ -114,6 +114,9 @@ class CreatePurchaseItemZipByCooperative extends Command
                 'purchase_items.purchase_id',
                 'purchases.year_id',
                 'purchases.type',
+                // Certification déclarée par le mobile à l'achat (texte libre :
+                // RAINFOREST, ORDINAIRE…), null pour les anciens achats sans valeur.
+                'purchases.certifications as certification',
                 'years.name as year_name',
                 'speculations.speculation_name',
                 DB::raw("CASE WHEN ci.id IS NOT NULL THEN N'chargé' ELSE N'non chargé' END AS chargement_status")

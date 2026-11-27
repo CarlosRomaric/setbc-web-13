@@ -188,31 +188,12 @@ class ProcessFarmerSync implements ShouldQueue
             $farmer->delegation = $delegations[$delegationKey] ?? null;
             $farmer->departement = $delegations[$delegationKey] ?? null;
 
-            if (!is_null($rowObject->customer_group_id)) {
-                $farmer->kyc = $rowObject->customer_group_id == 1 ? 1 : 0;
-            } else {
-                if ($rowObject->is_verified == 0) {
-                    $farmer->kyc = 0;
-                } elseif ($rowObject->is_verified == 1) {
-                    $farmer->kyc = 1;
-                } elseif (is_null($rowObject->is_verified)) {
-                    $farmer->kyc = -1;
-                }
-            }
+            $farmer->kyc = Farmer::kycDepuisLignePush($rowObject);
 
             $farmer->save();
         } else {
-            if (!is_null($rowObject->customer_group_id)) {
-                $farmer->kyc = $rowObject->customer_group_id == 1 ? 1 : 0;
-            } else {
-                if ($rowObject->is_verified == 0) {
-                    $farmer->kyc = 0;
-                } elseif ($rowObject->is_verified == 1) {
-                    $farmer->kyc = 1;
-                } elseif (is_null($rowObject->is_verified)) {
-                    $farmer->kyc = -1;
-                }
-            }
+            // Fiche existante : ne jamais rétrograder une carte déplafonnée.
+            $farmer->kyc = Farmer::kycApresSynchroPush($farmer->kyc, Farmer::kycDepuisLignePush($rowObject));
 
             $farmer->save();
         }

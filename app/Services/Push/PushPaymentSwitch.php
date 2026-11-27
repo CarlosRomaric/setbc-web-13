@@ -43,11 +43,11 @@ class PushPaymentSwitch
         . 'aucun paiement ne peut être effectué pour le moment.';
 
     /**
-     * Paiements en attente renvoyés au mobile pendant une coupure (GET
-     * payment-failed). Le mobile bloque l'achat au-delà de 5 : on reste
-     * en dessous pour que les délégués continuent d'acheter.
+     * Paiements en attente renvoyés au mobile (GET payment-failed), que les
+     * paiements soient coupés ou non. Le mobile bloque l'achat au-delà de 5 :
+     * on reste en dessous pour que les délégués continuent d'acheter.
      */
-    public const PENDING_VISIBLE_WHEN_DISABLED = 2;
+    public const PENDING_VISIBLE = 2;
 
     private const CACHE_KEY = 'feature-switch:push_payments';
     private const CACHE_SECONDS = 10;

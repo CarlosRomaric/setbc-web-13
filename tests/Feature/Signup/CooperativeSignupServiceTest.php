@@ -27,9 +27,8 @@ use Tests\TestCase;
  * agréments du Conseil appellera ce même service, on saura qu'elle écrit
  * exactement ce que le formulaire écrivait — pas « à peu près la même chose ».
  *
- * ⚠️ `pousserVersPush: false` partout : AgribusinessSign::post utilise cURL en
- * direct (pas la façade Http), donc Http::fake() ne peut PAS l'intercepter.
- * Sans ce drapeau, la suite tenterait un vrai appel réseau vers Panelys.
+ * `pousserVersPush: false` partout : l'envoi à Panelys est testé à part, dans
+ * EnvoiDemandePushTest (avec Http::fake()).
  */
 class CooperativeSignupServiceTest extends TestCase
 {
@@ -124,9 +123,8 @@ class CooperativeSignupServiceTest extends TestCase
      * Les champs facultatifs tombent sur les mêmes valeurs par défaut que celles
      * que le contrôleur posait — la chaîne vide, et non NULL.
      *
-     * Ce n'est pas un détail cosmétique : AgribusinessSign::post construit son
-     * JSON par concaténation de chaînes, et un NULL n'y produit pas la même
-     * chose qu'une chaîne vide.
+     * Le back-office et les exports s'attendent à la chaîne vide : on fige ce
+     * comportement historique.
      */
     public function test_les_champs_facultatifs_valent_la_chaine_vide(): void
     {
