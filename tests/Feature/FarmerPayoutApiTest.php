@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Agribusiness;
 use App\Models\Farmer;
 use App\Models\FarmerPayout;
+use App\Support\InteroperabiliteAccess;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Client\ConnectionException;
@@ -30,6 +32,20 @@ class FarmerPayoutApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        /**
+         * ⚠️ HÔTE PANELYS FIXÉ ICI, PAS LU DANS LE .env DU POSTE.
+         *
+         * Avec « PANELYS_PUSH_HOST= » (vide) dans le .env local, env() renvoie une
+         * chaîne vide et non null : la valeur par défaut de config/panelys-push.php
+         * n'est pas prise. Le client construit alors une URL sans hôte, Guzzle lève
+         * une exception AVANT que Http::fake() n'intercepte l'appel, et le contrôleur
+         * répond 202 « Panelys injoignable ». Sept tests échouaient ainsi selon le
+         * poste. Même parade que EnvoiDemandePushTest. Le jeton est vidé pour que
+         * chaque test passe par le signin simulé.
+         */
+        config(['panelys-push.host' => 'https://push.test']);
+        \Illuminate\Support\Facades\Cache::forget(\App\Services\PanelysPushClient::TOKEN_CACHE_KEY);
 
         $this->delegue = User::factory()->create(['phone' => '0505050505']);
         $this->farmer = Farmer::factory()->create(['identifier' => 'MAT-001', 'phone' => '0701020304']);
@@ -466,5 +482,79 @@ class FarmerPayoutApiTest extends TestCase
 
         $this->getJson("/api/v1/farmer-payouts/{$payout->id}")->assertStatus(403);
         $this->postJson("/api/v1/farmer-payouts/{$payout->id}/retry")->assertStatus(403);
+    }
+
+    // ------------------------------------------------------------------------
+    // COOPÉRATIVE FERMÉE À L'INTEROPÉRABILITÉ (agribusinesses.interop_ouvert)
+    // ------------------------------------------------------------------------
+
+    private function rattacherACooperative(bool $ouverte): void
+    {
+        $coop = Agribusiness::factory()->create(['interop_ouvert' => $ouverte]);
+        $this->delegue->update(['agribusiness_id' => $coop->id]);
+        Passport::actingAs($this->delegue->fresh());
+    }
+
+    public function test_cooperative_fermee_aucun_versement_n_est_cree(): void
+    {
+        Http::fake();
+        $this->rattacherACooperative(false);
+
+        $this->postJson('/api/v1/farmer-payouts', $this->validPayload())
+            ->assertStatus(400)
+            ->assertJsonPath('error_code', InteroperabiliteAccess::ERROR_CODE);
+
+        $this->assertSame(0, FarmerPayout::count());
+        Http::assertNothingSent();
+    }
+
+    public function test_cooperative_ouverte_le_versement_part(): void
+    {
+        Http::fake([
+            '*/api/users/signin' => $this->signinResponse(),
+            '*/api/partner/depositWithMomoPayout' => Http::response(
+                $this->panelysEnvelope(true, '00', $this->successfulDeposit(), $this->initiatedPayout()),
+                200
+            ),
+        ]);
+        $this->rattacherACooperative(true);
+
+        $this->postJson('/api/v1/farmer-payouts', $this->validPayload())
+            ->assertStatus(200)
+            ->assertJsonPath('success', true);
+    }
+
+    /**
+     * ⚠️ UNE RELANCE N'EST JAMAIS BLOQUÉE : le dépôt a déjà eu lieu, la bloquer
+     * laisserait le producteur sans son argent.
+     */
+    public function test_cooperative_fermee_la_relance_reste_possible(): void
+    {
+        $this->rattacherACooperative(false);
+
+        $payout = FarmerPayout::factory()->create([
+            'delegue_id' => $this->delegue->id,
+            'farmer_id' => $this->farmer->id,
+            'matricule' => 'MAT-001',
+            'state' => FarmerPayout::STATE_PARTIAL,
+            'deposit_reference' => 'P.DEP1',
+            'payout_retryable' => true,
+            'attempts' => 1,
+            'sent_at' => now(),
+        ]);
+
+        Http::fake([
+            '*/api/users/signin' => $this->signinResponse(),
+            '*/api/partner/momo-payout/retry' => Http::response(
+                $this->panelysEnvelope(true, '00', $this->successfulDeposit(), $this->initiatedPayout()),
+                200
+            ),
+        ]);
+
+        $this->postJson("/api/v1/farmer-payouts/{$payout->id}/retry")
+            ->assertStatus(200)
+            ->assertJsonPath('success', true);
+
+        $this->assertSame(2, $payout->fresh()->attempts, "La relance doit être partie chez Panelys.");
     }
 }

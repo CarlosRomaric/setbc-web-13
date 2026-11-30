@@ -738,4 +738,52 @@ class PurchaseGatewayTest extends TestCase
 
         $this->assertNull($this->lastPurchase(), "Aucun achat ne doit être créé.");
     }
+
+    // ------------------------------------------------------------------------
+    // COOPÉRATIVE FERMÉE À L'INTEROPÉRABILITÉ (agribusinesses.interop_ouvert)
+    // ------------------------------------------------------------------------
+
+    private function fermerLaCooperative(): void
+    {
+        $this->delegue->agribusiness->update(['interop_ouvert' => false]);
+        $this->delegue->unsetRelation('agribusiness');
+    }
+
+    /**
+     * ⚠️ LE TEST QUI COMPTE : coopérative fermée, AUCUN argent ne part.
+     * Ni appel Panelys, ni versement tracé, ni en-tête d'achat.
+     */
+    public function test_cooperative_fermee_un_achat_mobile_money_est_refuse_sans_rien_deposer(): void
+    {
+        $this->withActiveMobileMoney('0700000001');
+        $this->fermerLaCooperative();
+
+        $this->postJson('/api/v1/purchase/store', $this->payload([
+            'gateway' => Purchase::GATEWAY_MOBILE_MONEY,
+            'receiver_reference' => '0700000001',
+        ]))->assertStatus(400)->assertJson([
+            'success' => false,
+            'error_code' => \App\Support\InteroperabiliteAccess::ERROR_CODE,
+        ]);
+
+        $this->assertCount(0, $this->pushClient->calls, "Panelys ne doit pas être appelé.");
+        $this->assertSame(0, \App\Models\FarmerPayout::count(), "Aucun versement ne doit être tracé.");
+        $this->assertNull($this->lastPurchase(), "Aucun achat ne doit être créé.");
+    }
+
+    /** La fermeture ne touche que le Mobile Money : l'achat direct passe. */
+    public function test_cooperative_fermee_un_achat_direct_passe(): void
+    {
+        $this->fermerLaCooperative();
+
+        $this->postJson('/api/v1/purchase/store', $this->payload())->assertOk();
+
+        $this->assertNotNull($this->lastPurchase());
+    }
+
+    /** Défaut de la colonne : une coopérative existante reste ouverte. */
+    public function test_par_defaut_une_cooperative_est_ouverte_a_l_interoperabilite(): void
+    {
+        $this->assertTrue((bool) $this->delegue->agribusiness->fresh()->interop_ouvert);
+    }
 }

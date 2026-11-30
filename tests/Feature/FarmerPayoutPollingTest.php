@@ -26,6 +26,11 @@ class FarmerPayoutPollingTest extends TestCase
     {
         parent::setUp();
 
+        // Hôte fixé ici, pas lu dans le .env du poste : voir l'explication dans
+        // FarmerPayoutApiTest::setUp (PANELYS_PUSH_HOST vide = URL sans hôte).
+        config(['panelys-push.host' => 'https://push.test']);
+        \Illuminate\Support\Facades\Cache::forget(PanelysPushClient::TOKEN_CACHE_KEY);
+
         $this->delegue = User::factory()->create(['phone' => '0505050505']);
     }
 
