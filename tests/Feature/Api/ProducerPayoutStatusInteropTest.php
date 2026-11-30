@@ -45,6 +45,9 @@ class ProducerPayoutStatusInteropTest extends TestCase
         $this->app->instance(PanelysPushClient::class, $client);
 
         $this->coop = Agribusiness::factory()->create();
+
+        // Ouverte par défaut dans ce fichier ; fermer() la retire de la liste.
+        config(['interoperabilite.cooperatives_ouvertes' => [$this->coop->reference]]);
         $this->delegue = User::factory()->create([
             'type' => 'DELEGUE',
             'agribusiness_id' => $this->coop->id,
@@ -65,9 +68,10 @@ class ProducerPayoutStatusInteropTest extends TestCase
         Cache::flush();
     }
 
+    /** La liste de config ne contient qu'une AUTRE coopérative. */
     private function fermer(): void
     {
-        $this->coop->update(['interop_ouvert' => false]);
+        config(['interoperabilite.cooperatives_ouvertes' => ['SC999999']]);
     }
 
     public function test_cooperative_ouverte_parcours_interoperabilite(): void

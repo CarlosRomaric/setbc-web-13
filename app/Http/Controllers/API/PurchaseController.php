@@ -300,7 +300,7 @@ class PurchaseController extends Controller
         $gateway = $request->get('gateway');
         $isMobileMoney = ($gateway === Purchase::GATEWAY_MOBILE_MONEY);
 
-        // Coopérative fermée à l'interopérabilité (agribusinesses.interop_ouvert) :
+        // Coopérative absente de config/interoperabilite.php (cooperatives_ouvertes) :
         // refus AVANT tout en-tête d'achat et tout dépôt. Le mobile est censé
         // l'avoir su par producer-payout-status ; ceci n'est que le filet.
         // ⚠️ Jamais de bascule silencieuse en achat direct : changer le canal
