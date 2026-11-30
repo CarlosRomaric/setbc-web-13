@@ -93,6 +93,18 @@ class Agribusiness extends Resource
 
             Number::make('Status')->sortable(),
 
+            // Accès à l'achat interopérabilité (Mobile Money) — voir
+            // App\Support\InteroperabiliteAccess. Décocher ferme le parcours
+            // à la coopérative : le mobile bascule ses délégués en achat direct.
+            // Modifiable par DEVELOPER et ADMINISTRATEUR seulement.
+            Boolean::make('Interopérabilité ouverte', 'interop_ouvert')
+                ->sortable()
+                ->readonly(function ($request) {
+                    return ! $request->user()->hasRole('DEVELOPER')
+                        && ! $request->user()->hasRole('ADMINISTRATEUR');
+                })
+                ->help("Décoché : les délégués de cette coopérative ne peuvent plus faire d'achat Mobile Money."),
+
             Text::make('ID SETBC Coop', 'idSetbcCoop')
                 ->sortable()
                 ->rules('nullable', 'string', 'max:255')

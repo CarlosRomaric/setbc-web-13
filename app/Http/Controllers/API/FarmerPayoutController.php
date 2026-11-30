@@ -8,6 +8,7 @@ use App\Http\Resources\FarmerPayoutResource;
 use App\Models\Farmer;
 use App\Models\FarmerPayout;
 use App\Services\PanelysPushClient;
+use App\Support\InteroperabiliteAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -56,6 +57,13 @@ class FarmerPayoutController extends Controller
     public function store(FarmerPayoutCreateRequest $request, PanelysPushClient $client)
     {
         $user = $request->user();
+
+        // Coopérative fermée à l'interopérabilité : refus avant toute écriture.
+        // retry() n'est PAS concerné (voir InteroperabiliteAccess).
+        if (! InteroperabiliteAccess::autorise($user)) {
+            return InteroperabiliteAccess::refus();
+        }
+
         $farmer = Farmer::where('identifier', $request->get('matricule'))->first();
 
         $attributes = [
