@@ -37,6 +37,7 @@ use App\Http\Requests\API\PurchaseVerificationRequest;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\DuplicateSealedMail;
 use App\Support\Interblocage;
+use App\Support\InteroperabiliteAccess;
 
 class PurchaseController extends Controller
 {
@@ -298,6 +299,15 @@ class PurchaseController extends Controller
         // « MOBILE MONEY » est un achat direct.
         $gateway = $request->get('gateway');
         $isMobileMoney = ($gateway === Purchase::GATEWAY_MOBILE_MONEY);
+
+        // Coopérative fermée à l'interopérabilité (agribusinesses.interop_ouvert) :
+        // refus AVANT tout en-tête d'achat et tout dépôt. Le mobile est censé
+        // l'avoir su par producer-payout-status ; ceci n'est que le filet.
+        // ⚠️ Jamais de bascule silencieuse en achat direct : changer le canal
+        // sans l'accord du délégué enverrait l'argent ailleurs que prévu.
+        if ($isMobileMoney && ! InteroperabiliteAccess::autorise($user)) {
+            return InteroperabiliteAccess::refus();
+        }
 
         // ⚠️ LA DESTINATION VIENT DU NUMÉRO ACTIF DE LA FICHE, PAS DE LA REQUÊTE.
         //

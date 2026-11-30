@@ -5,7 +5,9 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Models\ProducerPayoutStatus;
 use App\Services\PanelysPushClient;
+use App\Support\InteroperabiliteAccess;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -56,8 +58,24 @@ class ProducerPayoutStatusController extends Controller
         $this->middleware('auth:api');
     }
 
-    public function index(PanelysPushClient $pushClient): JsonResponse
+    public function index(Request $request, PanelysPushClient $pushClient): JsonResponse
     {
+        /**
+         * La coopérative du délégué a-t-elle accès à l'achat Mobile Money ?
+         *
+         * Dans « meta » et pas dans « data » : data vaut null quand l'état Push
+         * est inconnu, et le mobile lit ce null comme « je ne sais pas ». L'accès
+         * de la coopérative, lui, est toujours connu : il doit arriver dans les
+         * deux cas, au même endroit.
+         *
+         * parcours : INTEROPERABILITE ou DIRECT — l'écran vers lequel le mobile
+         * oriente l'achat, sans rien recalculer.
+         */
+        $interoperabilite = [
+            'cooperative_ouverte' => InteroperabiliteAccess::autorise($request->user()),
+            'parcours' => InteroperabiliteAccess::parcours($request->user()),
+        ];
+
         $serviceCode = ProducerPayoutStatus::serviceCode();
         $status = ProducerPayoutStatus::current($serviceCode);
 
@@ -82,7 +100,9 @@ class ProducerPayoutStatusController extends Controller
                 'success' => true,
                 'data' => null,
                 'message' => "Statut du paiement producteur indisponible.",
-                'meta' => [],
+                'meta' => [
+                    'interoperabilite' => $interoperabilite,
+                ],
             ], 200);
         }
 
@@ -98,8 +118,11 @@ class ProducerPayoutStatusController extends Controller
             'message' => 'Statut du paiement producteur.',
             'meta' => [
                 // À conserver côté mobile : tant qu'elle ne change pas, la copie
-                // locale est à jour.
-                'version' => $status->version(),
+                // locale est à jour. Elle intègre l'accès de la coopérative :
+                // fermer une coopérative doit changer la version, sinon le
+                // mobile garderait sa copie où le Mobile Money est encore permis.
+                'version' => md5($status->version() . ':' . $interoperabilite['parcours']),
+                'interoperabilite' => $interoperabilite,
                 'generated_at' => optional($status->generated_at)->toIso8601String(),
             ],
         ], 200);
