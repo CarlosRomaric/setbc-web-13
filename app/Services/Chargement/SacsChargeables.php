@@ -2,6 +2,7 @@
 
 namespace App\Services\Chargement;
 
+use App\Models\Certification;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
@@ -86,12 +87,30 @@ class SacsChargeables
     /** delegue, certification, date_debut, date_fin, reference, producteur, magasin. */
     private array $filtres;
 
+    /** La certification du chargement : seuls ses achats sont proposés. null = toutes. */
+    private ?Certification $certification = null;
+
     public function __construct(string $cooperativeId, string $speculationId, ?string $campagneId = null, array $filtres = [])
     {
         $this->cooperativeId = $cooperativeId;
         $this->speculationId = $speculationId;
         $this->campagneId = $campagneId ?: null;
         $this->filtres = $this->nettoyer($filtres);
+    }
+
+    /**
+     * Ne propose que les achats de la certification du chargement : liste,
+     * totaux, « tout sélectionner » et ajout au brouillon.
+     *
+     * ⚠️ PAS LA VALIDATION. etatDesCodes() lit le périmètre sans cette
+     * restriction : un sac d'une autre certification y est refusé avec son
+     * motif propre (ConstitutionDepuisAchats), pas comme « hors périmètre ».
+     */
+    public function pourLaCertification(?Certification $certification): self
+    {
+        $this->certification = $certification;
+
+        return $this;
     }
 
     // ------------------------------------------------------------------------
@@ -450,12 +469,59 @@ class SacsChargeables
     /** Le périmètre, moins les sacs déjà présents dans un chargement (règle 4). */
     private function disponibles(): Builder
     {
-        return $this->perimetre()->whereNotExists(function ($charge) {
+        $requete = $this->perimetre()->whereNotExists(function ($charge) {
             $charge->select(DB::raw(1))
                 ->from('chargement_items as ci')
                 ->join('sealeds as s', 's.id', '=', 'ci.sealed_id')
                 ->whereColumn('s.code', 'pi.code');
         });
+
+        $this->restreindreALaCertification($requete);
+
+        return $requete;
+    }
+
+    /**
+     * certificationCorrespond(), traduite en SQL : le nom de la certification,
+     * ou son code comme mot isolé (« BIO 301 » pour le code 301).
+     *
+     * - Sans casse : par la collation (French_CI_AS en production, *_ci sous
+     *   MySQL), pas par UPPER(), que SQL Server refuse sur un texte long.
+     * - Espaces de bord ignorés : SQL Server tient compte des espaces finaux
+     *   dans un LIKE.
+     * - LIKE et non « = » : SQL Server refuse l'égalité sur un texte long.
+     *   Jokers échappés : un nom ne doit pas devenir un motif.
+     */
+    private function restreindreALaCertification(Builder $requete): void
+    {
+        if ($this->certification === null) {
+            return;
+        }
+
+        $colonne = DB::connection()->getDriverName() === 'sqlsrv'
+            ? 'LTRIM(RTRIM(p.certifications))'
+            : 'TRIM(p.certifications)';
+        $semblable = "{$colonne} LIKE ? ESCAPE '!'";
+
+        $nom = $this->echapperLike(trim((string) $this->certification->name));
+        $code = $this->echapperLike(trim((string) $this->certification->code));
+
+        $requete->where(function ($sous) use ($semblable, $nom, $code) {
+            $sous->whereRaw($semblable, [$nom]);
+
+            if ($code !== '') {
+                $sous->orWhereRaw($semblable, [$code])
+                    ->orWhereRaw($semblable, [$code . ' %'])
+                    ->orWhereRaw($semblable, ['% ' . $code])
+                    ->orWhereRaw($semblable, ['% ' . $code . ' %']);
+            }
+        });
+    }
+
+    /** Échappe les jokers de LIKE (« [ » est un joker sous SQL Server). */
+    private function echapperLike(string $valeur): string
+    {
+        return str_replace(['!', '%', '_', '['], ['!!', '!%', '!_', '!['], $valeur);
     }
 
     private function disponiblesDeLaCampagne(): Builder

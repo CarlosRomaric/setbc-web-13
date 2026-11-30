@@ -60,7 +60,7 @@ class ConstituerDepuisAchats extends Component
     public const PLAFOND_SELECTION = 2000;
 
     private const FILTRES = [
-        'campagne', 'delegue', 'certificationAchat', 'dateDebut', 'dateFin', 'reference', 'producteur', 'magasin',
+        'campagne', 'delegue', 'dateDebut', 'dateFin', 'reference', 'producteur', 'magasin',
     ];
 
     private const ENTETE = ['speculation', 'certification', 'storage_id', 'quantity'];
@@ -79,7 +79,6 @@ class ConstituerDepuisAchats extends Component
     // Filtres. « campagne » vide = campagne du chargement.
     public $campagne = '';
     public $delegue = '';
-    public $certificationAchat = '';
     public $dateDebut = '';
     public $dateFin = '';
     public $reference = '';
@@ -145,7 +144,11 @@ class ConstituerDepuisAchats extends Component
             $this->certification = '';
             $this->campagne = '';
             $this->delegue = '';
-            $this->certificationAchat = '';
+        }
+
+        if (in_array($propriete, ['speculation', 'certification'], true)) {
+            // Seuls les achats de la certification du chargement sont proposés :
+            // changer de produit ou de certification change toute la liste.
             $this->resetPage();
             $this->fermerAchat();
             $this->decocherAchats();
@@ -416,7 +419,7 @@ class ConstituerDepuisAchats extends Component
             'achats' => $service ? $service->achats(self::PAR_PAGE, (int) $this->page) : null,
             'totaux' => $service ? $service->totaux() : null,
             'delegues' => $service ? $service->deleguesDisponibles() : collect(),
-            'certificationsAchats' => $service ? $service->certificationsDisponibles() : [],
+            'certificationDuChargement' => optional($this->certificationDuChargement())->name,
             'detail' => $detail,
             'nonRecreables' => $this->nonRecreables($detail),
             'selection' => $selection,
@@ -533,11 +536,29 @@ class ConstituerDepuisAchats extends Component
         return $speculation ? app(NouveauChargement::class)->campagneEnCours($speculation) : null;
     }
 
+    /**
+     * La certification du chargement. Pour un chargement existant, relue en
+     * BASE, comme son produit.
+     */
+    private function certificationDuChargement(): ?Certification
+    {
+        $id = $this->chargementId
+            ? Chargement::whereKey($this->chargementId)->value('certification_id')
+            : $this->certification;
+
+        return $id ? Certification::find($id) : null;
+    }
+
+    /**
+     * null tant que le produit ET la certification ne sont pas choisis :
+     * seuls les achats de la certification du chargement sont proposés.
+     */
     private function sacsChargeables(bool $avecFiltres): ?SacsChargeables
     {
         $speculation = $this->speculationDuChargement();
+        $certification = $this->certificationDuChargement();
 
-        if (! $speculation) {
+        if (! $speculation || ! $certification) {
             return null;
         }
 
@@ -552,20 +573,19 @@ class ConstituerDepuisAchats extends Component
             }
         }
 
-        return new SacsChargeables(
+        return (new SacsChargeables(
             (string) auth()->user()->agribusiness_id,
             $speculation,
             $campagne ? (string) $campagne : null,
             $avecFiltres ? [
                 'delegue' => $this->delegue,
-                'certification' => $this->certificationAchat,
                 'date_debut' => $this->dateDebut,
                 'date_fin' => $this->dateFin,
                 'reference' => $this->reference,
                 'producteur' => $this->producteur,
                 'magasin' => $this->magasin,
             ] : []
-        );
+        ))->pourLaCertification($certification);
     }
 
     /**

@@ -161,6 +161,42 @@ class ConstitutionDepuisAchatsTest extends TestCase
         $this->assertSame(['BIO 301', 'UTZ'], $this->sacs()->certificationsDisponibles());
     }
 
+    public function test_seuls_les_achats_de_la_certification_du_chargement_sont_proposes(): void
+    {
+        $rainforest = Certification::create(['name' => 'Rainforest', 'code' => '204', 'speculation_id' => $this->cacao->id]);
+        $this->acheter($this->delegueA, ['07242500000301' => 60], ['reference' => 'P-RA', 'certifications' => 'RAINFOREST']);
+        $this->acheter($this->delegueA, ['07242500000302' => 60], ['reference' => 'P-RA-ESPACE', 'certifications' => ' rainforest ']);
+        $this->acheter($this->delegueA, ['07242500000303' => 60], ['reference' => 'P-RA-304', 'certifications' => 'RAINFOREST 304']);
+        $this->acheter($this->delegueA, ['07242500000304' => 60], ['reference' => 'P-ANCIEN-CODE', 'certifications' => 'RA 204']);
+        $this->acheter($this->delegueA, ['07242500000305' => 60], ['reference' => 'P-BIO']);
+        $this->acheter($this->delegueA, ['07242500000306' => 60], ['reference' => 'P-SANS', 'certifications' => null]);
+
+        $sacs = $this->sacs()->pourLaCertification($rainforest);
+
+        $references = collect($sacs->achats(100)->items())->pluck('reference')->sort()->values()->all();
+        $this->assertSame(['P-ANCIEN-CODE', 'P-RA', 'P-RA-ESPACE'], $references, 'RAINFOREST 304 est une autre certification.');
+        $this->assertSame(3, $sacs->totaux()['sacs']);
+        $this->assertSame(['07242500000301', '07242500000302', '07242500000304'], array_map('strval', array_keys($sacs->sacsFiltres(100))));
+
+        // L'ajout d'un achat d'une autre certification ne prend rien.
+        $bio = \App\Models\Purchase::where('reference', 'P-BIO')->value('id');
+        $this->assertSame([], $sacs->sacsDisponiblesDeLAchat((string) $bio));
+
+        // La validation, elle, voit tous les sacs du périmètre : elle refuse avec son motif.
+        $this->assertTrue($sacs->etatDesCodes(['07242500000305'])['07242500000305']['perimetre']);
+    }
+
+    public function test_un_nom_de_certification_n_est_pas_un_motif_like(): void
+    {
+        $joker = Certification::create(['name' => 'C_C%', 'code' => '', 'speculation_id' => $this->cacao->id]);
+        $this->acheter($this->delegueA, ['07242500000311' => 60], ['reference' => 'P-JOKER', 'certifications' => 'C_C%']);
+        $this->acheter($this->delegueA, ['07242500000312' => 60], ['reference' => 'P-AUTRE', 'certifications' => 'CACAO TRACABLE']);
+
+        $references = collect($this->sacs()->pourLaCertification($joker)->achats(100)->items())->pluck('reference')->all();
+
+        $this->assertSame(['P-JOKER'], $references);
+    }
+
     public function test_les_filtres_se_combinent(): void
     {
         $this->acheter($this->delegueA, ['07242500000061' => 60], ['reference' => 'P-VISE', 'certifications' => 'BIO 301', 'created_at' => '2026-09-10 10:00:00']);
