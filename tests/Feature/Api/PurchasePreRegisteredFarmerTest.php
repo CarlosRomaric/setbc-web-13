@@ -71,6 +71,10 @@ class PurchasePreRegisteredFarmerTest extends TestCase
         ]);
 
         $agribusiness = Agribusiness::factory()->create(['pos_id' => 'POS-001']);
+
+        // Coopérative ouverte au Mobile Money (config/interoperabilite.php) : la
+        // liste livrée est vide et refuserait les achats Mobile Money de ce fichier.
+        config(['interoperabilite.cooperatives_ouvertes' => [$agribusiness->reference]]);
         $this->delegue = User::factory()->create([
             'type' => 'DELEGUE',
             'agribusiness_id' => $agribusiness->id,
