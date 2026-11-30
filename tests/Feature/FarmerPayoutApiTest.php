@@ -485,12 +485,14 @@ class FarmerPayoutApiTest extends TestCase
     }
 
     // ------------------------------------------------------------------------
-    // COOPÉRATIVE FERMÉE À L'INTEROPÉRABILITÉ (agribusinesses.interop_ouvert)
+    // COOPÉRATIVE ABSENTE DE config/interoperabilite.php
     // ------------------------------------------------------------------------
 
+    /** Rattache le délégué à une coopérative, présente ou non dans la liste de config. */
     private function rattacherACooperative(bool $ouverte): void
     {
-        $coop = Agribusiness::factory()->create(['interop_ouvert' => $ouverte]);
+        $coop = Agribusiness::factory()->create();
+        config(['interoperabilite.cooperatives_ouvertes' => $ouverte ? ['SC999999', $coop->reference] : ['SC999999']]);
         $this->delegue->update(['agribusiness_id' => $coop->id]);
         Passport::actingAs($this->delegue->fresh());
     }

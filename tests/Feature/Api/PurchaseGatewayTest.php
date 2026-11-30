@@ -103,6 +103,11 @@ class PurchaseGatewayTest extends TestCase
         ]);
 
         $agribusiness = Agribusiness::factory()->create(['pos_id' => 'POS-001']);
+
+        // La coopérative du délégué est ouverte au Mobile Money : sans cela, la
+        // liste livrée (vide) refuserait tous les achats Mobile Money de ce fichier.
+        // Les tests « coopérative fermée » plus bas la retirent de la liste.
+        config(['interoperabilite.cooperatives_ouvertes' => [$agribusiness->reference]]);
         $this->delegue = User::factory()->create([
             'type' => 'DELEGUE',
             'agribusiness_id' => $agribusiness->id,
@@ -740,13 +745,13 @@ class PurchaseGatewayTest extends TestCase
     }
 
     // ------------------------------------------------------------------------
-    // COOPÉRATIVE FERMÉE À L'INTEROPÉRABILITÉ (agribusinesses.interop_ouvert)
+    // COOPÉRATIVE ABSENTE DE config/interoperabilite.php
     // ------------------------------------------------------------------------
 
+    /** La liste ne contient qu'une AUTRE coopérative : celle du délégué est fermée. */
     private function fermerLaCooperative(): void
     {
-        $this->delegue->agribusiness->update(['interop_ouvert' => false]);
-        $this->delegue->unsetRelation('agribusiness');
+        config(['interoperabilite.cooperatives_ouvertes' => ['SC999999']]);
     }
 
     /**
@@ -781,9 +786,18 @@ class PurchaseGatewayTest extends TestCase
         $this->assertNotNull($this->lastPurchase());
     }
 
-    /** Défaut de la colonne : une coopérative existante reste ouverte. */
-    public function test_par_defaut_une_cooperative_est_ouverte_a_l_interoperabilite(): void
+    /** Coopérative dans la liste : l'achat Mobile Money part comme avant. */
+    public function test_cooperative_dans_la_liste_un_achat_mobile_money_passe(): void
     {
-        $this->assertTrue((bool) $this->delegue->agribusiness->fresh()->interop_ouvert);
+        $this->withActiveMobileMoney('0700000001');
+        config(['interoperabilite.cooperatives_ouvertes' => ['SC999999', $this->delegue->agribusiness->reference]]);
+
+        $this->postJson('/api/v1/purchase/store', $this->payload([
+            'gateway' => Purchase::GATEWAY_MOBILE_MONEY,
+            'receiver_reference' => '0700000001',
+        ]))->assertOk();
+
+        $this->assertCount(1, $this->pushClient->calls);
     }
+
 }
