@@ -594,4 +594,31 @@ class PaiementRetryMobileMoneyTest extends TestCase
             'La relance rejoue une référence déjà refusée par Panelys.'
         );
     }
+
+    /**
+     * ⚠️ UNE RELANCE N'EST JAMAIS BLOQUÉE PAR LA LISTE DE L'INTEROPÉRABILITÉ.
+     *
+     * config/interoperabilite.php réserve les NOUVEAUX achats Mobile Money aux
+     * coopératives inscrites. Une relance porte sur un achat déjà engagé : la
+     * bloquer laisserait le producteur sans son argent parce que sa coopérative
+     * a été retirée entre-temps. Ici le délégué appartient à une coopérative
+     * ABSENTE de la liste (les autres tests de ce fichier n'ont pas de
+     * coopérative, ce qui ne prouvait rien sur ce point).
+     */
+    public function test_une_relance_mobile_money_passe_meme_pour_une_cooperative_hors_liste(): void
+    {
+        [$purchase, $echec, $delegue] = $this->achatMobileMoneyEnEchec();
+
+        $coop = \App\Models\Agribusiness::factory()->create();
+        $delegue->update(['agribusiness_id' => $coop->id]);
+        config(['interoperabilite.cooperatives_ouvertes' => ['SC999999']]);
+        $this->actingAs($delegue->fresh(), 'api');
+
+        $this->assertFalse(\App\Support\InteroperabiliteAccess::autorise($delegue->fresh()), 'Précondition : la coopérative doit être hors liste.');
+
+        $this->postJson('/api/v1/payment-retry', ['id' => $echec->id])->assertOk();
+
+        $this->assertCount(1, $this->pushClient->calls, 'La relance doit partir chez Panelys malgré la coopérative hors liste.');
+        $this->assertSame('PAYE', $purchase->fresh()->status);
+    }
 }
