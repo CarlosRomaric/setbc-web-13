@@ -83,6 +83,7 @@ return [
         'SC120104', // ECAM COOP-CA
         'SC120162', // COOP-CA ECAPR
         'SC120092', // ECAGNI COOP-CA
+        'SC124538', // ⚠️ introuvable dans agribusinesses au 2026-11-30 : vérifier la référence
         // YAMOUSSOUKRO
         'SC130019', // ISCCB
         'SC130240', // ECAO
