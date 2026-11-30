@@ -455,14 +455,18 @@ class ConstituerDepuisAchats extends Component
         }
 
         $avertissements = [];
-        $tolerance = (int) round(Constitution::TOLERANCE_DEPASSEMENT * 100);
+        $tolerance = (int) round(Constitution::TOLERANCE_POIDS * 100);
 
         if ($cible <= 0) {
             $avertissements[] = 'Renseignez la quantité à charger : elle sert de cible et de contrôle de tolérance.';
-        } elseif ($poids > round($cible * (1 + Constitution::TOLERANCE_DEPASSEMENT), 2)) {
-            $avertissements[] = "Le poids sélectionné dépasse de plus de {$tolerance} % la quantité demandée : la validation sera refusée.";
-        } elseif ($poids > 0 && $poids < $cible * (1 - Constitution::TOLERANCE_DEPASSEMENT)) {
-            $avertissements[] = "Le poids sélectionné est inférieur de plus de {$tolerance} % à la quantité demandée.";
+        } elseif ($poids > 0) {
+            [$plancher, $plafond] = Constitution::bornesDePoids($cible);
+
+            if ($poids > $plafond) {
+                $avertissements[] = "Le poids sélectionné dépasse de plus de {$tolerance} % la quantité demandée : la validation sera refusée.";
+            } elseif ($poids < $plancher) {
+                $avertissements[] = "Le poids sélectionné est inférieur de plus de {$tolerance} % à la quantité demandée : la validation sera refusée.";
+            }
         }
 
         $certification = Certification::find($chargement ? $chargement->certification_id : $this->certification);
@@ -475,7 +479,7 @@ class ConstituerDepuisAchats extends Component
                 ->count();
 
             if ($differentes > 0) {
-                $avertissements[] = "{$differentes} achat(s) sélectionné(s) portent une certification différente de celle du chargement ({$certification->name}).";
+                $avertissements[] = "{$differentes} achat(s) sélectionné(s) portent une certification différente de celle du chargement ({$certification->name}) : la validation sera refusée. Choisissez la certification qui correspond aux achats, ou retirez-les.";
             }
         }
 

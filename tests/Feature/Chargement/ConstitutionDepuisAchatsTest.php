@@ -3,6 +3,7 @@
 namespace Tests\Feature\Chargement;
 
 use App\Http\Controllers\API\ChargementController as ApiChargementController;
+use App\Models\Certification;
 use App\Models\Chargement;
 use App\Models\ChargementItem;
 use App\Models\Sealed;
@@ -69,6 +70,15 @@ class ConstitutionDepuisAchatsTest extends TestCase
     private function constitution(): ConstitutionDepuisAchats
     {
         return app(ConstitutionDepuisAchats::class);
+    }
+
+    /** Un chargement « En attente », vide, créé par le gestionnaire (certification Bio 301). */
+    private function chargementEnAttenteDuGestionnaire(array $attributs = []): Chargement
+    {
+        $chargement = $this->chargementScanne([], 'En attente', $this->gestionnaire);
+        $chargement->update($attributs);
+
+        return $chargement->fresh();
     }
 
     // ------------------------------------------------------------------------
@@ -323,7 +333,7 @@ class ConstitutionDepuisAchatsTest extends TestCase
     {
         $this->acheter($this->delegueA, ['07242500000121' => 60, '07242500000122' => 60]);
 
-        $premier = $this->constitution()->creer($this->gestionnaire, $this->entete(), ['07242500000121']);
+        $premier = $this->constitution()->creer($this->gestionnaire, $this->entete(['quantity' => 60]), ['07242500000121']);
         $avant = Chargement::count();
 
         try {
@@ -387,7 +397,7 @@ class ConstitutionDepuisAchatsTest extends TestCase
         });
 
         try {
-            $this->constitution()->creer($this->gestionnaire, $this->entete(), ['07242500000141', '07242500000142']);
+            $this->constitution()->creer($this->gestionnaire, $this->entete(['quantity' => 120]), ['07242500000141', '07242500000142']);
             $this->fail('La violation de l\'index unique aurait dû être traduite en refus.');
         } catch (SacsIndisponibles $e) {
             $this->assertStringContainsString('entre-temps', array_values($e->motifs())[0]);
@@ -417,6 +427,90 @@ class ConstitutionDepuisAchatsTest extends TestCase
         $this->expectException(ConstitutionImpossible::class);
         $this->expectExceptionMessage('dépasse de plus de 10 %');
         $this->constitution()->creer($this->gestionnaire, $this->entete(['quantity' => 100]), ['07242500000153', '07242500000154']);
+    }
+
+    /** Recette TC03 : 110 % pile passe, au-delà est refusé. */
+    public function test_le_poids_peut_atteindre_110_pourcent_pile_pas_au_dela(): void
+    {
+        $this->acheter($this->delegueA, ['07242500000951' => 55, '07242500000952' => 55]);
+        $this->assertEquals(110, $this->constitution()->creer($this->gestionnaire, $this->entete(['quantity' => 100]), ['07242500000951', '07242500000952'])->load_quantity);
+
+        $this->acheter($this->delegueA, ['07242500000953' => 55, '07242500000954' => 55.5]);
+        $this->expectException(ConstitutionImpossible::class);
+        $this->expectExceptionMessage('au plus 110,00 kg');
+        $this->constitution()->creer($this->gestionnaire, $this->entete(['quantity' => 100]), ['07242500000953', '07242500000954']);
+    }
+
+    /** Recette TC02 : 90 % pile passe, en dessous est refusé, et rien n'est écrit. */
+    public function test_le_poids_doit_atteindre_90_pourcent_de_la_quantite(): void
+    {
+        $this->acheter($this->delegueA, ['07242500000961' => 45, '07242500000962' => 45]);
+        $this->assertEquals(90, $this->constitution()->creer($this->gestionnaire, $this->entete(['quantity' => 100]), ['07242500000961', '07242500000962'])->load_quantity);
+
+        $this->acheter($this->delegueA, ['07242500000963' => 45, '07242500000964' => 44.5]);
+        $avant = Chargement::count();
+
+        try {
+            $this->constitution()->creer($this->gestionnaire, $this->entete(['quantity' => 100]), ['07242500000963', '07242500000964']);
+            $this->fail('Un poids de 89,5 kg pour 100 kg demandés a été accepté.');
+        } catch (ConstitutionImpossible $e) {
+            $this->assertStringContainsString('inférieur de plus de 10 %', $e->getMessage());
+            $this->assertStringContainsString('au moins 90,00 kg', $e->getMessage());
+        }
+
+        $this->assertSame($avant, Chargement::count());
+    }
+
+    public function test_completer_applique_aussi_le_plancher_de_poids(): void
+    {
+        $this->acheter($this->delegueA, ['07242500000971' => 60]);
+        $enAttente = $this->chargementEnAttenteDuGestionnaire(['quantity' => 100]);
+
+        $this->expectException(ConstitutionImpossible::class);
+        $this->expectExceptionMessage('inférieur de plus de 10 %');
+        $this->constitution()->completer($this->gestionnaire, $enAttente, ['07242500000971']);
+    }
+
+    /** Recette TC04 : un achat d'une autre certification bloque toute la validation. */
+    public function test_une_certification_differente_bloque_la_validation(): void
+    {
+        $this->acheter($this->delegueA, ['07242500000981' => 60], ['reference' => 'P-BIO']);
+        $this->acheter($this->delegueA, ['07242500000982' => 60], ['reference' => 'P-UTZ', 'certifications' => 'UTZ']);
+        $this->acheter($this->delegueA, ['07242500000983' => 60], ['reference' => 'P-SANS', 'certifications' => null]);
+        $avant = Chargement::count();
+
+        try {
+            $this->constitution()->creer($this->gestionnaire, $this->entete(['quantity' => 180]), ['07242500000981', '07242500000982', '07242500000983']);
+            $this->fail('Des achats d\'une autre certification ont été chargés.');
+        } catch (ConstitutionImpossible $e) {
+            $this->assertStringContainsString('2 achat(s) n\'ont pas la certification du chargement (Bio 301)', $e->getMessage());
+            $this->assertStringContainsString('P-SANS (sans certification), P-UTZ (UTZ)', $e->getMessage());
+            $this->assertStringContainsString('Choisissez la certification du chargement', $e->getMessage());
+            $this->assertStringNotContainsString('P-BIO', $e->getMessage());
+        }
+
+        $this->assertSame($avant, Chargement::count(), 'Rien n\'est écrit.');
+    }
+
+    public function test_la_certification_se_compare_sans_casse(): void
+    {
+        // Le mobile écrit le nom en majuscules ; la table certifications, non.
+        $this->acheter($this->delegueA, ['07242500000991' => 60], ['certifications' => 'BIO 301']);
+        $this->acheter($this->delegueA, ['07242500000992' => 60], ['certifications' => 'bio 301 ']);
+
+        $chargement = $this->constitution()->creer($this->gestionnaire, $this->entete(['quantity' => 120]), ['07242500000991', '07242500000992']);
+
+        $this->assertSame(ConstitutionDepuisAchats::STATUT_VALIDE, $chargement->status);
+    }
+
+    public function test_completer_bloque_aussi_une_certification_differente(): void
+    {
+        $this->acheter($this->delegueA, ['07242500000993' => 60], ['reference' => 'P-UTZ-2', 'certifications' => 'UTZ']);
+        $enAttente = $this->chargementEnAttenteDuGestionnaire(['quantity' => 60]);
+
+        $this->expectException(ConstitutionImpossible::class);
+        $this->expectExceptionMessage('P-UTZ-2 (UTZ)');
+        $this->constitution()->completer($this->gestionnaire, $enAttente, ['07242500000993']);
     }
 
     public function test_un_sac_hors_perimetre_est_refuse(): void
@@ -511,7 +605,9 @@ class ConstitutionDepuisAchatsTest extends TestCase
         $achat = $this->acheter($this->delegueA, ['07242500000211' => 60, '07242500000212' => 62], ['reference' => 'P-SYDORE', 'certifications' => 'UTZ']);
         $this->acheter($this->delegueB, ['07242500000213' => 64]);
 
-        $premier = $this->constitution()->creer($this->gestionnaire, $this->entete(['quantity' => 122]), ['07242500000211', '07242500000212']);
+        // Achat UTZ : le chargement doit être UTZ (certification bloquante).
+        $utz = Certification::create(['name' => 'UTZ', 'code' => '203', 'speculation_id' => $this->cacao->id]);
+        $premier = $this->constitution()->creer($this->gestionnaire, $this->entete(['quantity' => 122, 'certification_id' => $utz->id]), ['07242500000211', '07242500000212']);
         $second = $this->constitution()->creer($this->gestionnaire, $this->entete(['quantity' => 64]), ['07242500000213']);
 
         $partenaire = $this->compteAvecRole('PARTNER', $this->coop);
@@ -547,7 +643,7 @@ class ConstitutionDepuisAchatsTest extends TestCase
             'lignes' => DB::table('chargement_items')->where('chargement_id', $historique->id)->orderBy('id')->get(),
         ];
 
-        $this->constitution()->creer($this->gestionnaire, $this->entete(), ['07242500000223']);
+        $this->constitution()->creer($this->gestionnaire, $this->entete(['quantity' => 64]), ['07242500000223']);
 
         try {
             $this->constitution()->creer($this->gestionnaire, $this->entete(), ['07242500000221']);

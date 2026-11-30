@@ -314,10 +314,13 @@ class SacsChargeables
     }
 
     /**
-     * L'état de chaque code, pour la VALIDATION : est-il dans le périmètre, et
-     * dans quel chargement se trouve-t-il déjà ?
+     * L'état de chaque code, pour la VALIDATION : est-il dans le périmètre, dans
+     * quel chargement se trouve-t-il déjà, et de quel(s) achat(s) vient-il ?
      *
-     * @return array<string, array{perimetre: bool, charge: bool, chargement: ?string, poids: float}>
+     * « achats » : référence => certification de l'achat, relues en base. Un
+     * demi-sac en a deux.
+     *
+     * @return array<string, array{perimetre: bool, charge: bool, chargement: ?string, poids: float, achats: array<string, ?string>}>
      */
     public function etatDesCodes(array $codes): array
     {
@@ -332,6 +335,7 @@ class SacsChargeables
 
             $chargements = $this->chargementsDesCodes($paquet);
             $poids = $this->poidsParCode($paquet);
+            $achats = $this->achatsDesCodes($paquet);
 
             foreach ($paquet as $code) {
                 $etat[$code] = [
@@ -339,6 +343,7 @@ class SacsChargeables
                     'charge' => isset($chargements[$code]),
                     'chargement' => $chargements[$code]['reference'] ?? null,
                     'poids' => $poids[$code] ?? 0.0,
+                    'achats' => $achats[$code] ?? [],
                 ];
             }
         }
@@ -390,11 +395,16 @@ class SacsChargeables
     /**
      * La certification d'un achat correspond-elle à celle du chargement ?
      *
-     * ⚠️ UNE INDICATION, PAS UNE RÈGLE. L'achat porte un texte libre saisi par
-     * le mobile (« BIO 301 », ou les anciens « UTZ », « ORDINAIRE »…), le
-     * chargement une ligne de la table certifications (nom + code). Aucun lien
-     * formel n'existe entre les deux : le scan ne les compare pas. On ne s'en
-     * sert que pour AVERTIR le gestionnaire, jamais pour refuser un sac.
+     * L'achat porte un texte libre écrit par le mobile, le chargement une ligne
+     * de la table certifications (nom + code). Aucune clé ne les relie, mais le
+     * mobile écrit le NOM de la certification en majuscules (« RAINFOREST »,
+     * « CACAO TRAÇABLE », relevé en production le 30/11/2026) : la comparaison
+     * par nom, sans casse, est fiable. Le code (« BIO 301 ») rattrape les
+     * anciennes saisies.
+     *
+     * Sert à l'écran (avertissement) ET à la validation, qui REFUSE un
+     * chargement dont un achat ne correspond pas (recette TC04). Un achat sans
+     * certification ne correspond à rien. Le scan, lui, ne compare pas.
      */
     public static function certificationCorrespond(?string $valeurAchat, ?string $nom, ?string $code): bool
     {
@@ -597,6 +607,32 @@ class SacsChargeables
                 return [(string) $ligne->code => round((float) $ligne->poids, 2)];
             })
             ->all();
+    }
+
+    /**
+     * Les achats du périmètre qui portent chacun de ces codes, avec leur
+     * certification (texte libre du mobile).
+     *
+     * ⚠️ Pas de DISTINCT : purchases.certifications est un texte long, que
+     * SQL Server refuse de dédoublonner sans conversion. On dédoublonne en PHP.
+     *
+     * @return array<string, array<string, ?string>> code => [référence => certification]
+     */
+    private function achatsDesCodes(array $codes): array
+    {
+        if (empty($codes)) {
+            return [];
+        }
+
+        $achats = [];
+
+        foreach ($this->perimetre()->whereIn('pi.code', $codes)->get(['pi.code', 'p.reference', 'p.certifications']) as $ligne) {
+            $achats[(string) $ligne->code][(string) $ligne->reference] = $ligne->certifications !== null
+                ? trim((string) $ligne->certifications)
+                : null;
+        }
+
+        return $achats;
     }
 
     /**
