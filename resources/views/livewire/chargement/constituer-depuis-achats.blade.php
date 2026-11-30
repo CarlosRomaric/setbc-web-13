@@ -99,7 +99,11 @@
 
     @if(is_null($achats))
         <div class="bg-white rounded-xl shadow-sm border border-gray-100 px-6 py-10 text-center text-gray-500">
-            Choisissez un produit pour afficher les achats dont des sacs restent à charger.
+            @if($chargement)
+                Ce chargement n'a pas de certification : modifiez-le pour la choisir, puis revenez le compléter.
+            @else
+                Choisissez un produit et une certification pour afficher les achats de cette certification dont des sacs restent à charger.
+            @endif
         </div>
     @else
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
@@ -125,13 +129,10 @@
                         </select>
                     </div>
                     <div>
-                        <label class="{{ $etiquette }}">Certification (achat)</label>
-                        <select wire:model="certificationAchat" class="{{ $champ }}">
-                            <option value="">Toutes</option>
-                            @foreach($certificationsAchats as $item)
-                                <option value="{{ $item }}">{{ $item }}</option>
-                            @endforeach
-                        </select>
+                        <label class="{{ $etiquette }}">Certification</label>
+                        <p class="py-2 text-sm text-gray-700" title="Seuls les achats de la certification du chargement sont proposés.">
+                            {{ $certificationDuChargement }} <span class="text-gray-400">(celle du chargement)</span>
+                        </p>
                     </div>
                     <div>
                         <label class="{{ $etiquette }}">Date de début</label>

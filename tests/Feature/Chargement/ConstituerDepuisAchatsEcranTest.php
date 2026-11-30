@@ -4,6 +4,7 @@ namespace Tests\Feature\Chargement;
 
 use App\Http\Livewire\Chargement\ChargementTable;
 use App\Http\Livewire\Chargement\ConstituerDepuisAchats;
+use App\Models\Certification;
 use App\Models\Chargement;
 use App\Services\Chargement\ConstitutionDepuisAchats;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -377,13 +378,42 @@ class ConstituerDepuisAchatsEcranTest extends TestCase
         $this->assertSame(1, $recharge->viewData('resume')['sacs']);
     }
 
-    public function test_un_avertissement_signale_une_certification_differente(): void
+    public function test_seuls_les_achats_de_la_certification_du_chargement_sont_proposes(): void
     {
-        $achat = $this->acheter($this->delegueA, ['07242500000361' => 60], ['certifications' => 'UTZ']);
+        $this->acheter($this->delegueA, ['07242500000362' => 60], ['reference' => 'P-BIO']);
+        $utz = $this->acheter($this->delegueA, ['07242500000361' => 60], ['reference' => 'P-UTZ', 'certifications' => 'UTZ']);
 
-        $ecran = $this->ecranPret(60)->call('ajouterAchat', (string) $achat->id);
+        $ecran = $this->ecranPret(60);
+        $this->assertSame(['P-BIO'], collect($ecran->viewData('achats')->items())->pluck('reference')->all());
 
+        // Même forcé à la main, l'achat UTZ n'entre pas dans un chargement Bio 301.
+        $ecran->call('ajouterAchat', (string) $utz->id);
+        $this->assertSame(0, $ecran->viewData('resume')['sacs']);
+    }
+
+    public function test_sans_certification_aucun_achat_n_est_propose(): void
+    {
+        $this->acheter($this->delegueA, ['07242500000363' => 60]);
+
+        $ecran = $this->ecran()->set('speculation', (string) $this->cacao->id);
+
+        $this->assertNull($ecran->viewData('achats'));
+        $ecran->assertSee('Choisissez un produit et une certification');
+    }
+
+    public function test_changer_la_certification_apres_la_selection_avertit_du_refus(): void
+    {
+        $utz = Certification::create(['name' => 'UTZ', 'code' => '203', 'speculation_id' => $this->cacao->id]);
+        $achat = $this->acheter($this->delegueA, ['07242500000361' => 60]);
+
+        $ecran = $this->ecranPret(60)
+            ->call('ajouterAchat', (string) $achat->id)
+            ->set('certification', (string) $utz->id);
+
+        $this->assertSame(1, $ecran->viewData('resume')['sacs'], 'Le brouillon est gardé.');
+        $this->assertSame([], $ecran->viewData('achats')->items(), 'Plus aucun achat Bio proposé.');
         $this->assertStringContainsString('certification différente', implode(' ', $ecran->viewData('resume')['avertissements']));
+        $this->assertStringContainsString('la validation sera refusée', implode(' ', $ecran->viewData('resume')['avertissements']));
     }
 
     // ------------------------------------------------------------------------

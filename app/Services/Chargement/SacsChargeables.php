@@ -2,6 +2,7 @@
 
 namespace App\Services\Chargement;
 
+use App\Models\Certification;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
@@ -86,12 +87,30 @@ class SacsChargeables
     /** delegue, certification, date_debut, date_fin, reference, producteur, magasin. */
     private array $filtres;
 
+    /** La certification du chargement : seuls ses achats sont proposés. null = toutes. */
+    private ?Certification $certification = null;
+
     public function __construct(string $cooperativeId, string $speculationId, ?string $campagneId = null, array $filtres = [])
     {
         $this->cooperativeId = $cooperativeId;
         $this->speculationId = $speculationId;
         $this->campagneId = $campagneId ?: null;
         $this->filtres = $this->nettoyer($filtres);
+    }
+
+    /**
+     * Ne propose que les achats de la certification du chargement : liste,
+     * totaux, « tout sélectionner » et ajout au brouillon.
+     *
+     * ⚠️ PAS LA VALIDATION. etatDesCodes() lit le périmètre sans cette
+     * restriction : un sac d'une autre certification y est refusé avec son
+     * motif propre (ConstitutionDepuisAchats), pas comme « hors périmètre ».
+     */
+    public function pourLaCertification(?Certification $certification): self
+    {
+        $this->certification = $certification;
+
+        return $this;
     }
 
     // ------------------------------------------------------------------------
@@ -314,10 +333,13 @@ class SacsChargeables
     }
 
     /**
-     * L'état de chaque code, pour la VALIDATION : est-il dans le périmètre, et
-     * dans quel chargement se trouve-t-il déjà ?
+     * L'état de chaque code, pour la VALIDATION : est-il dans le périmètre, dans
+     * quel chargement se trouve-t-il déjà, et de quel(s) achat(s) vient-il ?
      *
-     * @return array<string, array{perimetre: bool, charge: bool, chargement: ?string, poids: float}>
+     * « achats » : référence => certification de l'achat, relues en base. Un
+     * demi-sac en a deux.
+     *
+     * @return array<string, array{perimetre: bool, charge: bool, chargement: ?string, poids: float, achats: array<string, ?string>}>
      */
     public function etatDesCodes(array $codes): array
     {
@@ -332,6 +354,7 @@ class SacsChargeables
 
             $chargements = $this->chargementsDesCodes($paquet);
             $poids = $this->poidsParCode($paquet);
+            $achats = $this->achatsDesCodes($paquet);
 
             foreach ($paquet as $code) {
                 $etat[$code] = [
@@ -339,6 +362,7 @@ class SacsChargeables
                     'charge' => isset($chargements[$code]),
                     'chargement' => $chargements[$code]['reference'] ?? null,
                     'poids' => $poids[$code] ?? 0.0,
+                    'achats' => $achats[$code] ?? [],
                 ];
             }
         }
@@ -390,11 +414,16 @@ class SacsChargeables
     /**
      * La certification d'un achat correspond-elle à celle du chargement ?
      *
-     * ⚠️ UNE INDICATION, PAS UNE RÈGLE. L'achat porte un texte libre saisi par
-     * le mobile (« BIO 301 », ou les anciens « UTZ », « ORDINAIRE »…), le
-     * chargement une ligne de la table certifications (nom + code). Aucun lien
-     * formel n'existe entre les deux : le scan ne les compare pas. On ne s'en
-     * sert que pour AVERTIR le gestionnaire, jamais pour refuser un sac.
+     * L'achat porte un texte libre écrit par le mobile, le chargement une ligne
+     * de la table certifications (nom + code). Aucune clé ne les relie, mais le
+     * mobile écrit le NOM de la certification en majuscules (« RAINFOREST »,
+     * « CACAO TRAÇABLE », relevé en production le 30/11/2026) : la comparaison
+     * par nom, sans casse, est fiable. Le code (« BIO 301 ») rattrape les
+     * anciennes saisies.
+     *
+     * Sert à l'écran (avertissement) ET à la validation, qui REFUSE un
+     * chargement dont un achat ne correspond pas (recette TC04). Un achat sans
+     * certification ne correspond à rien. Le scan, lui, ne compare pas.
      */
     public static function certificationCorrespond(?string $valeurAchat, ?string $nom, ?string $code): bool
     {
@@ -440,12 +469,59 @@ class SacsChargeables
     /** Le périmètre, moins les sacs déjà présents dans un chargement (règle 4). */
     private function disponibles(): Builder
     {
-        return $this->perimetre()->whereNotExists(function ($charge) {
+        $requete = $this->perimetre()->whereNotExists(function ($charge) {
             $charge->select(DB::raw(1))
                 ->from('chargement_items as ci')
                 ->join('sealeds as s', 's.id', '=', 'ci.sealed_id')
                 ->whereColumn('s.code', 'pi.code');
         });
+
+        $this->restreindreALaCertification($requete);
+
+        return $requete;
+    }
+
+    /**
+     * certificationCorrespond(), traduite en SQL : le nom de la certification,
+     * ou son code comme mot isolé (« BIO 301 » pour le code 301).
+     *
+     * - Sans casse : par la collation (French_CI_AS en production, *_ci sous
+     *   MySQL), pas par UPPER(), que SQL Server refuse sur un texte long.
+     * - Espaces de bord ignorés : SQL Server tient compte des espaces finaux
+     *   dans un LIKE.
+     * - LIKE et non « = » : SQL Server refuse l'égalité sur un texte long.
+     *   Jokers échappés : un nom ne doit pas devenir un motif.
+     */
+    private function restreindreALaCertification(Builder $requete): void
+    {
+        if ($this->certification === null) {
+            return;
+        }
+
+        $colonne = DB::connection()->getDriverName() === 'sqlsrv'
+            ? 'LTRIM(RTRIM(p.certifications))'
+            : 'TRIM(p.certifications)';
+        $semblable = "{$colonne} LIKE ? ESCAPE '!'";
+
+        $nom = $this->echapperLike(trim((string) $this->certification->name));
+        $code = $this->echapperLike(trim((string) $this->certification->code));
+
+        $requete->where(function ($sous) use ($semblable, $nom, $code) {
+            $sous->whereRaw($semblable, [$nom]);
+
+            if ($code !== '') {
+                $sous->orWhereRaw($semblable, [$code])
+                    ->orWhereRaw($semblable, [$code . ' %'])
+                    ->orWhereRaw($semblable, ['% ' . $code])
+                    ->orWhereRaw($semblable, ['% ' . $code . ' %']);
+            }
+        });
+    }
+
+    /** Échappe les jokers de LIKE (« [ » est un joker sous SQL Server). */
+    private function echapperLike(string $valeur): string
+    {
+        return str_replace(['!', '%', '_', '['], ['!!', '!%', '!_', '!['], $valeur);
     }
 
     private function disponiblesDeLaCampagne(): Builder
@@ -597,6 +673,32 @@ class SacsChargeables
                 return [(string) $ligne->code => round((float) $ligne->poids, 2)];
             })
             ->all();
+    }
+
+    /**
+     * Les achats du périmètre qui portent chacun de ces codes, avec leur
+     * certification (texte libre du mobile).
+     *
+     * ⚠️ Pas de DISTINCT : purchases.certifications est un texte long, que
+     * SQL Server refuse de dédoublonner sans conversion. On dédoublonne en PHP.
+     *
+     * @return array<string, array<string, ?string>> code => [référence => certification]
+     */
+    private function achatsDesCodes(array $codes): array
+    {
+        if (empty($codes)) {
+            return [];
+        }
+
+        $achats = [];
+
+        foreach ($this->perimetre()->whereIn('pi.code', $codes)->get(['pi.code', 'p.reference', 'p.certifications']) as $ligne) {
+            $achats[(string) $ligne->code][(string) $ligne->reference] = $ligne->certifications !== null
+                ? trim((string) $ligne->certifications)
+                : null;
+        }
+
+        return $achats;
     }
 
     /**
