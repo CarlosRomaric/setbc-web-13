@@ -70,14 +70,21 @@ class ConstitutionDepuisAchats
     public const STATUT_A_COMPLETER = 'En attente';
 
     /**
-     * Dépassement toléré de la quantité demandée : 10 %.
+     * Écart toléré entre le poids chargé et la quantité demandée : ±10 %,
+     * bornes comprises (90 % et 110 % passent, 89,99 % et 110,01 % non).
      *
-     * ⚠️ C'EST LA TOLÉRANCE DU SCAN (PurchaseController::findByCode refuse un sac
-     * qui ferait dépasser 110 % de la quantité). Les colonnes
-     * years.tolerance_min_chargement / tolerance_max_chargement existent mais
-     * aucun code ne les applique : on ne les invente pas ici.
+     * ⚠️ PLUS STRICT QUE LE SCAN. Le scan (PurchaseController::findByCode) ne
+     * refuse qu'au-delà de 110 % et accepte n'importe quel poids inférieur. La
+     * recette du sans scan (TC02 / TC03, novembre 2026) exige les deux bornes.
+     *
+     * Les colonnes years.tolerance_min_chargement / tolerance_max_chargement
+     * existent, mais valent 0 sur toutes les campagnes (relevé du 30/11/2026) :
+     * on ne s'y fie pas.
      */
-    public const TOLERANCE_DEPASSEMENT = 0.10;
+    public const TOLERANCE_POIDS = 0.10;
+
+    /** Nombre d'achats cités dans le message de refus de certification. */
+    private const ACHATS_CITES = 5;
 
     /** Sac dont le scellé manque en base et ne peut être recréé (code non conforme). */
     public const MOTIF_NON_CONFORME = 'scellé absent de la base, code non conforme (14 chiffres : DR existante + campagne connue + séquence) : non recréé';
@@ -114,7 +121,12 @@ class ConstitutionDepuisAchats
 
         return $this->sousVerrou($gestionnaire, function () use ($gestionnaire, $entete, $codes, $campagne) {
             return DB::transaction(function () use ($gestionnaire, $entete, $codes, $campagne) {
-                $sacs = $this->verifierLesSacs($gestionnaire, $entete['speculation_id'], $codes);
+                $sacs = $this->verifierLesSacs(
+                    $gestionnaire,
+                    $entete['speculation_id'],
+                    Certification::findOrFail($entete['certification_id']),
+                    $codes
+                );
                 $poids = $this->verifierLaTolerance($sacs, (float) $entete['quantity']);
 
                 $chargement = new Chargement();
@@ -165,7 +177,14 @@ class ConstitutionDepuisAchats
                     throw new ConstitutionImpossible('Ce chargement n\'a pas de magasin : modifiez-le avant de le compléter.');
                 }
 
-                $sacs = $this->verifierLesSacs($gestionnaire, $verrouille->speculation_id, $codes);
+                $certification = $verrouille->certification_id ? Certification::find($verrouille->certification_id) : null;
+                if (! $certification) {
+                    throw new ConstitutionImpossible(
+                        'Ce chargement n\'a pas de certification : modifiez-le pour choisir sa certification avant de le compléter.'
+                    );
+                }
+
+                $sacs = $this->verifierLesSacs($gestionnaire, $verrouille->speculation_id, $certification, $codes);
                 $poids = $this->verifierLaTolerance($sacs, (float) $verrouille->quantity);
 
                 $this->terminer($verrouille, $poids);
@@ -267,11 +286,17 @@ class ConstitutionDepuisAchats
     }
 
     /**
-     * Relit chaque sac. Tous disponibles, ou rien.
+     * Relit chaque sac. Tous disponibles et tous de la certification du
+     * chargement, ou rien.
+     *
+     * Un sac indisponible lève SacsIndisponibles : l'écran le retire du
+     * brouillon. Une certification différente lève ConstitutionImpossible et
+     * laisse le brouillon intact : le gestionnaire choisit alors la bonne
+     * certification du chargement, ou retire lui-même les achats en cause.
      *
      * @return array<string, float> code => poids (kg), poids relu en base
      */
-    private function verifierLesSacs(User $gestionnaire, $speculationId, array $codes): array
+    private function verifierLesSacs(User $gestionnaire, $speculationId, Certification $certification, array $codes): array
     {
         app(SealedFormatPolicy::class)->assertCodes($codes, $gestionnaire->agribusiness);
 
@@ -280,6 +305,7 @@ class ConstitutionDepuisAchats
 
         $refus = [];
         $sacs = [];
+        $autresCertifications = [];
 
         foreach ($codes as $code) {
             $sac = $etat[$code] ?? null;
@@ -294,6 +320,12 @@ class ConstitutionDepuisAchats
                 $refus[$code] = self::MOTIF_NON_CONFORME;
             } else {
                 $sacs[$code] = $sac['poids'];
+
+                foreach ($sac['achats'] as $reference => $certificationAchat) {
+                    if (! SacsChargeables::certificationCorrespond($certificationAchat, $certification->name, $certification->code)) {
+                        $autresCertifications[$reference] = $certificationAchat;
+                    }
+                }
             }
         }
 
@@ -301,26 +333,79 @@ class ConstitutionDepuisAchats
             throw new SacsIndisponibles($refus);
         }
 
+        if (! empty($autresCertifications)) {
+            throw new ConstitutionImpossible($this->motifCertification($certification, $autresCertifications));
+        }
+
         return $sacs;
+    }
+
+    /** @param array<string, ?string> $achats référence => certification de l'achat */
+    private function motifCertification(Certification $certification, array $achats): string
+    {
+        ksort($achats);
+
+        $cites = [];
+        foreach (array_slice($achats, 0, self::ACHATS_CITES, true) as $reference => $certificationAchat) {
+            $cites[] = $reference . ' (' . (($certificationAchat ?? '') !== '' ? $certificationAchat : 'sans certification') . ')';
+        }
+
+        $reste = count($achats) - count($cites);
+
+        return sprintf(
+            '%d achat(s) n\'ont pas la certification du chargement (%s) : %s%s. '
+                . 'Choisissez la certification du chargement qui correspond aux achats, ou retirez ces achats.',
+            count($achats),
+            $certification->name,
+            implode(', ', $cites),
+            $reste > 0 ? " et {$reste} autre(s)" : ''
+        );
     }
 
     /** @return float le poids total (kg) */
     private function verifierLaTolerance(array $sacs, float $quantite): float
     {
         $poids = round(array_sum($sacs), 2);
-        $plafond = round($quantite * (1 + self::TOLERANCE_DEPASSEMENT), 2);
+        [$plancher, $plafond] = self::bornesDePoids($quantite);
+        $tolerance = (int) round(self::TOLERANCE_POIDS * 100);
 
         if ($poids > $plafond) {
             throw new ConstitutionImpossible(sprintf(
-                'Le poids sélectionné (%s kg) dépasse de plus de %d %% la quantité demandée (%s kg). '
+                'Le poids sélectionné (%s kg) dépasse de plus de %d %% la quantité demandée (%s kg, au plus %s kg). '
                     . 'Retirez des sacs ou augmentez la quantité du chargement.',
                 number_format($poids, 2, ',', ' '),
-                (int) round(self::TOLERANCE_DEPASSEMENT * 100),
-                number_format($quantite, 2, ',', ' ')
+                $tolerance,
+                number_format($quantite, 2, ',', ' '),
+                number_format($plafond, 2, ',', ' ')
+            ));
+        }
+
+        if ($poids < $plancher) {
+            throw new ConstitutionImpossible(sprintf(
+                'Le poids sélectionné (%s kg) est inférieur de plus de %d %% à la quantité demandée (%s kg, au moins %s kg). '
+                    . 'Ajoutez des sacs ou diminuez la quantité du chargement.',
+                number_format($poids, 2, ',', ' '),
+                $tolerance,
+                number_format($quantite, 2, ',', ' '),
+                number_format($plancher, 2, ',', ' ')
             ));
         }
 
         return $poids;
+    }
+
+    /**
+     * Le poids minimal et maximal accepté pour une quantité demandée (kg),
+     * bornes comprises. Lu aussi par l'écran, pour avertir avant la validation.
+     *
+     * @return array{0: float, 1: float} [plancher, plafond]
+     */
+    public static function bornesDePoids(float $quantite): array
+    {
+        return [
+            round($quantite * (1 - self::TOLERANCE_POIDS), 2),
+            round($quantite * (1 + self::TOLERANCE_POIDS), 2),
+        ];
     }
 
     // ------------------------------------------------------------------------

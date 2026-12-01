@@ -86,7 +86,7 @@ class ChargementParScanNonRegressionTest extends TestCase
         $this->acheter($this->delegueA, ['07242500000401' => 60, '07242500000402' => 62]);
 
         // Un sac part par la constitution depuis les achats...
-        app(ConstitutionDepuisAchats::class)->creer($this->gestionnaire, $this->entete(), ['07242500000401']);
+        app(ConstitutionDepuisAchats::class)->creer($this->gestionnaire, $this->entete(['quantity' => 60]), ['07242500000401']);
 
         // ...pendant qu'un chargement classique attend le scan du magasinier.
         $aScanner = $this->chargementScanne([], 'En attente');
