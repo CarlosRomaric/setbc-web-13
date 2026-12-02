@@ -90,6 +90,8 @@ return [
         'SC130151', // SOCAS CI
         // TEST (coopérative de test en production, référence « Exercitation invento »)
         'EXERCITATION INVENTO', // ALYSSA BRIDGES
+        // TEST QA (coopérative de test sur l'environnement de QA)
+        'SC019999', // ALYSSA BRIDGES (QA)
     ],
 
 ];
