@@ -265,8 +265,10 @@ class MobileMoneyOtpSendTest extends TestCase
     {
         config(['otp.expose_code' => true]);
 
-        // On fait croire à l'application qu'elle tourne en production.
+        // On fait croire à l'application qu'elle tourne en production, sur
+        // l'adresse de la production.
         $this->app->detectEnvironment(fn () => 'production');
+        config(['app.url' => 'https://setbc.ci']);
 
         $farmer = Farmer::factory()->create();
         Passport::actingAs($this->delegue());
@@ -288,6 +290,51 @@ class MobileMoneyOtpSendTest extends TestCase
             $response->getContent(),
             "Le code sort en production : la double garde ne tient pas."
         );
+    }
+
+    /**
+     * Le serveur de QA (qaccc) tourne avec APP_ENV=production. Son APP_URL figure
+     * dans la liste écrite en dur dans le contrôleur : le code y sort quand même.
+     */
+    public function test_le_code_est_renvoye_sur_le_serveur_de_qa_meme_en_production(): void
+    {
+        config(['otp.expose_code' => true]);
+        $this->app->detectEnvironment(fn () => 'production');
+        config(['app.url' => 'http://qaccc.setbc.ci']);
+
+        $farmer = Farmer::factory()->create();
+        Passport::actingAs($this->delegue());
+
+        $response = $this->postJson('/api/v1/mobile-money/otp/send', [
+            'phone' => $farmer->phone,
+            'mobile_money_phone' => '0700000001',
+        ]);
+
+        $response->assertOk()->assertJsonPath('data.otp_code', $this->sms->lastCode());
+    }
+
+    /**
+     * L'exception QA se lit dans l'APP_URL du serveur, jamais dans l'en-tête Host
+     * de la requête, que le client choisit : envoyer « Host: qaccc.setbc.ci » à
+     * la production ne doit rien exposer.
+     */
+    public function test_un_en_tete_host_de_qa_ne_suffit_pas_en_production(): void
+    {
+        config(['otp.expose_code' => true]);
+        $this->app->detectEnvironment(fn () => 'production');
+        config(['app.url' => 'https://setbc.ci']);
+
+        $farmer = Farmer::factory()->create();
+        Passport::actingAs($this->delegue());
+
+        $response = $this->withHeaders(['Host' => 'qaccc.setbc.ci'])
+            ->postJson('http://qaccc.setbc.ci/api/v1/mobile-money/otp/send', [
+                'phone' => $farmer->phone,
+                'mobile_money_phone' => '0700000001',
+            ]);
+
+        $response->assertOk();
+        $this->assertArrayNotHasKey('otp_code', $response->json('data'));
     }
 
     /**
