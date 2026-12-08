@@ -194,9 +194,7 @@ Route::prefix('v1/')->group(function () {
      * le contrôleur.
      */
     Route::post('mobile-money/otp/send', [MobileMoneyOtpController::class, 'send']);
-    Route::post('mobile-money/otp/send-mobile-money', [MobileMoneyOtpController::class, 'sendToMobileMoney']);
     Route::post('mobile-money/otp/verify', [MobileMoneyOtpController::class, 'verify']);
-    Route::post('mobile-money/otp/verify-mobile-money', [MobileMoneyOtpController::class, 'verifyMobileMoney']);
 
     /**
      * Le barème des frais — l'information affichée au délégué et au producteur
