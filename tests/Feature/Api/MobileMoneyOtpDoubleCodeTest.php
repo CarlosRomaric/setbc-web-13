@@ -76,6 +76,16 @@ class MobileMoneyOtpDoubleCodeTest extends TestCase
         return [$code, $this->sms->lastCode()];
     }
 
+    private function verifier(string $code): TestResponse
+    {
+        return $this->appeler('verify', ['code' => $code]);
+    }
+
+    private function verifierMomo(string $code): TestResponse
+    {
+        return $this->appeler('verify-mobile-money', ['code' => $code]);
+    }
+
     /** Un code bien formé, mais différent de celui-ci. */
     private function autreQue(string $code): string
     {
@@ -179,10 +189,13 @@ class MobileMoneyOtpDoubleCodeTest extends TestCase
 
     public function test_un_appel_non_authentifie_est_refuse(): void
     {
-        $this->postJson('/api/v1/mobile-money/otp/send-mobile-money', [
-            'phone' => $this->farmer->phone,
-            'mobile_money_phone' => self::MOMO,
-        ])->assertUnauthorized();
+        foreach (['send-mobile-money', 'verify-mobile-money'] as $action) {
+            $this->postJson("/api/v1/mobile-money/otp/$action", [
+                'phone' => $this->farmer->phone,
+                'mobile_money_phone' => self::MOMO,
+                'code' => '12345',
+            ])->assertUnauthorized();
+        }
     }
 
     // ------------------------------------------------------------------------
@@ -193,67 +206,129 @@ class MobileMoneyOtpDoubleCodeTest extends TestCase
     {
         [$code, $momoCode] = $this->demanderLesDeuxCodes();
 
-        $this->appeler('verify', ['code' => $code, 'mobile_money_code' => $momoCode])->assertOk();
+        $this->verifier($code)->assertOk()->assertJsonPath('data.confirmed', false);
+        $this->assertNumeroNonEnregistre();
+        $this->assertNull(OtpVerification::where('farmer_id', $this->farmer->id)->first()->verified_at);
+
+        $this->verifierMomo($momoCode)
+            ->assertOk()
+            ->assertJsonPath('data.confirmed', true)
+            ->assertJsonPath('data.mobile_money_phone', self::MOMO);
+        $this->assertSame(self::MOMO, $this->farmer->fresh()->activeMobileMoneyNumber->phone);
+        $this->assertNotNull(OtpVerification::where('farmer_id', $this->farmer->id)->first()->verified_at);
+    }
+
+    public function test_l_ordre_des_deux_verifications_est_libre(): void
+    {
+        [$code, $momoCode] = $this->demanderLesDeuxCodes();
+
+        $this->verifierMomo($momoCode)->assertOk()->assertJsonPath('data.confirmed', false);
+        $this->verifier($code)->assertOk()->assertJsonPath('data.confirmed', true);
 
         $this->assertSame(self::MOMO, $this->farmer->fresh()->activeMobileMoneyNumber->phone);
+    }
+
+    /** Réponse perdue : rejouer le même appel redonne la même réponse, sans doublon. */
+    public function test_rejouer_une_verification_est_sans_effet(): void
+    {
+        [$code, $momoCode] = $this->demanderLesDeuxCodes();
+
+        $this->verifier($code)->assertOk()->assertJsonPath('data.confirmed', false);
+        $this->verifier($code)->assertOk()->assertJsonPath('data.confirmed', false);
+        $this->verifierMomo($momoCode)->assertOk()->assertJsonPath('data.confirmed', true);
+        $this->verifierMomo($momoCode)->assertOk()->assertJsonPath('data.confirmed', true);
+
+        $this->assertSame(1, FarmerMobileMoneyNumber::where('farmer_id', $this->farmer->id)->count());
     }
 
     /** LE test de sécurité : détenir la SIM Mobile Money ne remplace pas l'accord du producteur. */
     public function test_le_code_mobile_money_seul_ne_suffit_pas(): void
     {
-        [$code, $momoCode] = $this->demanderLesDeuxCodes();
+        foreach ([true, false] as $exige) {
+            config(['otp.require_mobile_money_code' => $exige]);
+            Carbon::setTestNow(Carbon::now()->addSeconds(61));
+            [$code, $momoCode] = $this->demanderLesDeuxCodes();
 
-        $this->appeler('verify', ['code' => $this->autreQue($code), 'mobile_money_code' => $momoCode])
-            ->assertStatus(422)
-            ->assertJson(['error_code' => 'OTP_INVALID', 'attempts_left' => 2]);
+            $this->verifierMomo($momoCode)->assertOk()->assertJsonPath('data.confirmed', false);
+            $this->verifier($this->autreQue($code))
+                ->assertStatus(422)
+                ->assertJson(['error_code' => 'OTP_INVALID', 'attempts_left' => 2]);
 
-        $this->assertNumeroNonEnregistre();
+            $this->assertNumeroNonEnregistre();
+        }
     }
 
     public function test_un_mauvais_code_mobile_money_decompte_un_essai_jusqu_au_blocage(): void
     {
         [$code, $momoCode] = $this->demanderLesDeuxCodes();
-        $faux = ['code' => $code, 'mobile_money_code' => $this->autreQue($momoCode)];
 
         foreach ([2, 1, 0] as $reste) {
-            $this->appeler('verify', $faux)
+            $this->verifierMomo($this->autreQue($momoCode))
                 ->assertStatus(422)
                 ->assertJson(['error_code' => 'MOBILE_MONEY_OTP_INVALID', 'attempts_left' => $reste]);
         }
 
-        $this->appeler('verify', ['code' => $code, 'mobile_money_code' => $momoCode])
-            ->assertStatus(429)
-            ->assertJson(['error_code' => 'OTP_MAX_ATTEMPTS']);
+        // La demande ne peut plus aboutir : les deux vérifications le disent.
+        $this->verifierMomo($momoCode)->assertStatus(429)->assertJson(['error_code' => 'OTP_MAX_ATTEMPTS']);
+        $this->verifier($code)->assertStatus(429)->assertJson(['error_code' => 'OTP_MAX_ATTEMPTS']);
         $this->assertNumeroNonEnregistre();
+
+        Carbon::setTestNow(Carbon::now()->addSeconds(61));
+        $this->appeler('send-mobile-money')->assertStatus(404)->assertJson(['error_code' => 'OTP_NOT_FOUND']);
+    }
+
+    public function test_essais_du_producteur_epuises_le_code_mobile_money_est_refuse(): void
+    {
+        [$code, $momoCode] = $this->demanderLesDeuxCodes();
+
+        for ($i = 0; $i < 3; $i++) {
+            $this->verifier($this->autreQue($code))->assertStatus(422);
+        }
+
+        $this->verifierMomo($momoCode)->assertStatus(429)->assertJson(['error_code' => 'OTP_MAX_ATTEMPTS']);
     }
 
     public function test_renvoyer_le_second_code_ne_redonne_pas_d_essais(): void
     {
         [$code, $ancien] = $this->demanderLesDeuxCodes();
-        $this->appeler('verify', ['code' => $code, 'mobile_money_code' => $this->autreQue($ancien)]);
+        $this->verifier($code)->assertOk();
+        $this->verifierMomo($this->autreQue($ancien))->assertStatus(422);
 
         Carbon::setTestNow(Carbon::now()->addSeconds(61));
         $this->appeler('send-mobile-money')->assertOk()->assertJsonPath('data.attempts_left', 2);
 
-        $this->appeler('verify', ['code' => $code, 'mobile_money_code' => $this->sms->lastCode()])->assertOk();
+        // Le code du producteur reste acquis : seul le second est à ressaisir.
+        $this->verifierMomo($this->sms->lastCode())->assertOk()->assertJsonPath('data.confirmed', true);
     }
 
-    public function test_second_code_exige_mais_absent_aucun_essai_consomme(): void
+    public function test_renvoyer_le_second_code_annule_sa_verification(): void
     {
-        $this->appeler('send')->assertOk();
-        $code = $this->sms->lastCode();
+        [$code, $momoCode] = $this->demanderLesDeuxCodes();
+        $this->verifierMomo($momoCode)->assertOk();
 
-        $this->appeler('verify', ['code' => $code])
-            ->assertStatus(422)
-            ->assertJson(['error_code' => 'MOBILE_MONEY_OTP_NOT_SENT', 'attempts_left' => 3]);
-
+        Carbon::setTestNow(Carbon::now()->addSeconds(61));
         $this->appeler('send-mobile-money')->assertOk();
 
-        $this->appeler('verify', ['code' => $code])
-            ->assertStatus(422)
-            ->assertJson(['error_code' => 'MOBILE_MONEY_OTP_REQUIRED', 'attempts_left' => 3]);
+        $this->verifier($code)->assertOk()->assertJsonPath('data.confirmed', false);
+        $this->assertNumeroNonEnregistre();
+    }
+
+    public function test_second_code_jamais_envoye_aucun_essai_consomme(): void
+    {
+        $this->appeler('send')->assertOk();
+
+        foreach (['verify', 'verify-mobile-money'] as $action) {
+            $this->appeler($action, ['code' => $this->sms->lastCode()])
+                ->assertStatus(422)
+                ->assertJson(['error_code' => 'MOBILE_MONEY_OTP_NOT_SENT', 'attempts_left' => 3]);
+        }
 
         $this->assertNumeroNonEnregistre();
+    }
+
+    public function test_sans_demande_en_cours_la_verification_est_refusee(): void
+    {
+        $this->verifierMomo('12345')->assertStatus(404)->assertJson(['error_code' => 'OTP_NOT_FOUND']);
     }
 
     // ------------------------------------------------------------------------
@@ -265,19 +340,18 @@ class MobileMoneyOtpDoubleCodeTest extends TestCase
         config(['otp.require_mobile_money_code' => false]);
 
         $this->appeler('send')->assertOk();
-        $this->appeler('verify', ['code' => $this->sms->lastCode()])->assertOk();
+        $this->appeler('verify', ['code' => $this->sms->lastCode()])->assertOk()->assertJsonPath('data.confirmed', true);
     }
 
     public function test_exigence_desactivee_un_second_code_envoye_reste_exige(): void
     {
         config(['otp.require_mobile_money_code' => false]);
 
-        [$code] = $this->demanderLesDeuxCodes();
+        [$code, $momoCode] = $this->demanderLesDeuxCodes();
 
-        $this->appeler('verify', ['code' => $code])
-            ->assertStatus(422)
-            ->assertJson(['error_code' => 'MOBILE_MONEY_OTP_REQUIRED']);
+        $this->verifier($code)->assertOk()->assertJsonPath('data.confirmed', false);
         $this->assertNumeroNonEnregistre();
+        $this->verifierMomo($momoCode)->assertOk()->assertJsonPath('data.confirmed', true);
     }
 
     // ------------------------------------------------------------------------
@@ -297,15 +371,14 @@ class MobileMoneyOtpDoubleCodeTest extends TestCase
         $momoCode = $this->sms->lastCode();
 
         Carbon::setTestNow(Carbon::now()->addSeconds(61));
-        $this->appeler('verify', ['code' => $code, 'mobile_money_code' => $momoCode])
-            ->assertStatus(422)
-            ->assertJson(['error_code' => 'OTP_EXPIRED']);
+        $this->verifier($code)->assertStatus(422)->assertJson(['error_code' => 'OTP_EXPIRED']);
+        $this->verifierMomo($momoCode)->assertStatus(422)->assertJson(['error_code' => 'OTP_EXPIRED']);
         $this->assertNumeroNonEnregistre();
     }
 
     public function test_renvoyer_le_second_code_annule_le_precedent(): void
     {
-        [$code, $ancien] = $this->demanderLesDeuxCodes();
+        [, $ancien] = $this->demanderLesDeuxCodes();
 
         Carbon::setTestNow(Carbon::now()->addSeconds(61));
         $this->appeler('send-mobile-money')->assertOk();
@@ -314,7 +387,7 @@ class MobileMoneyOtpDoubleCodeTest extends TestCase
             $this->markTestSkipped('Tirage identique (1 chance sur 90 000).');
         }
 
-        $this->appeler('verify', ['code' => $code, 'mobile_money_code' => $ancien])
+        $this->verifierMomo($ancien)
             ->assertStatus(422)
             ->assertJson(['error_code' => 'MOBILE_MONEY_OTP_INVALID', 'attempts_left' => 2]);
     }
@@ -322,20 +395,22 @@ class MobileMoneyOtpDoubleCodeTest extends TestCase
     public function test_renvoyer_le_code_producteur_annule_les_deux_codes(): void
     {
         [$ancien, $ancienMomo] = $this->demanderLesDeuxCodes();
+        $this->verifier($ancien)->assertOk();
 
         Carbon::setTestNow(Carbon::now()->addSeconds(61));
         $this->appeler('send')->assertOk();
         $nouveau = $this->sms->lastCode();
 
-        foreach ([$ancien, $nouveau] as $code) {
-            $this->appeler('verify', ['code' => $code, 'mobile_money_code' => $ancienMomo])
-                ->assertStatus(422)
-                ->assertJson(['error_code' => 'MOBILE_MONEY_OTP_NOT_SENT', 'attempts_left' => 3]);
-        }
+        $this->verifierMomo($ancienMomo)
+            ->assertStatus(422)
+            ->assertJson(['error_code' => 'MOBILE_MONEY_OTP_NOT_SENT', 'attempts_left' => 3]);
+
+        // L'accord donné sur l'ancienne demande ne vaut pas pour la nouvelle.
+        $this->appeler('send-mobile-money')->assertOk();
+        $this->verifierMomo($this->sms->lastCode())->assertOk()->assertJsonPath('data.confirmed', false);
         $this->assertNumeroNonEnregistre();
 
-        $this->appeler('send-mobile-money')->assertOk();
-        $this->appeler('verify', ['code' => $nouveau, 'mobile_money_code' => $this->sms->lastCode()])->assertOk();
+        $this->verifier($nouveau)->assertOk()->assertJsonPath('data.confirmed', true);
     }
 
     public function test_une_panne_au_renvoi_laisse_le_second_code_precedent_valable(): void
@@ -350,13 +425,15 @@ class MobileMoneyOtpDoubleCodeTest extends TestCase
         Carbon::setTestNow(Carbon::now()->addSeconds(11));
         $this->appeler('send-mobile-money')->assertStatus(502);
 
-        $this->appeler('verify', ['code' => $code, 'mobile_money_code' => $momoCode])->assertOk();
+        $this->verifier($code)->assertOk();
+        $this->verifierMomo($momoCode)->assertOk()->assertJsonPath('data.confirmed', true);
     }
 
     public function test_aucun_second_code_apres_confirmation_ou_essais_epuises(): void
     {
         [$code, $momoCode] = $this->demanderLesDeuxCodes();
-        $this->appeler('verify', ['code' => $code, 'mobile_money_code' => $momoCode])->assertOk();
+        $this->verifier($code)->assertOk();
+        $this->verifierMomo($momoCode)->assertOk()->assertJsonPath('data.confirmed', true);
 
         Carbon::setTestNow(Carbon::now()->addSeconds(61));
         $this->appeler('send-mobile-money')->assertStatus(404)->assertJson(['error_code' => 'OTP_NOT_FOUND']);
@@ -368,18 +445,21 @@ class MobileMoneyOtpDoubleCodeTest extends TestCase
         $this->assertCount(3, $this->sms->sent);
     }
 
-    public function test_les_essais_sont_communs_et_le_troisieme_peut_reussir(): void
+    public function test_chaque_code_a_ses_essais_et_le_troisieme_peut_reussir(): void
     {
         [$code, $momoCode] = $this->demanderLesDeuxCodes();
-        $faux = $this->autreQue($code);
-        $fauxMomo = $this->autreQue($momoCode);
 
-        // Les deux faux : un seul essai décompté, et c'est le code producteur qui est signalé.
-        $this->appeler('verify', ['code' => $faux, 'mobile_money_code' => $fauxMomo])
-            ->assertJson(['error_code' => 'OTP_INVALID', 'attempts_left' => 2]);
-        $this->appeler('verify', ['code' => $code, 'mobile_money_code' => $fauxMomo])
-            ->assertJson(['error_code' => 'MOBILE_MONEY_OTP_INVALID', 'attempts_left' => 1]);
-        $this->appeler('verify', ['code' => $code, 'mobile_money_code' => $momoCode])->assertOk();
+        foreach ([2, 1] as $reste) {
+            $this->verifier($this->autreQue($code))
+                ->assertJson(['error_code' => 'OTP_INVALID', 'attempts_left' => $reste]);
+        }
+        $this->verifier($code)->assertOk();
+
+        foreach ([2, 1] as $reste) {
+            $this->verifierMomo($this->autreQue($momoCode))
+                ->assertJson(['error_code' => 'MOBILE_MONEY_OTP_INVALID', 'attempts_left' => $reste]);
+        }
+        $this->verifierMomo($momoCode)->assertOk()->assertJsonPath('data.confirmed', true);
     }
 
     public function test_les_codes_ne_sont_pas_interchangeables_ni_valables_pour_un_autre_producteur(): void
@@ -390,11 +470,13 @@ class MobileMoneyOtpDoubleCodeTest extends TestCase
             $this->markTestSkipped('Tirage identique (1 chance sur 90 000).');
         }
 
-        $this->appeler('verify', ['code' => $momoCode, 'mobile_money_code' => $code])
-            ->assertStatus(422)->assertJson(['error_code' => 'OTP_INVALID']);
+        $this->verifier($momoCode)->assertStatus(422)->assertJson(['error_code' => 'OTP_INVALID']);
+        $this->verifierMomo($code)->assertStatus(422)->assertJson(['error_code' => 'MOBILE_MONEY_OTP_INVALID']);
 
         $autre = Farmer::factory()->create(['phone' => '0500000009']);
-        $this->appeler('verify', ['code' => $code, 'mobile_money_code' => $momoCode], $autre)
+        $this->appeler('verify', ['code' => $code], $autre)
+            ->assertStatus(404)->assertJson(['error_code' => 'OTP_NOT_FOUND']);
+        $this->appeler('verify-mobile-money', ['code' => $momoCode], $autre)
             ->assertStatus(404)->assertJson(['error_code' => 'OTP_NOT_FOUND']);
         $this->assertNumeroNonEnregistre();
     }
@@ -417,20 +499,22 @@ class MobileMoneyOtpDoubleCodeTest extends TestCase
     // RECETTE QA : saisies et exposition
     // ------------------------------------------------------------------------
 
-    /** @dataProvider secondsCodesMalFormes */
-    public function test_un_second_code_mal_forme_est_refuse_sans_consommer_d_essai($saisie): void
+    /** @dataProvider codesMalFormes */
+    public function test_un_code_mal_forme_est_refuse_sans_consommer_d_essai($saisie): void
     {
-        [$code] = $this->demanderLesDeuxCodes();
+        $this->demanderLesDeuxCodes();
 
-        $this->appeler('verify', ['code' => $code, 'mobile_money_code' => $saisie])
-            ->assertStatus(422)
-            ->assertJson(['error_code' => 'VALIDATION_ERROR']);
+        foreach (['verify', 'verify-mobile-money'] as $action) {
+            $this->appeler($action, ['code' => $saisie])
+                ->assertStatus(422)
+                ->assertJson(['error_code' => 'VALIDATION_ERROR']);
+        }
 
-        $this->assertSame(0, OtpVerification::where('farmer_id', $this->farmer->id)->first()->attempts);
-        $this->assertNumeroNonEnregistre();
+        $otp = OtpVerification::where('farmer_id', $this->farmer->id)->first();
+        $this->assertSame([0, 0], [$otp->attempts, $otp->mobile_money_attempts]);
     }
 
-    public function secondsCodesMalFormes(): array
+    public function codesMalFormes(): array
     {
         return [
             'trop court' => ['1234'],
@@ -438,18 +522,9 @@ class MobileMoneyOtpDoubleCodeTest extends TestCase
             'lettres' => ['12a45'],
             'tableau' => [['12345']],
             'booléen' => [true],
+            'vide' => [''],
+            'absent' => [null],
         ];
-    }
-
-    public function test_un_second_code_vide_vaut_absent(): void
-    {
-        [$code] = $this->demanderLesDeuxCodes();
-
-        foreach (['', '   ', null] as $vide) {
-            $this->appeler('verify', ['code' => $code, 'mobile_money_code' => $vide])
-                ->assertStatus(422)
-                ->assertJson(['error_code' => 'MOBILE_MONEY_OTP_REQUIRED', 'attempts_left' => 3]);
-        }
     }
 
     public function test_les_numeros_avec_indicatif_et_codes_numeriques_sont_acceptes(): void
@@ -461,8 +536,10 @@ class MobileMoneyOtpDoubleCodeTest extends TestCase
         $this->appeler('send-mobile-money', $numeros)->assertOk();
         $this->assertSame(self::MOMO, $this->sms->recipients()[1]);
 
-        $this->appeler('verify', $numeros + ['code' => $code, 'mobile_money_code' => (int) $this->sms->lastCode()])
-            ->assertOk();
+        $this->appeler('verify', $numeros + ['code' => $code])->assertOk();
+        $this->appeler('verify-mobile-money', $numeros + ['code' => (int) $this->sms->lastCode()])
+            ->assertOk()
+            ->assertJsonPath('data.confirmed', true);
     }
 
     public function test_envoi_refuse_pour_un_producteur_inconnu_ou_un_numero_mal_forme(): void
@@ -488,27 +565,27 @@ class MobileMoneyOtpDoubleCodeTest extends TestCase
     public function test_numero_pris_entre_envoi_et_verification_rien_n_est_enregistre(): void
     {
         [$code, $momoCode] = $this->demanderLesDeuxCodes();
+        $this->verifier($code)->assertOk();
         FarmerMobileMoneyNumber::create([
             'farmer_id' => Farmer::factory()->create(['phone' => '0500000009'])->id,
             'phone' => self::MOMO,
             'status' => FarmerMobileMoneyNumber::STATUS_ACTIVE,
         ]);
 
-        $this->appeler('verify', ['code' => $code, 'mobile_money_code' => $momoCode])
+        $this->verifierMomo($momoCode)
             ->assertStatus(409)->assertJson(['error_code' => 'MOBILE_MONEY_PHONE_TAKEN']);
         $this->assertNumeroNonEnregistre();
     }
 
-    /** Comportement actuel : refusé, mais sans perdre d'essai. L'application doit omettre le champ. */
-    public function test_meme_numero_un_second_code_joint_est_refuse_sans_consommer_d_essai(): void
+    public function test_meme_numero_la_seconde_verification_est_inutile(): void
     {
         $momo = ['mobile_money_phone' => '0500000000'];
         $this->appeler('send', $momo)->assertOk();
         $code = $this->sms->lastCode();
 
-        $this->appeler('verify', $momo + ['code' => $code, 'mobile_money_code' => $code])
-            ->assertStatus(422)
-            ->assertJson(['error_code' => 'MOBILE_MONEY_OTP_NOT_SENT', 'attempts_left' => 3]);
-        $this->appeler('verify', $momo + ['code' => $code])->assertOk();
+        $this->appeler('verify-mobile-money', $momo + ['code' => $code])
+            ->assertStatus(409)
+            ->assertJson(['error_code' => 'MOBILE_MONEY_OTP_NOT_NEEDED']);
+        $this->appeler('verify', $momo + ['code' => $code])->assertOk()->assertJsonPath('data.confirmed', true);
     }
 }
