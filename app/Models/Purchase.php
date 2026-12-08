@@ -532,6 +532,19 @@ class Purchase extends Model
     }
 
     /**
+     * L'achat IMPAYE attend-il la réponse de Push plutôt qu'une relance ?
+     * Vrai quand sa ligne paiement_failed est « en vérification » : le dépôt a
+     * peut-être abouti, personne ne doit le relancer. Le back-office l'affiche
+     * en orange, distinct du rouge d'un vrai échec.
+     */
+    public function paiementEnVerification(): bool
+    {
+        return $this->paiementFaileds->contains(function (PaiementFailed $ligne) {
+            return $ligne->status === 'IMPAYE' && $ligne->isPendingVerification();
+        });
+    }
+
+    /**
      * « total » ou « mixte » : l'achat a-t-il été réglé entièrement par le canal
      * électronique, ou une part est-elle passée en espèces ?
      *

@@ -36,8 +36,12 @@ class PaiementController extends Controller
      */
     public function failed(Request $request)
     {
+        // Un paiement « en vérification » n'est PAS un échec : Push n'a pas encore
+        // dit si le dépôt est passé. Il ne descend pas au mobile tant que la
+        // réconciliation n'a pas tranché ; le mobile ne reçoit que du relançable.
         $query = PaiementFailed::with('purchase.purchaseItems', 'purchase.user', 'purchase.year.speculation', 'purchase.farmer')->where('user_id', '=', auth()->user()->id)
-            ->isUnPaid();
+            ->isUnPaid()
+            ->relancable();
 
         /**
          * ⚠️ ON NE MONTRE QUE LES 2 DERNIERS PAIEMENTS EN ATTENTE.

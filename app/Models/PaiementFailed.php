@@ -66,9 +66,49 @@ class PaiementFailed extends Model
         return $builder->where('pending_verification', '=', true);
     }
 
+    /**
+     * Les lignes qu'un délégué PEUT relancer : refusées par Push (solde, compte…),
+     * jamais celles dont le sort est encore inconnu. C'est la seule vue que reçoit
+     * le mobile : un paiement en vérification n'y apparaît pas.
+     */
+    public function scopeRelancable(Builder $builder)
+    {
+        return $builder->where('pending_verification', '=', false);
+    }
+
     public function isPendingVerification(): bool
     {
         return (bool) $this->pending_verification;
+    }
+
+    /** Les trois états lisibles d'une ligne : ce que le back-office affiche et filtre. */
+    const ETAT_ECHEC = 'ECHEC';
+    const ETAT_VERIFICATION = 'VERIFICATION';
+    const ETAT_PAYE = 'PAYE';
+
+    const LIBELLES_ETAT = [
+        self::ETAT_ECHEC => 'Echec du paiement - a relancer',
+        self::ETAT_VERIFICATION => 'En verification chez Push - ne pas relancer',
+        self::ETAT_PAYE => 'Paye',
+    ];
+
+    /**
+     * ECHEC : Push a REFUSÉ (solde, compte…), le délégué peut relancer.
+     * VERIFICATION : Push n'a PAS RÉPONDU, le producteur a peut-être été payé,
+     * la relance est bloquée jusqu'à la réconciliation. Ce n'est pas un échec.
+     */
+    public function etat(): string
+    {
+        if ($this->status === 'PAYE') {
+            return self::ETAT_PAYE;
+        }
+
+        return $this->isPendingVerification() ? self::ETAT_VERIFICATION : self::ETAT_ECHEC;
+    }
+
+    public function libelleEtat(): string
+    {
+        return self::LIBELLES_ETAT[$this->etat()];
     }
 
     /** Ne persiste pas : l'appelant sauvegarde. */

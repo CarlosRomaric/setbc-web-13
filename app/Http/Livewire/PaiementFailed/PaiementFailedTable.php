@@ -62,7 +62,16 @@ class PaiementFailedTable extends DataTableComponent
             'start_date' => Filter::make('Date de début')
                 ->date([]),
             'end_date' => Filter::make('Date de fin')
-                ->date([])
+                ->date([]),
+            // Un operateur ne doit pas confondre un paiement REFUSE par Push (a
+            // relancer) et un paiement dont Push n'a pas encore donne le sort
+            // (relance bloquee, mise a jour automatique).
+            'etat' => Filter::make('Etat du paiement')
+                ->select([
+                    '' => 'Tous',
+                    'echec' => 'Echec - a relancer',
+                    'verification' => 'En verification Push',
+                ]),
         ];
     }
 
@@ -260,7 +269,7 @@ class PaiementFailedTable extends DataTableComponent
             $query = Purchase::query()
                 ->where('status', 'IMPAYE')
                 ->orderByDesc('created_at')
-                ->with('user')
+                ->with('user', 'paiementFaileds')
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->where('reference', 'like', '%' . $search . '%')
                         ->orWhereHas('user', function ($userquery) use ($search) {
@@ -280,7 +289,7 @@ class PaiementFailedTable extends DataTableComponent
             $query = Purchase::query()
                 ->where('status', 'IMPAYE')
                 ->orderByDesc('created_at')
-                ->with('user')
+                ->with('user', 'paiementFaileds')
                 ->whereHas('user', function ($query) use ($user) {
                     $query->where('departement', '=', $user->delegation->delegation_name);
                 })
@@ -303,7 +312,7 @@ class PaiementFailedTable extends DataTableComponent
             $query = Purchase::query()
                 ->where('status', 'IMPAYE')
                 ->orderByDesc('created_at')
-                ->with('user')
+                ->with('user', 'paiementFaileds')
                 ->whereHas('user', function ($query) use ($user) {
                     $query->where('agribusiness_id', '=', $user->agribusiness_id);
                 })
@@ -330,6 +339,12 @@ class PaiementFailedTable extends DataTableComponent
             }
         }
 
+        if ($etat = $this->getFilter('etat')) {
+            $enVerification = ($etat === 'verification');
+            $query->whereHas('paiementFaileds', function ($q) use ($enVerification) {
+                $q->where('status', 'IMPAYE')->where('pending_verification', $enVerification);
+            });
+        }
 
         return $query;
     }

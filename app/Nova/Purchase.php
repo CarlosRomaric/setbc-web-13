@@ -274,7 +274,15 @@ class Purchase extends Resource
                        '</a>';
             })->asHtml()->onlyOnDetail(),
 
-            Text::make('Status')->nullable(),
+            Text::make('Status')->nullable()
+                ->displayUsing(function ($status) {
+                    // IMPAYE en attente de la reponse de Push : ni echoue ni paye.
+                    if ($status === 'IMPAYE' && $this->resource->paiementEnVerification()) {
+                        return 'IMPAYE - en verification Push (ne pas relancer)';
+                    }
+
+                    return $status;
+                }),
 
             Text::make('Certifications')->nullable(),
 
