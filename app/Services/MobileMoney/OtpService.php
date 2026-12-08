@@ -237,7 +237,9 @@ class OtpService
      * pourrait continuer d'essayer des codes sur une ligne déjà condamnée.
      *
      * Si un second code est attendu (numéro Mobile Money), le numéro n'est pas
-     * encore enregistré : voir verifyMobileMoney() et OtpResult::$confirmed.
+     * encore enregistré : voir verifyMobileMoney() et OtpResult::$confirmed. Ce
+     * second code peut n'être envoyé qu'APRÈS cette vérification : c'est le
+     * parcours normal (send, verify, send-mobile-money, verify-mobile-money).
      */
     public function verify(Farmer $farmer, string $mobileMoneyPhone, string $code): OtpResult
     {
@@ -251,21 +253,12 @@ class OtpService
             return OtpResult::notFound();
         }
 
-        $attemptsLeft = $otp->attemptsLeft((int) config('otp.max_attempts'));
-
-        if ($attemptsLeft === 0 || $this->isBlocked($otp)) {
+        if ($otp->attemptsLeft((int) config('otp.max_attempts')) === 0 || $this->isBlocked($otp)) {
             return OtpResult::maxAttempts();
         }
 
         if ($otp->isExpired()) {
             return OtpResult::expired();
-        }
-
-        // Second code exigé mais jamais envoyé : on refuse sans décompter d'essai.
-        // Répondre « code bon » laisserait une ancienne application, qui ignore le
-        // second code, partir vers un achat qui serait refusé.
-        if ($otp->mobile_money_code_hash === null && $this->requiresMobileMoneyCode($otp)) {
-            return OtpResult::mobileMoneyNotSent($attemptsLeft);
         }
 
         if (! $this->consumeAttempt($otp, 'attempts')) {
