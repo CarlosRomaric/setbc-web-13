@@ -63,44 +63,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Plafonds de SMS
-    |--------------------------------------------------------------------------
-    |
-    | Le délai ci-dessus limite le rythme, pas le total. Ces deux plafonds bornent
-    | le harcèlement d'un numéro et la facture SMS. Ils comptent ensemble le code
-    | du producteur et celui du numéro Mobile Money : une confirmation complète
-    | coûte donc 2 SMS au délégué.
-    |
-    */
-
-    'max_sms_per_number_per_day' => env('OTP_MAX_SMS_PER_NUMBER_PER_DAY', 10),
-
-    'max_sms_per_delegate_per_hour' => env('OTP_MAX_SMS_PER_DELEGATE_PER_HOUR', 60),
-
-    /*
-    |--------------------------------------------------------------------------
-    | Exiger le second code, envoyé au numéro Mobile Money
-    |--------------------------------------------------------------------------
-    |
-    | false : le second code n'est exigé que s'il a été envoyé. Les applications
-    |         mobiles déjà installées, qui ne le connaissent pas, continuent de
-    |         fonctionner.
-    | true  : il est exigé pour toute confirmation, sauf si le numéro Mobile Money
-    |         est le téléphone du producteur.
-    |
-    | Le parcours send, verify, send-mobile-money, verify-mobile-money a besoin de
-    | true : avec false, verify enregistre le numéro sans attendre le second code.
-    |
-    | ⚠️ À passer à true dès que TOUS les délégués ont la nouvelle version mobile,
-    | pas avant : l'ancienne ne lit pas « confirmed » et lancerait un achat refusé.
-    | Tant que c'est false, le second contrôle se contourne en ne le demandant pas.
-    |
-    */
-
-    'require_mobile_money_code' => (bool) env('OTP_REQUIRE_MOBILE_MONEY_CODE', false),
-
-    /*
-    |--------------------------------------------------------------------------
     | Renvoyer le code dans la réponse de l'API — POUR LES TESTS UNIQUEMENT
     |--------------------------------------------------------------------------
     |
