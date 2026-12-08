@@ -71,9 +71,10 @@ class ExportPaiementFailedDataJob implements ShouldQueue
             $numeroDelegueFormate = $this->formatePhoneNumber($numeroDelegue);
             $numeroFarmerFormate = $this->formatePhoneNumber($numeroFarmer);
 
-            if($row->status == 'IMPAYE'){
-                $status = 'EN COURS';
-            }else{
+            if ($row->status == 'IMPAYE') {
+                // Deux IMPAYE distincts dans l'export aussi : refuse (a relancer) ou en verification Push.
+                $status = $row->isPendingVerification() ? 'EN VERIFICATION PUSH' : 'EN COURS';
+            } else {
                 $status = 'PAYE';
             }
 

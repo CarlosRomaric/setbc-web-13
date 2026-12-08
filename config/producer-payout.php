@@ -81,4 +81,18 @@ return [
     */
     'webhook_tolerance' => env('PANELYS_PUSH_WEBHOOK_TOLERANCE', 300),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Relance du seul volet Mobile Money
+    |--------------------------------------------------------------------------
+    |
+    | L'application et Nova appellent POST /api/partner/momo-payout/retry et
+    | lisent le champ « retryable ». ⚠️ Ni l'un ni l'autre n'existent encore sur
+    | partner-api-gateway (vérifié sur la version de production 58.11.1) : la
+    | relance répondrait 404. Elle reste donc COUPÉE jusqu'à la livraison de
+    | Panelys ; les opérations en échec sont suivies par la réconciliation.
+    |
+    */
+    'retry_enabled' => env('PRODUCER_PAYOUT_RETRY_ENABLED', false),
+
 ];

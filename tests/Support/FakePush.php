@@ -42,10 +42,17 @@ class FakePush extends Push
 
     /**
      * Quand ce drapeau est levé, Push ne répond pas (délai dépassé, coupure) :
-     * la vraie classe renvoie alors success = false SANS réponse exploitable
+     * l'ancienne classe renvoyait alors success = false SANS réponse exploitable
      * (data = null). On ne sait pas si le virement est parti.
      */
     public bool $noResponse = false;
+
+    /**
+     * Quand ce drapeau est levé, Push n'a pas répondu et la relecture n'a rien
+     * tranché : la forme EXACTE de Push::resultat() pour un sort INCONNU.
+     * L'achat ne doit alors ni être payé, ni être relançable.
+     */
+    public bool $shouldBeUnknown = false;
 
     public function transferByMatricule($amount, $posId, $senderNumber, $matricule, $reference, $metadata = null): array
     {
@@ -66,6 +73,16 @@ class FakePush extends Push
             ];
         }
 
+        if ($this->shouldBeUnknown) {
+            return [
+                'success' => false,
+                'message' => 'UV transfer outcome unknown, verification pending.',
+                'data' => ['msg' => \App\Models\PaiementFailed::MOTIF_VERIFICATION, 'code' => null, 'transactionId' => null],
+                'outcome' => 'UNKNOWN',
+                'verified' => true,
+            ];
+        }
+
         if ($this->shouldFail) {
             // On reproduit la forme EXACTE que renvoie la vraie classe en cas de
             // refus : store() lit « $result['data']['msg'] » pour renseigner le motif
@@ -75,6 +92,8 @@ class FakePush extends Push
                 'success' => false,
                 'message' => 'UV transfer to the farmer failed.',
                 'data' => ['msg' => 'Solde insuffisant'],
+                'outcome' => 'FAILED',
+                'verified' => false,
             ];
         }
 
@@ -84,6 +103,8 @@ class FakePush extends Push
             // C'est Panelys qui attribue la référence définitive de la transaction,
             // et store() remplace la sienne par celle-ci. On le reproduit.
             'data' => ['transactionId' => 'TX-' . $reference, 'code' => '00'],
+            'outcome' => 'PAID',
+            'verified' => false,
         ];
     }
 

@@ -420,6 +420,22 @@ class PaiementDepotVenteSimulationTest extends TestCase
         $this->assertNonPaye($depot);
     }
 
+    /**
+     * Sort INCONNU au sens de Push::resultat() (pas de réponse, relecture indécise) :
+     * même blocage qu'une absence de réponse, même si « data » est un tableau.
+     */
+    public function test_un_sort_inconnu_apres_relecture_bloque_aussi_le_depot(): void
+    {
+        $this->push->shouldBeUnknown = true;
+        $depot = $this->depotVente(1_000_000, '1');
+
+        $this->payer($depot, 'paiementTotal', 1_000_000)->call('denied');
+
+        $this->assertCount(1, $this->push->transfers);
+        $this->assertNotNull($depot->fresh()->push_incertain_at, "Un sort inconnu doit bloquer le depot-vente, pas le traiter comme un refus.");
+        $this->assertNonPaye($depot);
+    }
+
     /** Refus franc de Push : pas de blocage, le dépôt reste payable. */
     public function test_refus_franc_de_push_ne_bloque_pas_le_depot(): void
     {

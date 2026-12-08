@@ -62,13 +62,51 @@ class PanelysPushClient
         return $this->send('get', '/api/partner/producer-payout-status');
     }
 
-    private function send(string $method, string $uri, array $payload = []): array
+    /**
+     * Dépôt par matricule : le parcours « 100 % Push » et la part Push d'un achat
+     * mixte. SYNCHRONE côté Push : la réponse porte le résultat final.
+     *
+     * ⚠️ Réponse NON enveloppée (ReturnDTO : code, msg, transactionId, requestNumber,
+     * status = « RECEIVED »), en HTTP 202 ou 400. Lire « code » et « transaction_id »,
+     * jamais « success ». Le sort se tranche avec DepositOutcomeResolver::resoudre().
+     *
+     * Délai court et dédié : pendant la panne Push du 04/12/2026, chaque dépôt
+     * bloquait un worker web pendant des minutes. Un dépôt sans réponse n'est pas
+     * perdu pour autant : il part en vérification.
+     */
+    public function depositByMatricule(array $payload): array
+    {
+        return $this->send('post', '/api/partner/depositbyMatricule', $payload, (int) config('panelys-push.deposit_timeout', 15));
+    }
+
+    /**
+     * L'état d'un dépôt SETBC par NOTRE référence partenaire. La gateway retrouve
+     * la transaction (partenaire SETBC), la resynchronise avec son core et renvoie
+     * son libellé (object.status : TRANSACTION SUCCESS / FAILED / PENDING / INIT)
+     * et sa référence Push (object.transactionId). 91150 = aucune ligne.
+     */
+    public function checkSetbcDepositStatus(string $partnerReference): array
+    {
+        return $this->send('get', '/api/setbc-transactions/check-status/'.rawurlencode($partnerReference), [], (int) config('panelys-push.status_timeout', 10));
+    }
+
+    /**
+     * Une transaction telle que la gateway la connaît, par référence partenaire ou
+     * référence Push, SANS relecture du core. Sert à retrouver la jambe Mobile
+     * Money d'une opération (« {référence}_MM ») et sa référence de versement.
+     */
+    public function getTransactionByReference(string $reference): array
+    {
+        return $this->send('get', '/api/transactions/'.rawurlencode($reference), [], (int) config('panelys-push.status_timeout', 10));
+    }
+
+    private function send(string $method, string $uri, array $payload = [], ?int $timeout = null): array
     {
         try {
-            $response = $this->request($method, $uri, $payload);
+            $response = $this->request($method, $uri, $payload, false, $timeout);
 
             if ($response->status() === 401) {
-                $response = $this->request($method, $uri, $payload, true);
+                $response = $this->request($method, $uri, $payload, true, $timeout);
             }
 
             Log::info("PanelysPushClient::{$uri} | payload ".json_encode($payload)." | status {$response->status()} | body ".$response->body());
@@ -87,19 +125,19 @@ class PanelysPushClient
         }
     }
 
-    private function request(string $method, string $uri, array $payload = [], bool $forceTokenRefresh = false): Response
+    private function request(string $method, string $uri, array $payload = [], bool $forceTokenRefresh = false, ?int $timeout = null): Response
     {
-        $client = $this->client($this->accessToken($forceTokenRefresh));
+        $client = $this->client($this->accessToken($forceTokenRefresh), $timeout);
 
         return $method === 'get'
             ? $client->get($uri)
             : $client->post($uri, $payload);
     }
 
-    private function client(?string $accessToken = null): PendingRequest
+    private function client(?string $accessToken = null, ?int $timeout = null): PendingRequest
     {
         $client = Http::baseUrl(config('panelys-push.host'))
-            ->timeout((int) config('panelys-push.timeout', 30))
+            ->timeout($timeout ?: (int) config('panelys-push.timeout', 30))
             ->withOptions(['connect_timeout' => (int) config('panelys-push.connect_timeout', 10)])
             ->acceptJson();
 
@@ -146,14 +184,23 @@ class PanelysPushClient
         return [
             'network_error' => false,
             'http_status' => $httpStatus,
-            'success' => (bool) ($body['status'] ?? false),
+            // « status » n'est un booléen que dans l'enveloppe PanelysResponse. Le
+            // dépôt par matricule renvoie un ReturnDTO nu, où « status » vaut la
+            // chaîne « RECEIVED » même quand le code dit l'échec : seule la forme
+            // booléenne vaut « succès ».
+            'success' => is_bool($body['status'] ?? null) ? $body['status'] : false,
             'code' => isset($body['code']) ? (string) $body['code'] : null,
-            'message' => $body['response'] ?? ($object['message'] ?? null),
+            'message' => $body['response'] ?? ($object['message'] ?? ($body['msg'] ?? null)),
             'partner_reference' => $object['partnerReference'] ?? null,
             'deposit' => $object['deposit'] ?? null,
             'payout' => $object['payout'] ?? null,
             'payout_status' => $object['status'] ?? null,
             'retryable' => array_key_exists('retryable', $object) ? (bool) $object['retryable'] : null,
+            // Une transaction lue chez la gateway (check-status, /transactions/{ref}) :
+            // sa référence Push et son libellé d'état (TRANSACTION SUCCESS / FAILED /
+            // PENDING / INIT). Pour un ReturnDTO nu, la référence est à la racine.
+            'transaction_id' => $object['transactionId'] ?? ($body['transactionId'] ?? null),
+            'transaction_status' => isset($object['status']) && is_string($object['status']) ? $object['status'] : null,
             // L'objet Panelys tel quel. Les clés ci-dessus ne couvrent que le flux
             // « dépôt + payout » ; tout autre endpoint (statut du paiement producteur,
             // par exemple) se lirait sinon uniquement dans « raw », ce qui obligerait
@@ -176,6 +223,8 @@ class PanelysPushClient
             'payout' => null,
             'payout_status' => null,
             'retryable' => null,
+            'transaction_id' => null,
+            'transaction_status' => null,
             'object' => [],
             'raw' => null,
         ];

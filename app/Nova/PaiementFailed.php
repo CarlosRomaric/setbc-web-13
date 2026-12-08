@@ -7,6 +7,9 @@ use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Fields\Textarea;
 use Laravel\Nova\Fields\Select;
+use Laravel\Nova\Fields\Boolean;
+use Laravel\Nova\Fields\Badge;
+use App\Nova\Filters\PaiementFailedEtatFilter;
 use Laravel\Nova\Fields\DateTime;
 use Laravel\Nova\Fields\BelongsTo;
 use Carbon\Carbon;
@@ -99,6 +102,17 @@ class PaiementFailed extends Resource
                 ->hideFromIndex(),
     
     
+            // Ce que l'operateur doit lire en premier : un ECHEC se relance, une
+            // VERIFICATION ne se relance pas (Push n'a pas repondu, le producteur a
+            // peut-etre ete paye). Le « Status » IMPAYE/PAYE brut reste en dessous.
+            Badge::make('Etat', function () {
+                return $this->etat();
+            })->map([
+                \App\Models\PaiementFailed::ETAT_ECHEC => 'danger',
+                \App\Models\PaiementFailed::ETAT_VERIFICATION => 'warning',
+                \App\Models\PaiementFailed::ETAT_PAYE => 'success',
+            ])->labels(\App\Models\PaiementFailed::LIBELLES_ETAT),
+
             Select::make('Status', 'status')
                 ->sortable()
                 ->options([
@@ -108,6 +122,13 @@ class PaiementFailed extends Resource
                     ])
                 ->default('IMPAYE')
                 ->rules('required', 'max:30', 'string'),
+
+            Boolean::make('Vérification Push en cours', 'pending_verification')
+                ->sortable()
+                ->help("Le résultat du dépôt n'est pas encore connu de Push : la relance est bloquée jusqu'à la confirmation (commande push:reconcile-unknown-payments)."),
+
+            DateTime::make('Dernière vérification Push', 'verification_checked_at')
+                ->onlyOnDetail(),
     
             Text::make('Created At', 'created_at')
                 ->sortable()
@@ -143,7 +164,9 @@ class PaiementFailed extends Resource
      */
     public function filters(Request $request)
     {
-        return [];
+        return [
+            new PaiementFailedEtatFilter,
+        ];
     }
 
     /**
