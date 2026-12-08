@@ -110,6 +110,9 @@ class OtpVerification extends Resource
                 ->hideFromIndex()
                 ->help('Nombre de codes saisis. Un compteur élevé sans confirmation mérite un regard.'),
 
+            Number::make('Essais du code Mobile Money', 'mobile_money_attempts')
+                ->hideFromIndex(),
+
             Text::make('Expire le', 'expires_at')
                 ->displayUsing(function ($value) {
                     return $value ? Carbon::parse($value)->format('d/m/Y H:i:s') : '';

@@ -20,7 +20,7 @@ use Illuminate\Http\JsonResponse;
 
 /**
  * ============================================================================
- *  LES TROIS PORTES D'ENTRÉE DE LA CONFIRMATION MOBILE MONEY
+ *  LES QUATRE PORTES D'ENTRÉE DE LA CONFIRMATION MOBILE MONEY
  * ============================================================================
  *
  * Le délégué saisit le numéro Mobile Money que le producteur veut utiliser. Avant
@@ -31,10 +31,12 @@ use Illuminate\Http\JsonResponse;
  *   POST /api/v1/mobile-money/otp/send-mobile-money
  *                                         -> un SECOND code part au numéro Mobile
  *                                            Money saisi, en plus du premier
- *   POST /api/v1/mobile-money/otp/verify  -> le producteur l'a dicté : est-il bon ?
- *                                            Si oui, le numéro devient le numéro
- *                                            Mobile Money ACTIF du producteur
- *                                            (table farmer_mobile_money_numbers)
+ *   POST /api/v1/mobile-money/otp/verify  -> le code du PRODUCTEUR est-il bon ?
+ *   POST /api/v1/mobile-money/otp/verify-mobile-money
+ *                                         -> le code du numéro MOBILE MONEY est-il bon ?
+ *
+ * Quand tous les codes attendus sont bons (« confirmed » : true), le numéro devient
+ * le numéro Mobile Money ACTIF du producteur (table farmer_mobile_money_numbers).
  *
  * ⚠️ Le code du numéro Mobile Money ne suffit JAMAIS à lui seul : cela ne prouverait
  * que la détention d'une SIM, pas l'accord du producteur. Voir OtpService.
@@ -168,10 +170,10 @@ class MobileMoneyOtpController extends Controller
             'success' => true,
             'message' => 'Un code à ' . (int) config('otp.length') . ' chiffres a été envoyé au '
                 . "{$data['mobile_money_phone']} (numéro Mobile Money).",
-            // Le compteur d'essais est commun aux deux codes : on annonce ce qu'il
-            // en reste vraiment, pas le maximum.
+            // Renvoyer ce code ne redonne pas d'essais : on annonce ce qu'il en
+            // reste vraiment, pas le maximum.
             'data' => array_merge($this->sendPayload($sent), [
-                'attempts_left' => $sent->verification->attemptsLeft((int) config('otp.max_attempts')),
+                'attempts_left' => $sent->verification->mobileMoneyAttemptsLeft((int) config('otp.max_attempts')),
             ]),
         ], 200);
     }
@@ -180,7 +182,28 @@ class MobileMoneyOtpController extends Controller
     // VÉRIFICATION
     // ------------------------------------------------------------------------
 
+    /** Le code reçu sur le téléphone du PRODUCTEUR. */
     public function verify(VerifyOtpRequest $request, OtpService $service): JsonResponse
+    {
+        return $this->check(
+            $request,
+            [$service, 'verify'],
+            'Code du producteur correct. Saisissez maintenant le code reçu sur le numéro Mobile Money.'
+        );
+    }
+
+    /** Le code reçu sur le numéro MOBILE MONEY. */
+    public function verifyMobileMoney(VerifyOtpRequest $request, OtpService $service): JsonResponse
+    {
+        return $this->check(
+            $request,
+            [$service, 'verifyMobileMoney'],
+            'Code du numéro Mobile Money correct. Saisissez maintenant le code reçu par le producteur.'
+        );
+    }
+
+    /** @param string $pendingMessage affiché quand ce code est bon mais que l'autre manque encore */
+    private function check(VerifyOtpRequest $request, callable $verify, string $pendingMessage): JsonResponse
     {
         // validated() et pas get() : voir l'explication dans send().
         $data = $request->validated();
@@ -192,12 +215,9 @@ class MobileMoneyOtpController extends Controller
         }
 
         try {
-            $result = $service->verify(
-                $farmer,
-                $data['mobile_money_phone'],
-                $data['code'],
-                $data['mobile_money_code'] ?? null
-            );
+            $result = $verify($farmer, $data['mobile_money_phone'], $data['code']);
+        } catch (MobileMoneyCodeNotNeededException $e) {
+            return $this->error('MOBILE_MONEY_OTP_NOT_NEEDED', $e->getMessage(), 409);
         } catch (MobileMoneyPhoneTakenException $e) {
             // Le numéro a été rattaché à un autre producteur entre l'envoi et la
             // vérification : on refuse sans consommer d'essai.
@@ -207,8 +227,10 @@ class MobileMoneyOtpController extends Controller
         if ($result->isValid()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Numéro Mobile Money confirmé et enregistré pour ce producteur. '
-                    . 'Le paiement peut se poursuivre.',
+                'message' => $result->confirmed
+                    ? 'Numéro Mobile Money confirmé et enregistré pour ce producteur. '
+                        . 'Le paiement peut se poursuivre.'
+                    : $pendingMessage,
                 'data' => [
                     // Le numéro NORMALISÉ : c'est celui que le mobile devra
                     // transmettre à l'achat, et il doit être identique à celui que
@@ -216,6 +238,9 @@ class MobileMoneyOtpController extends Controller
                     // mobile à nous repasser un « +225… » qui ne correspondrait à
                     // aucune confirmation.
                     'mobile_money_phone' => $data['mobile_money_phone'],
+                    // false : ce code est bon, mais l'autre reste à vérifier. Le
+                    // mobile ne doit pas lancer l'achat.
+                    'confirmed' => $result->confirmed,
                 ],
             ], 200);
         }
@@ -227,7 +252,6 @@ class MobileMoneyOtpController extends Controller
             in_array($result->code, [
                 OtpResult::INVALID,
                 OtpResult::MOBILE_MONEY_INVALID,
-                OtpResult::MOBILE_MONEY_REQUIRED,
                 OtpResult::MOBILE_MONEY_NOT_SENT,
             ], true) ? ['attempts_left' => $result->attemptsLeft] : []
         );
@@ -364,14 +388,12 @@ class MobileMoneyOtpController extends Controller
             case OtpResult::EXPIRED:
                 return 'Ce code a expiré. Demandez un nouveau code au producteur.';
             case OtpResult::MAX_ATTEMPTS:
-                return "Trop d'essais infructueux. Demandez un nouveau code.";
+                return "Trop d'essais incorrects. Demandez un nouveau code.";
             case OtpResult::NOT_FOUND:
                 return "Aucun code n'est en cours pour ce numéro. Envoyez-en un d'abord.";
             case OtpResult::MOBILE_MONEY_INVALID:
                 return 'Le code reçu sur le numéro Mobile Money est incorrect. '
                     . "Il vous reste {$result->attemptsLeft} essai(s).";
-            case OtpResult::MOBILE_MONEY_REQUIRED:
-                return 'Saisissez aussi le code reçu sur le numéro Mobile Money.';
             case OtpResult::MOBILE_MONEY_NOT_SENT:
                 return "Aucun code n'a été envoyé au numéro Mobile Money. Envoyez-en un d'abord.";
             default:
