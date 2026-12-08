@@ -3,25 +3,15 @@
 namespace App\Services\MobileMoney;
 
 use App\Models\User;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
- * ============================================================================
- *  COMBIEN DE SMS OTP PEUVENT PARTIR, ET À QUEL RYTHME
- * ============================================================================
- *
- * Les délais lus en base (OtpService) ne suffisent pas : entre la lecture et
- * l'écriture, il y a l'envoi du SMS. Des requêtes simultanées passent donc toutes.
- * Ici, on RÉSERVE avant d'envoyer, par des opérations atomiques du cache :
- *
- *   reserveSlot() -> un seul envoi à la fois vers un numéro Mobile Money ;
- *   consume()     -> plafonds cumulés, par destinataire et par délégué.
+ * Combien de SMS OTP peuvent partir : par destinataire (24 h) et par délégué (1 h).
  *
  * ⚠️ CACHE_DRIVER=redis est nécessaire en QA et en production. Le driver « file »
- * incrémente sans verrou : des requêtes simultanées dépassent les plafonds, même
- * sur un seul serveur. Et chaque serveur y compterait de son côté.
+ * incrémente sans verrou : des requêtes simultanées dépassent les plafonds, et
+ * chaque serveur compterait de son côté.
  */
 class OtpSmsQuota
 {
@@ -30,66 +20,28 @@ class OtpSmsQuota
     private const DAY = 86400;
 
     /**
-     * Après un échec d'envoi, le créneau reste pris ce temps-là : un délai dépassé
-     * ne prouve pas que le SMS n'est pas parti.
-     */
-    private const RETRY_AFTER_FAILURE = 10;
-
-    /** @throws OtpThrottledException si un envoi vers ce numéro est en cours ou récent */
-    public function reserveSlot(string $phone): void
-    {
-        $delay = (int) config('otp.resend_delay_seconds');
-
-        if ($delay <= 0) {
-            return;
-        }
-
-        // La valeur est l'heure de libération : elle donne le décompte au mobile.
-        if (! Cache::add($this->slotKey($phone), Carbon::now()->addSeconds($delay)->getTimestamp(), $delay)) {
-            $freeAt = (int) Cache::get($this->slotKey($phone));
-
-            throw new OtpThrottledException(max(1, $freeAt - Carbon::now()->getTimestamp()));
-        }
-    }
-
-    /** Le SMS a échoué : on raccourcit l'attente, sans la supprimer. */
-    public function shortenSlot(string $phone): void
-    {
-        $delay = min(self::RETRY_AFTER_FAILURE, (int) config('otp.resend_delay_seconds'));
-
-        if ($delay > 0) {
-            Cache::put($this->slotKey($phone), Carbon::now()->addSeconds($delay)->getTimestamp(), $delay);
-        }
-    }
-
-    /** Aucun SMS n'a été tenté : le créneau est rendu tout de suite. */
-    public function releaseSlot(string $phone): void
-    {
-        Cache::forget($this->slotKey($phone));
-    }
-
-    /**
      * Compte un SMS, pour le délégué puis pour le destinataire.
      *
-     * On incrémente D'ABORD et on compare ensuite : lire puis incrémenter
-     * rouvrirait la course que cette classe existe pour fermer.
+     * On incrémente D'ABORD et on compare ensuite : lire puis incrémenter laisserait
+     * passer des requêtes simultanées.
      *
      * @throws OtpThrottledException si un plafond est atteint
      */
     public function consume(string $recipient, User $delegate): void
     {
         $this->hit(
-            $this->delegateKey($delegate),
+            // strtolower : SQL Server peut rendre le même UUID en majuscules.
+            'otp-sms:delegate:' . strtolower((string) $delegate->getKey()),
             (int) config('otp.max_sms_per_delegate_per_hour'),
             self::HOUR,
-            "Vous avez envoyé trop de codes. Réessayez plus tard."
+            'Vous avez envoyé trop de codes. Réessayez plus tard.'
         );
 
         $this->hit(
             $this->recipientKey($recipient),
             (int) config('otp.max_sms_per_number_per_day'),
             self::DAY,
-            "Ce numéro a reçu trop de codes en 24 heures. Réessayez plus tard."
+            'Ce numéro a reçu trop de codes en 24 heures. Réessayez plus tard.'
         );
     }
 
@@ -110,19 +62,8 @@ class OtpSmsQuota
         }
     }
 
-    private function slotKey(string $phone): string
-    {
-        return "otp-sms:slot:$phone";
-    }
-
     private function recipientKey(string $phone): string
     {
         return "otp-sms:number:$phone";
-    }
-
-    /** strtolower : SQL Server peut rendre le même UUID en majuscules. */
-    private function delegateKey(User $delegate): string
-    {
-        return 'otp-sms:delegate:' . strtolower((string) $delegate->getKey());
     }
 }

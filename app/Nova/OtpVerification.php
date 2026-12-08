@@ -99,19 +99,9 @@ class OtpVerification extends Resource
                 ->hideFromIndex()
                 ->help("Le numéro de la FICHE au moment de l'envoi — c'est là qu'est parti le SMS."),
 
-            Text::make('Code envoyé au numéro Mobile Money le', 'mobile_money_code_sent_at')
-                ->displayUsing(function ($value) {
-                    return $value ? Carbon::parse($value)->format('d/m/Y H:i:s') : '';
-                })
-                ->hideFromIndex()
-                ->help('Vide : seul le code du producteur a été demandé.'),
-
             Number::make('Essais', 'attempts')
                 ->hideFromIndex()
                 ->help('Nombre de codes saisis. Un compteur élevé sans confirmation mérite un regard.'),
-
-            Number::make('Essais du code Mobile Money', 'mobile_money_attempts')
-                ->hideFromIndex(),
 
             Text::make('Expire le', 'expires_at')
                 ->displayUsing(function ($value) {
