@@ -151,11 +151,11 @@ class MobileMoneyOtpRecetteTest extends TestCase
         $code = $this->sms->lastCode();
         config(['otp.require_mobile_money_code' => true]);
 
-        $this->appeler('verify', self::A, $code)
-            ->assertStatus(422)->assertJson(['error_code' => 'MOBILE_MONEY_OTP_NOT_SENT', 'attempts_left' => 3]);
+        $this->appeler('verify', self::A, $code)->assertOk()->assertJsonPath('data.confirmed', false);
+        $this->assertNull($this->actif());
         $this->appeler('send-mobile-money')->assertOk();
-        $this->appeler('verify-mobile-money', self::A, $this->sms->lastCode())->assertOk();
-        $this->appeler('verify', self::A, $code)->assertOk()->assertJsonPath('data.confirmed', true);
+        $this->appeler('verify-mobile-money', self::A, $this->sms->lastCode())
+            ->assertOk()->assertJsonPath('data.confirmed', true);
     }
 
     public function test_exigence_desactivee_en_cours_de_demande(): void

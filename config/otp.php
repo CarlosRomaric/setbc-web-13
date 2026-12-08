@@ -88,8 +88,12 @@ return [
     | true  : il est exigé pour toute confirmation, sauf si le numéro Mobile Money
     |         est le téléphone du producteur.
     |
-    | ⚠️ À passer à true dès que les délégués ont la nouvelle version mobile : tant
-    | que c'est false, le second contrôle se contourne en ne le demandant pas.
+    | Le parcours send, verify, send-mobile-money, verify-mobile-money a besoin de
+    | true : avec false, verify enregistre le numéro sans attendre le second code.
+    |
+    | ⚠️ À passer à true dès que TOUS les délégués ont la nouvelle version mobile,
+    | pas avant : l'ancienne ne lit pas « confirmed » et lancerait un achat refusé.
+    | Tant que c'est false, le second contrôle se contourne en ne le demandant pas.
     |
     */
 

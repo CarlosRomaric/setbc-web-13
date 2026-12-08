@@ -313,15 +313,71 @@ class MobileMoneyOtpDoubleCodeTest extends TestCase
         $this->assertNumeroNonEnregistre();
     }
 
+    /** Le parcours normal : le second SMS ne part qu'après l'accord du producteur. */
+    public function test_parcours_sequentiel_le_second_code_part_apres_la_verification_du_premier(): void
+    {
+        $this->appeler('send')->assertOk();
+        $this->verifier($this->sms->lastCode())
+            ->assertOk()
+            ->assertJsonPath('message', 'Code du producteur correct. Il reste à vérifier le numéro Mobile Money.')
+            ->assertJsonPath('data.confirmed', false);
+        $this->assertNumeroNonEnregistre();
+        $this->assertSame(['0500000000'], $this->sms->recipients());
+
+        $this->appeler('send-mobile-money')->assertOk()->assertJsonPath('data.attempts_left', 3);
+        $this->assertNumeroNonEnregistre();
+
+        $this->verifierMomo($this->sms->lastCode())->assertOk()->assertJsonPath('data.confirmed', true);
+        $this->assertSame(self::MOMO, $this->farmer->fresh()->activeMobileMoneyNumber->phone);
+    }
+
+    public function test_parcours_sequentiel_code_producteur_bon_au_troisieme_essai(): void
+    {
+        $this->appeler('send')->assertOk();
+        $code = $this->sms->lastCode();
+
+        foreach ([2, 1] as $reste) {
+            $this->verifier($this->autreQue($code))
+                ->assertStatus(422)
+                ->assertJson(['error_code' => 'OTP_INVALID', 'attempts_left' => $reste]);
+        }
+        $this->verifier($code)->assertOk()->assertJsonPath('data.confirmed', false);
+
+        $this->appeler('send-mobile-money')->assertOk();
+        $this->verifierMomo($this->sms->lastCode())->assertOk()->assertJsonPath('data.confirmed', true);
+    }
+
+    /** Rejouer le code du producteur, seul, ne doit jamais enregistrer le numéro. */
+    public function test_parcours_sequentiel_code_producteur_seul_ne_suffit_pas(): void
+    {
+        $this->appeler('send')->assertOk();
+        $code = $this->sms->lastCode();
+
+        $this->verifier($code)->assertOk()->assertJsonPath('data.confirmed', false);
+        $this->verifier($code)->assertOk()->assertJsonPath('data.confirmed', false);
+
+        $this->assertNumeroNonEnregistre();
+    }
+
+    /** Les 15 minutes partent du premier SMS et couvrent les deux codes. */
+    public function test_parcours_sequentiel_la_verification_ne_prolonge_pas_l_expiration(): void
+    {
+        $this->appeler('send')->assertOk();
+        $this->verifier($this->sms->lastCode())->assertOk();
+
+        Carbon::setTestNow(Carbon::now()->addMinutes(16));
+
+        $this->appeler('send-mobile-money')->assertStatus(404)->assertJson(['error_code' => 'OTP_NOT_FOUND']);
+        $this->assertNumeroNonEnregistre();
+    }
+
     public function test_second_code_jamais_envoye_aucun_essai_consomme(): void
     {
         $this->appeler('send')->assertOk();
 
-        foreach (['verify', 'verify-mobile-money'] as $action) {
-            $this->appeler($action, ['code' => $this->sms->lastCode()])
-                ->assertStatus(422)
-                ->assertJson(['error_code' => 'MOBILE_MONEY_OTP_NOT_SENT', 'attempts_left' => 3]);
-        }
+        $this->verifierMomo($this->sms->lastCode())
+            ->assertStatus(422)
+            ->assertJson(['error_code' => 'MOBILE_MONEY_OTP_NOT_SENT', 'attempts_left' => 3]);
 
         $this->assertNumeroNonEnregistre();
     }
