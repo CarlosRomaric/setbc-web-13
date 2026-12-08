@@ -8,7 +8,9 @@ use App\Http\Requests\MobileMoney\VerifyOtpRequest;
 use App\Models\Farmer;
 use App\Services\Farmer\PurchaseFarmerResolver;
 use App\Models\OtpVerification;
+use App\Services\MobileMoney\MobileMoneyCodeNotNeededException;
 use App\Services\MobileMoney\MobileMoneyPhoneTakenException;
+use App\Services\MobileMoney\OtpNotPendingException;
 use App\Services\MobileMoney\OtpResult;
 use App\Services\MobileMoney\OtpService;
 use App\Services\MobileMoney\SentOtp;
@@ -18,7 +20,7 @@ use Illuminate\Http\JsonResponse;
 
 /**
  * ============================================================================
- *  LES DEUX PORTES D'ENTRÉE DE LA CONFIRMATION MOBILE MONEY
+ *  LES TROIS PORTES D'ENTRÉE DE LA CONFIRMATION MOBILE MONEY
  * ============================================================================
  *
  * Le délégué saisit le numéro Mobile Money que le producteur veut utiliser. Avant
@@ -26,12 +28,15 @@ use Illuminate\Http\JsonResponse;
  *
  *   POST /api/v1/mobile-money/otp/send    -> un code part par SMS au TÉLÉPHONE
  *                                            DU PRODUCTEUR (farmers.phone)
+ *   POST /api/v1/mobile-money/otp/send-mobile-money
+ *                                         -> un SECOND code part au numéro Mobile
+ *                                            Money saisi, en plus du premier
  *   POST /api/v1/mobile-money/otp/verify  -> le producteur l'a dicté : est-il bon ?
  *                                            Si oui, le numéro devient le numéro
  *                                            Mobile Money ACTIF du producteur
  *                                            (table farmer_mobile_money_numbers)
  *
- * ⚠️ Le code ne part PAS sur le numéro Mobile Money saisi : cela ne prouverait
+ * ⚠️ Le code du numéro Mobile Money ne suffit JAMAIS à lui seul : cela ne prouverait
  * que la détention d'une SIM, pas l'accord du producteur. Voir OtpService.
  *
  * Ce contrôleur ne DÉCIDE rien. Il lit une requête, pose la question à OtpService,
@@ -129,6 +134,48 @@ class MobileMoneyOtpController extends Controller
         ], 200);
     }
 
+    /** Le second code, envoyé au numéro Mobile Money. À appeler APRÈS send(). */
+    public function sendToMobileMoney(SendOtpRequest $request, OtpService $service): JsonResponse
+    {
+        // validated() et pas get() : voir l'explication dans send().
+        $data = $request->validated();
+
+        $farmer = $this->findFarmer($data['phone']);
+
+        if ($farmer === null) {
+            return $this->error('FARMER_NOT_FOUND', 'Ce producteur est introuvable.', 404);
+        }
+
+        try {
+            $sent = $service->sendToMobileMoney($farmer, $data['mobile_money_phone'], $request->user());
+        } catch (OtpNotPendingException $e) {
+            return $this->error(OtpResult::NOT_FOUND, $e->getMessage(), 404);
+        } catch (MobileMoneyCodeNotNeededException $e) {
+            return $this->error('MOBILE_MONEY_OTP_NOT_NEEDED', $e->getMessage(), 409);
+        } catch (MobileMoneyPhoneTakenException $e) {
+            return $this->error('MOBILE_MONEY_PHONE_TAKEN', $e->getMessage(), 409);
+        } catch (OtpThrottledException $e) {
+            return $this->error('RESEND_THROTTLED', $e->getMessage(), 429, ['retry_after' => $e->retryAfter]);
+        } catch (SmsGatewayException $e) {
+            return $this->error(
+                'SMS_SEND_FAILED',
+                "L'envoi du SMS a échoué. Veuillez réessayer dans un instant.",
+                502
+            );
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Un code à ' . (int) config('otp.length') . ' chiffres a été envoyé au '
+                . "{$data['mobile_money_phone']} (numéro Mobile Money).",
+            // Le compteur d'essais est commun aux deux codes : on annonce ce qu'il
+            // en reste vraiment, pas le maximum.
+            'data' => array_merge($this->sendPayload($sent), [
+                'attempts_left' => $sent->verification->attemptsLeft((int) config('otp.max_attempts')),
+            ]),
+        ], 200);
+    }
+
     // ------------------------------------------------------------------------
     // VÉRIFICATION
     // ------------------------------------------------------------------------
@@ -148,7 +195,8 @@ class MobileMoneyOtpController extends Controller
             $result = $service->verify(
                 $farmer,
                 $data['mobile_money_phone'],
-                $data['code']
+                $data['code'],
+                $data['mobile_money_code'] ?? null
             );
         } catch (MobileMoneyPhoneTakenException $e) {
             // Le numéro a été rattaché à un autre producteur entre l'envoi et la
@@ -176,7 +224,12 @@ class MobileMoneyOtpController extends Controller
             $result->code,
             $this->messageFor($result),
             $this->statusFor($result),
-            $result->code === OtpResult::INVALID ? ['attempts_left' => $result->attemptsLeft] : []
+            in_array($result->code, [
+                OtpResult::INVALID,
+                OtpResult::MOBILE_MONEY_INVALID,
+                OtpResult::MOBILE_MONEY_REQUIRED,
+                OtpResult::MOBILE_MONEY_NOT_SENT,
+            ], true) ? ['attempts_left' => $result->attemptsLeft] : []
         );
     }
 
@@ -288,6 +341,13 @@ class MobileMoneyOtpController extends Controller
                 return "Trop d'essais infructueux. Demandez un nouveau code.";
             case OtpResult::NOT_FOUND:
                 return "Aucun code n'est en cours pour ce numéro. Envoyez-en un d'abord.";
+            case OtpResult::MOBILE_MONEY_INVALID:
+                return 'Le code reçu sur le numéro Mobile Money est incorrect. '
+                    . "Il vous reste {$result->attemptsLeft} essai(s).";
+            case OtpResult::MOBILE_MONEY_REQUIRED:
+                return 'Saisissez aussi le code reçu sur le numéro Mobile Money.';
+            case OtpResult::MOBILE_MONEY_NOT_SENT:
+                return "Aucun code n'a été envoyé au numéro Mobile Money. Envoyez-en un d'abord.";
             default:
                 return "Le code saisi est incorrect. Il vous reste {$result->attemptsLeft} essai(s).";
         }
