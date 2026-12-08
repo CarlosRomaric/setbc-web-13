@@ -277,6 +277,8 @@ class PaiementDepotVente extends ModalComponent
                     $this->alert('success', 'Rechargement effectué avec succès');
                     $this->closeModal();
                     $this->emit('refreshList');
+                } elseif (\App\Services\Push\DepositOutcomeResolver::estInconnu($this->result)) {
+                    $this->alert('warning', "Resultat du rechargement inconnu : Panelys n'a pas repondu. Verifiez l'etat du paiement (reference " . $purchase->reference . ") avant de recommencer, pour ne pas payer deux fois.", ['timer' => 15000]);
                 } else {
                     $this->alert('warning', "Attention, cette carte a atteint sa limite de transaction et ne peut recevoir ce montant. Veuillez contacter le support pour assistance.", ['timer' => 10000]);
                 }

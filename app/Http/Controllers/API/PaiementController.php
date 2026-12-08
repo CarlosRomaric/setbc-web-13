@@ -14,6 +14,7 @@ use Carbon\Carbon;
 use Exception;
 use Panelys\Push\Facades\Push as PanelysPush;
 use App\Services\Push\PushPaymentSwitch;
+use App\Services\Push\DepositOutcomeResolver;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -194,6 +195,33 @@ class PaiementController extends Controller
 
         $estMobileMoney = $purchase && $purchase->gateway === Purchase::GATEWAY_MOBILE_MONEY;
 
+        // ------------------------------------------------------------------
+        //  UNE LIGNE « EN VÉRIFICATION » SE RELIT AVANT DE SE REJOUER
+        // ------------------------------------------------------------------
+        //
+        // Le premier envoi n'a pas eu de réponse : l'argent est peut-être déjà
+        // parti. On demande d'abord à Push ce qu'il en est. Payé → on termine
+        // l'achat sans rien renvoyer ; refusé ou inconnu de Push → la relance
+        // reprend son cours ; toujours indécis → refus, pour ne pas payer deux fois.
+        $depotDejaConfirme = null;
+
+        if ($paiementFailed->pending_verification) {
+            $verification = app(DepositOutcomeResolver::class)->verifier($paiementFailed->reference);
+
+            if ($verification->isPaid()) {
+                $depotDejaConfirme = $verification;
+            } elseif ($verification->isFailed() || $verification->isNotFound()) {
+                $paiementFailed->leverVerification($verification->message);
+                $paiementFailed->save();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Paiement en cours de verification chez Panelys : relance impossible pour le moment. Le resultat sera mis a jour automatiquement.',
+                    'pending_verification' => true,
+                ], 409);
+            }
+        }
+
         /**
          * Paiements Push coupés depuis le portail développeur : la relance
          * échoue sans appeler Panelys. La ligne paiement_failed est laissée
@@ -201,14 +229,20 @@ class PaiementController extends Controller
          * relancé une fois les paiements rétablis. 400 et non 503 : le mobile
          * traite un 5xx comme une panne passagère et recommence en boucle.
          */
-        if (($estMobileMoney || $amount > 0) && PushPaymentSwitch::isDisabled()) {
+        if (! $depotDejaConfirme && ($estMobileMoney || $amount > 0) && PushPaymentSwitch::isDisabled()) {
             return response()->json([
                 'success' => false,
                 'message' => PushPaymentSwitch::MESSAGE . ' Le paiement reste en attente : relancez-le une fois les paiements rétablis.',
             ], 400);
         }
 
-        if ($estMobileMoney) {
+        if ($depotDejaConfirme) {
+            // Push avait bien crédité le producteur : on solde sans rien renvoyer.
+            // Le montant déposé est celui figé sur l'achat (ou sur la ligne d'échec) :
+            // la mise à jour de l'achat plus bas le relit pour un achat Mobile Money.
+            $montantDepot = $estMobileMoney ? (int) ($purchase->deposit_amount ?: $paiementFailed->amount) : 0;
+            $data = ['success' => true, 'data' => ['transactionId' => $depotDejaConfirme->transactionId ?: $reference]];
+        } elseif ($estMobileMoney) {
             /**
              * ================================================================
              *  RELANCE D'UN ACHAT MOBILE MONEY : ON REJOUE LE MÊME PAIEMENT
@@ -326,6 +360,22 @@ class PaiementController extends Controller
         } else {
             $data = ['success' => true, 'data' => ['transactionId' => $reference]];
 
+        }
+
+        // Sort inconnu à la relance : même règle qu'à l'achat, la ligne passe en
+        // vérification et toute relance est refusée jusqu'à la réponse de Push.
+        $relanceInconnue = DepositOutcomeResolver::estInconnu($data)
+            || ($estMobileMoney && isset($payout) && $payout->state === \App\Models\FarmerPayout::STATE_SENT);
+
+        if ($relanceInconnue) {
+            $paiementFailed->marquerEnVerification();
+            $paiementFailed->save();
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Panelys n\'a pas confirme le paiement : il est place en verification et sera mis a jour automatiquement. Ne le relancez pas pour le moment.',
+                'pending_verification' => true,
+            ], 409);
         }
 
         if (is_array($data) && $data['success']) {

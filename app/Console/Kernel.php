@@ -47,6 +47,11 @@ class Kernel extends ConsoleKernel
         // Règlement des transferts mobile money producteurs (backoff géré par la commande)
         $schedule->command('farmer-payouts:check-status')->everyTwoMinutes()->withoutOverlapping();
 
+        // Sorts INCONNUS : dépôts Push sans réponse (paiement_failed en vérification)
+        // et opérations Mobile Money restées SENT. Relus chez Push avec le même
+        // backoff que ci-dessus, puis confirmés (achat PAYE) ou libérés pour relance.
+        $schedule->command('push:reconcile-unknown-payments')->everyTwoMinutes()->withoutOverlapping();
+
         // Filet de rattrapage de l'état du paiement producteur.
         //
         // Push nous le pousse par webhook, mais sans attendre d'accusé de réception :

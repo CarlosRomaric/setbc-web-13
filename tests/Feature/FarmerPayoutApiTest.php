@@ -35,6 +35,10 @@ class FarmerPayoutApiTest extends TestCase
         $this->farmer = Farmer::factory()->create(['identifier' => 'MAT-001', 'phone' => '0701020304']);
 
         Passport::actingAs($this->delegue);
+
+        // La relance Mobile Money est coupée par défaut tant que Push n'a pas livré
+        // son endpoint : ces tests décrivent le comportement une fois ouverte.
+        config(['producer-payout.retry_enabled' => true]);
     }
 
     private function validPayload(array $overrides = []): array
@@ -466,5 +470,29 @@ class FarmerPayoutApiTest extends TestCase
 
         $this->getJson("/api/v1/farmer-payouts/{$payout->id}")->assertStatus(403);
         $this->postJson("/api/v1/farmer-payouts/{$payout->id}/retry")->assertStatus(403);
+    }
+
+    public function test_la_relance_est_refusee_tant_que_push_n_a_pas_livre_son_endpoint()
+    {
+        // Reglage par defaut en production : coupe. Push n'a pas encore livre
+        // /api/partner/momo-payout/retry ; une relance repondrait 404 chez lui.
+        config(['producer-payout.retry_enabled' => false]);
+        Http::fake();
+
+        $payout = FarmerPayout::factory()->create([
+            'delegue_id' => $this->delegue->id,
+            'farmer_id' => $this->farmer->id,
+            'state' => FarmerPayout::STATE_PAYOUT_FAILED,
+            'payout_retryable' => true,
+            'deposit_reference' => 'P.DEP1',
+        ]);
+
+        $this->postJson("/api/v1/farmer-payouts/{$payout->id}/retry")
+            ->assertStatus(409)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', FarmerPayout::MESSAGE_RELANCE_INDISPONIBLE);
+
+        Http::assertNothingSent();
+        $this->assertEquals(FarmerPayout::STATE_PAYOUT_FAILED, $payout->fresh()->state);
     }
 }

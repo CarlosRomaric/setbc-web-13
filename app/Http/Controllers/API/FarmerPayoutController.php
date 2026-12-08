@@ -163,6 +163,17 @@ class FarmerPayoutController extends Controller
             return $forbidden;
         }
 
+        // ⚠️ Push n'a pas encore livré /api/partner/momo-payout/retry : tant que le
+        // réglage est faux, la relance répondrait 404 côté Panelys. On le dit au
+        // mobile dans la forme qu'il connaît déjà (409 + message).
+        if (! config('producer-payout.retry_enabled')) {
+            return response()->json([
+                'success' => false,
+                'message' => FarmerPayout::MESSAGE_RELANCE_INDISPONIBLE,
+                'data' => new FarmerPayoutResource($payout),
+            ], 409);
+        }
+
         if (!$payout->canRetryPayout()) {
             return response()->json([
                 'success' => false,

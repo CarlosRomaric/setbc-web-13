@@ -155,12 +155,19 @@ class PurchaseSmsController extends Controller
 				$failed_payment->type="OFFLINE";
 				$failed_payment->reference = $purchase->reference;
 				$failed_payment->reason="";
+				if (\App\Services\Push\DepositOutcomeResolver::estInconnu($result)) {
+					// Push n'a pas repondu : ligne en verification, aucune relance avant confirmation.
+					$failed_payment->marquerEnVerification();
+				}
 				$failed_payment->user_id=$purchase->user_id;
 				$failed_payment->status = "IMPAYE";
 				$failed_payment->save();
 			}
 	
-			$this->sendPurchasePaymentFailedSms($quantity, $amount, $farmer, $user->phone, $purchaseSms,$result);
+			// Pas de SMS « a echoue » tant que le sort est inconnu : le producteur a peut-etre ete paye.
+			if (! \App\Services\Push\DepositOutcomeResolver::estInconnu($result)) {
+				$this->sendPurchasePaymentFailedSms($quantity, $amount, $farmer, $user->phone, $purchaseSms,$result);
+			}
 	
 			return response()->json([
 				'success' => false,

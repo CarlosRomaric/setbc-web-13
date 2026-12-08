@@ -47,6 +47,10 @@ class RetryFarmerPayout extends Action
 
     public function handle(ActionFields $fields, Collection $models)
     {
+        if (! config('producer-payout.retry_enabled')) {
+            return Action::danger(FarmerPayout::MESSAGE_RELANCE_INDISPONIBLE);
+        }
+
         $client = app(PanelysPushClient::class);
         $relaunched = 0;
         $ignored = 0;
