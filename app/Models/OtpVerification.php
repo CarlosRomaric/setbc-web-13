@@ -40,6 +40,7 @@ class OtpVerification extends Model
     protected $casts = [
         'expires_at' => 'datetime',
         'verified_at' => 'datetime',
+        'mobile_money_code_sent_at' => 'datetime',
         'attempts' => 'integer',
     ];
 

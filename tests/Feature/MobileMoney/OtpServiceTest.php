@@ -43,7 +43,7 @@ class OtpServiceTest extends TestCase
         parent::setUp();
 
         $this->sms = new FakeSmsGateway();
-        $this->service = new OtpService($this->sms);
+        $this->service = new OtpService($this->sms, new \App\Services\MobileMoney\OtpSmsQuota());
 
         // On fige les réglages : un test ne doit pas dépendre du .env de la machine
         // qui l'exécute, sinon il passe chez l'un et casse chez l'autre.
