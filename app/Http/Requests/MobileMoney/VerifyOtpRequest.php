@@ -20,6 +20,12 @@ class VerifyOtpRequest extends MobileMoneyRequest
             // diverger (c'est exactement ce qui a produit quatre politiques de mot
             // de passe contradictoires dans cette application).
             'code' => 'required|digits:' . (int) config('otp.length'),
+
+            // Le second code, reçu sur le numéro Mobile Money. Facultatif ICI : c'est
+            // OtpService qui sait s'il est exigé, selon la demande en cours.
+            // « regex » et non « digits » : dans cette version de Laravel, digits
+            // plante (500) quand on lui envoie un tableau.
+            'mobile_money_code' => ['nullable', 'regex:/^[0-9]{' . (int) config('otp.length') . '}$/D'],
         ];
     }
 
@@ -30,6 +36,8 @@ class VerifyOtpRequest extends MobileMoneyRequest
             'phone.digits' => 'Le numéro du producteur doit comporter 10 chiffres.',
             'code.required' => 'Le code reçu par SMS est obligatoire.',
             'code.digits' => 'Le code doit comporter ' . (int) config('otp.length') . ' chiffres.',
+            'mobile_money_code.regex' => 'Le code reçu sur le numéro Mobile Money doit comporter '
+                . (int) config('otp.length') . ' chiffres.',
         ];
     }
 }

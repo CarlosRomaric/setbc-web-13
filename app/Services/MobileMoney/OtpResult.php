@@ -56,6 +56,15 @@ class OtpResult
     /** Aucune demande en cours pour ce producteur et ce numéro. */
     public const NOT_FOUND = 'OTP_NOT_FOUND';
 
+    /** Code du producteur bon, mais code reçu sur le numéro Mobile Money faux. */
+    public const MOBILE_MONEY_INVALID = 'MOBILE_MONEY_OTP_INVALID';
+
+    /** Le code du numéro Mobile Money est attendu et n'a pas été saisi. */
+    public const MOBILE_MONEY_REQUIRED = 'MOBILE_MONEY_OTP_REQUIRED';
+
+    /** Le code du numéro Mobile Money est attendu mais n'a jamais été envoyé. */
+    public const MOBILE_MONEY_NOT_SENT = 'MOBILE_MONEY_OTP_NOT_SENT';
+
     private function __construct(
         public string $code,
         public int $attemptsLeft
@@ -70,6 +79,21 @@ class OtpResult
     public static function invalid(int $attemptsLeft): self
     {
         return new self(self::INVALID, $attemptsLeft);
+    }
+
+    public static function mobileMoneyInvalid(int $attemptsLeft): self
+    {
+        return new self(self::MOBILE_MONEY_INVALID, $attemptsLeft);
+    }
+
+    public static function mobileMoneyRequired(int $attemptsLeft): self
+    {
+        return new self(self::MOBILE_MONEY_REQUIRED, $attemptsLeft);
+    }
+
+    public static function mobileMoneyNotSent(int $attemptsLeft): self
+    {
+        return new self(self::MOBILE_MONEY_NOT_SENT, $attemptsLeft);
     }
 
     public static function expired(): self
