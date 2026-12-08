@@ -20,8 +20,10 @@ use RuntimeException;
  */
 class OtpThrottledException extends RuntimeException
 {
-    public function __construct(public int $retryAfter)
+    public function __construct(public int $retryAfter, ?string $message = null)
     {
-        parent::__construct("Un code a déjà été envoyé. Réessayez dans {$retryAfter} secondes.");
+        parent::__construct(
+            $message ?? "Un code a déjà été envoyé. Réessayez dans {$retryAfter} secondes."
+        );
     }
 }

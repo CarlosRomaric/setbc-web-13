@@ -7,6 +7,7 @@ use App\Models\FarmerMobileMoneyNumber;
 use App\Models\OtpVerification;
 use App\Models\User;
 use App\Services\Sms\SmsGateway;
+use App\Services\Sms\SmsGatewayException;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -67,7 +68,7 @@ use Illuminate\Support\Facades\Hash;
  */
 class OtpService
 {
-    public function __construct(private SmsGateway $sms)
+    public function __construct(private SmsGateway $sms, private OtpSmsQuota $quota)
     {
     }
 
@@ -94,7 +95,8 @@ class OtpService
      * producteur reçoit un code qui ne vérifiera pas. C'est rare (panne de base),
      * et le remède est simple pour lui : redemander un code.
      *
-     * @throws OtpThrottledException            si un code vient déjà d'être envoyé
+     * @throws OtpThrottledException            si un code vient déjà d'être envoyé,
+     *                                          ou si un plafond de SMS est atteint
      * @throws \App\Services\Sms\SmsGatewayException si le SMS n'a pas pu partir
      */
     public function send(Farmer $farmer, string $mobileMoneyPhone, User $delegate): SentOtp
@@ -114,7 +116,7 @@ class OtpService
         //    voir l'explication en tête de classe. Inverser ces deux variables
         //    ferait sauter toute la sécurité du parcours sans casser un seul test
         //    de forme : c'est la ligne à relire deux fois.
-        $this->sms->send($farmer->phone, $this->message($code, $mobileMoneyPhone));
+        $this->deliver($farmer->phone, $this->message($code, $mobileMoneyPhone), $delegate);
 
         // 2. Le SMS est parti : le code précédent n'a plus lieu d'être. On le fait
         //    expirer plutôt que de le supprimer — une preuve ne s'efface pas, elle
@@ -175,10 +177,9 @@ class OtpService
             return OtpResult::expired();
         }
 
-        // L'essai est décompté AVANT de savoir s'il est bon : sinon, il suffirait
-        // d'essayer indéfiniment tant qu'on se trompe. C'est le compteur qui rend
-        // un code à 5 chiffres acceptable (3 chances sur 90 000).
-        $otp->increment('attempts');
+        if (! $this->consumeAttempt($otp)) {
+            return OtpResult::maxAttempts();
+        }
 
         // La comparaison se fait EN PHP, jamais en SQL. Deux raisons : le code
         // n'existe qu'en version hachée en base (donc « where code = ? » ne
@@ -187,19 +188,89 @@ class OtpService
         // cela rend la collation de SQL Server (sensible ou non à la casse) sans
         // aucun effet sur la sécurité.
         if (! Hash::check($code, $otp->code_hash)) {
-            return OtpResult::invalid($otp->fresh()->attemptsLeft($maxAttempts));
+            return OtpResult::invalid($otp->attemptsLeft($maxAttempts));
         }
 
-        $otp->verified_at = Carbon::now();
-        $otp->save();
+        return $this->confirm($farmer, $otp);
+    }
 
-        // Le producteur vient de confirmer : ce numéro devient SON compte Mobile
-        // Money actif. C'est ici, et pas à l'achat, que l'enregistrement a lieu —
-        // la confirmation est le seul moment où l'on a la preuve de son accord. On
-        // rattache l'auteur de la demande (le délégué), lu sur la ligne d'OTP.
-        $this->registerConfirmedNumber($farmer, $mobileMoneyPhone, $otp->created_by);
+    /**
+     * Décompte un essai. Faux s'il n'en restait plus.
+     *
+     * L'essai est décompté AVANT de savoir s'il est bon : sinon, il suffirait
+     * d'essayer indéfiniment tant qu'on se trompe. C'est le compteur qui rend un
+     * code à 5 chiffres acceptable (3 chances sur 90 000). La condition est dans
+     * l'UPDATE : des requêtes simultanées ne peuvent pas dépasser le maximum.
+     */
+    private function consumeAttempt(OtpVerification $otp): bool
+    {
+        $consumed = OtpVerification::query()
+            ->whereKey($otp->getKey())
+            ->where('attempts', '<', (int) config('otp.max_attempts'))
+            ->increment('attempts');
 
-        return OtpResult::valid();
+        $otp->refresh();
+
+        return $consumed > 0;
+    }
+
+    /**
+     * Le code est bon : enregistre le numéro.
+     *
+     * Le DERNIER choix du producteur prime : une demande n'enregistre son numéro
+     * qu'une fois, et périme alors toutes ses autres demandes. Sinon, un ancien code
+     * rejoué remettrait en place un numéro que le producteur a remplacé.
+     *
+     * Tout est relu sous le verrou du producteur, qui met en file ses confirmations.
+     */
+    private function confirm(Farmer $farmer, OtpVerification $otp): OtpResult
+    {
+        // Repérées AVANT la transaction, puis périmées par clé primaire : un UPDATE filtré
+        // sur expires_at pourrait, sur SQL Server, verrouiller les demandes d'autres
+        // producteurs et provoquer un interblocage.
+        $otherIds = OtpVerification::query()
+            ->where('farmer_id', '=', $farmer->id)
+            ->whereKeyNot($otp->getKey())
+            ->stillValid()
+            ->pluck('id')
+            ->all();
+
+        return DB::transaction(function () use ($farmer, $otp, $otherIds) {
+            // Relue à chaque tentative : la transaction peut être rejouée.
+            $farmer->unsetRelation('activeMobileMoneyNumber');
+
+            Farmer::query()->whereKey($farmer->getKey())->lockForUpdate()->first();
+            $otp = OtpVerification::query()->lockForUpdate()->findOrFail($otp->getKey());
+
+            // Appel rejoué (réponse perdue) : on répond, sans jamais réactiver le numéro.
+            if ($otp->isVerified()) {
+                $stillActive = $farmer->activeMobileMoneyNumber()
+                    ->where('phone', '=', $otp->mobile_money_phone)
+                    ->exists();
+
+                return $stillActive ? OtpResult::valid() : OtpResult::expired();
+            }
+
+            // Périmée entre-temps par la confirmation d'un autre numéro.
+            if ($otp->isExpired()) {
+                return OtpResult::expired();
+            }
+
+            $otp->verified_at = Carbon::now();
+            $otp->save();
+
+            // Le producteur vient de confirmer : ce numéro devient SON compte Mobile
+            // Money actif. C'est ici, et pas à l'achat, que l'enregistrement a lieu —
+            // la confirmation est le seul moment où l'on a la preuve de son accord. On
+            // rattache l'auteur de la demande (le délégué), lu sur la ligne d'OTP.
+            $this->registerConfirmedNumber($farmer, $otp->mobile_money_phone, $otp->created_by);
+
+            OtpVerification::query()
+                ->whereKey($otherIds)
+                ->update(['expires_at' => Carbon::now(), 'updated_at' => Carbon::now()]);
+
+            return OtpResult::valid();
+        }, 3);
     }
 
     /**
@@ -264,6 +335,25 @@ class OtpService
     // ------------------------------------------------------------------------
     // ROUAGES INTERNES
     // ------------------------------------------------------------------------
+
+    /**
+     * Envoie un SMS en le comptant dans les plafonds (voir OtpSmsQuota).
+     *
+     * @throws OtpThrottledException si un plafond est atteint : rien n'est envoyé
+     * @throws SmsGatewayException   si le SMS n'a pas pu partir
+     */
+    private function deliver(string $recipient, string $message, User $delegate): void
+    {
+        $this->quota->consume($recipient, $delegate);
+
+        try {
+            $this->sms->send($recipient, $message);
+        } catch (SmsGatewayException $e) {
+            $this->quota->refundRecipient($recipient);
+
+            throw $e;
+        }
+    }
 
     /**
      * Tire un code numérique de la longueur configurée.

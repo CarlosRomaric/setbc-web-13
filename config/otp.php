@@ -63,6 +63,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Plafonds de SMS
+    |--------------------------------------------------------------------------
+    |
+    | Le délai ci-dessus vaut pour un couple (producteur, numéro Mobile Money) :
+    | changer de numéro saisi le contourne, et chaque nouveau code redonne des
+    | essais. Ces deux plafonds bornent donc le harcèlement d'un producteur, la
+    | facture SMS et le nombre de codes qu'on peut tenter de deviner.
+    |
+    */
+
+    'max_sms_per_number_per_day' => env('OTP_MAX_SMS_PER_NUMBER_PER_DAY', 10),
+
+    'max_sms_per_delegate_per_hour' => env('OTP_MAX_SMS_PER_DELEGATE_PER_HOUR', 60),
+
+    /*
+    |--------------------------------------------------------------------------
     | Renvoyer le code dans la réponse de l'API — POUR LES TESTS UNIQUEMENT
     |--------------------------------------------------------------------------
     |
