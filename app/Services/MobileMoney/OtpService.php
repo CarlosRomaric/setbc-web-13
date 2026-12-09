@@ -22,9 +22,11 @@ use Illuminate\Support\Facades\Hash;
  * l'a bien désigné. Cette classe orchestre cette preuve :
  *
  *   send()   -> tire un code, l'envoie par SMS au producteur, l'enregistre haché
- *   verify() -> le producteur a dicté le code : est-il le bon ? Si oui, le numéro
- *               devient son numéro Mobile Money ACTIF (table
- *               farmer_mobile_money_numbers)
+ *   verify() -> le producteur a dicté le code : est-il le bon ?
+ *   verifyMobileMoney() -> même question pour le code du numéro Mobile Money
+ *
+ * Quand tous les codes attendus sont bons, le numéro devient le numéro Mobile Money
+ * ACTIF du producteur (table farmer_mobile_money_numbers).
  *
  * Une fois le numéro actif, l'achat le lit directement là (voir
  * PurchaseController::store) : il n'y a rien à « consommer », une confirmation
@@ -49,8 +51,9 @@ use Illuminate\Support\Facades\Hash;
  * Corollaire : le SMS DOIT rappeler le numéro Mobile Money concerné. Sans cela le
  * producteur approuverait à l'aveugle, et le dispositif ne vaudrait plus rien.
  *
- * Ce que l'on ne vérifie plus, en contrepartie : que la SIM Mobile Money est bien
- * active. C'est assumé — l'objectif est le consentement, pas la validité de la SIM.
+ * Ce code-là ne dit pas si la SIM Mobile Money est active. C'est le rôle du SECOND
+ * code, envoyé au numéro saisi (sendToMobileMoney) : il S'AJOUTE au premier et ne
+ * le remplace jamais, pour la raison exposée ci-dessus.
  *
  * ----------------------------------------------------------------------------
  *  POURQUOI UN SERVICE, ET PAS TOUT ÇA DANS LE CONTRÔLEUR ?
@@ -95,8 +98,7 @@ class OtpService
      * producteur reçoit un code qui ne vérifiera pas. C'est rare (panne de base),
      * et le remède est simple pour lui : redemander un code.
      *
-     * @throws OtpThrottledException            si un code vient déjà d'être envoyé,
-     *                                          ou si un plafond de SMS est atteint
+     * @throws OtpThrottledException            si un code vient d'être envoyé, ou plafond atteint
      * @throws \App\Services\Sms\SmsGatewayException si le SMS n'a pas pu partir
      */
     public function send(Farmer $farmer, string $mobileMoneyPhone, User $delegate): SentOtp
@@ -144,16 +146,100 @@ class OtpService
         return new SentOtp($verification, $code);
     }
 
+    /**
+     * Envoie le SECOND code, au numéro Mobile Money lui-même.
+     *
+     * Il complète la demande en cours du producteur : même ligne, même expiration,
+     * mais ses propres essais. Le renvoyer ne redonne ni temps ni essais. Et
+     * redemander le code du producteur ouvre une nouvelle demande : il faut alors
+     * renvoyer celui-ci aussi.
+     *
+     * Comme dans send(), le SMS part AVANT l'écriture : s'il échoue, le code
+     * précédent reste valable.
+     *
+     * @throws MobileMoneyPhoneTakenException    si le numéro est à un autre producteur
+     * @throws OtpNotPendingException            si le producteur n'a pas de code en cours
+     * @throws MobileMoneyCodeNotNeededException si c'est le téléphone du producteur
+     * @throws OtpThrottledException             si ce numéro vient de recevoir un code, ou plafond atteint
+     * @throws \App\Services\Sms\SmsGatewayException si le SMS n'a pas pu partir
+     */
+    public function sendToMobileMoney(Farmer $farmer, string $mobileMoneyPhone, User $delegate): SentOtp
+    {
+        $this->guardAgainstTakenNumber($farmer, $mobileMoneyPhone);
+
+        $otp = $this->latestFor($farmer, $mobileMoneyPhone);
+
+        if ($otp === null
+            || $otp->isVerified()
+            || $otp->isExpired()
+            || $this->isBlocked($otp)
+            // Code déjà vérifié, mais au dernier essai : le nouveau serait invérifiable.
+            || $otp->mobileMoneyAttemptsLeft((int) config('otp.max_attempts')) === 0) {
+            throw new OtpNotPendingException();
+        }
+
+        if ($otp->farmer_phone === $mobileMoneyPhone) {
+            throw new MobileMoneyCodeNotNeededException();
+        }
+
+        $this->guardAgainstFloodingMobileMoney($mobileMoneyPhone);
+
+        // Le contrôle ci-dessus lit la base : des requêtes simultanées le passent
+        // toutes. La réservation, atomique, n'en laisse partir qu'une.
+        $this->quota->reserveSlot($mobileMoneyPhone);
+
+        $code = $this->generateCode();
+
+        try {
+            $this->deliver($mobileMoneyPhone, $this->mobileMoneyMessage($code), $delegate);
+        } catch (OtpThrottledException $e) {
+            // Plafond atteint, rien n'est parti : un délégué bloqué ne doit pas
+            // occuper le créneau d'un numéro au détriment des autres.
+            $this->quota->releaseSlot($mobileMoneyPhone);
+
+            throw $e;
+        } catch (SmsGatewayException $e) {
+            $this->quota->shortenSlot($mobileMoneyPhone);
+
+            throw $e;
+        }
+
+        // Seul le dernier code envoyé compte, même si le précédent était vérifié. UPDATE
+        // direct et non save() : $otp a été lu avant le SMS, et Eloquent n'écrirait pas
+        // le null si l'ancien code a été vérifié entre-temps.
+        $updated = OtpVerification::query()
+            ->whereKey($otp->getKey())
+            ->whereNull('verified_at')
+            ->where('expires_at', '>', Carbon::now())
+            ->update([
+                'mobile_money_code_hash' => Hash::make($code),
+                'mobile_money_code_sent_at' => Carbon::now(),
+                'mobile_money_code_verified_at' => null,
+                'updated_at' => Carbon::now(),
+            ]);
+
+        if ($updated === 0) {
+            throw new OtpNotPendingException();
+        }
+
+        return new SentOtp($otp->refresh(), $code);
+    }
+
     // ------------------------------------------------------------------------
     // VÉRIFICATION
     // ------------------------------------------------------------------------
 
     /**
-     * Le producteur a dicté un code au délégué : est-ce le bon ?
+     * Le producteur a dicté SON code au délégué : est-ce le bon ?
      *
      * L'ordre des contrôles compte, lui aussi : on regarde d'abord si le code est
      * mort (essais épuisés, expiré) AVANT de le comparer. Sans ça, un attaquant
      * pourrait continuer d'essayer des codes sur une ligne déjà condamnée.
+     *
+     * Si un second code est attendu (numéro Mobile Money), le numéro n'est pas
+     * encore enregistré : voir verifyMobileMoney() et OtpResult::$confirmed. Ce
+     * second code peut n'être envoyé qu'APRÈS cette vérification : c'est le
+     * parcours normal (send, verify, send-mobile-money, verify-mobile-money).
      */
     public function verify(Farmer $farmer, string $mobileMoneyPhone, string $code): OtpResult
     {
@@ -167,9 +253,7 @@ class OtpService
             return OtpResult::notFound();
         }
 
-        $maxAttempts = (int) config('otp.max_attempts');
-
-        if ($otp->attemptsLeft($maxAttempts) === 0) {
+        if ($otp->attemptsLeft((int) config('otp.max_attempts')) === 0 || $this->isBlocked($otp)) {
             return OtpResult::maxAttempts();
         }
 
@@ -177,7 +261,7 @@ class OtpService
             return OtpResult::expired();
         }
 
-        if (! $this->consumeAttempt($otp)) {
+        if (! $this->consumeAttempt($otp, 'attempts')) {
             return OtpResult::maxAttempts();
         }
 
@@ -188,10 +272,75 @@ class OtpService
         // cela rend la collation de SQL Server (sensible ou non à la casse) sans
         // aucun effet sur la sécurité.
         if (! Hash::check($code, $otp->code_hash)) {
-            return OtpResult::invalid($otp->attemptsLeft($maxAttempts));
+            return OtpResult::invalid($otp->attemptsLeft((int) config('otp.max_attempts')));
         }
 
-        return $this->confirm($farmer, $otp);
+        $otp->farmer_code_verified_at = Carbon::now();
+        $otp->save();
+
+        return $this->confirmIfComplete($farmer, $otp);
+    }
+
+    /**
+     * Le code reçu sur le numéro Mobile Money est-il le bon ?
+     *
+     * Ce code a son propre compteur d'essais. Il ne suffit JAMAIS seul : sans le
+     * code du producteur, le numéro n'est pas enregistré. L'ordre des deux
+     * vérifications est libre.
+     *
+     * @throws MobileMoneyPhoneTakenException    si le numéro est à un autre producteur
+     * @throws MobileMoneyCodeNotNeededException si c'est le téléphone du producteur
+     */
+    public function verifyMobileMoney(Farmer $farmer, string $mobileMoneyPhone, string $code): OtpResult
+    {
+        $this->guardAgainstTakenNumber($farmer, $mobileMoneyPhone);
+
+        $otp = $this->latestFor($farmer, $mobileMoneyPhone);
+
+        if ($otp === null) {
+            return OtpResult::notFound();
+        }
+
+        if ($otp->farmer_phone === $mobileMoneyPhone) {
+            throw new MobileMoneyCodeNotNeededException();
+        }
+
+        $attemptsLeft = $otp->mobileMoneyAttemptsLeft((int) config('otp.max_attempts'));
+
+        if ($attemptsLeft === 0 || $this->isBlocked($otp)) {
+            return OtpResult::maxAttempts();
+        }
+
+        if ($otp->isExpired()) {
+            return OtpResult::expired();
+        }
+
+        if ($otp->mobile_money_code_hash === null) {
+            return OtpResult::mobileMoneyNotSent($attemptsLeft);
+        }
+
+        if (! $this->consumeAttempt($otp, 'mobile_money_attempts')) {
+            return OtpResult::maxAttempts();
+        }
+
+        if (! Hash::check($code, $otp->mobile_money_code_hash)) {
+            return OtpResult::mobileMoneyInvalid($otp->mobileMoneyAttemptsLeft((int) config('otp.max_attempts')));
+        }
+
+        // Condition sur l'empreinte : si un nouveau code a été envoyé pendant la
+        // comparaison, celui-ci ne vaut plus rien.
+        OtpVerification::query()
+            ->whereKey($otp->getKey())
+            ->where('mobile_money_code_hash', '=', $otp->mobile_money_code_hash)
+            ->update(['mobile_money_code_verified_at' => Carbon::now(), 'updated_at' => Carbon::now()]);
+
+        // On relit au lieu de compter les lignes modifiées : MySQL en annonce 0 quand
+        // un rejeu réécrit la même seconde.
+        if ($otp->fresh()->mobile_money_code_hash !== $otp->mobile_money_code_hash) {
+            return OtpResult::mobileMoneyInvalid($otp->mobileMoneyAttemptsLeft((int) config('otp.max_attempts')));
+        }
+
+        return $this->confirmIfComplete($farmer, $otp);
     }
 
     /**
@@ -202,12 +351,12 @@ class OtpService
      * code à 5 chiffres acceptable (3 chances sur 90 000). La condition est dans
      * l'UPDATE : des requêtes simultanées ne peuvent pas dépasser le maximum.
      */
-    private function consumeAttempt(OtpVerification $otp): bool
+    private function consumeAttempt(OtpVerification $otp, string $column): bool
     {
         $consumed = OtpVerification::query()
             ->whereKey($otp->getKey())
-            ->where('attempts', '<', (int) config('otp.max_attempts'))
-            ->increment('attempts');
+            ->where($column, '<', (int) config('otp.max_attempts'))
+            ->increment($column);
 
         $otp->refresh();
 
@@ -215,15 +364,29 @@ class OtpService
     }
 
     /**
-     * Le code est bon : enregistre le numéro.
+     * Un des deux codes a épuisé ses essais sans être confirmé : la demande ne
+     * pourra plus aboutir, il faut en ouvrir une nouvelle.
+     */
+    private function isBlocked(OtpVerification $otp): bool
+    {
+        $maxAttempts = (int) config('otp.max_attempts');
+
+        return ($otp->farmer_code_verified_at === null && $otp->attemptsLeft($maxAttempts) === 0)
+            || ($otp->mobile_money_code_verified_at === null && $otp->mobileMoneyAttemptsLeft($maxAttempts) === 0);
+    }
+
+    /**
+     * Enregistre le numéro si TOUS les codes attendus sont confirmés.
      *
      * Le DERNIER choix du producteur prime : une demande n'enregistre son numéro
      * qu'une fois, et périme alors toutes ses autres demandes. Sinon, un ancien code
      * rejoué remettrait en place un numéro que le producteur a remplacé.
      *
-     * Tout est relu sous le verrou du producteur, qui met en file ses confirmations.
+     * Tout est relu sous verrou. Celui du producteur met en file ses confirmations :
+     * si les deux vérifications arrivent en même temps, la dernière voit forcément le
+     * résultat de l'autre.
      */
-    private function confirm(Farmer $farmer, OtpVerification $otp): OtpResult
+    private function confirmIfComplete(Farmer $farmer, OtpVerification $otp): OtpResult
     {
         // Repérées AVANT la transaction, puis périmées par clé primaire : un UPDATE filtré
         // sur expires_at pourrait, sur SQL Server, verrouiller les demandes d'autres
@@ -231,7 +394,7 @@ class OtpService
         $otherIds = OtpVerification::query()
             ->where('farmer_id', '=', $farmer->id)
             ->whereKeyNot($otp->getKey())
-            ->stillValid()
+            ->where('expires_at', '>', Carbon::now())
             ->pluck('id')
             ->all();
 
@@ -248,12 +411,17 @@ class OtpService
                     ->where('phone', '=', $otp->mobile_money_phone)
                     ->exists();
 
-                return $stillActive ? OtpResult::valid() : OtpResult::expired();
+                return $stillActive ? OtpResult::valid(true) : OtpResult::expired();
             }
 
             // Périmée entre-temps par la confirmation d'un autre numéro.
             if ($otp->isExpired()) {
                 return OtpResult::expired();
+            }
+
+            if ($otp->farmer_code_verified_at === null
+                || ($otp->mobile_money_code_verified_at === null && $this->requiresMobileMoneyCode($otp))) {
+                return OtpResult::valid(false);
             }
 
             $otp->verified_at = Carbon::now();
@@ -269,8 +437,25 @@ class OtpService
                 ->whereKey($otherIds)
                 ->update(['expires_at' => Carbon::now(), 'updated_at' => Carbon::now()]);
 
-            return OtpResult::valid();
+            return OtpResult::valid(true);
         }, 3);
+    }
+
+    /**
+     * Le second code est-il exigé pour cette demande ?
+     *
+     *   - il a été envoyé -> oui, toujours : on ne l'ignore pas après coup ;
+     *   - sinon           -> selon otp.require_mobile_money_code, sauf si le numéro
+     *                        Mobile Money est le téléphone du producteur.
+     */
+    private function requiresMobileMoneyCode(OtpVerification $otp): bool
+    {
+        if ($otp->mobile_money_code_hash !== null) {
+            return true;
+        }
+
+        return config('otp.require_mobile_money_code')
+            && $otp->farmer_phone !== $otp->mobile_money_phone;
     }
 
     /**
@@ -399,6 +584,19 @@ class OtpService
             . "Ne le communiquez qu'a l'agent qui vous accompagne.";
     }
 
+    /**
+     * Le texte du SMS reçu sur le numéro Mobile Money.
+     *
+     * Ni nom ni téléphone du producteur : tant que le numéro n'est pas confirmé, il
+     * peut appartenir à un inconnu (faute de frappe). Sans accents, comme message().
+     */
+    private function mobileMoneyMessage(string $code): string
+    {
+        return '[' . config('app.name') . "] Code $code pour verifier ce numero Mobile Money. "
+            . "Donnez-le seulement a l'agent present avec vous. "
+            . "Sinon, ignorez ce message.";
+    }
+
     /** La demande la plus récente pour ce couple (producteur, numéro). */
     private function latestFor(Farmer $farmer, string $mobileMoneyPhone): ?OtpVerification
     {
@@ -458,6 +656,37 @@ class OtpService
         // modèles de l'application. Nos colonnes à nous (expires_at, verified_at)
         // n'ont pas d'accesseur et restent, elles, de vrais objets Carbon.
         $nextAllowedAt = Carbon::parse($last->created_at)->addSeconds($delay);
+
+        if ($nextAllowedAt->isFuture()) {
+            throw new OtpThrottledException(
+                max(1, Carbon::now()->diffInSeconds($nextAllowedAt, false))
+            );
+        }
+    }
+
+    /**
+     * Refuse d'écrire à un numéro Mobile Money qui vient de recevoir un code.
+     *
+     * Le contrôle porte sur le NUMÉRO, tous producteurs confondus : ce numéro est
+     * une saisie libre, on pourrait sinon harceler un inconnu en changeant de
+     * producteur à chaque envoi.
+     *
+     * @throws OtpThrottledException
+     */
+    private function guardAgainstFloodingMobileMoney(string $mobileMoneyPhone): void
+    {
+        $last = OtpVerification::query()
+            ->where('mobile_money_phone', '=', $mobileMoneyPhone)
+            ->whereNotNull('mobile_money_code_sent_at')
+            ->orderByDesc('mobile_money_code_sent_at')
+            ->first();
+
+        if ($last === null) {
+            return;
+        }
+
+        $nextAllowedAt = $last->mobile_money_code_sent_at->copy()
+            ->addSeconds((int) config('otp.resend_delay_seconds'));
 
         if ($nextAllowedAt->isFuture()) {
             throw new OtpThrottledException(

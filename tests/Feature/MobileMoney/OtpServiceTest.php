@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Services\MobileMoney\MobileMoneyPhoneTakenException;
 use App\Services\MobileMoney\OtpResult;
 use App\Services\MobileMoney\OtpService;
-use App\Services\MobileMoney\OtpSmsQuota;
 use App\Services\MobileMoney\OtpThrottledException;
 use App\Services\Sms\SmsGatewayException;
 use Carbon\Carbon;
@@ -44,7 +43,7 @@ class OtpServiceTest extends TestCase
         parent::setUp();
 
         $this->sms = new FakeSmsGateway();
-        $this->service = new OtpService($this->sms, new OtpSmsQuota());
+        $this->service = new OtpService($this->sms, new \App\Services\MobileMoney\OtpSmsQuota());
 
         // On fige les réglages : un test ne doit pas dépendre du .env de la machine
         // qui l'exécute, sinon il passe chez l'un et casse chez l'autre.

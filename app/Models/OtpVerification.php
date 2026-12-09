@@ -40,7 +40,11 @@ class OtpVerification extends Model
     protected $casts = [
         'expires_at' => 'datetime',
         'verified_at' => 'datetime',
+        'farmer_code_verified_at' => 'datetime',
+        'mobile_money_code_sent_at' => 'datetime',
+        'mobile_money_code_verified_at' => 'datetime',
         'attempts' => 'integer',
+        'mobile_money_attempts' => 'integer',
     ];
 
     public function farmer()
@@ -72,6 +76,12 @@ class OtpVerification extends Model
     public function attemptsLeft(int $maxAttempts): int
     {
         return max(0, $maxAttempts - $this->attempts);
+    }
+
+    /** Même chose pour le code envoyé au numéro Mobile Money. */
+    public function mobileMoneyAttemptsLeft(int $maxAttempts): int
+    {
+        return max(0, $maxAttempts - $this->mobile_money_attempts);
     }
 
     // ------------------------------------------------------------------------
