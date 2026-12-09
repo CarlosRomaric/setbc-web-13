@@ -73,7 +73,7 @@ return [
     |
     */
 
-    'max_sms_per_number_per_day' => env('OTP_MAX_SMS_PER_NUMBER_PER_DAY', 10),
+    'max_sms_per_number_per_day' => env('OTP_MAX_SMS_PER_NUMBER_PER_DAY', 50),
 
     'max_sms_per_delegate_per_hour' => env('OTP_MAX_SMS_PER_DELEGATE_PER_HOUR', 60),
 
