@@ -22,8 +22,11 @@ use Illuminate\Support\Str;
  *
  * La session web, elle, est coupée par le middleware AuthenticateSession.
  *
- * ⚠️ Ne pas appeler quand l'utilisateur CONNECTÉ change lui-même son mot de passe :
- * l'application mobile laisse volontairement ses autres appareils connectés.
+ * ⚠️ Ne pas appeler revokeAll() quand l'utilisateur CONNECTÉ change lui-même son
+ * mot de passe : il couperait aussi le « se souvenir de moi » du navigateur
+ * utilisé. Depuis le web, on appelle revokeApiTokens() (voir plus bas).
+ * L'application mobile, elle, laisse volontairement ses autres appareils connectés
+ * quand on y change son mot de passe.
  */
 class UserAccessRevoker
 {
@@ -33,6 +36,25 @@ class UserAccessRevoker
             $user->setRememberToken(Str::random(60));
             $user->save();
 
+            $this->revokeApiTokens($user);
+        });
+    }
+
+    /**
+     * Coupe seulement les jetons de l'API (portes 1 et 2), sans toucher au cookie
+     * « se souvenir de moi ».
+     *
+     * À appeler quand l'utilisateur change lui-même son mot de passe DEPUIS LE WEB
+     * (Profil, écran « Changer le mot de passe », écran « Accès ») : un jeton
+     * mobile volé ne redemande jamais le mot de passe, il doit donc tomber avec
+     * l'ancien. Le navigateur utilisé, lui, reste connecté.
+     *
+     * ⚠️ Cela déconnecte aussi l'application mobile du titulaire et ses
+     * connexions Claude : il devra s'y reconnecter avec le nouveau mot de passe.
+     */
+    public function revokeApiTokens(User $user): void
+    {
+        DB::transaction(function () use ($user) {
             // Une sous-requête plutôt qu'une liste d'identifiants : SQL Server
             // refuse plus de 2100 paramètres, et un compte ancien a beaucoup de jetons.
             $accessTokenIds = DB::table('oauth_access_tokens')

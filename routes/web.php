@@ -260,7 +260,12 @@
 
             Route::prefix('profile')->group(function () {
                 Route::get('/{user}/edit', [ProfileController::class, 'edit'])->name('profile.edit');
-                Route::post('/{user}/update', [ProfileController::class, 'update'])->name('profile.update');
+                // Limité : cette route vérifie le mot de passe actuel (changement
+                // d'email ou de mot de passe). Sans limite, une session restée
+                // ouverte permettait d'essayer des mots de passe à l'infini.
+                Route::post('/{user}/update', [ProfileController::class, 'update'])
+                    ->middleware('throttle:6,1')
+                    ->name('profile.update');
             });
 
             Route::prefix('certifications')->group(function () {

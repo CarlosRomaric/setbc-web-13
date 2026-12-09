@@ -12,6 +12,7 @@ use App\Services\Auth\PasswordPolicy;
 use App\Services\Auth\UserAccessRevoker;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -68,7 +69,7 @@ class PasswordController extends Controller
      * compte créé par un administrateur reçoit un mot de passe provisoire, et le
      * drapeau « first_activation » force son remplacement avant d'aller plus loin.
      */
-    public function changePassword(Request $request, PasswordPolicy $policy)
+    public function changePassword(Request $request, PasswordPolicy $policy, UserAccessRevoker $revoker)
     {
         $rules = [
             'oldPassword' => 'required',
@@ -133,7 +134,15 @@ class PasswordController extends Controller
         // que l'application lit pour décider s'il faut faire changer le mot de
         // passe. Sans elle, un mot de passe tout neuf passait pour « ancien ».
         $user->last_password_change_date = now();
-        $user->save();
+
+        // Un jeton mobile volé ne redemande jamais le mot de passe : il tombe avec
+        // l'ancien. Ce navigateur-ci reste connecté (AuthenticateSession reçoit la
+        // nouvelle empreinte en fin de requête). Une seule transaction : pas de
+        // nouveau mot de passe enregistré si la coupure des jetons échoue.
+        DB::transaction(function () use ($user, $revoker) {
+            $user->save();
+            $revoker->revokeApiTokens($user);
+        });
 
         // Le message rappelle que l'ancien mot de passe (souvent celui donné par
         // le support) ne marche plus : c'était la source de la confusion
