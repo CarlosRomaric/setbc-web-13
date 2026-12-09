@@ -188,7 +188,7 @@ class MobileMoneyOtpController extends Controller
         return $this->check(
             $request,
             [$service, 'verify'],
-            'Code du producteur correct. Il reste à vérifier le numéro Mobile Money.'
+            'Code du producteur correct. Saisissez maintenant le code reçu sur le numéro Mobile Money.'
         );
     }
 

@@ -319,7 +319,7 @@ class MobileMoneyOtpDoubleCodeTest extends TestCase
         $this->appeler('send')->assertOk();
         $this->verifier($this->sms->lastCode())
             ->assertOk()
-            ->assertJsonPath('message', 'Code du producteur correct. Il reste à vérifier le numéro Mobile Money.')
+            ->assertJsonPath('message', 'Code du producteur correct. Saisissez maintenant le code reçu sur le numéro Mobile Money.')
             ->assertJsonPath('data.confirmed', false);
         $this->assertNumeroNonEnregistre();
         $this->assertSame(['0500000000'], $this->sms->recipients());
