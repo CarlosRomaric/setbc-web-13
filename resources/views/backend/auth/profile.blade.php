@@ -51,12 +51,10 @@
                             Contact
                         </label>
                         <input
-                            class="appearance-none block w-full bg-gray-200 text-gray-700 border{{ $errors->has('phone') ? ' border-red-500' : '' }} rounded
-                             py-3 px-4 mb-3 leading-tight focus:outline-none focus:bg-white"
-                            name="phone" id="phone" type="text" value="{{ old('phone') ?: $user->phone }}" placeholder="Contact">
-                        @if($errors->has('phone'))
-                            <p class="text-red-500 text-sm">{{ $errors->first('phone') }}</p>
-                        @endif
+                            class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded
+                             py-3 px-4 mb-3 leading-tight focus:outline-none"
+                            id="phone" type="text" value="{{ $user->phone }}" placeholder="Contact" readonly>
+                        {{-- Le téléphone n'est pas modifiable ici (OTP, SMS) : pas de « name », le serveur l'ignore de toute façon. --}}
                     </div>
                     <div class="w-full px-3 mb-6 md:mb-0">
                         <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="name">
