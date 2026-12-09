@@ -175,6 +175,59 @@ class MobileMoneyOtpQuotaTest extends TestCase
         $this->appeler('send', '0700000003')->assertOk();
     }
 
+    /**
+     * Des demandes refusées n'envoient rien : relever le plafond doit donc
+     * débloquer le numéro tout de suite, quel que soit le nombre de refus.
+     */
+    public function test_les_demandes_refusees_ne_comptent_pas_pour_le_numero(): void
+    {
+        config(['otp.max_sms_per_number_per_day' => 1]);
+
+        $this->appeler('send')->assertOk();
+        $this->avancer(61);
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->appeler('send')->assertStatus(429);
+        }
+
+        config(['otp.max_sms_per_number_per_day' => 2]);
+        $this->appeler('send')->assertOk();
+        $this->assertCount(2, $this->sms->sent);
+    }
+
+    public function test_un_refus_du_numero_ne_compte_pas_pour_le_delegue(): void
+    {
+        config([
+            'otp.max_sms_per_number_per_day' => 1,
+            'otp.max_sms_per_delegate_per_hour' => 2,
+        ]);
+
+        $this->appeler('send')->assertOk();
+        $this->avancer(61);
+
+        for ($i = 0; $i < 3; $i++) {
+            $this->appeler('send')->assertStatus(429);
+        }
+
+        // Un seul SMS est parti : le délégué a encore droit à un second.
+        $this->appeler('send-mobile-money')->assertOk();
+        $this->assertCount(2, $this->sms->sent);
+    }
+
+    public function test_les_demandes_refusees_ne_comptent_pas_pour_le_delegue(): void
+    {
+        config(['otp.max_sms_per_delegate_per_hour' => 1]);
+
+        $this->appeler('send')->assertOk();
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->appeler('send', '0700000002')->assertStatus(429);
+        }
+
+        config(['otp.max_sms_per_delegate_per_hour' => 2]);
+        $this->appeler('send', '0700000002')->assertOk();
+    }
+
     public function test_une_panne_sms_n_use_pas_le_plafond_du_producteur(): void
     {
         config(['otp.max_sms_per_number_per_day' => 1]);
