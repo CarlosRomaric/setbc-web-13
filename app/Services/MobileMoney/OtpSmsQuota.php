@@ -74,23 +74,36 @@ class OtpSmsQuota
      * On incrémente D'ABORD et on compare ensuite : lire puis incrémenter
      * rouvrirait la course que cette classe existe pour fermer.
      *
+     * Une demande refusée n'envoie rien : elle ne compte pour personne. Sinon, un
+     * délégué qui réessaie en boucle repousserait le compteur au-delà du plafond,
+     * et relever ce plafond ne débloquerait plus le numéro.
+     *
      * @throws OtpThrottledException si un plafond est atteint
      */
     public function consume(string $recipient, User $delegate): void
     {
+        $delegateKey = $this->delegateKey($delegate);
+
         $this->hit(
-            $this->delegateKey($delegate),
+            $delegateKey,
             (int) config('otp.max_sms_per_delegate_per_hour'),
             self::HOUR,
             "Vous avez envoyé trop de codes. Réessayez plus tard."
         );
 
-        $this->hit(
-            $this->recipientKey($recipient),
-            (int) config('otp.max_sms_per_number_per_day'),
-            self::DAY,
-            "Ce numéro a reçu trop de codes en 24 heures. Réessayez plus tard."
-        );
+        try {
+            $this->hit(
+                $this->recipientKey($recipient),
+                (int) config('otp.max_sms_per_number_per_day'),
+                self::DAY,
+                "Ce numéro a reçu trop de codes en 24 heures. Réessayez plus tard."
+            );
+        } catch (OtpThrottledException $e) {
+            // Le numéro refuse : le délégué n'a rien envoyé non plus.
+            $this->decrement($delegateKey);
+
+            throw $e;
+        }
     }
 
     /**
@@ -100,14 +113,26 @@ class OtpSmsQuota
      */
     public function refundRecipient(string $recipient): void
     {
-        Cache::driver(config('cache.limiter'))->decrement($this->recipientKey($recipient));
+        $this->decrement($this->recipientKey($recipient));
     }
 
+    /**
+     * Compte, puis annule aussitôt si le plafond est dépassé : l'incrément reste
+     * atomique, et le compteur ne dépasse jamais durablement le plafond.
+     */
     private function hit(string $key, int $max, int $seconds, string $message): void
     {
         if (RateLimiter::hit($key, $seconds) > $max) {
+            $this->decrement($key);
+
             throw new OtpThrottledException(max(1, RateLimiter::availableIn($key)), $message);
         }
+    }
+
+    /** Même cache que RateLimiter ; DECR garde la durée de vie de la clé. */
+    private function decrement(string $key): void
+    {
+        Cache::driver(config('cache.limiter'))->decrement($key);
     }
 
     private function slotKey(string $phone): string
