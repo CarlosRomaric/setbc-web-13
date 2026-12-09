@@ -42,8 +42,10 @@ class ProfileUpdateRequest extends FormRequest
             // n'est plus ni exigé ni lu (voir ProfileController::update).
             'job' => 'required|string',
             'current_password' => 'nullable|required_with:password_confirmation,password|min:4',
-            'password' => 'nullable|min:4|required_with:password_confirmation,current_password|same:password_confirmation',
-            'password_confirmation' => 'nullable|min:4|required_with:current_password,password|same:password',
+            // Le mot de passe actuel seul ne déclenche plus un changement de mot de
+            // passe : il sert aussi à confirmer un changement d'email.
+            'password' => 'nullable|min:4|required_with:password_confirmation|same:password_confirmation',
+            'password_confirmation' => 'nullable|min:4|required_with:password|same:password',
         ];
     }
 }

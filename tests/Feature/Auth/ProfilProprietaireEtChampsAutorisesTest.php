@@ -144,6 +144,8 @@ class ProfilProprietaireEtChampsAutorisesTest extends TestCase
         $this->actingAs($user)
             ->post(route('backend.profile.update', $user), $this->formulaire($user, [
                 'email' => 'nouvel.email.' . $user->id . '@example.test',
+                // Exigé depuis : voir ProfilChangementEmailSecuriseTest.
+                'current_password' => 'Ancien123',
             ]))
             ->assertSessionHasNoErrors()
             ->assertSessionHas('status', 'success');
