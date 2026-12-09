@@ -22,11 +22,17 @@ class UserController extends Controller
      * @throws AuthorizationException
      */
 
+    /**
+     * Règles de l'écran « Paramètres » (users/parametres).
+     *
+     * Seuls le nom et les prénoms sont modifiables par l'utilisateur lui-même.
+     * Le nom d'utilisateur et le téléphone sont affichés en lecture seule, mais
+     * un « readonly » ne protège que dans le navigateur : ils ne sont donc ni
+     * validés ni lus ici (voir update_settings).
+     */
     protected $rules = [
         'lastname' => 'required|string',
         'firstname' => 'required|string',
-        'username' => 'required',
-        'phone' => 'required|numeric|digits:10',
     ];
 
     /**
@@ -75,8 +81,10 @@ class UserController extends Controller
 
         $user->lastname = $request->lastname;
         $user->firstname = $request->firstname;
-        $user->username = $request->username;
-        $user->phone = $request->phone;
+
+        // Le nom d'utilisateur (identifiant de connexion) et le téléphone (OTP,
+        // SMS) ne sont jamais repris de la requête : le champ « readonly » de la
+        // vue se retire en deux clics dans l'inspecteur du navigateur.
 
         if ($user->update()) {
             return redirect()->back()->with('message', 'Paramètres modifier avec succès');
