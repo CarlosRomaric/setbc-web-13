@@ -41,7 +41,7 @@ namespace App\Services\MobileMoney;
  */
 class OtpResult
 {
-    /** Le producteur a dicté le bon code : le paiement peut suivre. */
+    /** Le code est bon. Le paiement ne peut suivre que si $confirmed est vrai. */
     public const VALID = 'VALID';
 
     /** Mauvais code. Il reste peut-être des essais : voir attemptsLeft. */
@@ -56,20 +56,38 @@ class OtpResult
     /** Aucune demande en cours pour ce producteur et ce numéro. */
     public const NOT_FOUND = 'OTP_NOT_FOUND';
 
+    /** Le code reçu sur le numéro Mobile Money est faux. */
+    public const MOBILE_MONEY_INVALID = 'MOBILE_MONEY_OTP_INVALID';
+
+    /** Le code du numéro Mobile Money est attendu mais n'a jamais été envoyé. */
+    public const MOBILE_MONEY_NOT_SENT = 'MOBILE_MONEY_OTP_NOT_SENT';
+
     private function __construct(
         public string $code,
-        public int $attemptsLeft
+        public int $attemptsLeft,
+        /** Tous les codes attendus sont bons : le numéro est enregistré. */
+        public bool $confirmed = false
     ) {
     }
 
-    public static function valid(int $attemptsLeft = 0): self
+    public static function valid(bool $confirmed): self
     {
-        return new self(self::VALID, $attemptsLeft);
+        return new self(self::VALID, 0, $confirmed);
     }
 
     public static function invalid(int $attemptsLeft): self
     {
         return new self(self::INVALID, $attemptsLeft);
+    }
+
+    public static function mobileMoneyInvalid(int $attemptsLeft): self
+    {
+        return new self(self::MOBILE_MONEY_INVALID, $attemptsLeft);
+    }
+
+    public static function mobileMoneyNotSent(int $attemptsLeft): self
+    {
+        return new self(self::MOBILE_MONEY_NOT_SENT, $attemptsLeft);
     }
 
     public static function expired(): self
