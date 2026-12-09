@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\Auth\PasswordPolicy;
+use App\Services\Auth\UserAccessRevoker;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -121,7 +122,7 @@ class UserController extends Controller
      * une constante du serveur, PasswordPolicy::MIN_LENGTH. Un test le vérifie en
      * postant char=0, comme le ferait un attaquant.
      */
-    public function update_password(Request $request, PasswordPolicy $policy)
+    public function update_password(Request $request, PasswordPolicy $policy, UserAccessRevoker $revoker)
     {
         if (! $policy->isValid($request->password)) {
             return redirect()->back()->with('error', PasswordPolicy::MESSAGE);
@@ -135,6 +136,9 @@ class UserController extends Controller
 
             if (isset($request->password) && !empty($request->password_confirmation) && $request->password == $request->password_confirmation) {
                 $user->password = bcrypt($request->password);
+                // Comme les deux autres écrans : c'est cette date qui décide s'il
+                // faut faire changer le mot de passe.
+                $user->last_password_change_date = now();
             } else {
                 return redirect()->back()->with('error', "Echec de la confirmation du mot de passe");
             }
@@ -143,7 +147,21 @@ class UserController extends Controller
         }
 
 
-        if ($user->update()) {
+        // Une seule transaction : pas de nouveau mot de passe enregistré si la
+        // coupure des jetons échoue.
+        $ok = \Illuminate\Support\Facades\DB::transaction(function () use ($user, $revoker) {
+            if (! $user->update()) {
+                return false;
+            }
+
+            // Un jeton mobile volé ne redemande jamais le mot de passe : il tombe
+            // avec l'ancien. Ce navigateur-ci reste connecté.
+            $revoker->revokeApiTokens($user);
+
+            return true;
+        });
+
+        if ($ok) {
             return redirect()->back()->with('message', 'Paramètres modifier avec succès');
         } else {
             return redirect()->back()->with('error', 'Echec de la modification veuillez réessayer');

@@ -14,6 +14,8 @@ use App\Models\PasswordReset;
 use App\Models\User;
 use App\Notifications\Password\EmailChangedNotification;
 use App\Services\Auth\PasswordPolicy;
+use App\Services\Auth\UserAccessRevoker;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 
@@ -41,7 +43,7 @@ class ProfileController extends Controller
      * Une liste blanche ne dépend plus du $fillable : un champ ajouté demain au
      * modèle ne deviendra pas modifiable ici par accident.
      */
-    public function update(ProfileUpdateRequest $request, User $user, PasswordPolicy $policy)
+    public function update(ProfileUpdateRequest $request, User $user, PasswordPolicy $policy, UserAccessRevoker $revoker)
     {
         // ProfileUpdateRequest::authorize garantit que {user} est l'utilisateur
         // connecté. On travaille pourtant sur l'objet du guard, pas sur celui de la
@@ -116,7 +118,20 @@ class ProfileController extends Controller
             $data['last_password_change_date'] = now();
         }
 
-        $update = $user->update($data);
+        // Une seule transaction : si la coupure des jetons échouait, le nouveau mot
+        // de passe ne doit pas être enregistré pour autant (jetons encore actifs).
+        $update = DB::transaction(function () use ($user, $data, $motDePasseChange, $revoker) {
+            $ok = $user->update($data);
+
+            if ($ok && $motDePasseChange) {
+                // Un jeton mobile volé ne redemande jamais le mot de passe : il
+                // tombe avec l'ancien. Ce navigateur-ci reste connecté.
+                $revoker->revokeApiTokens($user);
+            }
+
+            return $ok;
+        });
+
         if (!$update) {
             return back()->with([
                 'status' => 'error', 'message' => 'Echec de modification'
