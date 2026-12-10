@@ -58,6 +58,9 @@ class NovaMotDePasseConnexionsSuccessivesTest extends TestCase
         Nova::serving(function () {
             Gate::define('viewNova', fn () => true);
         });
+        // Ces tests portent sur les ressources Nova, pas sur le second facteur
+        // (couvert par NovaTwoFactorTest).
+        config(['two_factor.nova_enabled' => false]);
     }
 
     /** Un compte réaliste : actif, déjà activé, rattaché à la coopérative. */

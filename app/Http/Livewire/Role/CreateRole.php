@@ -13,17 +13,24 @@ class CreateRole extends ModalComponent
     public $role;
     public $loading = false;
 
-    protected $rules = [
-        'role.name' => 'required|unique:roles,name',
-    ];
+    protected function rules(): array
+    {
+        return [
+            'role.name' => ['required', 'unique:roles,name', \App\Support\NovaAccess::notReservedRule()],
+        ];
+    }
 
     public function mount()
     {
+        abort_unless(\Illuminate\Support\Facades\Gate::allows('ROLE AJOUT'), 403);
         $this->role = new Role();
     }
 
     public function save()
     {
+        // ⚠️ Un composant Livewire est une route à part entière : la garde est ici.
+        abort_unless(\Illuminate\Support\Facades\Gate::allows('ROLE AJOUT'), 403);
+
         $this->validate();
         $this->loading = true;
         $this->role->save();

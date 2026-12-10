@@ -801,7 +801,8 @@
                     « optional() » plutôt qu'un test de count() : le libellé
                     devient simplement vide, comme dans les autres branches.
                 --}}
-                @php($roleAffiche = optional(optional(auth()->user())->roles->first())->name)
+                {{-- Le rôle technique NOVA (accès à /admin) se cumule au rôle métier : on affiche ce dernier. --}}
+                @php($roleAffiche = optional(optional(optional(auth()->user())->roles)->firstWhere('name', '!=', \App\Support\NovaAccess::ROLE))->name)
                 <h5 class="text-xs">{{ $roleAffiche === 'ADG' ? 'Gestionnaire de Chargements' : $roleAffiche }}</h5>
             </div>
             <a href="{{ route('backend.users.settings') }}">

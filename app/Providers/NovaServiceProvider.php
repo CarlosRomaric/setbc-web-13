@@ -38,6 +38,13 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
     public function boot()
     {
         parent::boot();
+
+        // ⚠️ Nova ne définit sa porte viewNova que PENDANT une requête Nova
+        // (événement ServingNova). Hors de /admin elle n'existe pas et refuse
+        // tout le monde : « can:viewNova » sur /askai, sur l'écriture de la base
+        // de connaissances et sur les écrans du second facteur renvoyait 403 même
+        // aux comptes Nova. Définie ici, elle vaut pour toutes les requêtes.
+        $this->gate();
     }
 
     /**
@@ -87,11 +94,18 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
      */
     protected function gate()
     {
+        // Pentest V8 : la permission NOVA ACCES (rôle NOVA) remplace la liste de
+        // noms d'utilisateur écrite en dur. Voir App\Support\NovaAccess et la
+        // migration create_nova_access_permission. Le second facteur est exigé
+        // ensuite par le middleware two-factor (config/nova.php).
         Gate::define('viewNova', function ($user) {
-            return in_array($user->username,[
-                'kone','eric','selma','nadou','cto','conseilcc','lamine','rodrigue'
-            ]);
-            return true;
+            return \App\Support\NovaAccess::allows($user);
+        });
+
+        // Qui peut enregistrer un second facteur : les comptes Nova, et les
+        // développeurs, à qui il est demandé sur Horizon et Telescope.
+        Gate::define('enrollTwoFactor', function ($user) {
+            return \App\Support\NovaAccess::allows($user) || $user->isDeveloper();
         });
     }
 

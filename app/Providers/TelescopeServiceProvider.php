@@ -26,6 +26,7 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
             // saisies (mots de passe des comptes créés depuis le back-office)
             // dans updates[] et serverMemo, hors d'atteinte des masques par clé.
             static::scrubLivewireMessage($entry);
+            static::scrubTwoFactorPages($entry);
 
             //if ($this->app->environment('local')) {
                 return true;
@@ -65,6 +66,11 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
             // passe posé par AuthenticateSession (pentest V2).
             'password_hash_web',
             'password_hash_api',
+            // Second facteur Nova (revue appsec) : secret TOTP en cours
+            // d'inscription et codes de secours, en session et en saisie.
+            'recovery_code',
+            'two_factor.pending_secret',
+            'two_factor.new_recovery_codes',
         ]);
 
         Telescope::hideRequestHeaders([
@@ -98,6 +104,22 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
 
         $entry->content['payload'] = '[masqué : message Livewire]';
         $entry->content['response'] = '[masqué : message Livewire]';
+    }
+
+    /**
+     * Écrans du second facteur : la réponse porte, dans les données de la vue,
+     * le secret TOTP (inscription) et les codes de secours. Les masques par clé
+     * de Telescope ne s'appliquent pas aux données de vue : on vide la réponse.
+     */
+    public static function scrubTwoFactorPages(IncomingEntry $entry): void
+    {
+        if ($entry->type !== EntryType::REQUEST
+            || strpos((string) ($entry->content['uri'] ?? ''), '/securite/deux-facteurs') !== 0) {
+            return;
+        }
+
+        $entry->content['payload'] = '[masqué : second facteur]';
+        $entry->content['response'] = '[masqué : second facteur]';
     }
 
     /**
