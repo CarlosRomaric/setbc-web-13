@@ -70,6 +70,11 @@
 */
 
     // routes/web.php
+    // Contact sécurité (RFC 9116, pentest point informatif) : 404 tant que
+    // SECURITY_TXT_CONTACT n'est pas renseigné. Voir config/security_txt.php.
+    Route::get('/.well-known/security.txt', \App\Http\Controllers\SecurityTxtController::class)
+        ->middleware('throttle:60,1')->name('security-txt');
+
     // Hors rapport de pentest, relevé pendant la revue V10 : /askai rendait à un
     // anonyme les soldes et achats d'une coopérative (resourceId). Seuls l'outil
     // Nova « Ai » et la page de dépannage les appellent, toujours connectés.
@@ -508,7 +513,7 @@
                 Route::get('/{campagne}/show', [YearController::class, 'show'])->name('years.show');
                 Route::get('/{year}/edit', [YearController::class, 'edit'])->name('years.edit');
                 Route::post('/{year}/update', [YearController::class, 'update'])->name('years.update');
-                Route::delete('/{year}', [YearController::class, 'destroy'])->name('years.delete');
+                // Pentest V18 : route DELETE retirée, le contrôleur n'a pas de méthode destroy (erreur 500 au lieu de 404/405).
                 Route::get('/chargement-year/{year}', [YearController::class, 'chargement']);
                 Route::get('/{campagne}/purchase/index', [YearController::class, 'purchaseIndex'])->name('years.purchases.index');
                 Route::get('/{campagne}/paiementFailed', [YearController::class, 'paiement_failed'])->name('years.paiement_failed');
@@ -530,7 +535,7 @@
                 Route::get('/{agribusiness}/edit', [AgribusinessController::class, 'edit'])->name('agribusinesses.edit');
                 Route::post('/{agribusiness}/update', [AgribusinessController::class, 'update'])->name('agribusinesses.update');
                 Route::get('/{agribusiness}/status', [AgribusinessController::class, 'status'])->name('agribusinesses.status');
-                Route::delete('/{agribusiness}', [AgribusinessController::class, 'destroy'])->name('agribusinesses.delete');
+                // Pentest V18 : route DELETE retirée, le contrôleur n'a pas de méthode destroy (erreur 500 au lieu de 404/405).
             });
 
             Route::prefix('gestion-scelles')->group(function () {
@@ -565,7 +570,7 @@
                 Route::post('/{user}/update', [UserController::class, 'update'])->name('update');
                 Route::get('/{user}/status', [UserController::class, 'status'])->name('status');
                 Route::get('/{user}/check-balance', [UserController::class, 'checkBalance'])->name('check-balance');
-                Route::delete('/{user}', [UserController::class, 'destroy'])->name('delete');
+                // Pentest V18 : route DELETE retirée, le contrôleur n'a pas de méthode destroy (erreur 500 au lieu de 404/405).
 
                 Route::get('/{user}/roles', [UserRoleController::class, 'create'])->name('role.create');
                 Route::post('/{user}/roles', [UserRoleController::class, 'store'])->name('role.store');
@@ -578,7 +583,7 @@
                 Route::get('/{role}/show', [RoleController::class, 'show'])->name('roles.show');
                 Route::get('/{role}/edit', [RoleController::class, 'edit'])->name('roles.edit');
                 Route::post('/{role}/update', [RoleController::class, 'update'])->name('roles.update');
-                Route::delete('/{role}', [RoleController::class, 'destroy'])->name('roles.delete');
+                // Pentest V18 : route DELETE retirée, le contrôleur n'a pas de méthode destroy (erreur 500 au lieu de 404/405).
 
                 Route::get('/{role}/permissions', [RoleController::class, 'showAssignPermissionForm'])->name('roles.permission');
                 Route::post('/{role}/permissions', [RoleController::class, 'assignPermission'])->name('roles.permission.assign');
@@ -591,7 +596,7 @@
                 Route::get('/{permission}/show', [PermissionController::class, 'show'])->name('permissions.show');
                 Route::get('/{permission}/edit', [PermissionController::class, 'edit'])->name('permissions.edit');
                 Route::post('/{permission}/update', [PermissionController::class, 'update'])->name('permissions.update');
-                Route::delete('/{permission}', [PermissionController::class, 'destroy'])->name('permissions.delete');
+                // Pentest V18 : route DELETE retirée, le contrôleur n'a pas de méthode destroy (erreur 500 au lieu de 404/405).
             });
 
             Route::prefix('tpe')->name('tpe.')->group(function () {

@@ -20,3 +20,15 @@
     RewriteRule ^ index.php [L]
     
 </IfModule>
+
+# Pentest V16 : fichiers de build lus par Laravel (helper mix()) mais jamais
+# servis au navigateur ; ils décrivent l'arborescence du projet.
+<FilesMatch "^(mix-manifest\.json|webpack\.mix\.js|package(-lock)?\.json)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

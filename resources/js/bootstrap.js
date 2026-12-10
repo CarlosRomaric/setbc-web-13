@@ -1,14 +1,9 @@
 window._ = require('lodash');
 
-/**
- * We'll load the axios HTTP library which allows us to easily issue requests
- * to our Laravel back-end. This library automatically handles sending the
- * CSRF token as a header based on the value of the "XSRF" token cookie.
- */
-
-window.axios = require('axios');
-
-window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
+// axios retiré (pentest V16 : version 0.21 vulnérable, CVE-2023-45857 et
+// CVE-2025-27152). Aucune page du site n'utilisait window.axios : Livewire a son
+// propre client. L'outil Nova « Ai » l'importait depuis ce node_modules ; il
+// passe désormais par Nova.request() (nova-components/Ai/.../Tool.vue).
 
 /**
  * Echo exposes an expressive API for subscribing to channels and listening

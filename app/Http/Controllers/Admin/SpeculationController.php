@@ -20,6 +20,6 @@ class SpeculationController extends Controller
 
         $this->authorize('SPECULATION LISTE');
 
-        return view('backend.speculations.index');
+        return view('backend.speculation.index');
     }
 }
