@@ -70,8 +70,16 @@
 */
 
     // routes/web.php
-    Route::post('/api/openai', [OpenAIController::class, 'getResponse']);
-    Route::post('/askai', [OpenAIController::class, 'getResult']);
+    // Hors rapport de pentest, relevé pendant la revue V10 : /askai rendait à un
+    // anonyme les soldes et achats d'une coopérative (resourceId). Seuls l'outil
+    // Nova « Ai » et la page de dépannage les appellent, toujours connectés.
+    Route::middleware('auth')->group(function () {
+        Route::post('/api/openai', [OpenAIController::class, 'getResponse']);
+        // Revue appsec : « auth » seul laissait un compte coopérative lire les
+        // soldes d'une AUTRE coopérative (resourceId libre). Réservé aux comptes
+        // Nova, seuls utilisateurs de l'outil « Ai ».
+        Route::post('/askai', [OpenAIController::class, 'getResult'])->middleware('can:viewNova');
+    });
 
     // Public QR Code Generator
     Route::match(['get', 'post'], '/qr-code-generator', [\App\Http\Controllers\Tools\QrCodeGeneratorController::class, 'index'])->name('tools.qr-code-generator');
@@ -88,10 +96,15 @@
     // Route::post('signup-step-1', [CooperativeSignupController::class, 'inscriptionIndisponiblePost'])->name('backend.auth.signup-step-1');
     // Route::post('signup-step-2', [CooperativeSignupController::class, 'inscriptionIndisponiblePost'])->name('backend.auth.signup-step-2');
 
-    Route::get('/calculate-purchase-weight/{month}/{year}', [PurchaseController::class, 'calculatePurchaseWeight']);
-    Route::get('/calculate-impacted-farmers', [StatsController::class, 'countImpactedFarmers'])->middleware('dashboard.kpi.cache');
-    Route::get('/calculate-purchase-amount/{month}/{year}', [PurchaseController::class, 'calculatePurchaseAmount']);
-    Route::get('/calculate-purchase-weight-by-delegation',  [PurchaseController::class, 'calculatePurchaseWeightByDelegation'])->middleware('dashboard.kpi.cache');
+    // Pentest Panelys 09/12/2026, V10 : ces quatre statistiques étaient servies à
+    // un visiteur anonyme (tonnages par délégation). Elles ne sont appelées que
+    // par les tableaux de bord, donc par un compte connecté.
+    Route::middleware('auth')->group(function () {
+        Route::get('/calculate-purchase-weight/{month}/{year}', [PurchaseController::class, 'calculatePurchaseWeight']);
+        Route::get('/calculate-impacted-farmers', [StatsController::class, 'countImpactedFarmers'])->middleware('dashboard.kpi.cache');
+        Route::get('/calculate-purchase-amount/{month}/{year}', [PurchaseController::class, 'calculatePurchaseAmount']);
+        Route::get('/calculate-purchase-weight-by-delegation',  [PurchaseController::class, 'calculatePurchaseWeightByDelegation'])->middleware('dashboard.kpi.cache');
+    });
 
     Route::name('backend.')->group(function () {
 

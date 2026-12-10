@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Support\Facades\Gate;
+use Laravel\Telescope\EntryType;
 use Laravel\Telescope\IncomingEntry;
 use Laravel\Telescope\Telescope;
 use Laravel\Telescope\TelescopeApplicationServiceProvider;
@@ -21,6 +22,11 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
         $this->hideSensitiveRequestDetails();
 
         Telescope::filter(function (IncomingEntry $entry) {
+            // Pentest V7 / revue appsec : les messages Livewire portent les
+            // saisies (mots de passe des comptes créés depuis le back-office)
+            // dans updates[] et serverMemo, hors d'atteinte des masques par clé.
+            static::scrubLivewireMessage($entry);
+
             //if ($this->app->environment('local')) {
                 return true;
             //}
@@ -40,17 +46,58 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
      */
     protected function hideSensitiveRequestDetails()
     {
-        //if ($this->app->environment('local')) {
+        // Pentest Panelys 09/12/2026, V7 : Telescope gardait les cookies de
+        // session des autres comptes (rejouables) et les corps de requête en
+        // clair. Masqué dans TOUS les environnements, local compris.
+        Telescope::hideRequestParameters([
+            '_token',
+            'password',
+            'password_confirmation',
+            'current_password',
+            'new_password',
+            'new_password_confirmation',
+            'pin',
+            'otp',
+            'code',
+            'client_secret',
+            'refresh_token',
+            // Session enregistrée avec la requête : condensat bcrypt du mot de
+            // passe posé par AuthenticateSession (pentest V2).
+            'password_hash_web',
+            'password_hash_api',
+        ]);
+
+        Telescope::hideRequestHeaders([
+            'cookie',
+            'authorization',
+            'x-csrf-token',
+            'x-xsrf-token',
+            'php-auth-pw',
+        ]);
+
+        Telescope::hideResponseParameters([
+            'access_token',
+            'refresh_token',
+            'token',
+            // Login mobile : le jeton est rendu dans success.token.
+            'success.token',
+            'data.token',
+        ]);
+    }
+
+    /**
+     * Vide le contenu d'une requête Livewire enregistrée par Telescope : on garde
+     * l'URL, le statut et la durée, pas les données échangées.
+     */
+    public static function scrubLivewireMessage(IncomingEntry $entry): void
+    {
+        if ($entry->type !== EntryType::REQUEST
+            || strpos((string) ($entry->content['uri'] ?? ''), '/livewire/message/') !== 0) {
             return;
-        //}
+        }
 
-        // Telescope::hideRequestParameters(['_token']);
-
-        // Telescope::hideRequestHeaders([
-        //     'cookie',
-        //     'x-csrf-token',
-        //     'x-xsrf-token',
-        // ]);
+        $entry->content['payload'] = '[masqué : message Livewire]';
+        $entry->content['response'] = '[masqué : message Livewire]';
     }
 
     /**
