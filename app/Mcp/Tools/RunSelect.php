@@ -40,7 +40,10 @@ class RunSelect implements Tool
             . McpAccess::PERSONAL_DATA . ' permission. The Telescope tables (telescope_entries: uuid, batch_id, '
             . 'family_hash, type, content JSON, created_at; telescope_entries_tags: entry_uuid, tag) need the '
             . McpAccess::TELESCOPE . ' permission and a lower bound on created_at (the table is about 500 GB); '
-            . 'secrets inside content are masked. Read setbc_guide first for the business rules.';
+            . 'secrets inside content are masked. Only the SETBC business tables can be read (accounts secrets, tokens, '
+            . 'codes, Nova history and technical tables are refused), and each user may run at most '
+            . config('mcp.sql.queries_per_hour') . ' queries per hour and read ' . config('mcp.sql.rows_per_day')
+            . ' rows (' . config('mcp.sql.chars_per_day') . ' characters of results) per day. Read setbc_guide first for the business rules.';
     }
 
     public function inputSchema(): array
