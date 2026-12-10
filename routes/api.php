@@ -114,7 +114,9 @@ Route::prefix('v1/')->group(function () {
     });
 
     Route::post('register', [RegisterController::class, 'register']);
-    Route::post('login', LoginController::class)->name('login');
+    // login.ip : 200 échecs par IP et par heure (pentest V3). Large exprès : les
+    // opérateurs mobiles placent beaucoup de TPE derrière une même IP (CGNAT).
+    Route::post('login', LoginController::class)->middleware('login.ip:200,60,flag,mobile')->name('login');
     Route::post('logout', LogoutController::class)->name('logout');
 
     Route::get('me', [UserController::class, 'me']);

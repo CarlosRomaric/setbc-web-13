@@ -189,6 +189,9 @@ class McpOAuthTest extends TestCase
         $clientId = $this->postJson('/oauth/register', ['client_name' => 'Claude', 'redirect_uris' => [self::REDIRECT]])
             ->assertStatus(201)->json('client_id');
 
+        // 1 bis. Pentest V5 : un administrateur approuve le client.
+        $this->approveMcpClient($clientId);
+
         // 2. L'utilisateur, connecté au back-office, voit l'écran de consentement.
         $user = $this->mcpUser();
         $this->actingAs($user, 'web');
@@ -299,6 +302,7 @@ class McpOAuthTest extends TestCase
     {
         $clientId = $this->postJson('/oauth/register', ['client_name' => 'Claude', 'redirect_uris' => [self::REDIRECT]])
             ->json('client_id');
+        $this->approveMcpClient($clientId);
 
         $this->actingAs($this->mcpUser(), 'web');
         $verifier = Str::random(64);

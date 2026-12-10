@@ -61,8 +61,13 @@ class LoginController extends Controller
     /** Nombre d'essais ratés tolérés avant blocage temporaire du compte. */
     public $maxAttempts = 5;
 
-    /** Durée du blocage, en minutes, une fois le quota épuisé. */
-    public $decayMinutes = 1;
+    /**
+     * Durée du blocage, en minutes, une fois le quota épuisé. Passée de 1 à 5
+     * (pentest V3/V15) : 5 essais toutes les 5 minutes par identifiant, au lieu
+     * de 5 par minute. Le blocage reste temporaire : un tiers qui connaît un
+     * identifiant ne peut pas verrouiller le compte durablement.
+     */
+    public $decayMinutes = 5;
 
     /** Affiche le formulaire de connexion. */
     public function showLoginForm()
@@ -179,18 +184,17 @@ class LoginController extends Controller
     private function failedLogin(Request $request)
     {
         $this->incrementLoginAttempts($request);
+        // Compté aussi par adresse IP (middleware login.ip, pentest V3).
+        // request() et non $request : $request est le LoginRequest, une COPIE
+        // de la requête, dont les attributs ne remontent pas au middleware.
+        request()->attributes->set('login_failed', true);
 
-        $restantes = $this->maxAttempts - $this->countLoginAttempts($request);
-
-        return back()->withInput($request->input())->with([
+        // Pentest V15 : on n'annonce plus le nombre d'essais restants, qui
+        // renseignait l'attaquant sur l'état de la limitation.
+        return back()->withInput($request->except('password'))->with([
             'status' => 'error',
             'message' => "Echec de connexion. \n" .
-                "Veuillez vérifier vos informations et réessayez. \n" .
-                ($restantes > 0
-                    ? "Il vous reste " . ($restantes === 1
-                        ? "une tentative"
-                        : "$restantes tentatives") . " avant le blocage de votre compte."
-                    : "Ceci est votre dernière tentative avant le blocage de votre compte.")
+                "Veuillez vérifier vos informations et réessayer.",
         ]);
     }
 

@@ -86,6 +86,17 @@ class GuardMcpOAuth
             abort(404);
         }
 
+        // Pentest V5 : un client enregistré mais pas encore approuvé par un
+        // administrateur n'obtient pas l'écran de consentement. Passport n'est
+        // pas appelé : aucune demande n'est rangée en session, rien à approuver.
+        if (! McpClient::isApprovedClient($clientId)) {
+            $this->log($request, 'oauth.pending', $clientId, null, 403, ['error' => 'client awaiting approval']);
+
+            return response()->view('mcp.pending-approval', [
+                'clientName' => McpClient::where('oauth_client_id', $clientId)->value('client_name'),
+            ], 403);
+        }
+
         if ($request->query('code_challenge', '') === '' || $request->query('code_challenge_method') !== 'S256') {
             return $this->refuse($request, 'oauth.authorize', $clientId, 'invalid_request', 'PKCE with code_challenge_method=S256 is required.');
         }
@@ -151,6 +162,11 @@ class GuardMcpOAuth
         }
 
         $client = McpClient::where('oauth_client_id', $clientId)->first();
+
+        // null : client supprimé (refusé) entre-temps.
+        if ($client === null || ! $client->isApproved()) {
+            return $this->refuse($request, 'oauth.token', $clientId, 'invalid_client', 'This MCP client is awaiting approval by a SETBC administrator.');
+        }
 
         if ($grant === 'refresh_token' && ($client->last_authorized_at === null
             || $client->last_authorized_at->lt(now()->subDays(config('mcp.refresh_token_days'))))) {

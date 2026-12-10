@@ -30,9 +30,15 @@ trait ActsAsMcpClient
     protected function mcpClient(string $redirect = 'https://claude.ai/api/mcp/auth_callback'): string
     {
         $client = app(ClientRepository::class)->create(null, 'Claude', $redirect, null, false, false, false);
-        McpClient::create(['oauth_client_id' => (string) $client->getKey(), 'client_name' => 'Claude']);
+        McpClient::create(['oauth_client_id' => (string) $client->getKey(), 'client_name' => 'Claude', 'approved_at' => now()]);
 
         return (string) $client->getKey();
+    }
+
+    /** Pentest V5 : un client enregistré par /oauth/register attend cette approbation. */
+    protected function approveMcpClient(string $clientId): void
+    {
+        McpClient::where('oauth_client_id', $clientId)->update(['approved_at' => now()]);
     }
 
     /** Un utilisateur porteur de ces permissions MCP (MCP ACCES par défaut). */
