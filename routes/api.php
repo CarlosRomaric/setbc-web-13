@@ -60,12 +60,12 @@ use Illuminate\Support\Facades\Route;
 */
 use Illuminate\Support\Facades\Redis;
 
-use App\Http\Controllers\KnowledgeBaseController;
+// /api/knowledge-base est déclarée dans routes/web.php (session obligatoire) :
+// seule la page de dépannage /support l'appelle (pentest, lot 3).
 
-Route::get('/knowledge-base', [KnowledgeBaseController::class, 'index']);
-Route::post('/knowledge-base', [KnowledgeBaseController::class, 'store']);
-
-Route::get("checkSession/{matricule}", function ($matricule) {
+// Public : appelée par le formulaire d'inscription des coopératives, avant toute
+// connexion. Ne révèle qu'un booléen ; débit limité contre l'énumération.
+Route::middleware('throttle:20,1')->get("checkSession/{matricule}", function ($matricule) {
 
     // $agribusinessSign = AgribusinessSign::whereNotIn('matricule', function ($query) {
     //     $query->select('reference')
@@ -95,25 +95,13 @@ Route::get("checkSession/{matricule}", function ($matricule) {
 
 Route::prefix('v1/')->group(function () {
 
-    Route::post('update-farmer-kyc', function () {
-        // Push (pc-acquirer NoPanelysService.updateFarmerKyc) envoie
-        // {matricule, customerReference, phoneNumber, kycOk} et attend {success:true}.
-        $d = request()->all();
-        $matricule = $d['matricule'] ?? null;
-        $kyc = (($d['kycOk'] ?? true)) ? '1' : '0';
-        $updated = 0;
-        if ($matricule) {
-            $updated = \App\Models\Farmer::where('identifier', $matricule)->update(['kyc' => $kyc]);
-        }
-        return response()->json([
-            'success' => true,
-            'updated' => $updated,
-            'matricule' => $matricule,
-            'kyc' => $kyc,
-        ]);
-    });
+    // Appelée par Push avec le compte partenaire « panelys », comme update-farmer-phone.
+    // Était publique : n'importe qui pouvait changer le KYC d'un producteur (pentest, lot 3).
+    Route::post('update-farmer-kyc', [PanelysController::class, 'updateFarmerKyc']);
 
-    Route::post('register', [RegisterController::class, 'register']);
+    // Demande d'adhésion d'une coopérative : publique par nature, mais chaque appel
+    // stocke des pièces et envoie des e-mails (pentest, lot 3 ; revue appsec).
+    Route::post('register', [RegisterController::class, 'register'])->middleware('throttle:5,10');
     // login.ip : 200 échecs par IP et par heure (pentest V3). Large exprès : les
     // opérateurs mobiles placent beaucoup de TPE derrière une même IP (CGNAT).
     Route::post('login', LoginController::class)->middleware('login.ip:200,60,flag,mobile')->name('login');
@@ -156,7 +144,9 @@ Route::prefix('v1/')->group(function () {
     Route::get('purchase-item/{code}/{storage}/status', [PurchaseItemController::class, 'status']);
     Route::get('purchase-items', [PurchaseItemController::class, 'archive']);
 
-    Route::middleware('custom_rate_limiter')->post('payment-offline-purchase', [PurchaseSmsController::class, 'store']); //TOMIGRATE
+    // Neutralisée (store() renvoie 400 d'emblée), mais le code derrière déclenche un
+    // virement Push : jeton obligatoire au cas où elle serait réactivée (pentest, lot 3).
+    Route::middleware(['auth:api', 'custom_rate_limiter'])->post('payment-offline-purchase', [PurchaseSmsController::class, 'store']); //TOMIGRATE
 
     Route::get('demandes-chargements', [ChargementController::class, 'index']);
     Route::post('demandes-chargements/store', [ChargementController::class, 'store']); //TOMIGRATE
@@ -286,9 +276,8 @@ Route::prefix('v1/')->group(function () {
         ]);
     });
 
-    Route::get('mobile-statistics', [MobileStatisticsController::class, 'index']);
-    Route::get('mobile-statistics/time-series', [MobileStatisticsController::class, 'timeSeries']);
-    Route::get('mobile-statistics/cooperative-details', [MobileStatisticsController::class, 'cooperativeDetails']);
+    // mobile-statistics* : déclarées dans routes/web.php (session obligatoire), à
+    // côté de l'écran KPI du back-office, leur seul appelant (pentest, lot 3).
 
     // Reclamation routes
     Route::get('reclamations', [ReclamationController::class, 'index']);
@@ -301,8 +290,10 @@ Route::prefix('v1/')->group(function () {
     Route::get('device-info', [DeviceInfoController::class, 'index']);
     Route::get('device-info/{id}', [DeviceInfoController::class, 'show']);
 
-    // Support Ticket routes
-    Route::prefix('support-tickets')->group(function () {
+    // Support Ticket routes : application Support Call center. Étaient publiques
+    // (lecture, modification, suppression sans connexion) : jeton obligatoire et
+    // réservées aux agents désignés et aux développeurs (pentest, lot 3).
+    Route::prefix('support-tickets')->middleware(['auth:api', 'support.agent'])->group(function () {
         Route::get('/', [SupportTicketController::class, 'index']);
         Route::post('/', [SupportTicketController::class, 'store']);
         Route::get('/statistics', [SupportTicketController::class, 'statistics']);

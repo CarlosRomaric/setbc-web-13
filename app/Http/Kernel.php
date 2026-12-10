@@ -67,6 +67,7 @@ class Kernel extends HttpKernel
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         // Échecs de connexion par adresse IP (pentest V3) — voir la classe.
         'login.ip' => \App\Http\Middleware\ThrottleFailedLoginsByIp::class,
+        'support.agent' => \App\Http\Middleware\EnsureSupportAgent::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'custom_rate_limiter' => \App\Http\Middleware\PreventSameRequest::class,
         'custom_rate_limiter_sync' => \App\Http\Middleware\PreventSameRequestSync::class,

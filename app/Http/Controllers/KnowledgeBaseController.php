@@ -12,7 +12,11 @@ class KnowledgeBaseController extends Controller
 {
     public function store(Request $request)
     {
-        $data = $request->all();
+        // Texte brut seulement : la page /support l'affiche sans l'interpréter.
+        $data = $request->validate([
+            'question' => 'required|string|max:1000',
+            'solution' => 'required|string|max:5000',
+        ]);
     
         // Generate a UUID for the new entry
     

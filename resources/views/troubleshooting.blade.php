@@ -73,7 +73,7 @@
 
         <div v-if="gptResponse && !loading" class="mt-4">
             <h3>Réponse Trouvée :</h3>
-            <p v-html="formattedResponse"></p>
+            <p style="white-space: pre-line">@{{ gptResponse }}</p>
         </div>
 
         <div v-if="!loading && !filteredKnowledge.length && !gptResponse && query" class="mt-4">
@@ -91,7 +91,7 @@
                     </h2>
                 </div>
                 <div :id="'collapse' + index" class="collapse" :aria-labelledby="'heading' + index" data-parent="#accordionExample">
-                    <div class="card-body" v-html="item.solution"></div>
+                    <div class="card-body" style="white-space: pre-line">@{{ item.solution }}</div>
                 </div>
             </div>
         </div>
@@ -167,7 +167,8 @@
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
-                            'Accept': 'application/json'
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
                         },
                         body: JSON.stringify(data)
                     })
@@ -197,7 +198,8 @@
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
-                            'Accept': 'application/json'
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
                         },
                         body: JSON.stringify(data)
                     })
