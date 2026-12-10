@@ -1,17 +1,1 @@
-/******/ (() => { // webpackBootstrap
-var __webpack_exports__ = {};
-/*!***************************************************!*\
-  !*** ./resources/js/utilities/select-checkbox.js ***!
-  \***************************************************/
-var allCheckbox = document.querySelector("#select-all-checkbox");
-allCheckbox.addEventListener('change', function () {
-  var checkboxes = document.querySelectorAll('input[type="checkbox"]');
-
-  for (var i = 0; i < checkboxes.length; i++) {
-    if (checkboxes[i] !== allCheckbox) {
-      checkboxes[i].checked = allCheckbox.checked;
-    }
-  }
-});
-/******/ })()
-;
+(()=>{var e=document.querySelector("#select-all-checkbox");e.addEventListener("change",(function(){for(var c=document.querySelectorAll('input[type="checkbox"]'),t=0;t<c.length;t++)c[t]!==e&&(c[t].checked=e.checked)}))})();

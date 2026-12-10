@@ -19,7 +19,13 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['*'],
+    /*
+     * Pentest (point informatif) : plus de « * ». L'application mobile n'est
+     * pas un navigateur et n'est pas concernée par CORS ; les pages du site
+     * appellent l'API depuis leur propre origine. Une origine tierce légitime
+     * s'ajoute dans CORS_ALLOWED_ORIGINS (liste séparée par des virgules).
+     */
+    'allowed_origins' => array_values(array_filter(array_map('trim', explode(',', (string) env('CORS_ALLOWED_ORIGINS', ''))))),
 
     'allowed_origins_patterns' => [],
 

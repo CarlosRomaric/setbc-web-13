@@ -9,8 +9,20 @@ use Livewire\Component;
 
 class GitLogTable extends Component
 {
+    /**
+     * ⚠️ PAS D'EMAIL DANS LES PROPRIÉTÉS PUBLIQUES (pentest V12).
+     *
+     * Une propriété publique Livewire part dans le HTML de la page
+     * (wire:initial-data) : la retirer du gabarit ne suffit pas. Les commits ne
+     * gardent donc que le nom de l'auteur, et seul le décompte agrégé par
+     * contributeur ciblé est conservé ; les emails lus par « git shortlog »
+     * servent au regroupement puis sont oubliés.
+     */
     public array $commits = [];
-    public array $contributorStats = [];
+
+    /** @var array<int, array{label: string, count: int}> */
+    public array $focusStats = [];
+
     public string $error = '';
     public string $search = '';
 
@@ -33,7 +45,7 @@ class GitLogTable extends Component
     private array $focusContributors = [
         ['label' => "N'Guetta Carlos Romaric", 'patterns' => ['nguetta']],
         ['label' => 'Ibrahim Fleifel',          'patterns' => ['fleifel', 'bob']],
-        ['label' => 'setbc.ci@qa.setbc.ci',     'patterns' => ['qa.setbc.ci']],
+        ['label' => 'Compte serveur QA',         'patterns' => ['qa.setbc.ci']],
     ];
 
     public function mount(): void
@@ -149,7 +161,7 @@ class GitLogTable extends Component
         putenv('GIT_CONFIG_GLOBAL=' . $gitconfigPath);
 
         $cmd = 'git -C ' . escapeshellarg($path)
-            . ' log --pretty=format:"%H|%an|%ae|%ad|%s" --date=format:"%d-%m-%Y %H:%M:%S" -50 2>&1';
+            . ' log --pretty=format:"%H|%an|%ad|%s" --date=format:"%d-%m-%Y %H:%M:%S" -50 2>&1';
 
         exec($cmd, $output, $exitCode);
 
@@ -163,16 +175,16 @@ class GitLogTable extends Component
         $this->commits = collect($output)
             ->filter()
             ->map(function (string $line): array {
-                [$hash, $author, $email, $date, $message] = array_pad(explode('|', $line, 5), 5, '');
-                return compact('hash', 'author', 'email', 'date', 'message');
+                [$hash, $author, $date, $message] = array_pad(explode('|', $line, 4), 4, '');
+                return compact('hash', 'author', 'date', 'message');
             })
             ->values()
             ->toArray();
 
-        $this->loadContributorStats($path, $gitconfigPath);
+        $this->focusStats = $this->buildFocusStats($this->loadContributorStats($path, $gitconfigPath));
 
         // Rafraîchit le graphe côté navigateur après un rechargement manuel.
-        $this->dispatchBrowserEvent('focus-stats-updated', ['stats' => $this->buildFocusStats()]);
+        $this->dispatchBrowserEvent('focus-stats-updated', ['stats' => $this->focusStats]);
     }
 
     /**
@@ -180,11 +192,11 @@ class GitLogTable extends Component
      *
      * @return array<int, array{label: string, count: int}>
      */
-    private function buildFocusStats(): array
+    private function buildFocusStats(array $contributorStats): array
     {
         return collect($this->focusContributors)
-            ->map(function (array $target): array {
-                $count = collect($this->contributorStats)
+            ->map(function (array $target) use ($contributorStats): array {
+                $count = collect($contributorStats)
                     ->filter(function (array $c) use ($target): bool {
                         $haystack = mb_strtolower(($c['author'] ?? '') . ' ' . ($c['email'] ?? ''));
                         foreach ($target['patterns'] as $pattern) {
@@ -201,7 +213,10 @@ class GitLogTable extends Component
             ->toArray();
     }
 
-    private function loadContributorStats(string $path, string $gitconfigPath): void
+    /**
+     * @return array<int, array{count: int, author: string, email: string}>
+     */
+    private function loadContributorStats(string $path, string $gitconfigPath): array
     {
         $output   = [];
         $exitCode = 0;
@@ -216,10 +231,10 @@ class GitLogTable extends Component
         putenv('GIT_CONFIG_GLOBAL');
 
         if ($exitCode !== 0) {
-            return;
+            return [];
         }
 
-        $this->contributorStats = collect($output)
+        return collect($output)
             ->filter()
             ->map(function (string $line): array {
                 // Format: "   42\tAuthor Name <email@domain.com>"
@@ -249,13 +264,11 @@ class GitLogTable extends Component
             );
         }
 
-        $focusStats = $this->buildFocusStats();
-
         return view('livewire.deployment.git-log-table', [
             'filteredCommits'   => $commits->values(),
-            'focusStats'        => $focusStats,
-            'totalContributors' => count($focusStats),
-            'totalCommits'      => array_sum(array_column($focusStats, 'count')),
+            'focusStats'        => $this->focusStats,
+            'totalContributors' => count($this->focusStats),
+            'totalCommits'      => array_sum(array_column($this->focusStats, 'count')),
         ]);
     }
 }

@@ -98,6 +98,16 @@ class RouteServiceProvider extends ServiceProvider
                 ->by('mcp:' . optional($request->user())->id);
         });
 
+        /**
+         * Serveur OAuth Passport (/oauth/*) : 30 appels par minute et par IP.
+         * L'application mobile n'y passe pas (jetons personnels émis par
+         * /api/v1/auth/login) ; seuls les clients MCP l'utilisent, et un parcours
+         * complet (autorisation, consentement, jeton) tient en moins de dix appels.
+         */
+        RateLimiter::for('oauth', function (Request $request) {
+            return Limit::perMinute(30)->by('oauth:' . $request->ip());
+        });
+
         // Enregistrement de clients MCP : ouvert sans compte, donc borné par IP.
         RateLimiter::for('mcp-register', function (Request $request) {
             return Limit::perHour(config('mcp.registrations_per_hour'))->by('mcp-register:' . $request->ip());

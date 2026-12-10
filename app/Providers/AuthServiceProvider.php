@@ -37,7 +37,9 @@ class AuthServiceProvider extends ServiceProvider
         if (! $this->app->routesAreCached()) {
             // mcp.oauth n'agit que sur les clients du serveur MCP (PKCE S256,
             // scope mcp, permission avant consentement) — voir GuardMcpOAuth.
-            Passport::routes(null, ['middleware' => 'mcp.oauth']);
+            // throttle:oauth (pentest, point informatif) : plafond par IP sur
+            // tout /oauth/*, en plus du « throttle » par défaut de /oauth/token.
+            Passport::routes(null, ['middleware' => ['throttle:oauth', 'mcp.oauth']]);
         }
 
         // Le seul scope nommé de l'application. Les jetons existants (appli
