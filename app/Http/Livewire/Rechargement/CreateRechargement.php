@@ -8,12 +8,9 @@ use App\Services\Rechargement\AlerteRechargementNonTransmis;
 use App\Services\Rechargement\ReponseBareme;
 use App\Models\Rechargement;
 use Livewire\WithFileUploads;
-use Aws\S3\Exception\S3Exception;
-use Aws\S3\S3Client;
 use Illuminate\Support\Facades\Mail;
 use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Exception;
 use Log;
 class CreateRechargement extends ModalComponent
 {
@@ -215,7 +212,6 @@ class CreateRechargement extends ModalComponent
 
         $this->validate();
 
-        $path = storage_path('app/public/');
 
         if (!is_null($this->pj) && $this->pj->getSize() > 20000000) {
 
@@ -233,7 +229,6 @@ class CreateRechargement extends ModalComponent
         if ($this->pj != false) {
 
             $this->rechargement->pj = $this->pj->store('pj', 'public');
-            $file = $path . $this->rechargement->pj;
 
         } else {
 
@@ -277,12 +272,13 @@ class CreateRechargement extends ModalComponent
         });
 
 
-        $S3Aws = $this->S3Aws($file);
-
+        // La pièce jointe reste sur le disque local (« public ») : Panelys la
+        // reçoit par son chemin (uridocument). L'ancien envoi vers un bucket S3,
+        // dont le résultat n'était plus utilisé, a été retiré avec la clé AWS
+        // qui était écrite en dur ici (revue du pentest Panelys, 10/12/2026).
         $posId = $this->user->agribusiness->pos_id;
         $senderNumber = $this->user->username_panelys;
         $refpartner = $this->rechargement->reference;
-        //$uridocument = $uri = $S3Aws['@metadata']['effectiveUri'];
         $uridocument = $this->rechargement->pj;
 
         $comment = $this->rechargement->title;
@@ -395,52 +391,6 @@ class CreateRechargement extends ModalComponent
 
 
         return redirect()->to('/rechargements/historique');
-    }
-
-    public function S3Aws($file)
-    {
-
-        $bucketName = 'gelico-qa-s3-bucket';
-        $IAM_KEY = 'AKIAUFBAR4KXUBL2CJ4V';
-        $IAM_SECRET = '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';
-        $keyName = 'file_' . time();
-
-        try {
-
-            $s3 = S3Client::factory(
-                array(
-                    'credentials' => array(
-                        'key' => $IAM_KEY,
-                        'secret' => $IAM_SECRET
-                    ),
-                    'version' => 'latest',
-                    'region' => 'us-east-1'
-                )
-            );
-
-        } catch (Exception $e) {
-
-            die("Error: " . $e->getMessage());
-        }
-
-        $pathInS3 = 'https://s3.us-east-1.amazonaws.com/' . $bucketName . '/' . $keyName;
-
-        try {
-
-            return $s3->putObject(
-                array(
-                    'Bucket' => $bucketName,
-                    'Key' => $keyName,
-                    'SourceFile' => $file,
-                    'StorageClass' => 'REDUCED_REDUNDANCY',
-                )
-            );
-
-        } catch (S3Exception $e) {
-            dd('Error:' . $e->getMessage());
-        } catch (Exception $e) {
-            dd('Error:' . $e->getMessage());
-        }
     }
 
     public function render()

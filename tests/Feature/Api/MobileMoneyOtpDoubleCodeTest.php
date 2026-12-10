@@ -501,6 +501,64 @@ class MobileMoneyOtpDoubleCodeTest extends TestCase
         $this->assertCount(3, $this->sms->sent);
     }
 
+    /** Le bug corrigé : un second code raté ne redemande pas l'accord du producteur. */
+    public function test_second_code_epuise_apres_accord_du_producteur_seul_le_second_est_relance(): void
+    {
+        [$code, $ancien] = $this->demanderLesDeuxCodes();
+        $this->verifier($code)->assertOk()->assertJsonPath('data.confirmed', false);
+
+        for ($i = 0; $i < 3; $i++) {
+            $this->verifierMomo($this->autreQue($ancien))->assertStatus(422);
+        }
+        $this->verifierMomo($ancien)->assertStatus(429)->assertJson(['error_code' => 'OTP_MAX_ATTEMPTS']);
+
+        Carbon::setTestNow(Carbon::now()->addSeconds(61));
+        $this->appeler('send-mobile-money')->assertOk()->assertJsonPath('data.attempts_left', 3);
+
+        // Aucun nouveau SMS au producteur : seul le numéro Mobile Money a reçu un code.
+        $this->assertSame(['0500000000', self::MOMO, self::MOMO], $this->sms->recipients());
+        $this->assertSame(1, OtpVerification::where('farmer_id', $this->farmer->id)->count());
+
+        $nouveau = $this->sms->lastCode();
+        if ($nouveau !== $ancien) {
+            $this->verifierMomo($ancien)->assertStatus(422)->assertJson(['attempts_left' => 2]);
+        }
+
+        $this->verifierMomo($nouveau)
+            ->assertOk()
+            ->assertJsonPath('data.confirmed', true);
+        $this->assertSame(self::MOMO, $this->farmer->fresh()->activeMobileMoneyNumber->phone);
+    }
+
+    public function test_second_code_relance_reste_borne_par_l_expiration_de_la_demande(): void
+    {
+        [$code, $momoCode] = $this->demanderLesDeuxCodes();
+        $this->verifier($code)->assertOk();
+        OtpVerification::where('farmer_id', $this->farmer->id)->update(['mobile_money_attempts' => 3]);
+
+        Carbon::setTestNow(Carbon::now()->addMinutes(16));
+
+        $this->appeler('send-mobile-money')->assertStatus(404)->assertJson(['error_code' => 'OTP_NOT_FOUND']);
+        $this->assertCount(2, $this->sms->sent);
+    }
+
+    /** L'accord du producteur vaut pour UN numéro : un numéro corrigé repart de zéro. */
+    public function test_numero_mobile_money_corrige_exige_un_nouvel_accord_du_producteur(): void
+    {
+        [$code] = $this->demanderLesDeuxCodes();
+        $this->verifier($code)->assertOk();
+
+        Carbon::setTestNow(Carbon::now()->addSeconds(61));
+        $this->appeler('send-mobile-money', ['mobile_money_phone' => '0700000002'])
+            ->assertStatus(404)
+            ->assertJson(['error_code' => 'OTP_NOT_FOUND']);
+        $this->appeler('verify-mobile-money', ['mobile_money_phone' => '0700000002', 'code' => $code])
+            ->assertStatus(404);
+
+        $this->assertCount(2, $this->sms->sent);
+        $this->assertNumeroNonEnregistre();
+    }
+
     public function test_chaque_code_a_ses_essais_et_le_troisieme_peut_reussir(): void
     {
         [$code, $momoCode] = $this->demanderLesDeuxCodes();

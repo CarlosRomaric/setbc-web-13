@@ -11,16 +11,16 @@ class VerifyCsrfToken extends Middleware
      *
      * @var array
      */
+    /*
+     * livewire/*, /api/openai, askai et qr-code-generator ne sont plus exemptées
+     * (pentest, lot 3) : Livewire, Nova (axios) et les pages envoient le jeton.
+     */
     protected $except = [
-        'livewire/*',
         'sign-up',
         'inscription',
         'inscription_',
         'signup-step-1',
         'signup-step-2',
-        '/api/openai',
-        'askai',
-        'qr-code-generator'
 
     ];
 }

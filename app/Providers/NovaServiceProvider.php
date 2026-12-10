@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use Illuminate\Support\Facades\Gate;
 use Laravel\Nova\Cards\Help;
+use Illuminate\Support\Facades\Route;
 use Laravel\Nova\Nova;
 use Laravel\Nova\NovaApplicationServiceProvider;
 use Log;
@@ -46,10 +47,35 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
      */
     protected function routes()
     {
+        // login.ip : 30 échecs par IP en 15 min sur /admin/login (pentest V3).
         Nova::routes()
-                ->withAuthenticationRoutes()
-                ->withPasswordResetRoutes()
+                ->withAuthenticationRoutes(['web', 'login.ip:30,15,session,nova'])
                 ->register();
+
+        $this->passwordResetRoutes();
+    }
+
+    /**
+     * Les routes de withPasswordResetRoutes(), sur nos contrôleurs (réponses
+     * identiques que l'adresse existe ou non) et avec une limite de débit sur
+     * les deux envois (pentest V9). Mêmes adresses et mêmes noms que Nova.
+     */
+    protected function passwordResetRoutes()
+    {
+        Nova::$resetsPasswords = true;
+
+        Route::domain(config('nova.domain', null))
+            ->middleware('web')
+            ->prefix(Nova::path())
+            ->group(function () {
+                Route::get('/password/reset', [\App\Http\Controllers\Nova\ForgotPasswordController::class, 'showLinkRequestForm'])->name('nova.password.request');
+                Route::post('/password/email', [\App\Http\Controllers\Nova\ForgotPasswordController::class, 'sendResetLinkEmail'])
+                    ->middleware('throttle:nova-password')
+                    ->name('nova.password.email');
+                Route::get('/password/reset/{token}', [\App\Http\Controllers\Nova\ResetPasswordController::class, 'showResetForm'])->name('nova.password.reset');
+                Route::post('/password/reset', [\App\Http\Controllers\Nova\ResetPasswordController::class, 'reset'])
+                    ->middleware('throttle:nova-password');
+            });
     }
 
     /**

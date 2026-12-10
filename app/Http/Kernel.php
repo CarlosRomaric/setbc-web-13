@@ -15,8 +15,9 @@ class Kernel extends HttpKernel
      * @var array
      */
     protected $middleware = [
-        // \App\Http\Middleware\TrustHosts::class,
+        \App\Http\Middleware\TrustHosts::class, // pentest V4 — voir la classe
         \App\Http\Middleware\TrustProxies::class,
+        \App\Http\Middleware\SecurityHeaders::class, // pentest V14 — voir config/security_headers.php
         \Fruitcake\Cors\HandleCors::class,
         \App\Http\Middleware\PreventRequestsDuringMaintenance::class,
         \Illuminate\Foundation\Http\Middleware\ValidatePostSize::class,
@@ -65,6 +66,9 @@ class Kernel extends HttpKernel
         'password.confirm' => \Illuminate\Auth\Middleware\RequirePassword::class,
         'signed' => \Illuminate\Routing\Middleware\ValidateSignature::class,
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
+        // Échecs de connexion par adresse IP (pentest V3) — voir la classe.
+        'login.ip' => \App\Http\Middleware\ThrottleFailedLoginsByIp::class,
+        'support.agent' => \App\Http\Middleware\EnsureSupportAgent::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'custom_rate_limiter' => \App\Http\Middleware\PreventSameRequest::class,
         'custom_rate_limiter_sync' => \App\Http\Middleware\PreventSameRequestSync::class,

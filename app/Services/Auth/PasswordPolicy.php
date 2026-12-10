@@ -50,7 +50,20 @@ class PasswordPolicy
      * (« mot de passe invalide ») laisse l'utilisateur essayer au hasard : il
      * s'énerve, et finit par choisir quelque chose de médiocre mais accepté.
      */
-    public const MESSAGE = 'Le mot de passe doit comporter au moins 8 caractères et inclure au moins une lettre majuscule, une lettre minuscule et un chiffre.';
+    public const MESSAGE = 'Le mot de passe doit comporter au moins 8 caractères et inclure au moins une lettre majuscule, une lettre minuscule et un chiffre. Les mots trop courants (password, azerty, setbc…) suivis de chiffres sont refusés.';
+
+    /**
+     * Pentest Panelys 09/12/2026, V3 : les mots de passe essayés en premier par
+     * une attaque. « Azerty123 » passe la règle majuscule + minuscule + chiffre ;
+     * on refuse donc ces mots, suivis ou non de chiffres et de symboles.
+     * Comparaison sur le mot entier, en minuscules : « Abcdefg1 » reste accepté.
+     */
+    public const COMMON_WORDS = [
+        'password', 'passw0rd', 'motdepasse', 'azerty', 'azertyuiop', 'qwerty', 'qwertyuiop',
+        'admin', 'administrateur', 'welcome', 'bienvenue', 'bonjour', 'soleil', 'changeme',
+        'iloveyou', 'abcd', 'abc', 'test', 'user', 'utilisateur', 'secret',
+        'setbc', 'panelys', 'cacao', 'cafe', 'abidjan', 'cooperative', 'delegue',
+    ];
 
     /**
      * Ce mot de passe respecte-t-il la politique ?
@@ -85,6 +98,30 @@ class PasswordPolicy
         $hasLowercase = preg_match('/[a-z]/', $password);
         $hasDigit     = preg_match('/[0-9]/', $password);
 
-        return $hasUppercase && $hasLowercase && $hasDigit;
+        return $hasUppercase && $hasLowercase && $hasDigit && ! $this->isCommon($password);
+    }
+
+    /**
+     * Un mot courant, entouré seulement de chiffres et de symboles ? Les
+     * substitutions classiques (@→a, 0→o, 3→e, 1→i, $→s) sont ramenées à la
+     * lettre avant comparaison : « P@ssw0rd1 » est « password ».
+     */
+    private function isCommon(string $password): bool
+    {
+        $lower = strtolower($password);
+        $candidates = [
+            // tel quel, sans ce qui entoure le mot
+            preg_replace('/^[^a-z]+|[^a-z]+$/', '', $lower),
+            // après remplacement des substitutions, chiffres de fin retirés d'abord
+            preg_replace('/^[^a-z]+|[^a-z]+$/', '', strtr(preg_replace('/[0-9!?.#*_-]+$/', '', $lower), ['@' => 'a', '0' => 'o', '3' => 'e', '1' => 'i', '$' => 's', '5' => 's'])),
+        ];
+
+        foreach ($candidates as $word) {
+            if (in_array($word, self::COMMON_WORDS, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

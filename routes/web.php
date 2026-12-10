@@ -70,11 +70,27 @@
 */
 
     // routes/web.php
-    Route::post('/api/openai', [OpenAIController::class, 'getResponse']);
-    Route::post('/askai', [OpenAIController::class, 'getResult']);
+    // Hors rapport de pentest, relevé pendant la revue V10 : /askai rendait à un
+    // anonyme les soldes et achats d'une coopérative (resourceId). Seuls l'outil
+    // Nova « Ai » et la page de dépannage les appellent, toujours connectés.
+    Route::middleware('auth')->group(function () {
+        Route::post('/api/openai', [OpenAIController::class, 'getResponse']);
+        // Revue appsec : « auth » seul laissait un compte coopérative lire les
+        // soldes d'une AUTRE coopérative (resourceId libre). Réservé aux comptes
+        // Nova, seuls utilisateurs de l'outil « Ai ».
+        Route::post('/askai', [OpenAIController::class, 'getResult'])->middleware('can:viewNova');
 
-    // Public QR Code Generator
-    Route::match(['get', 'post'], '/qr-code-generator', [\App\Http\Controllers\Tools\QrCodeGeneratorController::class, 'index'])->name('tools.qr-code-generator');
+        // Base de connaissances de la page de dépannage /support. Était publique dans
+        // routes/api.php : lecture et écriture sans connexion (pentest, lot 3).
+        Route::get('/api/knowledge-base', [\App\Http\Controllers\KnowledgeBaseController::class, 'index']);
+        // Écriture réservée aux comptes Nova (comme askai) : le contenu est affiché
+        // à chaque visiteur de /support et injecté dans la question posée à OpenAI.
+        Route::post('/api/knowledge-base', [\App\Http\Controllers\KnowledgeBaseController::class, 'store'])->middleware('can:viewNova');
+    });
+
+    // Générateur de QR codes (scellés, producteurs). Était public : n'importe qui
+    // pouvait produire le QR d'un scellé au bon format (pentest, lot 3).
+    Route::match(['get', 'post'], '/qr-code-generator', [\App\Http\Controllers\Tools\QrCodeGeneratorController::class, 'index'])->middleware('auth')->name('tools.qr-code-generator');
 
 
     // Route::post('sign-up', [LoginController::class, 'sign_up'])->name('backend.auth.sign-up');
@@ -88,10 +104,15 @@
     // Route::post('signup-step-1', [CooperativeSignupController::class, 'inscriptionIndisponiblePost'])->name('backend.auth.signup-step-1');
     // Route::post('signup-step-2', [CooperativeSignupController::class, 'inscriptionIndisponiblePost'])->name('backend.auth.signup-step-2');
 
-    Route::get('/calculate-purchase-weight/{month}/{year}', [PurchaseController::class, 'calculatePurchaseWeight']);
-    Route::get('/calculate-impacted-farmers', [StatsController::class, 'countImpactedFarmers'])->middleware('dashboard.kpi.cache');
-    Route::get('/calculate-purchase-amount/{month}/{year}', [PurchaseController::class, 'calculatePurchaseAmount']);
-    Route::get('/calculate-purchase-weight-by-delegation',  [PurchaseController::class, 'calculatePurchaseWeightByDelegation'])->middleware('dashboard.kpi.cache');
+    // Pentest Panelys 09/12/2026, V10 : ces quatre statistiques étaient servies à
+    // un visiteur anonyme (tonnages par délégation). Elles ne sont appelées que
+    // par les tableaux de bord, donc par un compte connecté.
+    Route::middleware('auth')->group(function () {
+        Route::get('/calculate-purchase-weight/{month}/{year}', [PurchaseController::class, 'calculatePurchaseWeight']);
+        Route::get('/calculate-impacted-farmers', [StatsController::class, 'countImpactedFarmers'])->middleware('dashboard.kpi.cache');
+        Route::get('/calculate-purchase-amount/{month}/{year}', [PurchaseController::class, 'calculatePurchaseAmount']);
+        Route::get('/calculate-purchase-weight-by-delegation',  [PurchaseController::class, 'calculatePurchaseWeightByDelegation'])->middleware('dashboard.kpi.cache');
+    });
 
     Route::name('backend.')->group(function () {
 
@@ -117,7 +138,8 @@
             // Route::redirect('/inscription_', '/inscription-indisponible')->name('auth.showSignUpFormCoop-2');
             Route::get('/inscription-indisponible', [CooperativeSignupController::class, 'inscriptionIndisponible'])->name('auth.signup-unavailable');
             Route::post('/check-matricule', [CooperativeSignupController::class, 'checkMatricule'])->name('auth.checkMatricule');
-            Route::post('login', [LoginController::class, 'login'])->name('auth.login');
+            // login.ip : 30 échecs par IP en 15 min, tous comptes confondus (pentest V3).
+            Route::post('login', [LoginController::class, 'login'])->middleware('login.ip:30,15,flag,web')->name('auth.login');
             Route::post('forget', [PasswordController::class, 'forget'])->middleware('throttle:password-forgot')->name('auth.forget');
             Route::post('restore', [PasswordController::class, 'restore'])->name('auth.restore');
             Route::post('ajax_departement', [DepartementController::class, 'byDelegation'])->name('auth.ajax_departement');
@@ -157,6 +179,15 @@
             Route::get('/kpi-statistics', [KpiStatisticsController::class, 'index'])->name('kpi.statistics');
             Route::get('/kpi-statistics/cooperative/{id}', [KpiStatisticsController::class, 'cooperativeDetails'])->name('kpi.cooperative.details');
             Route::get('/kpi-statistics/cooperative-balances/{cooperativeId}', [\App\Http\Controllers\API\MobileStatisticsController::class, 'cooperativeBalances'])->name('kpi.cooperative.balances');
+            // Données de l'écran KPI. Étaient publiques dans routes/api.php ; l'URL
+            // est gardée pour ne pas toucher au JavaScript des vues. Même permission
+            // que la page : sinon un compte coopérative lirait les soldes et les
+            // producteurs d'une autre coopérative (pentest, lot 3 ; revue appsec).
+            Route::middleware('can:STATISTIQUES KPI')->group(function () {
+                Route::get('/api/v1/mobile-statistics', [\App\Http\Controllers\API\MobileStatisticsController::class, 'index']);
+                Route::get('/api/v1/mobile-statistics/time-series', [\App\Http\Controllers\API\MobileStatisticsController::class, 'timeSeries']);
+                Route::get('/api/v1/mobile-statistics/cooperative-details', [\App\Http\Controllers\API\MobileStatisticsController::class, 'cooperativeDetails']);
+            });
 
             // POS Alert Activity Routes
             Route::get('/pos-alert-activity', [PosAlertActivityController::class, 'index'])->name('pos.alert.activity');
@@ -749,7 +780,8 @@
     });
 
     // Purchase Evolution Chart Routes
-    Route::prefix('purchase-evolution')->name('admin.purchase.evolution.')->group(function () {
+    // Étaient publiques (pentest, lot 3).
+    Route::prefix('purchase-evolution')->middleware('auth')->name('admin.purchase.evolution.')->group(function () {
         Route::get('/', [\App\Http\Controllers\Admin\PurchaseEvolutionController::class, 'showEvolutionChart'])->name('chart');
         Route::get('/data', [\App\Http\Controllers\Admin\PurchaseEvolutionController::class, 'getPurchaseEvolution'])->name('data');
     });

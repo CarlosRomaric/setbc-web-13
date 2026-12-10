@@ -53,6 +53,57 @@ class Connections extends Component
         ]);
     }
 
+    /**
+     * Pentest V5 : approuver un client MCP en attente. Réservé à ceux qui
+     * voient toutes les connexions (MCP JOURNAL), revérifié à chaque appel.
+     */
+    public function approve(string $clientId): void
+    {
+        $me = auth()->user();
+        abort_unless(McpAccess::canManageAllConnections($me), 403);
+
+        $client = McpClient::where('oauth_client_id', $clientId)->firstOrFail();
+        if ($client->isApproved()) {
+            return;
+        }
+
+        $client->forceFill(['approved_at' => now(), 'approved_by' => (string) $me->getKey()])->save();
+
+        $this->audit('client.approve', $clientId);
+    }
+
+    /**
+     * Refuser un client en attente : client OAuth révoqué (Passport ne lui
+     * délivre plus rien), jetons éventuels révoqués, client retiré de la liste.
+     */
+    public function reject(string $clientId): void
+    {
+        $me = auth()->user();
+        abort_unless(McpAccess::canManageAllConnections($me), 403);
+
+        $client = McpClient::where('oauth_client_id', $clientId)->firstOrFail();
+        abort_if($client->isApproved(), 422, 'Client déjà approuvé : retirez ses connexions.');
+
+        DB::transaction(function () use ($client, $clientId) {
+            $tokenIds = DB::table('oauth_access_tokens')->where('client_id', $clientId)->pluck('id')->all();
+            DB::table('oauth_access_tokens')->whereIn('id', $tokenIds)->update(['revoked' => true, 'updated_at' => now()]);
+            DB::table('oauth_refresh_tokens')->whereIn('access_token_id', $tokenIds)->update(['revoked' => true]);
+            DB::table('oauth_clients')->where('id', $clientId)->update(['revoked' => true, 'updated_at' => now()]);
+            $client->delete();
+        });
+
+        $this->audit('client.reject', $clientId);
+    }
+
+    private function audit(string $event, string $clientId): void
+    {
+        app(McpLogger::class)->record(request(), $event, [
+            'user_id' => (string) auth()->user()->getKey(),
+            'oauth_client_id' => $clientId,
+            'http_status' => 200,
+        ]);
+    }
+
     public function render()
     {
         $me = auth()->user();
@@ -74,6 +125,10 @@ class Connections extends Component
             ->orderByDesc('last_token_at')
             ->get();
 
-        return view('livewire.mcp.connections', ['rows' => $rows, 'all' => $all]);
+        $pending = $all
+            ? McpClient::pending()->with('oauthClient')->orderByDesc('created_at')->get()
+            : collect();
+
+        return view('livewire.mcp.connections', ['rows' => $rows, 'all' => $all, 'pending' => $pending]);
     }
 }

@@ -84,6 +84,15 @@ class RouteServiceProvider extends ServiceProvider
         });
 
         // Serveur MCP : par utilisateur (posé par McpAuthenticate, qui passe avant).
+        /**
+         * Formulaires de réinitialisation Nova (pentest V9) : 5 envois par IP en
+         * 10 minutes. Par IP et non par adresse email : c'est l'énumération d'une
+         * LISTE d'adresses qu'on freine.
+         */
+        RateLimiter::for('nova-password', function (Request $request) {
+            return Limit::perMinutes(10, 5)->by('nova-password:' . $request->ip());
+        });
+
         RateLimiter::for('mcp', function (Request $request) {
             return Limit::perMinute(config('mcp.requests_per_minute'))
                 ->by('mcp:' . optional($request->user())->id);

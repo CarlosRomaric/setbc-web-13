@@ -44,6 +44,12 @@ class McpAuthenticate
             return $this->unauthorized('invalid_token', 'This token was not issued for the SETBC MCP server');
         }
 
+        // Pentest V5 : un client non approuvé (ou dont l'approbation a été
+        // retirée) n'a pas accès, même avec un jeton encore valide.
+        if (! McpClient::isApprovedClient((string) $token->client_id)) {
+            return $this->unauthorized('invalid_token', 'This MCP client is awaiting approval by a SETBC administrator');
+        }
+
         $request->attributes->set('mcp_user', $user);
         $request->attributes->set('mcp_token_id', $token->id);
         $request->attributes->set('mcp_client_id', (string) $token->client_id);

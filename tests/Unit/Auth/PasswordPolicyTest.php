@@ -52,6 +52,13 @@ class PasswordPolicyTest extends TestCase
             'sans minuscule' => ['absence de minuscule acceptée à tort', 'ABCDEFG1'],
             'sans chiffre' => ['absence de chiffre acceptée à tort', 'Abcdefgh'],
             'que des chiffres' => ['mot de passe purement numérique accepté à tort', '12345678'],
+            // Pentest V3 : mots courants suivis de chiffres/symboles.
+            'Azerty123' => ['mot courant accepté à tort', 'Azerty123'],
+            'Password1' => ['mot courant accepté à tort', 'Password1'],
+            'Setbc2026!' => ['nom de l\'application accepté à tort', 'Setbc2026!'],
+            'MotDePasse2026' => ['mot courant accepté à tort', 'MotDePasse2026'],
+            'P@ssw0rd1' => ['variante leet acceptée à tort', 'P@ssw0rd1'],
+            '123Azerty' => ['mot courant précédé de chiffres accepté à tort', '123Azerty'],
         ];
     }
 

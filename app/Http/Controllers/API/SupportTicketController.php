@@ -400,7 +400,10 @@ class SupportTicketController extends Controller
      */
     protected function storeAttachment($ticket, $file)
     {
-        $fileName = time() . '_' . $file->getClientOriginalName();
+        // Nom généré (hashName : extension déduite du contenu) et non le nom du
+        // client : « page.html » au contenu JPEG passait la règle mimes et devenait
+        // une page HTML servie sous /storage (pentest, lot 3). Le nom d'origine reste en base.
+        $fileName = time() . '_' . $file->hashName();
         $filePath = $file->storeAs('support-tickets/' . $ticket->id, $fileName, 'public');
 
         TicketAttachment::create([
