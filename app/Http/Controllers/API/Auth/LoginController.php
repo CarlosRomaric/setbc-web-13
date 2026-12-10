@@ -17,9 +17,18 @@ class LoginController extends Controller
 {
     use CredentialsTrait, ThrottlesLogins;
 
-    public $maxAttempts = 500;
+    /**
+     * Échecs tolérés par identifiant et par minute. Était à 500 : relevé pendant
+     * la revue du pentest Panelys (N5), la limite ne protégeait de rien.
+     */
+    public $maxAttempts = 10;
 
-    public $decayMinutes = 1;
+    /**
+     * 10 échecs par identifiant en 15 minutes (revue appsec du lot 2) : à 1
+     * minute, l'API mobile devenait la voie la plus rapide pour deviner le mot
+     * de passe d'un compte web. Le blocage reste temporaire.
+     */
+    public $decayMinutes = 15;
 
     /**
      * Login default action
@@ -189,12 +198,15 @@ class LoginController extends Controller
         // to login and redirect the user back to the login form. Of course, when this
         // user surpasses their maximum number of attempts they will get locked out.
         $this->incrementLoginAttempts($request);
+        // Compté aussi par adresse IP (middleware login.ip, pentest V3).
+        // request() et non $request : $request est le LoginRequest, une COPIE
+        // de la requête, dont les attributs ne remontent pas au middleware.
+        request()->attributes->set('login_failed', true);
 
-        $countLoginAttempts = $this->maxAttempts - $this->countLoginAttempts($request);
-
+        // Pentest V15 : plus de nombre d'essais restants dans le message.
         return response()->json([
             'success' => false,
-            'message' => "Echec de connexion, ".($countLoginAttempts > 0 ? "il vous reste ".($countLoginAttempts === 1 ? "une tentative" : "$countLoginAttempts tentatives")."" : "votre dernière tentative ").", veuillez vérifier vos informations puis réessayer."
+            'message' => "Echec de connexion, veuillez vérifier vos informations puis réessayer."
         ], 401);
     }
 

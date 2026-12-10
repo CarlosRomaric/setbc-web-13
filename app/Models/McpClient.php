@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model as Eloquent;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Laravel\Passport\Client;
 
 /**
@@ -18,7 +19,29 @@ class McpClient extends Eloquent
 
     protected $casts = [
         'last_authorized_at' => 'datetime',
+        'approved_at' => 'datetime',
     ];
+
+    /**
+     * Pentest V5 : un client enregistré via /oauth/register reste en attente
+     * jusqu'à l'approbation d'un porteur de MCP JOURNAL. Tant qu'il ne l'est
+     * pas : ni consentement, ni jeton, ni /mcp (GuardMcpOAuth, McpAuthenticate).
+     */
+    public function isApproved(): bool
+    {
+        return $this->approved_at !== null;
+    }
+
+    public static function isApprovedClient(?string $oauthClientId): bool
+    {
+        return $oauthClientId !== null && $oauthClientId !== ''
+            && static::where('oauth_client_id', $oauthClientId)->whereNotNull('approved_at')->exists();
+    }
+
+    public function scopePending($query)
+    {
+        return $query->whereNull('approved_at');
+    }
 
     public function oauthClient()
     {
@@ -60,8 +83,14 @@ class McpClient extends Eloquent
 
     protected static function booted()
     {
+        // Vidé tout de suite ET après le commit (revue appsec) : une requête
+        // concurrente pourrait sinon remettre en cache la liste d'avant la
+        // transaction qui crée le client.
         $flush = function () {
             Cache::forget(self::CACHE_KEY);
+            DB::afterCommit(function () {
+                Cache::forget(self::CACHE_KEY);
+            });
         };
 
         static::saved($flush);

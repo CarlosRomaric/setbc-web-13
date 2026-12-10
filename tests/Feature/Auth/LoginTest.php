@@ -161,7 +161,11 @@ class LoginTest extends TestCase
         ];
     }
 
-    public function test_identifiants_invalides_affichent_le_nombre_de_tentatives_restantes(): void
+    /**
+     * Pentest V15 : le message ne dit plus combien d'essais il reste — c'était
+     * renseigner l'attaquant sur l'état de la limitation.
+     */
+    public function test_identifiants_invalides_n_annoncent_pas_les_tentatives_restantes(): void
     {
         $user = $this->makeUser();
 
@@ -169,39 +173,17 @@ class LoginTest extends TestCase
             ->assertSessionHas('status', 'error');
 
         $this->assertGuest();
-
-        // 5 tentatives autorisées, 1 consommée => il en reste 4.
-        $this->assertStringContainsString('Il vous reste 4 tentatives', session('message'));
+        $this->assertStringContainsString('Echec de connexion', session('message'));
+        $this->assertStringNotContainsString('tentative', session('message'));
     }
 
-    public function test_l_avant_derniere_tentative_est_annoncee_au_singulier(): void
+    public function test_le_mot_de_passe_n_est_pas_renvoye_en_session(): void
     {
         $user = $this->makeUser();
 
-        for ($i = 0; $i < 4; $i++) {
-            $this->attemptLogin($user->username, 'mauvais-mot-de-passe');
-        }
-
-        $this->assertStringContainsString('Il vous reste une tentative', session('message'));
-    }
-
-    /**
-     * Au 5e échec le quota est épuisé (5 - 5 = 0) : le message bascule sur
-     * « dernière tentative », alors que c'est en réalité la requête SUIVANTE
-     * qui sera bloquée.
-     */
-    public function test_la_derniere_tentative_avant_blocage_a_un_message_dedie(): void
-    {
-        $user = $this->makeUser();
-
-        for ($i = 0; $i < 5; $i++) {
-            $this->attemptLogin($user->username, 'mauvais-mot-de-passe');
-        }
-
-        $this->assertStringContainsString(
-            'Ceci est votre dernière tentative',
-            session('message')
-        );
+        $this->attemptLogin($user->username, 'mauvais-mot-de-passe')
+            ->assertSessionHasInput('login', $user->username)
+            ->assertSessionMissing('_old_input.password');
     }
 
     public function test_blocage_apres_cinq_tentatives_echouees(): void
@@ -253,8 +235,57 @@ class LoginTest extends TestCase
         $this->attemptLogin($user->username)->assertRedirect(route('backend.dashboard'));
         auth()->logout();
 
-        // Compteur purgé : on repart de 5 tentatives, donc 4 restantes après un échec.
-        $this->attemptLogin($user->username, 'mauvais-mot-de-passe');
-        $this->assertStringContainsString('Il vous reste 4 tentatives', session('message'));
+        // Compteur purgé : 5 nouveaux échecs passent sans blocage.
+        for ($i = 0; $i < 5; $i++) {
+            $this->attemptLogin($user->username, 'mauvais-mot-de-passe')->assertSessionDoesntHaveErrors('throttle');
+        }
+    }
+
+    /**
+     * Pentest V3 : changer d'identifiant ne suffit plus. Au-delà de 30 échecs
+     * depuis une même IP en 15 minutes, tous comptes confondus, la connexion
+     * est refusée — même avec le bon mot de passe.
+     */
+    public function test_trente_echecs_depuis_une_ip_bloquent_tous_les_comptes(): void
+    {
+        $victime = $this->makeUser();
+
+        for ($i = 0; $i < 30; $i++) {
+            // Un identifiant différent à chaque fois : la limite par compte ne joue pas.
+            $this->attemptLogin('inconnu' . $i, 'mauvais-mot-de-passe')->assertSessionDoesntHaveErrors('throttle');
+        }
+
+        $this->attemptLogin($victime->username)->assertSessionHasErrors('throttle');
+        $this->assertGuest();
+    }
+
+    /**
+     * Revue appsec du lot 2 : « /logi%6E » arrive sur la même route que /login.
+     * La clé du compteur ne doit pas dépendre de l'URL écrite par le client.
+     */
+    public function test_l_url_encodee_partage_le_meme_compteur_par_ip(): void
+    {
+        $victime = $this->makeUser();
+
+        for ($i = 0; $i < 30; $i++) {
+            $uri = $i % 2 ? '/logi%6E' : '/l%6Fgin';
+            $this->post($uri, ['login' => 'inconnu' . $i, 'password' => 'mauvais-mot-de-passe'])
+                ->assertSessionDoesntHaveErrors('throttle');
+        }
+
+        $this->attemptLogin($victime->username)->assertSessionHasErrors('throttle');
+    }
+
+    public function test_les_connexions_reussies_ne_comptent_pas_dans_la_limite_par_ip(): void
+    {
+        $users = [];
+        for ($i = 0; $i < 3; $i++) {
+            $users[] = $this->makeUser();
+        }
+
+        for ($i = 0; $i < 40; $i++) {
+            $this->attemptLogin($users[$i % 3]->username)->assertRedirect(route('backend.dashboard'));
+            auth()->logout();
+        }
     }
 }

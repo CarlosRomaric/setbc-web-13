@@ -1,4 +1,42 @@
 <div>
+    @if ($all && $pending->isNotEmpty())
+        <h3 class="text-base font-semibold mb-2">Clients en attente d'approbation</h3>
+        <p class="text-sm text-gray-600 mb-2">N'approuvez qu'une installation de Claude que vous reconnaissez. En cas de doute, refusez : la personne pourra recommencer.</p>
+        <table class="min-w-full bg-white text-sm mb-6">
+            <thead>
+                <tr class="text-left border-b">
+                    <th class="p-2">Nom déclaré</th>
+                    <th class="p-2">Adresses de retour</th>
+                    <th class="p-2">Enregistré depuis</th>
+                    <th class="p-2">Date</th>
+                    <th class="p-2"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($pending as $client)
+                    <tr class="border-b" wire:key="pending-{{ $client->oauth_client_id }}">
+                        <td class="p-2">{{ $client->client_name }}</td>
+                        <td class="p-2" style="word-break:break-all;">{{ optional($client->oauthClient)->redirect }}</td>
+                        <td class="p-2">{{ $client->registered_ip }}<br><span class="text-gray-500">{{ \Illuminate\Support\Str::limit($client->registered_user_agent, 60) }}</span></td>
+                        <td class="p-2">{{ optional($client->created_at)->format('d/m/Y H:i') }}</td>
+                        <td class="p-2 text-right" style="white-space:nowrap;">
+                            <button class="btn-primary" style="cursor:pointer;"
+                                    onclick="confirm('Approuver ce client ? Les porteurs de MCP ACCES pourront s\'y connecter.') || event.stopImmediatePropagation()"
+                                    wire:click="approve('{{ $client->oauth_client_id }}')">
+                                Approuver
+                            </button>
+                            <button class="btn-primary" style="cursor:pointer; background:#6b7280;"
+                                    onclick="confirm('Refuser et supprimer ce client ?') || event.stopImmediatePropagation()"
+                                    wire:click="reject('{{ $client->oauth_client_id }}')">
+                                Refuser
+                            </button>
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
+
     @if ($rows->isEmpty())
         <p class="text-sm text-gray-600">Aucune connexion Claude ouverte{{ $all ? '' : ' à votre nom' }}.</p>
     @else
