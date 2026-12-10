@@ -83,14 +83,15 @@
         // Revue appsec : « auth » seul laissait un compte coopérative lire les
         // soldes d'une AUTRE coopérative (resourceId libre). Réservé aux comptes
         // Nova, seuls utilisateurs de l'outil « Ai ».
-        Route::post('/askai', [OpenAIController::class, 'getResult'])->middleware('can:viewNova');
+        // two-factor : la porte viewNova seule laissait passer un mot de passe volé.
+        Route::post('/askai', [OpenAIController::class, 'getResult'])->middleware(['can:viewNova', 'two-factor']);
 
         // Base de connaissances de la page de dépannage /support. Était publique dans
         // routes/api.php : lecture et écriture sans connexion (pentest, lot 3).
         Route::get('/api/knowledge-base', [\App\Http\Controllers\KnowledgeBaseController::class, 'index']);
         // Écriture réservée aux comptes Nova (comme askai) : le contenu est affiché
         // à chaque visiteur de /support et injecté dans la question posée à OpenAI.
-        Route::post('/api/knowledge-base', [\App\Http\Controllers\KnowledgeBaseController::class, 'store'])->middleware('can:viewNova');
+        Route::post('/api/knowledge-base', [\App\Http\Controllers\KnowledgeBaseController::class, 'store'])->middleware(['can:viewNova', 'two-factor']);
     });
 
     // Générateur de QR codes (scellés, producteurs). Était public : n'importe qui
@@ -162,6 +163,17 @@
             Route::Post('/changePassword', [PasswordController::class, 'changePassword'])->name('changePassword');
 
             Route::get('/logout', LogoutController::class)->name('auth.logout');
+
+            // Second facteur des comptes Nova (pentest V3 / V8). Routes nommées
+            // backend.two-factor.* (préfixe du groupe). Hors de /admin, capturé par Nova.
+            // can:enrollTwoFactor : comptes Nova ET développeurs (Horizon, Telescope).
+            Route::prefix('securite/deux-facteurs')->middleware('can:enrollTwoFactor')->group(function () {
+                Route::get('/activation', [\App\Http\Controllers\Auth\TwoFactorController::class, 'showSetup'])->name('two-factor.setup');
+                Route::post('/activation', [\App\Http\Controllers\Auth\TwoFactorController::class, 'confirmSetup'])->name('two-factor.setup.confirm');
+                Route::get('/codes-de-secours', [\App\Http\Controllers\Auth\TwoFactorController::class, 'showRecoveryCodes'])->name('two-factor.recovery-codes');
+                Route::get('/verification', [\App\Http\Controllers\Auth\TwoFactorController::class, 'showChallenge'])->name('two-factor.challenge');
+                Route::post('/verification', [\App\Http\Controllers\Auth\TwoFactorController::class, 'verifyChallenge'])->name('two-factor.challenge.verify');
+            });
 
             Route::get('/tableau-bord', DashboardController::class)->name('dashboard');
             Route::get('/{year}/campagne', [DashboardController::class, 'year_stat'])->name('dashboard.year');

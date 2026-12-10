@@ -158,7 +158,9 @@
             <div class="flex flex-col items-center space-x-2">
                 <!-- AVATAR IMAGE BY FIRST LETTER OF NAME -->
                 <h1>{{ auth()->user() ? auth()->user()->lastname." ".auth()->user()->firstname : "" }}</h1>
-                <h5 class="text-xs">{{ auth()->user() && auth()->user()->roles ? auth()->user()->roles->first()->name == 'ADG' ? 'Gestionnaire de Chargements': auth()->user()->roles->first()->name  : "" }}</h5>
+                {{-- Le rôle technique NOVA (accès à /admin) se cumule au rôle métier : on affiche ce dernier. --}}
+                @php($roleAffiche = optional(optional(optional(auth()->user())->roles)->firstWhere('name', '!=', \App\Support\NovaAccess::ROLE))->name)
+                <h5 class="text-xs">{{ $roleAffiche === 'ADG' ? 'Gestionnaire de Chargements' : $roleAffiche }}</h5>
             </div>
             <a href="{{ route('backend.users.settings') }}">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">

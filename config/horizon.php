@@ -70,7 +70,8 @@ return [
     |
     */
 
-    'middleware' => ['web'],
+    // two-factor : second facteur exigé (revue appsec, pentest V3 / V8).
+    'middleware' => ['web', 'two-factor'],
 
     /*
     |--------------------------------------------------------------------------

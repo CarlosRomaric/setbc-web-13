@@ -35,7 +35,8 @@ class RoleController extends Controller
     {
         $this->authorize('ROLE ASSIGN PERMISSION');
 
-        $permissions = Permission::orderBy('name')->get();
+        // NOVA ACCES n'est pas proposée ici : voir assignPermission().
+        $permissions = Permission::where('name', '!=', \App\Support\NovaAccess::PERMISSION)->orderBy('name')->get();
         $perPage = intdiv(count($permissions), 4);
 
         return view('backend.role.permission', compact('role', 'permissions', 'perPage'));
@@ -51,7 +52,20 @@ class RoleController extends Controller
     {
         $this->authorize('ROLE ASSIGN PERMISSION');
 
-        $assign = $role->permissions()->sync($request->get('permission_id'));
+        // ⚠️ NOVA ACCES ne se donne ni ne se retire ici (revue appsec du second
+        // facteur) : un ADMINISTRATEUR qui a « ROLE ASSIGN PERMISSION » se serait
+        // ouvert Nova en la cochant sur son propre rôle. Son état est conservé
+        // tel quel ; elle s'attribue par « php artisan nova:acces ».
+        $novaId = (string) Permission::where('name', \App\Support\NovaAccess::PERMISSION)->value('id');
+        $ids = array_values(array_filter(
+            array_map('strval', (array) $request->get('permission_id', [])),
+            fn ($id) => $id !== $novaId
+        ));
+        if ($novaId !== '' && $role->permissions()->where('permissions.id', $novaId)->exists()) {
+            $ids[] = $novaId;
+        }
+
+        $assign = $role->permissions()->sync($ids);
 
         if (!$assign) {
             return back()->with([

@@ -57,6 +57,10 @@ class NovaRecetteCooperativeTest extends TestCase
             Gate::define('viewNova', fn () => true);
         });
 
+        // Ces tests portent sur les ressources Nova, pas sur le second facteur
+        // (couvert par NovaTwoFactorTest).
+        config(['two_factor.nova_enabled' => false]);
+
         Gate::before(fn ($user, $ability) => in_array($ability, ['update', 'create'], true) ? true : null);
     }
 
