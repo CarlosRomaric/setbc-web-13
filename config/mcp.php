@@ -123,6 +123,11 @@ return [
         'query_timeout' => (int) env('MCP_SQL_QUERY_TIMEOUT', 10),   // secondes
         'lock_timeout_ms' => 2000,
         'max_rows' => 500,                                           // lignes rendues par run_select
+        // Pentest V1 : plafonds par utilisateur, contre l'aspiration de la base par un jeton volé.
+        'queries_per_hour' => (int) env('MCP_SQL_QUERIES_PER_HOUR', 300),
+        'rows_per_day' => (int) env('MCP_SQL_ROWS_PER_DAY', 20000),
+        // Volume rendu à Claude (caractères) : FOR JSON ou STRING_AGG tiennent une table en une ligne.
+        'chars_per_day' => (int) env('MCP_SQL_CHARS_PER_DAY', 2000000),
         'max_result_chars' => 60000,                                 // texte rendu à Claude
         'slots' => (int) env('MCP_SQL_SLOTS', 3),                    // requêtes simultanées, tous processus
         'queue_wait' => 5,                                           // secondes d'attente d'un créneau

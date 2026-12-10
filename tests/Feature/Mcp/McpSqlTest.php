@@ -168,5 +168,75 @@ class McpSqlTest extends TestCase
             $this->assertStringContainsString("GRANT INSERT, UPDATE, DELETE ON [setbc_ci].[{$table}] TO [setbc_mcp_ecriture];", $script);
         }
         $this->assertStringNotContainsString('PASSWORD = N\'', $script, 'aucun mot de passe dans le script');
+
+        // Pentest V1 : lecture limitée à la liste blanche, plus de db_datareader.
+        $this->assertStringNotContainsString('ADD MEMBER', $script);
+        $this->assertStringContainsString('REVOKE SELECT ON SCHEMA::[setbc_ci]', $script);
+        foreach (DataMap::READABLE_TABLES as $table) {
+            $this->assertStringContainsString("GRANT SELECT ON [setbc_ci].[{$table}] TO [setbc_mcp_lecture], [setbc_mcp_lecture_perso], [setbc_mcp_ecriture];", $script);
+        }
+        foreach (DataMap::BLOCKED_TABLES as $table) {
+            $this->assertStringNotContainsString("GRANT SELECT ON [setbc_ci].[{$table}]", $script);
+        }
+    }
+
+    public function test_liste_blanche_coherente()
+    {
+        $this->assertSame([], array_values(array_intersect(DataMap::READABLE_TABLES, DataMap::BLOCKED_TABLES)));
+        $this->assertSame([], array_values(array_intersect(DataMap::READABLE_TABLES, DataMap::TELESCOPE_TABLES)));
+        foreach (DataMap::WRITABLE_TABLES as $table) {
+            $this->assertContains($table, DataMap::READABLE_TABLES, "{$table} modifiable mais pas lisible");
+        }
+        foreach (array_keys(DataMap::PERSONAL_COLUMNS) as $table) {
+            $this->assertContains($table, DataMap::READABLE_TABLES, "{$table} a des colonnes personnelles mais n'est pas listée");
+        }
+    }
+
+    public function test_run_select_refuse_une_table_hors_liste_blanche_et_le_dit_a_claude()
+    {
+        $this->actingAsMcp($this->mcpUser(), $this->mcpClient());
+
+        $result = $this->callTool('run_select', ['sql' => 'SELECT COUNT(*) FROM action_events']);
+
+        $this->assertTrue($result['isError']);
+        $this->assertStringContainsString('action_events', $result['content'][0]['text']);
+    }
+
+    public function test_run_select_plafonne_les_requetes_par_heure()
+    {
+        config(['mcp.sql.queries_per_hour' => 2]);
+        $this->actingAsMcp($this->mcpUser(), $this->mcpClient());
+
+        $this->assertFalse($this->callTool('run_select', ['sql' => 'SELECT COUNT(*) FROM chargements'])['isError']);
+        $this->assertFalse($this->callTool('run_select', ['sql' => 'SELECT COUNT(*) FROM chargements'])['isError']);
+        $third = $this->callTool('run_select', ['sql' => 'SELECT COUNT(*) FROM chargements']);
+
+        $this->assertTrue($third['isError']);
+        $this->assertStringContainsString('queries per hour', $third['content'][0]['text']);
+    }
+
+    public function test_run_select_plafonne_le_volume_par_jour()
+    {
+        config(['mcp.sql.chars_per_day' => 10]);
+        $this->actingAsMcp($this->mcpUser(), $this->mcpClient());
+
+        $this->assertFalse($this->callTool('run_select', ['sql' => "SELECT REPEAT('x', 50) AS j"])['isError']);
+        $second = $this->callTool('run_select', ['sql' => 'SELECT COUNT(*) FROM chargements']);
+
+        $this->assertTrue($second['isError']);
+        $this->assertStringContainsString('characters', $second['content'][0]['text']);
+    }
+
+    public function test_run_select_plafonne_les_lignes_par_jour()
+    {
+        config(['mcp.sql.rows_per_day' => 3]);
+        $this->actingAsMcp($this->mcpUser(), $this->mcpClient());
+
+        $first = $this->callTool('run_select', ['sql' => 'SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3']);
+        $this->assertFalse($first['isError']);
+        $second = $this->callTool('run_select', ['sql' => 'SELECT COUNT(*) FROM chargements']);
+
+        $this->assertTrue($second['isError']);
+        $this->assertStringContainsString('rows per day', $second['content'][0]['text']);
     }
 }

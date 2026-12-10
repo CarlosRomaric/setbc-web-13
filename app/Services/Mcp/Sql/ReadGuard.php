@@ -36,6 +36,7 @@ class ReadGuard extends SqlChecks
         self::refuseForbiddenWords($tokens, ['INSERT', 'UPDATE', 'DELETE', 'INTO', 'SET', 'OUTPUT']);
         self::refuseThreePartNames($tokens);
         self::refuseOtherSchemas($tokens, ['sys', 'information_schema', 'dbo']);
+        self::refuseTablesOutsideAllowlist($tokens);
 
         $names = self::names($tokens);
         self::refuseBlockedAndSecret($names);

@@ -71,6 +71,20 @@ class SqlGuardsTest extends TestCase
             'structure' => ['SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = \'farmers\''],
             'données perso avec la permission' => ['SELECT lastname, phone FROM farmers', true],
             'SELECT * sans données perso' => ['SELECT * FROM chargements'],
+            // Liste blanche (pentest V1) : ce qui doit continuer de passer
+            'jointure par virgule' => ['SELECT p.id FROM purchases p, sealeds s WHERE s.purchase_id = p.id'],
+            'CTE avec colonnes' => ['WITH t (f, n) AS (SELECT farmer_id, COUNT(*) FROM purchases GROUP BY farmer_id) SELECT f, n FROM t'],
+            'deux CTE' => ['WITH a AS (SELECT id FROM chargements), b AS (SELECT id FROM sealeds) SELECT COUNT(*) FROM a JOIN b ON a.id = b.id'],
+            'OPENJSON' => ["SELECT j.value FROM chargements c CROSS APPLY OPENJSON('[1,2]') j"],
+            'TRIM FROM' => ["SELECT TRIM('x' FROM reference) FROM chargements"],
+            'sys.tables' => ['SELECT name FROM sys.tables'],
+            'sous-requête dans IN' => ['SELECT id FROM purchases WHERE farmer_id IN (SELECT id FROM quota_farmers)'],
+            'table entre crochets avec schéma' => ['SELECT COUNT(*) FROM [setbc_ci].[purchases]'],
+            'APPLY sur sous-requête' => ['SELECT c.id, x.n FROM chargements c OUTER APPLY (SELECT COUNT(*) n FROM chargement_items i WHERE i.chargement_id = c.id) x'],
+            'table de droits' => ['SELECT r.name FROM roles r JOIN permission_role pr ON pr.role_id = r.id'],
+            'jointure entre parenthèses autorisée' => ['SELECT p.id FROM (purchases p JOIN sealeds s ON s.purchase_id = p.id)'],
+            'FOR JSON' => ['SELECT id FROM chargements FOR JSON PATH'],
+            'sous-requête entre parenthèses' => ['SELECT x.n FROM (SELECT COUNT(*) n FROM purchases) x'],
         ];
     }
 
@@ -115,6 +129,28 @@ class SqlGuardsTest extends TestCase
             // Prudence lexicale : on ne sait pas ce que la CTE expose, purchases y figure.
             'SELECT * sur une CTE de table perso' => ['WITH t AS (SELECT id FROM purchases) SELECT * FROM t'],
             'pas un SELECT' => ['sp_who'],
+            // Liste blanche (pentest V1)
+            'table hors liste' => ['SELECT COUNT(*) FROM table_inconnue'],
+            'historique Nova' => ['SELECT original, changes FROM action_events'],
+            'codes SMS' => ['SELECT code FROM phone_codes'],
+            'migrations' => ['SELECT migration FROM migrations'],
+            'hors liste en jointure' => ['SELECT p.id FROM purchases p JOIN export_files e ON e.user_id = p.user_id'],
+            'hors liste après une virgule' => ['SELECT p.id FROM purchases p, backups b'],
+            'hors liste en sous-requête' => ['SELECT id FROM purchases WHERE user_id IN (SELECT user_id FROM action_events)'],
+            'hors liste dans une CTE' => ['WITH t AS (SELECT * FROM table_inconnue) SELECT COUNT(*) FROM t'],
+            'schéma setbc_ci hors liste' => ['SELECT COUNT(*) FROM setbc_ci.table_inconnue'],
+            'vue système' => ['SELECT name, password_hash FROM sys.sql_logins'],
+            'vue de structure non listée' => ['SELECT ROUTINE_DEFINITION FROM INFORMATION_SCHEMA.ROUTINES'],
+            'fonction comme table' => ['SELECT * FROM fn_quelconque(1)'],
+            'secret 2FA' => ['SELECT two_factor_secret FROM users'],
+            'entrées journalisées' => ['SELECT activity_input FROM monitoring_activities'],
+            // Contournements relevés par la revue appsec
+            'jointure entre parenthèses' => ['SELECT o.id FROM (notifications o CROSS JOIN purchases p)'],
+            'jointure entre parenthèses après JOIN' => ['SELECT p.id FROM purchases p JOIN (notifications o JOIN purchases q ON 1=1) ON 1=1'],
+            'parenthèses imbriquées' => ['SELECT p.id FROM ((notifications o JOIN purchases p ON 1=1))'],
+            'WINDOW homonyme' => ['WITH c AS (SELECT 1 a) SELECT o.id FROM c, notifications o WINDOW notifications AS (ORDER BY a)'],
+            'FOR SYSTEM_TIME puis virgule' => ['SELECT o.id FROM purchases FOR SYSTEM_TIME ALL, notifications o'],
+            'espaces de fin' => ['SELECT [two_factor_secret ] FROM users'],
             'vide' => [' ; '],
         ];
     }

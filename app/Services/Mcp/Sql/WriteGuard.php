@@ -61,6 +61,7 @@ class WriteGuard extends SqlChecks
         self::refuseForbiddenWords($tokens, ['WITH', 'OUTPUT', 'TOP', 'OPTION']);
         self::refuseThreePartNames($tokens);
         self::refuseOtherSchemas($tokens, []);
+        self::refuseTablesOutsideAllowlist($tokens);
         $depths = self::depths($tokens);
 
         $dml = 0;
