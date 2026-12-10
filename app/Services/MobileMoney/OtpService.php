@@ -154,6 +154,17 @@ class OtpService
      * redemander le code du producteur ouvre une nouvelle demande : il faut alors
      * renvoyer celui-ci aussi.
      *
+     * Une exception : si le producteur a DÉJÀ validé son code et que seuls les
+     * essais du second code sont épuisés, le renvoi repart avec un code neuf et
+     * tous ses essais. L'accord du producteur est acquis pour CE numéro : lui
+     * redemander un code (send) ne prouverait rien de plus. La relance reste bornée
+     * par l'expiration commune, le délai de renvoi et les plafonds de SMS.
+     *
+     * ⚠️ Cela ne vaut QUE pour le même numéro. Un numéro corrigé est une autre
+     * demande (le SMS du producteur cite le numéro) : l'accord ne le suit pas,
+     * sinon un délégué ferait valider le vrai numéro puis « corrigerait » vers le
+     * sien.
+     *
      * Comme dans send(), le SMS part AVANT l'écriture : s'il échoue, le code
      * précédent reste valable.
      *
@@ -168,13 +179,21 @@ class OtpService
         $this->guardAgainstTakenNumber($farmer, $mobileMoneyPhone);
 
         $otp = $this->latestFor($farmer, $mobileMoneyPhone);
+        $maxAttempts = (int) config('otp.max_attempts');
+
+        // Producteur validé, second code ni validé ni vérifiable : on relance le
+        // second code seul, avec ses essais remis à zéro (voir le docblock).
+        $restartMobileMoney = $otp !== null
+            && $otp->farmer_code_verified_at !== null
+            && $otp->mobile_money_code_verified_at === null
+            && $otp->mobileMoneyAttemptsLeft($maxAttempts) === 0;
 
         if ($otp === null
             || $otp->isVerified()
             || $otp->isExpired()
-            || $this->isBlocked($otp)
+            || ($this->isBlocked($otp) && ! $restartMobileMoney)
             // Code déjà vérifié, mais au dernier essai : le nouveau serait invérifiable.
-            || $otp->mobileMoneyAttemptsLeft((int) config('otp.max_attempts')) === 0) {
+            || ($otp->mobileMoneyAttemptsLeft($maxAttempts) === 0 && ! $restartMobileMoney)) {
             throw new OtpNotPendingException();
         }
 
@@ -207,16 +226,26 @@ class OtpService
         // Seul le dernier code envoyé compte, même si le précédent était vérifié. UPDATE
         // direct et non save() : $otp a été lu avant le SMS, et Eloquent n'écrirait pas
         // le null si l'ancien code a été vérifié entre-temps.
-        $updated = OtpVerification::query()
+        $values = [
+            'mobile_money_code_hash' => Hash::make($code),
+            'mobile_money_code_sent_at' => Carbon::now(),
+            'mobile_money_code_verified_at' => null,
+            'updated_at' => Carbon::now(),
+        ];
+
+        $query = OtpVerification::query()
             ->whereKey($otp->getKey())
             ->whereNull('verified_at')
-            ->where('expires_at', '>', Carbon::now())
-            ->update([
-                'mobile_money_code_hash' => Hash::make($code),
-                'mobile_money_code_sent_at' => Carbon::now(),
-                'mobile_money_code_verified_at' => null,
-                'updated_at' => Carbon::now(),
-            ]);
+            ->where('expires_at', '>', Carbon::now());
+
+        if ($restartMobileMoney) {
+            // Nouveau code, nouveaux essais. Les conditions sont rejouées dans
+            // l'UPDATE : l'état a pu changer pendant l'envoi du SMS.
+            $values['mobile_money_attempts'] = 0;
+            $query->whereNotNull('farmer_code_verified_at');
+        }
+
+        $updated = $query->update($values);
 
         if ($updated === 0) {
             throw new OtpNotPendingException();
