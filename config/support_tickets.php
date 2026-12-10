@@ -114,4 +114,11 @@ return [
         'max_files' => 5,
     ],
 
+    /*
+     * Comptes autorisés sur l'API /api/v1/support-tickets (application Support
+     * Call center), en plus des développeurs. Identifiants users.id séparés par
+     * des virgules dans SUPPORT_TICKET_AGENT_IDS. Vide : développeurs seulement.
+     */
+    'agent_user_ids' => array_values(array_filter(array_map('trim', explode(',', (string) env('SUPPORT_TICKET_AGENT_IDS', ''))))),
+
 ];

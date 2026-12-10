@@ -146,6 +146,7 @@
         <p class="subtitle">Choisissez d'abord le type de code à générer</p>
 
         <form method="POST" action="{{ route('tools.qr-code-generator') }}">
+            @csrf
             {{-- Step 1: what to generate --}}
             <div class="mode-cards">
                 <div class="mode-card">
