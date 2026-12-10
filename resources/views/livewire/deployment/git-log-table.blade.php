@@ -154,7 +154,6 @@
                         </td>
                         <td class="px-4 py-3 text-gray-700">
                             <div>{{ $commit['author'] }}</div>
-                            <div class="text-xs text-gray-400">{{ $commit['email'] }}</div>
                         </td>
                         <td class="px-4 py-3 text-gray-800">
                             {{ $commit['message'] }}

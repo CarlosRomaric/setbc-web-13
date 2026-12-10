@@ -23,7 +23,52 @@ final class DataMap
         'oauth_access_tokens', 'oauth_refresh_tokens', 'oauth_auth_codes', 'oauth_clients',
         'oauth_personal_access_clients', 'jobs', 'failed_jobs', 'job_batches', 'authentication_log',
         'sessions', 'mcp_logs', 'mcp_proposals', 'mcp_clients',
+        // Pentest V1 (10/12/2026) : historique Nova (valeurs avant/après des fiches,
+        // condensats de mots de passe compris), codes envoyés par SMS, fichiers.
+        'action_events', 'phone_codes', 'backups', 'export_files', 'migrations',
     ];
+
+    /**
+     * ⚠️ LISTE BLANCHE (pentest V1, 10/12/2026). Les SEULES tables que l'outil
+     * run_select peut lire (plus les tables Telescope, avec leur permission).
+     * Une table absente de cette liste est refusée, y compris une table créée
+     * demain : l'ajouter ici ET relancer php artisan mcp:sql-logins sur le
+     * serveur (les comptes SQL n'ont le droit de lire que ces tables).
+     * Colonnes : secrètes refusées à tous, personnelles selon la permission.
+     */
+    public const READABLE_TABLES = [
+        // Achats, paiements, chargements, scellés
+        'purchases', 'purchase_items', 'purchase_contentiouses', 'purchase_sms',
+        'verified_purchases', 'verified_purchase_items', 'depotventes',
+        'farmer_payouts', 'producer_payout_operators', 'producer_payout_status', 'paiement_failed',
+        'fees', 'orders', 'alerts', 'recharge_requests', 'rechargements', 'simbox',
+        'chargements', 'chargement_items', 'storage_chargement', 'storages', 'storage_user', 'user_storages',
+        'sealeds', 'agribusiness_sealeds', 'agribusiness_sealed_ranges', 'sealed_badges',
+        'sealed_format_authorizations', 'sealed_formats', 'sealed_removals', 'lots',
+        // Producteurs et parcelles
+        'farmers', 'farmers_ko', 'farmer_mobile_money_numbers', 'quota_farmers', 'plots', 'certifications',
+        'farmer_delegation_regularisations', 'farmer_syncs', 'farmer_sync_jobs',
+        // Coopératives, délégations, acheteurs
+        'agribusinesses', 'agribusiness_delegation_mappings', 'agribusiness_signs', 'delegations',
+        'delegue_saves', 'operations_delegates', 'buyers', 'ccc_agrement_states', 'ccc_localisations',
+        // Référentiels, campagnes, statistiques
+        'regions', 'departements', 'sub_prefectures', 'cities', 'cultures', 'speculations', 'years', 'year_stats',
+        'daily_statistics_cache', 'feature_switches',
+        // Comptes et droits (sans mot de passe ni jeton), terminaux
+        'users', 'roles', 'role_user', 'permissions', 'permission_role', 'device_infos',
+        // Support et suivi
+        'support_tickets', 'ticket_attachments', 'reclamations', 'guide_questions', 'guide_question_audiences',
+        'monitoring_activities', 'user_activities',
+    ];
+
+    /** Vues de structure lisibles (noms de tables et de colonnes, jamais de données). */
+    public const METADATA_VIEWS = [
+        'information_schema' => ['tables', 'columns', 'key_column_usage', 'table_constraints', 'referential_constraints'],
+        'sys' => ['tables', 'columns', 'types', 'indexes', 'index_columns', 'foreign_keys', 'foreign_key_columns', 'schemas', 'objects'],
+    ];
+
+    /** Fonctions qui rendent une table et ne lisent rien de la base. */
+    public const TABLE_FUNCTIONS = ['openjson', 'string_split'];
 
     /**
      * Telescope (04/11/2026, décision du propriétaire) : lisible avec la seule
@@ -36,7 +81,9 @@ final class DataMap
 
     /** Illisibles par tous, même avec MCP DONNEES PERSONNELLES. */
     public const SECRET_COLUMNS = [
-        'users' => ['password', 'remember_token', '_token'],
+        'users' => ['password', 'remember_token', '_token', 'two_factor_secret', 'two_factor_recovery_codes'],
+        // Pentest V1 : entrées et sorties des appels journalisés (peuvent contenir des identifiants).
+        'monitoring_activities' => ['activity_input', 'activity_output'],
     ];
 
     /** Lisibles seulement avec la permission MCP DONNEES PERSONNELLES. */

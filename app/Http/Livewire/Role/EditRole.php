@@ -13,17 +13,27 @@ class EditRole extends ModalComponent
     public $role;
     public $loading = false;
 
-    protected $rules = [
-        'role.name' => 'required|unique:roles,name',
-    ];
+    protected function rules(): array
+    {
+        return [
+            'role.name' => ['required', 'unique:roles,name,' . $this->role->id, \App\Support\NovaAccess::notReservedRule()],
+        ];
+    }
 
     public function mount(Role $role)
     {
+        abort_unless(\Illuminate\Support\Facades\Gate::allows('ROLE EDITION'), 403);
+        // Contre-revue appsec : le rôle NOVA et la permission NOVA ACCES ne se renomment pas.
+        abort_if(\App\Support\NovaAccess::isReservedName($role->name), 403);
         $this->role = $role;
     }
 
     public function update()
     {
+        // ⚠️ Un composant Livewire est une route à part entière : la garde est ici.
+        abort_unless(\Illuminate\Support\Facades\Gate::allows('ROLE EDITION'), 403);
+        abort_if(\App\Support\NovaAccess::isReservedName($this->role->getOriginal('name')), 403);
+
         $this->validate();
 
         $this->role->update();

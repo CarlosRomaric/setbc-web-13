@@ -73,6 +73,9 @@ class NovaEnregistrementCooperativeTest extends TestCase
         Nova::serving(function () {
             Gate::define('viewNova', fn () => true);
         });
+        // Ces tests portent sur les ressources Nova, pas sur le second facteur
+        // (couvert par NovaTwoFactorTest).
+        config(['two_factor.nova_enabled' => false]);
     }
 
     /** Un compte du type donné, rattaché à la coopérative de test. */

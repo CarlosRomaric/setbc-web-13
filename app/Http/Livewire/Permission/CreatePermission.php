@@ -11,17 +11,24 @@ class CreatePermission extends ModalComponent
     public $name;
     public $permission;
 
-    protected $rules = [
-        'permission.name' => 'required|unique:permissions,name',
-    ];
+    protected function rules(): array
+    {
+        return [
+            'permission.name' => ['required', 'unique:permissions,name', \App\Support\NovaAccess::notReservedRule()],
+        ];
+    }
 
     public function mount()
     {
+        abort_unless(\Illuminate\Support\Facades\Gate::allows('PERMISSION AJOUT'), 403);
         $this->permission = new Permission();
     }
 
     public function save()
     {
+        // ⚠️ Un composant Livewire est une route à part entière : la garde est ici.
+        abort_unless(\Illuminate\Support\Facades\Gate::allows('PERMISSION AJOUT'), 403);
+
         $this->validate();
 
         $this->permission->save();

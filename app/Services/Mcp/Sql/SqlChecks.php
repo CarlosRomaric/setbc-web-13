@@ -100,7 +100,7 @@ abstract class SqlChecks
         $names = [];
         foreach ($tokens as $token) {
             if (SqlLexer::isName($token)) {
-                $names[strtolower($token['value'])] = true;
+                $names[rtrim(strtolower($token['value']))] = true;
             }
         }
 
@@ -210,6 +210,173 @@ abstract class SqlChecks
         }
 
         return $depths;
+    }
+
+    /** Fin d'une clause FROM (au même niveau de parenthèses). */
+    private const FROM_CLAUSE_END = ['WHERE', 'GROUP', 'ORDER', 'HAVING', 'UNION', 'EXCEPT', 'INTERSECT', 'OPTION', 'SELECT', 'SET', 'VALUES'];
+
+    /** Syntaxes qui citeraient une table sans que ce contrôle la voie (revue appsec). */
+    private const ALLOWLIST_FORBIDDEN = ['WINDOW', 'SYSTEM_TIME'];
+
+    /**
+     * ⚠️ LISTE BLANCHE DES TABLES (pentest V1). Chaque table citée après FROM,
+     * JOIN, APPLY ou une virgule de la clause FROM doit être une table de
+     * DataMap::READABLE_TABLES (ou Telescope), une CTE de la requête, une vue
+     * de structure listée ou OPENJSON / STRING_SPLIT. Tout le reste est refusé.
+     * Première barrière : les comptes SQL n'ont le droit de lire que ces tables.
+     */
+    protected static function refuseTablesOutsideAllowlist(array $tokens): void
+    {
+        foreach ($tokens as $token) {
+            if ($token['type'] === SqlLexer::WORD && in_array($token['upper'], self::ALLOWLIST_FORBIDDEN, true)) {
+                throw new SqlRefused($token['upper'] . ' is not allowed');
+            }
+        }
+        $depths = self::depths($tokens);
+        $ctes = self::cteNames($tokens, $depths);
+        $count = count($tokens);
+        $inFrom = [];          // profondeur => clause FROM ouverte
+        $openedBy = [];        // profondeur => mot devant la parenthèse ouvrante
+
+        for ($i = 0; $i < $count; $i++) {
+            $token = $tokens[$i];
+            $depth = $depths[$i];
+
+            if ($token['type'] === SqlLexer::SYMBOL && $token['value'] === '(') {
+                $openedBy[$depth + 1] = $i > 0 ? $tokens[$i - 1]['upper'] : '';
+                // FROM (a JOIN b ON …) : jointure entre parenthèses, la première
+                // table n'est précédée d'aucun FROM / JOIN (revue appsec).
+                $introducer = $i > 0 && $tokens[$i - 1]['type'] === SqlLexer::WORD
+                    && in_array($tokens[$i - 1]['upper'], ['FROM', 'JOIN', 'APPLY'], true);
+                $afterComma = $i > 0 && $tokens[$i - 1]['value'] === ',' && ! empty($inFrom[$depth]);
+                // FROM ((a JOIN b) JOIN c) : parenthèse dans une jointure entre parenthèses.
+                $nested = $i > 0 && $tokens[$i - 1]['value'] === '(' && ! empty($inFrom[$depth]);
+                $introducer = $introducer || $nested;
+                $next = $tokens[$i + 1] ?? null;
+                if (($introducer || $afterComma) && ($next['value'] ?? '') === '(') {
+                    $inFrom[$depth + 1] = true; // FROM ((a JOIN b)) : la parenthèse suivante est contrôlée
+                }
+                if (($introducer || $afterComma) && $next !== null
+                    && ! in_array($next['upper'], ['SELECT', 'WITH', 'VALUES', '('], true)) {
+                    $inFrom[$depth + 1] = true;
+                    self::checkTableAt($tokens, $i + 1, $ctes);
+                }
+                continue;
+            }
+            if ($token['type'] === SqlLexer::SYMBOL && $token['value'] === ')') {
+                unset($inFrom[$depth + 1], $openedBy[$depth + 1]);
+                continue;
+            }
+            if ($token['type'] === SqlLexer::WORD && in_array($token['upper'], ['FROM', 'JOIN', 'APPLY'], true)) {
+                // TRIM(' ' FROM x) : ce FROM-là ne cite pas de table.
+                if ($token['upper'] === 'FROM' && ($openedBy[$depth] ?? '') === 'TRIM') {
+                    continue;
+                }
+                $inFrom[$depth] = true;
+                self::checkTableAt($tokens, $i + 1, $ctes);
+                continue;
+            }
+            if (empty($inFrom[$depth])) {
+                continue;
+            }
+            $forOutput = $token['upper'] === 'FOR'
+                && in_array($tokens[$i + 1]['upper'] ?? '', ['JSON', 'XML', 'BROWSE'], true);
+            if ($token['type'] === SqlLexer::WORD && ($forOutput || in_array($token['upper'], self::FROM_CLAUSE_END, true))) {
+                unset($inFrom[$depth]);
+            } elseif ($token['type'] === SqlLexer::SYMBOL && $token['value'] === ',') {
+                self::checkTableAt($tokens, $i + 1, $ctes);
+            }
+        }
+    }
+
+    /** La table citée à partir du jeton $j. */
+    private static function checkTableAt(array $tokens, int $j, array $ctes): void
+    {
+        $token = $tokens[$j] ?? null;
+        if ($token === null) {
+            throw new SqlRefused('a table name is missing after FROM / JOIN');
+        }
+        if ($token['type'] === SqlLexer::SYMBOL && $token['value'] === '(') {
+            return; // sous-requête ou VALUES : ses propres FROM sont contrôlés
+        }
+        if (! SqlLexer::isName($token)) {
+            throw new SqlRefused('only SETBC tables may follow FROM / JOIN');
+        }
+
+        $first = rtrim(strtolower($token['value']));
+        $dotted = ($tokens[$j + 1]['value'] ?? '') === '.' && isset($tokens[$j + 2]) && SqlLexer::isName($tokens[$j + 2]);
+        if ($dotted) {
+            $schema = $first;
+            $name = rtrim(strtolower($tokens[$j + 2]['value']));
+            $next = $tokens[$j + 3]['value'] ?? '';
+        } else {
+            $schema = null;
+            $name = $first;
+            $next = $tokens[$j + 1]['value'] ?? '';
+        }
+
+        if ($next === '(' && $tokens[$j + ($dotted ? 3 : 1)]['type'] === SqlLexer::SYMBOL) {
+            if ($schema === null && in_array($name, DataMap::TABLE_FUNCTIONS, true)) {
+                return;
+            }
+            throw new SqlRefused("function {$name} may not be used as a table (only OPENJSON and STRING_SPLIT)");
+        }
+
+        if ($schema !== null && isset(DataMap::METADATA_VIEWS[$schema])) {
+            if (in_array($name, DataMap::METADATA_VIEWS[$schema], true)) {
+                return;
+            }
+            throw new SqlRefused("{$schema}.{$name} may not be used; structure views allowed: "
+                . 'INFORMATION_SCHEMA.TABLES / COLUMNS, sys.tables / columns');
+        }
+        if ($schema !== null && $schema !== DataMap::SCHEMA) {
+            throw new SqlRefused("schema {$schema} may not be used here");
+        }
+        if ($schema === null && isset($ctes[$name])) {
+            return;
+        }
+        if (in_array($name, DataMap::READABLE_TABLES, true) || in_array($name, DataMap::TELESCOPE_TABLES, true)) {
+            return;
+        }
+
+        throw new SqlRefused("table {$name} is not open to the MCP server (only the SETBC business tables are; "
+            . 'see setbc_guide)');
+    }
+
+    /**
+     * Les noms des CTE : « nom AS ( » ou « nom (colonnes) AS ( » au premier niveau.
+     *
+     * @return array<string, true>
+     */
+    private static function cteNames(array $tokens, array $depths): array
+    {
+        if (($tokens[0]['upper'] ?? '') !== 'WITH') {
+            return [];
+        }
+        $names = [];
+        $count = count($tokens);
+        for ($i = 1; $i < $count; $i++) {
+            if ($depths[$i] === 0 && $tokens[$i]['upper'] === 'SELECT') {
+                break; // les CTE sont toutes déclarées avant la requête principale
+            }
+            $previous = $tokens[$i - 1];
+            $declares = $previous['upper'] === 'WITH' || ($previous['value'] === ',' && $depths[$i - 1] === 0);
+            if ($depths[$i] !== 0 || ! $declares || ! SqlLexer::isName($tokens[$i])) {
+                continue;
+            }
+            $k = $i + 1;
+            if (($tokens[$k]['value'] ?? '') === '(') {
+                while ($k < $count && ! ($tokens[$k]['value'] === ')' && $depths[$k] === 0)) {
+                    $k++;
+                }
+                $k++;
+            }
+            if (($tokens[$k]['upper'] ?? '') === 'AS' && ($tokens[$k + 1]['value'] ?? '') === '(') {
+                $names[rtrim(strtolower($tokens[$i]['value']))] = true;
+            }
+        }
+
+        return $names;
     }
 
     private static function isSetbcTable(string $table): bool

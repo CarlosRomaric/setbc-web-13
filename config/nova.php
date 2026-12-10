@@ -103,6 +103,8 @@ return [
         DispatchServingNovaEvent::class,
         BootTools::class,
         Authorize::class,
+        // Pentest V3 / V8 : second facteur, APRÈS Authorize (voir le middleware).
+        \App\Http\Middleware\EnsureNovaTwoFactor::class,
     ],
 
     /*

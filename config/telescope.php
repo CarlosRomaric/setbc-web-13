@@ -78,6 +78,8 @@ return [
     'middleware' => [
         'web',
         Authorize::class,
+        // Second facteur exigé (revue appsec, pentest V3 / V8).
+        'two-factor',
     ],
 
     /*

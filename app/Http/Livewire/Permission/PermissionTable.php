@@ -36,6 +36,11 @@ class PermissionTable extends DataTableComponent
 
     public function destroySelected()
     {
+        // ⚠️ Le bouton est désactivé, mais la méthode reste appelable par un
+        // message Livewire : sans garde, tout compte qui voit la liste supprimait
+        // n'importe quelle ligne (contre-revue appsec du second facteur).
+        abort_unless(Gate::allows('PERMISSION SUPPRESSION'), 403);
+
         if ($this->selectedKeys() < 1) {
             $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
                 'position' => 'top-end',
@@ -48,6 +53,8 @@ class PermissionTable extends DataTableComponent
         } else {
             DB::table($this->tableName)
                 ->whereIn('id', $this->selectedKeys())
+                // Ni le rôle NOVA ni la permission NOVA ACCES (noms réservés).
+                ->whereNotIn('name', [\App\Support\NovaAccess::ROLE, \App\Support\NovaAccess::PERMISSION])
                 ->delete();
         }
 

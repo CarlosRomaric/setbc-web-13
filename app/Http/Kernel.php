@@ -69,6 +69,8 @@ class Kernel extends HttpKernel
         // Échecs de connexion par adresse IP (pentest V3) — voir la classe.
         'login.ip' => \App\Http\Middleware\ThrottleFailedLoginsByIp::class,
         'support.agent' => \App\Http\Middleware\EnsureSupportAgent::class,
+        // Second facteur (pentest V3 / V8) : Nova, Horizon, Telescope, /askai.
+        'two-factor' => \App\Http\Middleware\EnsureNovaTwoFactor::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'custom_rate_limiter' => \App\Http\Middleware\PreventSameRequest::class,
         'custom_rate_limiter_sync' => \App\Http\Middleware\PreventSameRequestSync::class,

@@ -15,7 +15,6 @@
 </template>
 
 <script>
-import axios from 'axios';
 import VueMarkdownRender from 'vue-markdown-render';
 import katex from 'katex';
 import 'katex/dist/katex.min.css'; // Import KaTeX CSS
@@ -44,7 +43,9 @@ export default {
       };
 
       // Send POST request to /askai
-      axios.post('/askai', requestData)
+      // Nova.request() : le client HTTP de Nova (jeton CSRF déjà posé). Pentest
+      // V16 : plus d'axios 0.21 embarqué dans ce composant.
+      Nova.request().post('/askai', requestData)
         .then(response => {
           // Store the response data as Markdown with LaTeX
           this.aiResponse = response.data;

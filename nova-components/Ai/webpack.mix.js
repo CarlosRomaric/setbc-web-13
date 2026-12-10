@@ -10,4 +10,6 @@ mix
       Vue: 'vue',
     },
   })
-  .sourceMaps(); // Enable source maps
+  // Cartes de source en développement seulement : en production elles
+  // publieraient le code source du composant.
+  .sourceMaps(false);

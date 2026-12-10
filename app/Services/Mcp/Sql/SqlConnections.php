@@ -37,6 +37,8 @@ class SqlConnections
     private const READ_PROBE = <<<'SQL'
 SELECT ISNULL(IS_SRVROLEMEMBER('sysadmin'), 0) + ISNULL(IS_ROLEMEMBER('db_owner'), 0)
      + ISNULL(IS_ROLEMEMBER('db_datawriter'), 0) + ISNULL(IS_ROLEMEMBER('db_ddladmin'), 0)
+     + ISNULL(IS_ROLEMEMBER('db_datareader'), 0)
+     + ISNULL(HAS_PERMS_BY_NAME('setbc_ci', 'SCHEMA', 'SELECT'), 0)
      + ISNULL(HAS_PERMS_BY_NAME('setbc_ci', 'SCHEMA', 'INSERT'), 0)
      + ISNULL(HAS_PERMS_BY_NAME('setbc_ci', 'SCHEMA', 'UPDATE'), 0)
      + ISNULL(HAS_PERMS_BY_NAME('setbc_ci', 'SCHEMA', 'DELETE'), 0)
@@ -48,6 +50,8 @@ SQL;
     private const WRITE_PROBE = <<<'SQL'
 SELECT ISNULL(IS_SRVROLEMEMBER('sysadmin'), 0) + ISNULL(IS_ROLEMEMBER('db_owner'), 0)
      + ISNULL(IS_ROLEMEMBER('db_ddladmin'), 0)
+     + ISNULL(IS_ROLEMEMBER('db_datareader'), 0)
+     + ISNULL(HAS_PERMS_BY_NAME('setbc_ci', 'SCHEMA', 'SELECT'), 0)
      + ISNULL(HAS_PERMS_BY_NAME('setbc_ci', 'SCHEMA', 'ALTER'), 0)
      + ISNULL(HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'CREATE TABLE'), 0) AS too_much,
        ISNULL(HAS_PERMS_BY_NAME('setbc_ci.purchases', 'OBJECT', 'UPDATE'), 0) AS can_work
