@@ -60,6 +60,12 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    /*
+    | Hôtes acceptés EN PLUS de celui d'APP_URL et de ses sous-domaines, séparés
+    | par des virgules (middleware TrustHosts, pentest V4).
+    */
+    'trusted_hosts' => env('TRUSTED_HOSTS', ''),
+
     'asset_url' => env('ASSET_URL', null),
 
     'asset_version' => env('ASSET_VERSION', \Ramsey\Uuid\Uuid::uuid4()->toString()),

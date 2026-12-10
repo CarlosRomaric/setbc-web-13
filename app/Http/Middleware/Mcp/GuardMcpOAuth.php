@@ -142,6 +142,14 @@ class GuardMcpOAuth
             return $this->refuse($request, 'oauth.token', $clientId, 'unsupported_grant_type', 'MCP clients may only use authorization_code and refresh_token.');
         }
 
+        // Un renouvellement qui précise un scope ne peut demander que « mcp ».
+        // Sans ce contrôle, « scope= » vide rendait un jeton sans aucun scope,
+        // que rien ne distinguait plus d'un jeton mobile (revue appsec, V6).
+        if ($grant === 'refresh_token' && $request->has('scope')
+            && $this->scopes((string) $request->input('scope', '')) !== [config('mcp.scope')]) {
+            return $this->refuse($request, 'oauth.token', $clientId, 'invalid_scope', 'Only the mcp scope may be requested.');
+        }
+
         $client = McpClient::where('oauth_client_id', $clientId)->first();
 
         if ($grant === 'refresh_token' && ($client->last_authorized_at === null

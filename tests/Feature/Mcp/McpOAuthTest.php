@@ -254,8 +254,48 @@ class McpOAuthTest extends TestCase
             ->assertJsonPath('error_description', 'The access token has expired');
     }
 
+    /**
+     * Revue appsec du lot 1 (pentest V6) : un renouvellement avec « scope= »
+     * vide rendait un jeton sans scope, accepté par toute l'API mobile.
+     */
+    public function test_un_renouvellement_ne_peut_pas_demander_un_autre_scope_que_mcp()
+    {
+        $tokens = $this->obtainTokens();
+        $clientId = McpClient::latest('id')->value('oauth_client_id');
+
+        foreach (['', 'profile', 'mcp *'] as $scope) {
+            $this->post('/oauth/token', [
+                'grant_type' => 'refresh_token',
+                'client_id' => $clientId,
+                'refresh_token' => $tokens['refresh_token'],
+                'scope' => $scope,
+            ])->assertStatus(400)->assertJsonPath('error', 'invalid_scope');
+        }
+
+        // Sans paramètre scope, le renouvellement fonctionne toujours.
+        $this->post('/oauth/token', [
+            'grant_type' => 'refresh_token',
+            'client_id' => $clientId,
+            'refresh_token' => $tokens['refresh_token'],
+        ])->assertOk();
+    }
+
+    public function test_un_vrai_jeton_mcp_n_ouvre_pas_l_api_mobile()
+    {
+        $accessToken = $this->obtainAccessToken();
+
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/v1/me', ['Authorization' => 'Bearer ' . $accessToken])->assertStatus(401);
+    }
+
     /** Enregistrement, consentement, échange du code : le jeton d'accès obtenu. */
     private function obtainAccessToken(): string
+    {
+        return $this->obtainTokens()['access_token'];
+    }
+
+    /** Enregistrement, consentement, échange du code : la réponse de /oauth/token. */
+    private function obtainTokens(): array
     {
         $clientId = $this->postJson('/oauth/register', ['client_name' => 'Claude', 'redirect_uris' => [self::REDIRECT]])
             ->json('client_id');
@@ -280,7 +320,7 @@ class McpOAuthTest extends TestCase
             'redirect_uri' => self::REDIRECT,
             'code' => $back['code'],
             'code_verifier' => $verifier,
-        ])->assertOk()->json('access_token');
+        ])->assertOk()->json();
     }
 
     private function authorizeQuery(string $clientId, array $overrides = []): array
