@@ -19,11 +19,14 @@ use Throwable;
  * Passport::routes() reçoit ce middleware sur TOUTES les routes /oauth/* (voir
  * AuthServiceProvider). Il ne touche qu'à deux d'entre elles.
  *
- * Clients qui ne sont PAS MCP : l'écran de consentement et le grant
- * « authorization_code » leur sont fermés (vérification du 11/12/2026, chaîne
+ * Clients qui ne sont PAS MCP : l'écran de consentement et /oauth/token leur
+ * sont fermés, quel que soit le grant (vérification du 11/12/2026, chaîne
  * V5 / V6 rouverte par /oauth/clients). Aucun parcours légitime ne les utilise :
- * les jetons de l'application mobile sont créés par createToken(). Les autres
- * grants (password, client_credentials, refresh_token) passent comme avant.
+ * les jetons de l'application mobile sont créés par createToken(), qui appelle
+ * le serveur d'autorisation en interne, sans passer par la route.
+ *
+ * Sur /oauth/token, la requête est lue comme league/oauth2-server la lit :
+ * corps seulement, client_id du corps ou, à défaut, de l'en-tête HTTP Basic.
  *
  * GET /oauth/authorize, pour un client MCP :
  *   - PKCE OBLIGATOIRE EN S256. Passport exige déjà PKCE des clients publics,
@@ -36,8 +39,7 @@ use Throwable;
  *     attente est retirée de sa session, pour qu'il ne puisse pas l'approuver.
  *
  * POST /oauth/token :
- *   - le scope « mcp » est refusé à tout client qui n'est pas MCP (sinon un
- *     client « password » de l'application pourrait se fabriquer un jeton MCP) ;
+ *   - tout client qui n'est pas MCP est refusé (unauthorized_client) ;
  *   - un client MCP n'a droit qu'au code d'autorisation et au renouvellement ;
  *   - le renouvellement est refusé si l'utilisateur ne s'est pas reconnecté
  *     depuis mcp.refresh_token_days : sans cette borne, un jeton de
@@ -143,22 +145,32 @@ class GuardMcpOAuth
 
     private function token(Request $request, Closure $next)
     {
-        $clientId = (string) $request->input('client_id', '');
-        $grant = (string) $request->input('grant_type', '');
+        // ⚠️ Lire la requête COMME league/oauth2-server, sinon le contrôle porte
+        // sur autre chose que ce que Passport exécute : corps de la requête
+        // seulement (jamais la query string), et identifiant du client pris
+        // dans l'en-tête HTTP Basic quand le corps n'en a pas. Avant ce
+        // correctif, un renouvellement MCP envoyé avec « Authorization: Basic
+        // <client>: » et sans client_id dans le corps passait pour un client
+        // non MCP : ni délai de reconnexion, ni approbation, ni contrôle du
+        // scope (vérification du 11/12/2026, appsec et QA).
+        $body = $request->request;
+        $clientId = $this->tokenClientId($request);
+
+        if ($clientId === null) {
+            return $this->refuse($request, 'oauth.token', '', 'invalid_request', 'Ambiguous or invalid client_id.');
+        }
+
+        $grant = is_string($body->get('grant_type')) ? $body->get('grant_type') : '';
         $isMcp = McpClient::isMcpClient($clientId);
 
+        // /oauth/token ne sert qu'aux clients MCP. L'application mobile n'y
+        // passe pas : ses jetons sont créés en interne par createToken(), qui
+        // appelle le serveur d'autorisation sans passer par cette route. Les
+        // grants password, client_credentials et personal_access restaient
+        // ouverts à quiconque détenait un secret client (secrets en clair en
+        // base ; le personal_access prend l'utilisateur dans la requête).
         if (! $isMcp) {
-            if (in_array(config('mcp.scope'), $this->scopes((string) $request->input('scope', '')), true)) {
-                return $this->refuse($request, 'oauth.token', $clientId, 'invalid_scope', 'The mcp scope is reserved to MCP clients.');
-            }
-
-            // Même raison qu'à l'autorisation : un code obtenu par un client
-            // ordinaire n'est pas échangé contre un jeton.
-            if ($grant === 'authorization_code') {
-                return $this->refuse($request, 'oauth.token', $clientId, 'unauthorized_client', 'Only approved MCP clients may use the authorization_code grant.');
-            }
-
-            return $next($request);
+            return $this->refuse($request, 'oauth.token', $clientId, 'unauthorized_client', 'Only approved MCP clients may use the token endpoint.');
         }
 
         if (! config('mcp.enabled')) {
@@ -172,8 +184,8 @@ class GuardMcpOAuth
         // Un renouvellement qui précise un scope ne peut demander que « mcp ».
         // Sans ce contrôle, « scope= » vide rendait un jeton sans aucun scope,
         // que rien ne distinguait plus d'un jeton mobile (revue appsec, V6).
-        if ($grant === 'refresh_token' && $request->has('scope')
-            && $this->scopes((string) $request->input('scope', '')) !== [config('mcp.scope')]) {
+        if ($grant === 'refresh_token' && $body->has('scope')
+            && (! is_string($body->get('scope')) || $this->scopes($body->get('scope')) !== [config('mcp.scope')])) {
             return $this->refuse($request, 'oauth.token', $clientId, 'invalid_scope', 'Only the mcp scope may be requested.');
         }
 
@@ -200,6 +212,29 @@ class GuardMcpOAuth
     }
 
     /** @return array<int, string> */
+    /**
+     * L'identifiant du client tel que league/oauth2-server le lira
+     * (AbstractGrant::getClientCredentials) : client_id du corps, sinon
+     * utilisateur de l'en-tête HTTP Basic. null si la requête est ambiguë
+     * (corps et Basic qui diffèrent) ou si client_id n'est pas une chaîne :
+     * on refuse plutôt que de deviner.
+     */
+    private function tokenClientId(Request $request): ?string
+    {
+        $fromBody = $request->request->get('client_id');
+        $fromBasic = $request->getUser();
+
+        if ($fromBody !== null && ! is_string($fromBody)) {
+            return null;
+        }
+
+        if ($fromBody !== null && $fromBasic !== null && $fromBody !== $fromBasic) {
+            return null;
+        }
+
+        return (string) ($fromBody ?? $fromBasic ?? '');
+    }
+
     private function scopes(string $scope): array
     {
         return array_values(array_filter(preg_split('/[\s+]+/', $scope) ?: []));
