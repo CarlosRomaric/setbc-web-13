@@ -337,4 +337,26 @@ class RecetteAchatEnLigneCleAntiDoublonTest extends TestCase
 
         $this->assertCount(0, $this->push->transfers);
     }
+
+    public function test_synchro_sms_virement_refuse_cle_gardee_et_renvoi_sans_second_virement(): void
+    {
+        // purchase/sms/store appelle Push quand amount_push > 0. Refusé : achat
+        // IMPAYE avec ses sacs, la clé doit rester pour qu'aucun renvoi ne revire.
+        $this->push->shouldFail = true;
+        $payload = $this->payload([
+            'created_at' => now()->subDay()->format('Ymd H:i:s'),
+            'updated_at' => now()->subDay()->format('Ymd H:i:s'),
+            'weights' => [['code' => 'SC-' . uniqid(), 'weight' => 10]],
+        ]);
+
+        $this->postJson('/api/v1/purchase/sms/store', $payload)->assertOk();
+        $this->assertSame('IMPAYE', Purchase::where('reference_synchro', $payload['id'])->value('status'));
+        $this->assertCount(1, $this->push->transfers);
+        $this->assertCount(1, array_filter(array_keys($this->redis->store), fn ($k) => str_starts_with($k, 'hash:')));
+
+        $this->push->shouldFail = false;
+        $this->postJson('/api/v1/purchase/sms/store', $payload)->assertStatus(429);
+
+        $this->assertCount(1, $this->push->transfers);
+    }
 }
