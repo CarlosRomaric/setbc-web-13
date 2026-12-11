@@ -36,6 +36,7 @@ use App\Services\Push\PushPaymentSwitch;
 use App\Http\Requests\API\PurchaseVerificationRequest;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\DuplicateSealedMail;
+use App\Support\DateTerminal;
 use App\Support\Interblocage;
 use App\Support\InteroperabiliteAccess;
 
@@ -269,7 +270,7 @@ class PurchaseController extends Controller
         // Un en-tête SANS sacs n'est pas un achat effectué : c'est une requête morte
         // en route (voir PreventSameRequestSync::isAbandonedPurchase). On le laisse
         // compléter : firstOrCreate plus bas reprend cet en-tête et y ajoute les sacs.
-        if (Purchase::where('reference_synchro', '=', $request->get('id'))->whereHas('purchaseItems')->exists()) {
+        if (Purchase::where('reference_synchro', '=', $request->input('id'))->whereHas('purchaseItems')->exists()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Le paiement de la pesée a bien été effectué.',
@@ -399,7 +400,7 @@ class PurchaseController extends Controller
         $totalAmountPurchase = $request->get('total_amount_purchase');
         $cashAmountSent = $request->filled('amount_cash') ? $request->get('amount_cash') : null;
 
-        $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->get('id')], [
+        $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->input('id')], [
             'reference' => $reference,
             //'farmer_id' => $request->get('farmer_id'),
             'farmer_id' => $farmer->id,
@@ -802,43 +803,6 @@ class PurchaseController extends Controller
     }
 
     /**
-     * Parse date from multiple possible formats
-     *
-     * @param string $dateString
-     * @return Carbon
-     */
-    private function parseDateFromMultipleFormats($dateString)
-    {
-        $formats = [
-            'd/m/Y H:i:s',
-            'd\/m\/Y H:i:s',
-            'd-m-Y H:i:s',
-            'Y-m-d H:i:s',
-            'd/m/Y H:i',
-            'd\/m\/Y H:i',
-            'd-m-Y H:i',
-            'Y-m-d H:i'
-        ];
-
-        foreach ($formats as $format) {
-            try {
-                return Carbon::createFromFormat($format, $dateString);
-            } catch (\Exception $e) {
-                continue;
-            }
-        }
-
-        // If no format matches, try Carbon's parse method as fallback
-        try {
-            return Carbon::parse($dateString);
-        } catch (\Exception $e) {
-            // If all fails, return current time
-            Log::error('Unable to parse date: ' . $dateString);
-            return Carbon::now();
-        }
-    }
-
-    /**
      * @param Request $request
      * @return JsonResponse
      * @throws Exception
@@ -864,10 +828,12 @@ class PurchaseController extends Controller
             // Refusé à la synchro pour la limite : créé à son achat (voir store()).
             $farmer = $retenu;
         } else {
+            // 404 et non 200 : sur un 200, le terminal croit l'achat envoyé et
+            // l'efface. Sur un 4xx (hors 429) il le garde pour le renvoyer.
             return response()->json([
                 'success' => false,
                 'message' => 'Ce producteur n\'existe pas',
-            ]);
+            ], 404);
         }
 
         $farmer = PurchaseFarmerResolver::resolve($farmer);
@@ -906,7 +872,11 @@ class PurchaseController extends Controller
                 'message' => 'Aucune année active trouvée pour la spéculation ' . $speculation->speculation_name . '.',
             ], 400);
         }
-        $checkPurchase = Purchase::where('reference_synchro', '=', $request->get('id'))->first();
+        // Dates du terminal bornées (voir Support\DateTerminal) : un achat ne peut
+        // être ni antidaté avant la campagne ou de plus de 30 jours, ni postdaté.
+        $contexteDate = ['id' => $request->input('id'), 'user_id' => $user->id];
+
+        $checkPurchase = Purchase::where('reference_synchro', '=', $request->input('id'))->first();
         if (!is_null($checkPurchase)) {
             // Vérifier si l'achat est lié au bon producteur
             if ($checkPurchase->farmer_id != $farmer->id) {
@@ -946,7 +916,7 @@ class PurchaseController extends Controller
                         'type' => $request->get('type'),
                         'certifications' => $request->get('certifications'),
                         'setbc_reference' => $reference,
-                        'updated_at' => Carbon::createFromFormat('Ymd H:i:s', $request->get('updated_at')),
+                        'updated_at' => DateTerminal::lire($request->get('updated_at'), $year, $contexteDate),
                     ]);
 
                     return response()->json([
@@ -995,7 +965,7 @@ class PurchaseController extends Controller
                         'type' => $request->get('type'),
                         'certifications' => $request->get('certifications'),
                         'setbc_reference' => $reference,
-                        'updated_at' => $this->parseDateFromMultipleFormats($request->get('updated_at')),
+                        'updated_at' => DateTerminal::lire($request->get('updated_at'), $year, $contexteDate),
                     ]);
 
                     return response()->json([
@@ -1024,9 +994,9 @@ class PurchaseController extends Controller
             ], 400);
         }
 
-        $purchaseSms = PurchaseSms::where('reference', '=', $request->get('id'))->first();
+        $purchaseSms = PurchaseSms::where('reference', '=', $request->input('id'))->first();
 
-        $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->get('id')], [
+        $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->input('id')], [
             'reference' => (!is_null($purchaseSms) && $purchaseSms->reference_panelys) ? $purchaseSms->reference_panelys : $reference,
             'farmer_id' => $farmer->id,
             'user_id' => $user->id,
@@ -1037,8 +1007,8 @@ class PurchaseController extends Controller
             'type' => $request->get('type'),
             'year_id' => $year->id,
             'certifications' => $request->get('certifications'),
-            'created_at' => $this->parseDateFromMultipleFormats($request->get('created_at')),
-            'updated_at' => $this->parseDateFromMultipleFormats($request->get('updated_at')),
+            'created_at' => DateTerminal::lire($request->get('created_at'), $year, $contexteDate),
+            'updated_at' => DateTerminal::lire($request->get('updated_at'), $year, $contexteDate),
             'setbc_reference' => $reference
         ]);
 

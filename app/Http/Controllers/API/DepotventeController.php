@@ -15,7 +15,10 @@ use App\Models\Speculation;
 
 use App\Models\Depotvente;
 use App\Services\Sealed\SealedUsage;
+use App\Support\DateTerminal;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use PaneFlys\Sms\Facades\Sms;
 use App\Jobs\SendSmsJob;
 use Exception;
@@ -165,16 +168,54 @@ class DepotventeController extends Controller
         $reference = $this->generateRef();
 
         $user = $request->user();
+
+        // Le terminal envoie « OFFLINE » pour un dépôt-vente fait hors réseau et
+        // synchronisé ensuite. Toute autre valeur (ou rien) reste « ONLINE ».
+        $origin = strtoupper(trim((string) $request->get('origin', 'ONLINE')));
+        if (! in_array($origin, ['ONLINE', 'OFFLINE'], true)) {
+            $origin = 'ONLINE';
+        }
+
+        // Cacao par défaut UNIQUEMENT si le terminal n'a rien envoyé : une faute de
+        // frappe sur le nom du champ rangeait auparavant tout dépôt-vente de café
+        // en cacao.
         $speculation_name = $request->get('speculation_name');
-        if (is_null(($request->get('speculaltion_name')))) {
+        if (is_null($speculation_name) || $speculation_name === '') {
             $speculation_name = 'Cacao';
         }
 
         $speculation = Speculation::where('speculation_name', $speculation_name)->first(); //send specualation_name instead of year_id from mobile
+        if (! $speculation) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Aucune spéculation trouvée.',
+                'meta' => []
+            ], 422);
+        }
+
         $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
+        if (! $year) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Aucune campagne active trouvée pour la spéculation ' . $speculation->speculation_name . '.',
+                'meta' => []
+            ], 422);
+        }
+
         $farmer = PurchaseFarmerResolver::resolve(
             Farmer::where('id', '=', $request->get('farmer_id'))->orWhere('identifier', '=', $request->get('farmer_id'))->first()
         );
+
+        // Producteur introuvable : 404 explicite, AVANT toute écriture. Ni 200 (le
+        // terminal croirait l'envoi réussi et effacerait le dépôt-vente) ni 429
+        // (même effet) : le terminal le garde et le renverra.
+        if (! $farmer) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ce producteur n\'existe pas',
+                'meta' => []
+            ], 404);
+        }
 
         // if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
         // 	return response()->json([
@@ -195,52 +236,75 @@ class DepotventeController extends Controller
         }
 
 
-        $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->get('id')], [
+        $attributes = [
             'reference' => $reference,
             'farmer_id' => $farmer->id,
             'user_id' => $user->id,
             'amount_push' => 0, //value should be 0 because it is a depot vente
             'latitude' => $request->get('latitude'),
             'longitude' => $request->get('longitude'),
-            'origin' => 'ONLINE',
+            'origin' => $origin,
             'type' => $request->get('type'),
             'year_id' => $year->id,
             'certifications' => $request->get('certifications'),
             'setbc_reference' => $reference
-        ]);
-        $quantity = 0;
-        $amount = 0;
-        foreach (json_decode($request->get('weights')) as $item) {
-            // Check if the code already exists in this purchase
-            $existingItem = PurchaseItem::where('purchase_id', $purchase->id)
-                ->where('code', $item->code)
-                ->first();
+        ];
 
-            if ($existingItem) {
-                // Skip this item if it already exists in the purchase
-                continue;
-            }
+        // L'id terminal est lu comme les filtres anti-doublon le lisent (corps de
+        // la requête d'abord) : sinon une requête « ?id=A » + corps « id=B »
+        // écrirait sous A pendant que le filtre contrôle B.
+        $referenceSynchro = $request->input('id');
 
-            $purchaseItem = PurchaseItem::create([
-                'purchase_id' => $purchase->id,
-                'code' => $item->code,
-                'weight' => number_format((float) ($item->weight), 2, '.', ''),
-                'amount' => $year->price * ($item->weight)
-            ]);
-
-            $this->createSealed($user, $item->code, $purchaseItem);
-
-            $quantity += $item->weight;
-            $amount += $year->price * ($item->weight);
+        // Hors réseau, la date de l'achat est celle du terminal, pas celle de la
+        // synchronisation. Elle est bornée (voir Support\DateTerminal) : un
+        // client en ligne qui se dit « OFFLINE » ne peut pas antidater l'achat.
+        if ($origin === 'OFFLINE') {
+            $contexte = ['id' => $referenceSynchro, 'user_id' => $user->id];
+            $attributes['created_at'] = DateTerminal::lire($request->get('created_at'), $year, $contexte);
+            $attributes['updated_at'] = DateTerminal::lire($request->get('updated_at') ?: $request->get('created_at'), $year, $contexte);
         }
 
+        // En-tête, sacs et dépôt-vente : tout ou rien. Un échec en cours de route
+        // ne laisse plus un dépôt-vente à moitié écrit en base (que le filtre
+        // anti-doublon prendrait pour enregistré, condamnant les renvois au 429).
+        [$purchase, $quantity, $amount] = DB::transaction(function () use ($referenceSynchro, $attributes, $request, $year, $user, $farmer) {
+            $purchase = Purchase::firstOrCreate(['reference_synchro' => $referenceSynchro], $attributes);
+            $quantity = 0;
+            $amount = 0;
+            foreach (json_decode($request->get('weights')) as $item) {
+                // Check if the code already exists in this purchase
+                $existingItem = PurchaseItem::where('purchase_id', $purchase->id)
+                    ->where('code', $item->code)
+                    ->first();
 
-        $depotvente = Depotvente::create([
-            'agribusiness_id' => $user->agribusiness->id,
-            'farmer_id' => $farmer->id,
-            'purchase_id' => $purchase->id,
-            'due_date' => Carbon::now()->addMonth()->format('Y-m-d')
-        ]);
+                if ($existingItem) {
+                    // Skip this item if it already exists in the purchase
+                    continue;
+                }
+
+                $purchaseItem = PurchaseItem::create([
+                    'purchase_id' => $purchase->id,
+                    'code' => $item->code,
+                    'weight' => number_format((float) ($item->weight), 2, '.', ''),
+                    'amount' => $year->price * ($item->weight)
+                ]);
+
+                $this->createSealed($user, $item->code, $purchaseItem);
+
+                $quantity += $item->weight;
+                $amount += $year->price * ($item->weight);
+            }
+
+            // Un renvoi après un premier échec ne doit pas créer un 2e dépôt-vente
+            // pour le même achat.
+            Depotvente::firstOrCreate(['purchase_id' => $purchase->id], [
+                'agribusiness_id' => $user->agribusiness->id,
+                'farmer_id' => $farmer->id,
+                'due_date' => Carbon::now()->addMonth()->format('Y-m-d')
+            ]);
+
+            return [$purchase, $quantity, $amount];
+        });
 
         try {
 
