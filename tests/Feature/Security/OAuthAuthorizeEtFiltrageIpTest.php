@@ -3,6 +3,8 @@
 namespace Tests\Feature\Security;
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use App\Http\Middleware\RestrictAdminByIp;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Laravel\Passport\ClientRepository;
 use Tests\Feature\Mcp\ActsAsMcpClient;
@@ -26,6 +28,11 @@ class OAuthAuthorizeEtFiltrageIpTest extends TestCase
     {
         parent::setUp();
         $this->enableMcp();
+
+        // Le middleware ne signale chaque entrée invalide qu'une fois par processus.
+        $reported = new \ReflectionProperty(RestrictAdminByIp::class, 'reported');
+        $reported->setAccessible(true);
+        $reported->setValue(null, []);
     }
 
     private function ordinaryClientQuery(): array
@@ -195,6 +202,107 @@ class OAuthAuthorizeEtFiltrageIpTest extends TestCase
             'connexion web' => ['/login', 200],
             'ping de l\'API mobile' => ['/api/v1/ping', 200],
             'security.txt' => ['/.well-known/security.txt', 404], // 404 de l'application : contact non renseigné
+        ];
+    }
+
+    /* ---------- Revue appsec du 11/12/2026 : points mineurs ---------- */
+
+    public function test_la_404_porte_les_en_tetes_de_securite()
+    {
+        config(['admin_access.allowed_ips' => ['10.8.0.0/16']]);
+
+        $this->depuis('203.0.113.5')->get('/admin/login')
+            ->assertStatus(404)
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
+
+    /**
+     * @dataProvider cheminsAjoutesAuFiltrage
+     */
+    public function test_askai_et_le_second_facteur_sont_filtres(string $method, string $path)
+    {
+        config(['admin_access.allowed_ips' => ['10.8.0.0/16']]);
+
+        $this->depuis('203.0.113.5')->call($method, $path)->assertStatus(404);
+    }
+
+    public function cheminsAjoutesAuFiltrage(): array
+    {
+        return [
+            'askai' => ['POST', '/askai'],
+            'activation du second facteur' => ['GET', '/securite/deux-facteurs/activation'],
+            'saisie du second facteur' => ['POST', '/securite/deux-facteurs/verification'],
+        ];
+    }
+
+    public function test_la_page_de_depannage_reste_ouverte()
+    {
+        config(['admin_access.allowed_ips' => ['10.8.0.0/16']]);
+
+        $this->depuis('203.0.113.5')->postJson('/api/openai')->assertStatus(401);
+        $this->depuis('203.0.113.5')->getJson('/api/knowledge-base')->assertStatus(401);
+    }
+
+    public function test_une_entree_invalide_est_ignoree_et_signalee()
+    {
+        Log::spy();
+        config(['admin_access.allowed_ips' => ['bogus', '41.202.10.4', '10.0.0.0/abc']]);
+
+        $this->depuis('41.202.10.4')->get('/admin/login')->assertOk();
+        $this->depuis('203.0.113.5')->get('/admin/login')->assertStatus(404);
+
+        Log::shouldHaveReceived('warning')->with(\Mockery::any(), ['entree' => 'bogus'])->once();
+        Log::shouldHaveReceived('warning')->with(\Mockery::any(), ['entree' => '10.0.0.0/abc'])->once();
+    }
+
+    /**
+     * @dataProvider listesSansEntreeValide
+     */
+    public function test_une_liste_sans_entree_valide_refuse_tout_le_monde(array $liste, string $ip)
+    {
+        Log::spy();
+        config(['admin_access.allowed_ips' => $liste]);
+
+        $this->depuis($ip)->get('/admin/login')->assertStatus(404);
+
+        Log::shouldHaveReceived('critical')->once();
+    }
+
+    public function listesSansEntreeValide(): array
+    {
+        return [
+            'tout IPv4 (/0)' => [['0.0.0.0/0'], '203.0.113.5'],
+            'tout IPv6 (/0)' => [['::/0'], '2001:db8::1'],
+            'faute de frappe' => [['41.202.10.4.'], '41.202.10.4'],
+        ];
+    }
+
+    /**
+     * @dataProvider entrees
+     */
+    public function test_validation_des_entrees(string $entree, bool $valide)
+    {
+        $this->assertSame($valide, RestrictAdminByIp::isValidEntry($entree));
+    }
+
+    public function entrees(): array
+    {
+        return [
+            ['41.202.10.4', true],
+            ['10.8.0.0/16', true],
+            ['10.8.0.0/32', true],
+            ['2001:db8::/32', true],
+            ['2001:db8::1/128', true],
+            ['0.0.0.0/0', false],
+            ['::/0', false],
+            ['10.8.0.0/33', false],
+            ['2001:db8::/129', false],
+            ['10.8.0.0/', false],
+            ['10.8.0.0/-1', false],
+            ['10.8.0.0/ 16', false],
+            ['bogus', false],
+            ['', false],
+            ['300.1.1.1', false],
         ];
     }
 }

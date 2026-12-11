@@ -17,8 +17,8 @@ class Kernel extends HttpKernel
     protected $middleware = [
         \App\Http\Middleware\TrustHosts::class, // pentest V4 — voir la classe
         \App\Http\Middleware\TrustProxies::class,
-        \App\Http\Middleware\RestrictAdminByIp::class, // pentest V8, V11 — voir config/admin_access.php
         \App\Http\Middleware\SecurityHeaders::class, // pentest V14 — voir config/security_headers.php
+        \App\Http\Middleware\RestrictAdminByIp::class, // pentest V8, V11 — après TrustProxies et SecurityHeaders, voir config/admin_access.php
         \Fruitcake\Cors\HandleCors::class,
         \App\Http\Middleware\PreventRequestsDuringMaintenance::class,
         \Illuminate\Foundation\Http\Middleware\ValidatePostSize::class,
