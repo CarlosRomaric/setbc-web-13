@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Redis;
 use App\Models\User;
 use App\Models\Farmer;
+use App\Models\Purchase;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 
@@ -65,9 +66,10 @@ class PreventSameRequestDepotVente
         }
 
         // Determine the DBMS and adjust the query accordingly
-        $dbms = env('DB_CONNECTION', 'mysql'); // Default to MySQL if not set
-        // $dbms = 'mysql';
-        $dbms = 'sqlserver';
+        // Driver de la connexion ouverte (« sqlsrv » en qualité/production,
+        // « mysql » en local et en test), comme PreventSameRequestSync : la valeur
+        // forcée à « sqlserver » rendait le dépôt-vente impossible hors SQL Server.
+        $dbms = DB::connection()->getDriverName();
         if ($dbms === 'mysql') {
             // MySQL raw query
             $exists = DB::select(DB::raw("
@@ -116,7 +118,75 @@ class PreventSameRequestDepotVente
             return response()->json(['error' => 'Too Many Requests'], 429);
         }
 
-        return $next($request);
+        // La clé vient d'être posée par cette requête (le cas « déjà présente »
+        // a répondu 429 plus haut).
+        return $this->passerEtLibererSiEchec($request, $next, $redisKey);
+    }
+
+    /**
+     * Un envoi raté ne doit pas condamner ses renvois.
+     *
+     * La clé posée AVANT le traitement n'expire pas : si cette 1re requête échoue
+     * (scellé refusé, producteur introuvable, 500...), chaque renvoi du terminal
+     * prenait 429 — et sur un 429 le terminal EFFACE l'achat. On retire donc la clé
+     * quand la réponse n'est pas un succès, et seulement si c'est CETTE requête qui
+     * l'a posée. Le 429 reste pour un doublon en cours et pour un achat réussi.
+     *
+     * Garde-fou argent : si l'achat de cet id terminal est déjà en base AVEC ses
+     * sacs (ex. achat en ligne enregistré IMPAYE après un paiement en échec ou en
+     * timeout), la clé est conservée, exactement comme avant : un renvoi ne doit
+     * pas pouvoir relancer un versement.
+     */
+    private function passerEtLibererSiEchec(Request $request, Closure $next, string $redisKey)
+    {
+        try {
+            $response = $next($request);
+        } catch (\Throwable $e) {
+            $this->libererSiRienEnregistre($request, $redisKey);
+            throw $e;
+        }
+
+        if ($this->estUnEchec($response)) {
+            $this->libererSiRienEnregistre($request, $redisKey);
+        }
+
+        return $response;
+    }
+
+    private function libererSiRienEnregistre(Request $request, string $redisKey): void
+    {
+        $id = $request->input('id');
+        if (empty($id)) {
+            return;
+        }
+
+        try {
+            $dejaEnregistre = Purchase::where('reference_synchro', $id)
+                ->whereHas('purchaseItems')
+                ->exists();
+        } catch (\Throwable $e) {
+            // Base injoignable : on ne sait pas, on garde la clé (prudence).
+            return;
+        }
+
+        if (! $dejaEnregistre) {
+            Redis::del($redisKey);
+        }
+    }
+
+    private function estUnEchec($response): bool
+    {
+        if (! is_object($response) || ! method_exists($response, 'getStatusCode')) {
+            return false;
+        }
+
+        if ($response->getStatusCode() >= 400) {
+            return true;
+        }
+
+        $data = json_decode((string) $response->getContent(), true);
+
+        return is_array($data) && array_key_exists('success', $data) && $data['success'] === false;
     }
 
     public function sendEmail(Request $request)

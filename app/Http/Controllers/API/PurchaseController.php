@@ -864,10 +864,12 @@ class PurchaseController extends Controller
             // Refusé à la synchro pour la limite : créé à son achat (voir store()).
             $farmer = $retenu;
         } else {
+            // 404 et non 200 : sur un 200, le terminal croit l'achat envoyé et
+            // l'efface. Sur un 4xx (hors 429) il le garde pour le renvoyer.
             return response()->json([
                 'success' => false,
                 'message' => 'Ce producteur n\'existe pas',
-            ]);
+            ], 404);
         }
 
         $farmer = PurchaseFarmerResolver::resolve($farmer);

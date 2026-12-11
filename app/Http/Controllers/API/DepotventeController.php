@@ -16,6 +16,7 @@ use App\Models\Speculation;
 use App\Models\Depotvente;
 use App\Services\Sealed\SealedUsage;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Log;
 use PaneFlys\Sms\Facades\Sms;
 use App\Jobs\SendSmsJob;
 use Exception;
@@ -165,16 +166,54 @@ class DepotventeController extends Controller
         $reference = $this->generateRef();
 
         $user = $request->user();
+
+        // Le terminal envoie « OFFLINE » pour un dépôt-vente fait hors réseau et
+        // synchronisé ensuite. Toute autre valeur (ou rien) reste « ONLINE ».
+        $origin = strtoupper(trim((string) $request->get('origin', 'ONLINE')));
+        if (! in_array($origin, ['ONLINE', 'OFFLINE'], true)) {
+            $origin = 'ONLINE';
+        }
+
+        // Cacao par défaut UNIQUEMENT si le terminal n'a rien envoyé : une faute de
+        // frappe sur le nom du champ rangeait auparavant tout dépôt-vente de café
+        // en cacao.
         $speculation_name = $request->get('speculation_name');
-        if (is_null(($request->get('speculaltion_name')))) {
+        if (is_null($speculation_name) || $speculation_name === '') {
             $speculation_name = 'Cacao';
         }
 
         $speculation = Speculation::where('speculation_name', $speculation_name)->first(); //send specualation_name instead of year_id from mobile
+        if (! $speculation) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Aucune spéculation trouvée.',
+                'meta' => []
+            ], 422);
+        }
+
         $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
+        if (! $year) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Aucune campagne active trouvée pour la spéculation ' . $speculation->speculation_name . '.',
+                'meta' => []
+            ], 422);
+        }
+
         $farmer = PurchaseFarmerResolver::resolve(
             Farmer::where('id', '=', $request->get('farmer_id'))->orWhere('identifier', '=', $request->get('farmer_id'))->first()
         );
+
+        // Producteur introuvable : 404 explicite, AVANT toute écriture. Ni 200 (le
+        // terminal croirait l'envoi réussi et effacerait le dépôt-vente) ni 429
+        // (même effet) : le terminal le garde et le renverra.
+        if (! $farmer) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ce producteur n\'existe pas',
+                'meta' => []
+            ], 404);
+        }
 
         // if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
         // 	return response()->json([
@@ -195,19 +234,28 @@ class DepotventeController extends Controller
         }
 
 
-        $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->get('id')], [
+        $attributes = [
             'reference' => $reference,
             'farmer_id' => $farmer->id,
             'user_id' => $user->id,
             'amount_push' => 0, //value should be 0 because it is a depot vente
             'latitude' => $request->get('latitude'),
             'longitude' => $request->get('longitude'),
-            'origin' => 'ONLINE',
+            'origin' => $origin,
             'type' => $request->get('type'),
             'year_id' => $year->id,
             'certifications' => $request->get('certifications'),
             'setbc_reference' => $reference
-        ]);
+        ];
+
+        // Hors réseau, la date de l'achat est celle du terminal, pas celle de la
+        // synchronisation (qui peut venir des heures ou des jours plus tard).
+        if ($origin === 'OFFLINE') {
+            $attributes['created_at'] = $this->parseTerminalDate($request->get('created_at'));
+            $attributes['updated_at'] = $this->parseTerminalDate($request->get('updated_at') ?: $request->get('created_at'));
+        }
+
+        $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->get('id')], $attributes);
         $quantity = 0;
         $amount = 0;
         foreach (json_decode($request->get('weights')) as $item) {
@@ -235,10 +283,11 @@ class DepotventeController extends Controller
         }
 
 
-        $depotvente = Depotvente::create([
+        // Un renvoi après un premier échec ne doit pas créer un 2e dépôt-vente
+        // pour le même achat.
+        $depotvente = Depotvente::firstOrCreate(['purchase_id' => $purchase->id], [
             'agribusiness_id' => $user->agribusiness->id,
             'farmer_id' => $farmer->id,
-            'purchase_id' => $purchase->id,
             'due_date' => Carbon::now()->addMonth()->format('Y-m-d')
         ]);
 
@@ -271,6 +320,57 @@ class DepotventeController extends Controller
         ], 200);
     }
 
+
+    /**
+     * Date envoyée par le terminal, lue de façon tolérante (mêmes formats que
+     * PurchaseController::parseDateFromMultipleFormats, plus le format compact
+     * « Ymd H:i:s » du terminal). Illisible ou absente : maintenant.
+     */
+    private function parseTerminalDate($dateString): Carbon
+    {
+        $date = $this->lireDateTerminal($dateString);
+
+        // Une date dans le futur (horloge du terminal déréglée ou saisie forcée)
+        // est ramenée à maintenant.
+        return $date->greaterThan(Carbon::now()) ? Carbon::now() : $date;
+    }
+
+    private function lireDateTerminal($dateString): Carbon
+    {
+        if (! is_string($dateString) || trim($dateString) === '') {
+            return Carbon::now();
+        }
+
+        $dateString = trim($dateString);
+        $formats = [
+            'd/m/Y H:i:s',
+            'd-m-Y H:i:s',
+            'Y-m-d H:i:s',
+            'Ymd H:i:s',
+            'd/m/Y H:i',
+            'd-m-Y H:i',
+            'Y-m-d H:i',
+            'Ymd H:i',
+        ];
+
+        foreach ($formats as $format) {
+            try {
+                $date = Carbon::createFromFormat($format, $dateString);
+                if ($date !== false) {
+                    return $date;
+                }
+            } catch (\Exception $e) {
+                continue;
+            }
+        }
+
+        try {
+            return Carbon::parse($dateString);
+        } catch (\Exception $e) {
+            Log::warning('Dépôt-vente : date du terminal illisible, remplacée par maintenant.');
+            return Carbon::now();
+        }
+    }
 
     private function createSealed($user, $code, $purchaseItem)
     {

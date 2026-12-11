@@ -34,7 +34,12 @@ class PreventSameRequestSync
 
         // Check if hash exists in Redis
         $redisKey = "hash:" . $hash;
+        // Vrai seulement si c'est cette requête qui pose la clé : quand on laisse
+        // passer une mise à jour alors que la clé existait, on ne la retire jamais.
+        $clePoseeParCetteRequete = true;
         if (Redis::exists($redisKey)) {
+            $clePoseeParCetteRequete = false;
+
             // Log::info("Hash already exists in Redis: " . $hash);
             
             // Check if this is a PAYEE purchase with no items that should be allowed to pass
@@ -162,7 +167,77 @@ class PreventSameRequestSync
             return response()->json(['error' => 'Too Many Requests'], 429);
         }
 
-        return $next($request);
+        if (! $clePoseeParCetteRequete) {
+            return $next($request);
+        }
+
+        return $this->passerEtLibererSiEchec($request, $next, $redisKey);
+    }
+
+    /**
+     * Un envoi raté ne doit pas condamner ses renvois.
+     *
+     * La clé posée AVANT le traitement n'expire pas : si cette 1re requête échoue
+     * (scellé refusé, producteur introuvable, 500...), chaque renvoi du terminal
+     * prenait 429 — et sur un 429 le terminal EFFACE l'achat. On retire donc la clé
+     * quand la réponse n'est pas un succès, et seulement si c'est CETTE requête qui
+     * l'a posée. Le 429 reste pour un doublon en cours et pour un achat réussi.
+     *
+     * Garde-fou argent : si l'achat de cet id terminal est déjà en base AVEC ses
+     * sacs (ex. achat en ligne enregistré IMPAYE après un paiement en échec ou en
+     * timeout), la clé est conservée, exactement comme avant : un renvoi ne doit
+     * pas pouvoir relancer un versement.
+     */
+    private function passerEtLibererSiEchec(Request $request, Closure $next, string $redisKey)
+    {
+        try {
+            $response = $next($request);
+        } catch (\Throwable $e) {
+            $this->libererSiRienEnregistre($request, $redisKey);
+            throw $e;
+        }
+
+        if ($this->estUnEchec($response)) {
+            $this->libererSiRienEnregistre($request, $redisKey);
+        }
+
+        return $response;
+    }
+
+    private function libererSiRienEnregistre(Request $request, string $redisKey): void
+    {
+        $id = $request->input('id');
+        if (empty($id)) {
+            return;
+        }
+
+        try {
+            $dejaEnregistre = Purchase::where('reference_synchro', $id)
+                ->whereHas('purchaseItems')
+                ->exists();
+        } catch (\Throwable $e) {
+            // Base injoignable : on ne sait pas, on garde la clé (prudence).
+            return;
+        }
+
+        if (! $dejaEnregistre) {
+            Redis::del($redisKey);
+        }
+    }
+
+    private function estUnEchec($response): bool
+    {
+        if (! is_object($response) || ! method_exists($response, 'getStatusCode')) {
+            return false;
+        }
+
+        if ($response->getStatusCode() >= 400) {
+            return true;
+        }
+
+        $data = json_decode((string) $response->getContent(), true);
+
+        return is_array($data) && array_key_exists('success', $data) && $data['success'] === false;
     }
 
     public function sendEmail(Request $request)
