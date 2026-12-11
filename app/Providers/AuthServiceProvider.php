@@ -39,7 +39,20 @@ class AuthServiceProvider extends ServiceProvider
             // scope mcp, permission avant consentement) — voir GuardMcpOAuth.
             // throttle:oauth (pentest, point informatif) : plafond par IP sur
             // tout /oauth/*, en plus du « throttle » par défaut de /oauth/token.
-            Passport::routes(null, ['middleware' => ['throttle:oauth', 'mcp.oauth']]);
+            //
+            // Seules les routes d'autorisation et de jeton sont publiées. Les
+            // routes de gestion de Passport (/oauth/clients,
+            // /oauth/personal-access-tokens, /oauth/scopes, /oauth/token/refresh)
+            // laissaient n'importe quel compte web créer un client OAuth
+            // ordinaire — sans l'approbation imposée aux clients MCP — puis
+            // faire approuver son lien de consentement par un autre utilisateur :
+            // la chaîne V5 / V6 du pentest, rouverte (vérification du 11/12/2026).
+            // L'application mobile n'en dépend pas : ses jetons sont créés en
+            // interne par createToken().
+            Passport::routes(function ($router) {
+                $router->forAuthorization();
+                $router->forAccessTokens();
+            }, ['middleware' => ['throttle:oauth', 'mcp.oauth']]);
         }
 
         // Le seul scope nommé de l'application. Les jetons existants (appli

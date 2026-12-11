@@ -132,6 +132,80 @@ class McpClientApprovalTest extends TestCase
         $this->assertDatabaseHas('mcp_logs', ['event' => 'client.reject', 'oauth_client_id' => $clientId]);
     }
 
+    public function test_refuser_un_client_deja_approuve_reste_refuse()
+    {
+        $clientId = $this->register();
+        $this->approveMcpClient($clientId);
+        $this->actingAs($this->mcpUser([McpAccess::ACCESS, McpAccess::JOURNAL]), 'web');
+
+        Livewire::test(Connections::class)->call('reject', $clientId)->assertStatus(422);
+
+        $this->assertTrue(McpClient::isMcpClient($clientId));
+    }
+
+    /**
+     * Vérification du 11/12/2026 : un client approuvé d'office par la migration
+     * (« Pentest Panelys ») ne pouvait être ni refusé ni supprimé ; « Retirer »
+     * laissait le client approuvé, prêt pour un nouveau lien de consentement.
+     */
+    public function test_supprimer_un_client_approuve_coupe_tout_et_ferme_l_autorisation()
+    {
+        $clientId = $this->register();
+        $this->approveMcpClient($clientId);
+        $user = $this->mcpUser([McpAccess::ACCESS, McpAccess::JOURNAL]);
+
+        $tokenId = 'tok-' . Str::random(20);
+        DB::table('oauth_access_tokens')->insert([
+            'id' => $tokenId, 'user_id' => (string) $user->getKey(), 'client_id' => $clientId,
+            'name' => null, 'scopes' => '["mcp"]', 'revoked' => false,
+            'created_at' => now(), 'updated_at' => now(), 'expires_at' => now()->addHour(),
+        ]);
+        DB::table('oauth_refresh_tokens')->insert([
+            'id' => 'ref-' . Str::random(20), 'access_token_id' => $tokenId, 'revoked' => false, 'expires_at' => now()->addDays(30),
+        ]);
+
+        $this->actingAs($user, 'web');
+
+        Livewire::test(Connections::class)
+            ->assertSee('Clients approuvés')
+            ->call('remove', $clientId)
+            ->assertOk();
+
+        $this->assertFalse(McpClient::isMcpClient($clientId));
+        $this->assertTrue((bool) DB::table('oauth_clients')->where('id', $clientId)->value('revoked'));
+        $this->assertTrue((bool) DB::table('oauth_access_tokens')->where('id', $tokenId)->value('revoked'));
+        $this->assertTrue((bool) DB::table('oauth_refresh_tokens')->where('access_token_id', $tokenId)->value('revoked'));
+        $this->assertDatabaseHas('mcp_logs', ['event' => 'client.remove', 'oauth_client_id' => $clientId]);
+
+        // Un nouveau lien de consentement n'aboutit plus.
+        $this->get('/oauth/authorize?' . http_build_query($this->authorizeQuery($clientId)))
+            ->assertStatus(400);
+    }
+
+    public function test_supprimer_un_client_approuve_est_reserve_a_mcp_journal()
+    {
+        $clientId = $this->register();
+        $this->approveMcpClient($clientId);
+        $this->actingAs($this->mcpUser([McpAccess::ACCESS]), 'web');
+
+        Livewire::test(Connections::class)
+            ->assertDontSee('Clients approuvés')
+            ->call('remove', $clientId)
+            ->assertForbidden();
+
+        $this->assertTrue(McpClient::isMcpClient($clientId));
+    }
+
+    public function test_supprimer_un_client_en_attente_passe_par_refuser()
+    {
+        $clientId = $this->register();
+        $this->actingAs($this->mcpUser([McpAccess::ACCESS, McpAccess::JOURNAL]), 'web');
+
+        Livewire::test(Connections::class)->call('remove', $clientId)->assertStatus(422);
+
+        $this->assertTrue(McpClient::isMcpClient($clientId));
+    }
+
     public function test_la_liste_d_attente_n_est_pas_montree_sans_mcp_journal()
     {
         $this->register();
