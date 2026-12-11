@@ -17,8 +17,13 @@ use Throwable;
  * ============================================================================
  *
  * Passport::routes() reçoit ce middleware sur TOUTES les routes /oauth/* (voir
- * AuthServiceProvider). Il ne touche qu'à deux d'entre elles, et ne change rien
- * pour les clients qui ne sont pas MCP (l'application mobile, Nova…).
+ * AuthServiceProvider). Il ne touche qu'à deux d'entre elles.
+ *
+ * Clients qui ne sont PAS MCP : l'écran de consentement et le grant
+ * « authorization_code » leur sont fermés (vérification du 11/12/2026, chaîne
+ * V5 / V6 rouverte par /oauth/clients). Aucun parcours légitime ne les utilise :
+ * les jetons de l'application mobile sont créés par createToken(). Les autres
+ * grants (password, client_credentials, refresh_token) passent comme avant.
  *
  * GET /oauth/authorize, pour un client MCP :
  *   - PKCE OBLIGATOIRE EN S256. Passport exige déjà PKCE des clients publics,
@@ -79,7 +84,12 @@ class GuardMcpOAuth
                 return $this->refuse($request, 'oauth.authorize', $clientId, 'invalid_scope', 'The mcp scope is reserved to MCP clients.');
             }
 
-            return $next($request);
+            // Seuls les clients MCP approuvés passent par l'écran de
+            // consentement. Un client ordinaire — dont ceux qu'un compte web a
+            // pu créer par /oauth/clients avant la fermeture de cette route —
+            // aurait obtenu le consentement d'un autre utilisateur sans aucune
+            // approbation (chaîne V5 / V6 du pentest).
+            return $this->refuse($request, 'oauth.authorize', $clientId, 'unauthorized_client', 'Only approved MCP clients may use the authorization endpoint.');
         }
 
         if (! config('mcp.enabled')) {
@@ -140,6 +150,12 @@ class GuardMcpOAuth
         if (! $isMcp) {
             if (in_array(config('mcp.scope'), $this->scopes((string) $request->input('scope', '')), true)) {
                 return $this->refuse($request, 'oauth.token', $clientId, 'invalid_scope', 'The mcp scope is reserved to MCP clients.');
+            }
+
+            // Même raison qu'à l'autorisation : un code obtenu par un client
+            // ordinaire n'est pas échangé contre un jeton.
+            if ($grant === 'authorization_code') {
+                return $this->refuse($request, 'oauth.token', $clientId, 'unauthorized_client', 'Only approved MCP clients may use the authorization_code grant.');
             }
 
             return $next($request);

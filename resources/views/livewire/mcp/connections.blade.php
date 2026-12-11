@@ -69,4 +69,37 @@
             </tbody>
         </table>
     @endif
+
+    @if ($all && $approved->isNotEmpty())
+        <h3 class="text-base font-semibold mt-6 mb-2">Clients approuvés</h3>
+        <p class="text-sm text-gray-600 mb-2">Supprimer un client coupe toutes ses connexions et empêche toute nouvelle autorisation. Pour un client légitime, l'utilisateur devra le réenregistrer et le faire approuver.</p>
+        <table class="min-w-full bg-white text-sm">
+            <thead>
+                <tr class="text-left border-b">
+                    <th class="p-2">Nom déclaré</th>
+                    <th class="p-2">Adresses de retour</th>
+                    <th class="p-2">Approuvé le</th>
+                    <th class="p-2">Dernière connexion</th>
+                    <th class="p-2"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($approved as $client)
+                    <tr class="border-b" wire:key="approved-{{ $client->oauth_client_id }}">
+                        <td class="p-2">{{ $client->client_name }}</td>
+                        <td class="p-2" style="word-break:break-all;">{{ optional($client->oauthClient)->redirect }}</td>
+                        <td class="p-2">{{ optional($client->approved_at)->format('d/m/Y H:i') }}</td>
+                        <td class="p-2">{{ $client->last_authorized_at ? \Illuminate\Support\Carbon::parse($client->last_authorized_at)->format('d/m/Y H:i') : '—' }}</td>
+                        <td class="p-2 text-right">
+                            <button class="btn-primary" style="cursor:pointer; background:#b91c1c;"
+                                    onclick="confirm('Supprimer ce client ? Toutes ses connexions sont coupées et il ne pourra plus être autorisé.') || event.stopImmediatePropagation()"
+                                    wire:click="remove('{{ $client->oauth_client_id }}')">
+                                Supprimer
+                            </button>
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
 </div>
