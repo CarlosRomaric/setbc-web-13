@@ -50,7 +50,11 @@ class Kernel extends ConsoleKernel
         // Sorts INCONNUS : dépôts Push sans réponse (paiement_failed en vérification)
         // et opérations Mobile Money restées SENT. Relus chez Push avec le même
         // backoff que ci-dessus, puis confirmés (achat PAYE) ou libérés pour relance.
-        $schedule->command('push:reconcile-unknown-payments')->everyTwoMinutes()->withoutOverlapping();
+        //
+        // ⚠️ DÉSACTIVÉE (décision du 11/12/2026, pas de passage automatique en prod).
+        // Sans elle, un paiement en vérification reste bloqué (relance refusée dans
+        // l'application et dans Nova) : lancer la commande à la main pour le débloquer.
+        // $schedule->command('push:reconcile-unknown-payments')->everyTwoMinutes()->withoutOverlapping();
 
         // Filet de rattrapage de l'état du paiement producteur.
         //
