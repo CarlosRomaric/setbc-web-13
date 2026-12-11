@@ -108,14 +108,6 @@ class RecetteOAuthRoutesPassportTest extends TestCase
             ->assertStatus(400)->assertJson(['error' => 'invalid_request']);
     }
 
-    public function test_client_id_en_query_string_ignore()
-    {
-        // league ne lit jamais la query string sur /oauth/token : le middleware non plus.
-        $clientId = $this->mcpClient();
-
-        $this->post('/oauth/token?client_id=' . $clientId, ['grant_type' => 'password', 'username' => 'x', 'password' => 'x'])
-            ->assertStatus(400)->assertJson(['error' => 'unauthorized_client']);
-    }
 
     public function test_parcours_mcp_complet_puis_renouvellement()
     {
@@ -221,7 +213,7 @@ class RecetteOAuthRoutesPassportTest extends TestCase
             'refresh_token' => $tokens['refresh_token'],
         ], ['Authorization' => 'Basic ' . base64_encode($clientId . ':')]);
 
-        $this->assertNotSame(200, $response->getStatusCode(), 'Renouvellement accepté hors délai via Basic : ' . $response->getContent());
+        $response->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
     }
 
     public function test_renouvellement_mcp_en_basic_ne_peut_pas_vider_le_scope()

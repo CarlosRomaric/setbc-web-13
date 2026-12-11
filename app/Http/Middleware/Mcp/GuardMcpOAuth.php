@@ -211,7 +211,6 @@ class GuardMcpOAuth
         return $response;
     }
 
-    /** @return array<int, string> */
     /**
      * L'identifiant du client tel que league/oauth2-server le lira
      * (AbstractGrant::getClientCredentials) : client_id du corps, sinon
@@ -235,6 +234,7 @@ class GuardMcpOAuth
         return (string) ($fromBody ?? $fromBasic ?? '');
     }
 
+    /** @return array<int, string> */
     private function scopes(string $scope): array
     {
         return array_values(array_filter(preg_split('/[\s+]+/', $scope) ?: []));
