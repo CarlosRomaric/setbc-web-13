@@ -17,7 +17,11 @@ use Throwable;
  * ============================================================================
  *
  * Passport::routes() reçoit ce middleware sur TOUTES les routes /oauth/* (voir
- * AuthServiceProvider). Il ne touche qu'à deux d'entre elles.
+ * AuthServiceProvider). Il reconnaît les routes par leur NOM (l'URL reçue peut
+ * être encodée) et agit sur trois d'entre elles :
+ *   - GET et HEAD /oauth/authorize (écran de consentement) ;
+ *   - POST et DELETE /oauth/authorize (approuver, refuser) : auth_token exigé ;
+ *   - POST /oauth/token.
  *
  * Clients qui ne sont PAS MCP : l'écran de consentement et /oauth/token leur
  * sont fermés, quel que soit le grant (vérification du 11/12/2026, chaîne
@@ -62,13 +66,36 @@ class GuardMcpOAuth
 
     public function handle(Request $request, Closure $next)
     {
-        $path = trim($request->path(), '/');
+        // ⚠️ La route est identifiée par son NOM, jamais par l'URL reçue : le
+        // routeur décode l'URL (« /oauth/authoriz%65 » arrive sur
+        // /oauth/authorize) mais path() ne le fait pas, et la comparaison de
+        // chemin laissait passer la requête sans aucun contrôle. Même défaut
+        // que « /logi%6E » au lot 2 (vérification du 11/12/2026).
+        $route = optional($request->route())->getName();
 
-        if ($path === 'oauth/authorize' && $request->isMethod('GET')) {
+        // GET et HEAD : Laravel route HEAD sur l'action GET, et Passport range
+        // alors la demande d'autorisation en session. HEAD échappait aux
+        // contrôles (revue appsec du 11/12/2026).
+        if ($route === 'passport.authorizations.authorize') {
             return $this->authorize($request, $next);
         }
 
-        if ($path === 'oauth/token' && $request->isMethod('POST')) {
+        // Approuver ou refuser une demande : auth_token obligatoire. Passport
+        // ne compare le jeton de la session que s'il est présent ; exigé ici,
+        // il garantit que la demande a été affichée par GET /oauth/authorize,
+        // donc qu'elle est passée par les contrôles ci-dessous.
+        if ($route === 'passport.authorizations.approve' || $route === 'passport.authorizations.deny') {
+            $authToken = $request->request->get('auth_token');
+            if (! is_string($authToken) || $authToken === '') {
+                $clientId = $request->request->get('client_id');
+
+                return $this->refuse($request, 'oauth.approve', is_string($clientId) ? $clientId : '', 'invalid_request', 'auth_token is required.');
+            }
+
+            return $next($request);
+        }
+
+        if ($route === 'passport.token') {
             return $this->token($request, $next);
         }
 
