@@ -82,17 +82,53 @@ class Connections extends Component
         abort_unless(McpAccess::canManageAllConnections($me), 403);
 
         $client = McpClient::where('oauth_client_id', $clientId)->firstOrFail();
-        abort_if($client->isApproved(), 422, 'Client déjà approuvé : retirez ses connexions.');
+        abort_if($client->isApproved(), 422, 'Client déjà approuvé : utilisez « Supprimer ».');
 
+        $this->deleteClient($client);
+
+        $this->audit('client.reject', $clientId);
+    }
+
+    /**
+     * Supprimer un client DÉJÀ approuvé : mêmes effets que le refus. « Retirer »
+     * ne coupe que les jetons d'un utilisateur ; le client restait approuvé et
+     * un nouveau lien de consentement fonctionnait encore. Il fallait ce
+     * bouton pour écarter le client « Pentest Panelys », approuvé d'office par
+     * la migration parce qu'il avait servi (vérification du 11/12/2026).
+     */
+    public function remove(string $clientId): void
+    {
+        $me = auth()->user();
+        abort_unless(McpAccess::canManageAllConnections($me), 403);
+
+        $client = McpClient::where('oauth_client_id', $clientId)->firstOrFail();
+        abort_unless($client->isApproved(), 422, 'Client en attente : utilisez « Refuser ».');
+
+        $this->deleteClient($client);
+
+        $this->audit('client.remove', $clientId);
+    }
+
+    /**
+     * Client OAuth révoqué (Passport ne lui délivre plus rien), tous ses jetons
+     * révoqués, client retiré de la liste MCP.
+     */
+    private function deleteClient(McpClient $client): void
+    {
+        $clientId = (string) $client->oauth_client_id;
+
+        // Sous-requête plutôt que la liste des identifiants : un client très
+        // utilisé dépasserait la limite de 2 100 paramètres de SQL Server.
         DB::transaction(function () use ($client, $clientId) {
-            $tokenIds = DB::table('oauth_access_tokens')->where('client_id', $clientId)->pluck('id')->all();
-            DB::table('oauth_access_tokens')->whereIn('id', $tokenIds)->update(['revoked' => true, 'updated_at' => now()]);
-            DB::table('oauth_refresh_tokens')->whereIn('access_token_id', $tokenIds)->update(['revoked' => true]);
+            DB::table('oauth_refresh_tokens')
+                ->whereIn('access_token_id', function ($q) use ($clientId) {
+                    $q->select('id')->from('oauth_access_tokens')->where('client_id', $clientId);
+                })
+                ->update(['revoked' => true]);
+            DB::table('oauth_access_tokens')->where('client_id', $clientId)->update(['revoked' => true, 'updated_at' => now()]);
             DB::table('oauth_clients')->where('id', $clientId)->update(['revoked' => true, 'updated_at' => now()]);
             $client->delete();
         });
-
-        $this->audit('client.reject', $clientId);
     }
 
     private function audit(string $event, string $clientId): void
@@ -129,6 +165,12 @@ class Connections extends Component
             ? McpClient::pending()->with('oauthClient')->orderByDesc('created_at')->get()
             : collect();
 
-        return view('livewire.mcp.connections', ['rows' => $rows, 'all' => $all, 'pending' => $pending]);
+        // Tous les clients approuvés, même sans jeton actif : « Supprimer » doit
+        // rester possible une fois les jetons expirés.
+        $approved = $all
+            ? McpClient::whereNotNull('approved_at')->with('oauthClient')->orderByDesc('approved_at')->get()
+            : collect();
+
+        return view('livewire.mcp.connections', ['rows' => $rows, 'all' => $all, 'pending' => $pending, 'approved' => $approved]);
     }
 }
