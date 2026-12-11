@@ -57,6 +57,7 @@ class SynchroAchatRenvoiApresEchecTest extends TestCase
             public array $store = [];
             public function exists($key) { return isset($this->store[$key]) ? 1 : 0; }
             public function set($key, $value, ...$rest) { $this->store[$key] = $value; return true; }
+            public function setnx($key, $value) { if (isset($this->store[$key])) { return 0; } $this->store[$key] = $value; return 1; }
             public function get($key) { return $this->store[$key] ?? null; }
             public function del($key) { unset($this->store[$key]); return 1; }
         };
@@ -205,5 +206,38 @@ class SynchroAchatRenvoiApresEchecTest extends TestCase
         $this->postJson('/api/v1/purchase/sms/store', $payload)->assertStatus(422);
 
         $this->assertCount(1, $this->clesHash());
+    }
+
+    public function test_un_id_different_entre_adresse_et_corps_est_refuse_sans_poser_de_cle(): void
+    {
+        $payload = $this->payload();
+
+        $this->postJson('/api/v1/purchase/sms/store?id=AUTRE-' . uniqid(), $payload)
+            ->assertStatus(400)->assertJson(['success' => false]);
+
+        $this->assertFalse(Purchase::where('reference_synchro', $payload['id'])->exists());
+        $this->assertSame([], $this->clesHash());
+    }
+
+    public function test_une_date_du_terminal_trop_ancienne_est_ramenee_a_maintenant(): void
+    {
+        $ancienne = Carbon::now()->subDays(40)->format('d/m/Y H:i');
+        $payload = $this->payload(['created_at' => $ancienne, 'updated_at' => $ancienne]);
+
+        $this->postJson('/api/v1/purchase/sms/store', $payload)->assertOk();
+
+        $purchase = Purchase::where('reference_synchro', $payload['id'])->firstOrFail();
+        $this->assertSame(Carbon::now()->format('Y-m-d'), substr((string) $purchase->getRawOriginal('created_at'), 0, 10));
+    }
+
+    public function test_une_date_du_terminal_recente_est_reprise(): void
+    {
+        $date = Carbon::now()->subDays(2)->setTime(9, 15);
+        $payload = $this->payload(['created_at' => $date->format('d/m/Y H:i'), 'updated_at' => $date->format('d/m/Y H:i')]);
+
+        $this->postJson('/api/v1/purchase/sms/store', $payload)->assertOk();
+
+        $purchase = Purchase::where('reference_synchro', $payload['id'])->firstOrFail();
+        $this->assertSame($date->format('Y-m-d H:i'), substr((string) $purchase->getRawOriginal('created_at'), 0, 16));
     }
 }

@@ -9,6 +9,8 @@ use App\Models\Purchase;
 use App\Models\Speculation;
 use App\Models\User;
 use App\Models\Year;
+use App\Services\Sealed\SealedUsage;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Mail;
@@ -51,6 +53,7 @@ class DepotVenteSynchroHorsReseauTest extends TestCase
             public array $store = [];
             public function exists($key) { return isset($this->store[$key]) ? 1 : 0; }
             public function set($key, $value, ...$rest) { $this->store[$key] = $value; return true; }
+            public function setnx($key, $value) { if (isset($this->store[$key])) { return 0; } $this->store[$key] = $value; return 1; }
             public function get($key) { return $this->store[$key] ?? null; }
             public function del($key) { unset($this->store[$key]); return 1; }
         };
@@ -103,10 +106,16 @@ class DepotVenteSynchroHorsReseauTest extends TestCase
             'latitude' => '5.3',
             'longitude' => '-4.0',
             'due_date' => now()->addMonth()->format('Y-m-d'),
-            'created_at' => '20261016 12:34:00',
-            'updated_at' => '20261016 12:34:00',
+            'created_at' => $this->ilYaDeuxJours()->format('Ymd H:i:s'),
+            'updated_at' => $this->ilYaDeuxJours()->format('Ymd H:i:s'),
             'weights' => json_encode([['code' => $this->codeScelle(), 'weight' => 62]]),
         ], $overrides);
+    }
+
+    /** Une date récente : la date du terminal n'est reprise que sur 30 jours. */
+    private function ilYaDeuxJours(): Carbon
+    {
+        return now()->subDays(2)->setTime(12, 34);
     }
 
     public function test_un_depot_vente_hors_reseau_est_enregistre_offline_a_la_date_du_terminal(): void
@@ -118,18 +127,78 @@ class DepotVenteSynchroHorsReseauTest extends TestCase
 
         $purchase = Purchase::where('reference_synchro', $payload['id'])->firstOrFail();
         $this->assertSame('OFFLINE', $purchase->origin);
-        $this->assertSame('2026-10-16 12:34', substr((string) $purchase->getRawOriginal('created_at'), 0, 16));
+        $this->assertSame($this->ilYaDeuxJours()->format('Y-m-d H:i'), substr((string) $purchase->getRawOriginal('created_at'), 0, 16));
         $this->assertTrue(Depotvente::where('purchase_id', $purchase->id)->exists());
     }
 
     public function test_la_date_du_terminal_au_format_jour_mois_annee_est_reprise(): void
     {
-        $payload = $this->payload(['created_at' => '16/10/2026 08:05:00', 'updated_at' => '16/10/2026 08:05:00']);
+        // Format réel du terminal (DateUtilities.now : dd/MM/yyyy HH:mm).
+        $date = now()->subDays(3)->setTime(8, 5);
+        $payload = $this->payload(['created_at' => $date->format('d/m/Y H:i'), 'updated_at' => $date->format('d/m/Y H:i')]);
 
         $this->postJson('/api/v1/depotvente/store', $payload)->assertOk();
 
         $purchase = Purchase::where('reference_synchro', $payload['id'])->firstOrFail();
-        $this->assertSame('2026-10-16 08:05', substr((string) $purchase->getRawOriginal('created_at'), 0, 16));
+        $this->assertSame($date->format('Y-m-d H:i'), substr((string) $purchase->getRawOriginal('created_at'), 0, 16));
+    }
+
+    public function test_une_date_de_plus_de_30_jours_est_ramenee_a_maintenant(): void
+    {
+        $ancienne = now()->subDays(40)->format('d/m/Y H:i');
+        $payload = $this->payload(['created_at' => $ancienne, 'updated_at' => $ancienne]);
+
+        $this->postJson('/api/v1/depotvente/store', $payload)->assertOk();
+
+        $purchase = Purchase::where('reference_synchro', $payload['id'])->firstOrFail();
+        $this->assertSame(now()->format('Y-m-d'), substr((string) $purchase->getRawOriginal('created_at'), 0, 10));
+    }
+
+    public function test_une_date_relative_n_est_pas_interpretee(): void
+    {
+        $payload = $this->payload(['created_at' => '-2 years', 'updated_at' => '@0']);
+
+        $this->postJson('/api/v1/depotvente/store', $payload)->assertOk();
+
+        $purchase = Purchase::where('reference_synchro', $payload['id'])->firstOrFail();
+        $this->assertSame(now()->format('Y-m-d'), substr((string) $purchase->getRawOriginal('created_at'), 0, 10));
+        $this->assertSame(now()->format('Y-m-d'), substr((string) $purchase->getRawOriginal('updated_at'), 0, 10));
+    }
+
+    public function test_un_id_different_entre_adresse_et_corps_est_refuse(): void
+    {
+        $payload = $this->payload();
+
+        $this->postJson('/api/v1/depotvente/store?id=AUTRE-' . uniqid(), $payload)
+            ->assertStatus(400)->assertJson(['success' => false]);
+
+        $this->assertFalse(Purchase::where('reference_synchro', $payload['id'])->exists());
+        $this->assertArrayNotHasKey('depotvente_request:' . $payload['id'], $this->redis->store);
+    }
+
+    public function test_un_echec_en_cours_d_ecriture_ne_laisse_rien_et_le_renvoi_passe(): void
+    {
+        $payload = $this->payload();
+
+        // Le marquage du scellé plante APRÈS l'écriture de l'en-tête et du sac.
+        $this->app->instance(SealedUsage::class, new class {
+            public function markUsed($user, string $code, $purchaseItemId = null): void
+            {
+                throw new \RuntimeException('panne simulée');
+            }
+        });
+
+        $this->postJson('/api/v1/depotvente/store', $payload)->assertStatus(500);
+
+        // Transaction annulée : ni en-tête, ni sac, ni dépôt-vente ; clé libérée.
+        $this->assertFalse(Purchase::where('reference_synchro', $payload['id'])->exists());
+        $this->assertArrayNotHasKey('depotvente_request:' . $payload['id'], $this->redis->store);
+
+        $this->app->forgetInstance(SealedUsage::class);
+        $this->postJson('/api/v1/depotvente/store', $payload)->assertOk()->assertJson(['success' => true]);
+
+        $purchase = Purchase::where('reference_synchro', $payload['id'])->firstOrFail();
+        $this->assertSame(1, Depotvente::where('purchase_id', $purchase->id)->count());
     }
 
     public function test_une_date_illisible_retombe_sur_maintenant(): void

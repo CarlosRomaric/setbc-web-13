@@ -15,7 +15,9 @@ use App\Models\Speculation;
 
 use App\Models\Depotvente;
 use App\Services\Sealed\SealedUsage;
+use App\Support\DateTerminal;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use PaneFlys\Sms\Facades\Sms;
 use App\Jobs\SendSmsJob;
@@ -248,48 +250,61 @@ class DepotventeController extends Controller
             'setbc_reference' => $reference
         ];
 
+        // L'id terminal est lu comme les filtres anti-doublon le lisent (corps de
+        // la requête d'abord) : sinon une requête « ?id=A » + corps « id=B »
+        // écrirait sous A pendant que le filtre contrôle B.
+        $referenceSynchro = $request->input('id');
+
         // Hors réseau, la date de l'achat est celle du terminal, pas celle de la
-        // synchronisation (qui peut venir des heures ou des jours plus tard).
+        // synchronisation. Elle est bornée (voir Support\DateTerminal) : un
+        // client en ligne qui se dit « OFFLINE » ne peut pas antidater l'achat.
         if ($origin === 'OFFLINE') {
-            $attributes['created_at'] = $this->parseTerminalDate($request->get('created_at'));
-            $attributes['updated_at'] = $this->parseTerminalDate($request->get('updated_at') ?: $request->get('created_at'));
+            $contexte = ['id' => $referenceSynchro, 'user_id' => $user->id];
+            $attributes['created_at'] = DateTerminal::lire($request->get('created_at'), $year, $contexte);
+            $attributes['updated_at'] = DateTerminal::lire($request->get('updated_at') ?: $request->get('created_at'), $year, $contexte);
         }
 
-        $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->get('id')], $attributes);
-        $quantity = 0;
-        $amount = 0;
-        foreach (json_decode($request->get('weights')) as $item) {
-            // Check if the code already exists in this purchase
-            $existingItem = PurchaseItem::where('purchase_id', $purchase->id)
-                ->where('code', $item->code)
-                ->first();
+        // En-tête, sacs et dépôt-vente : tout ou rien. Un échec en cours de route
+        // ne laisse plus un dépôt-vente à moitié écrit en base (que le filtre
+        // anti-doublon prendrait pour enregistré, condamnant les renvois au 429).
+        [$purchase, $quantity, $amount] = DB::transaction(function () use ($referenceSynchro, $attributes, $request, $year, $user, $farmer) {
+            $purchase = Purchase::firstOrCreate(['reference_synchro' => $referenceSynchro], $attributes);
+            $quantity = 0;
+            $amount = 0;
+            foreach (json_decode($request->get('weights')) as $item) {
+                // Check if the code already exists in this purchase
+                $existingItem = PurchaseItem::where('purchase_id', $purchase->id)
+                    ->where('code', $item->code)
+                    ->first();
 
-            if ($existingItem) {
-                // Skip this item if it already exists in the purchase
-                continue;
+                if ($existingItem) {
+                    // Skip this item if it already exists in the purchase
+                    continue;
+                }
+
+                $purchaseItem = PurchaseItem::create([
+                    'purchase_id' => $purchase->id,
+                    'code' => $item->code,
+                    'weight' => number_format((float) ($item->weight), 2, '.', ''),
+                    'amount' => $year->price * ($item->weight)
+                ]);
+
+                $this->createSealed($user, $item->code, $purchaseItem);
+
+                $quantity += $item->weight;
+                $amount += $year->price * ($item->weight);
             }
 
-            $purchaseItem = PurchaseItem::create([
-                'purchase_id' => $purchase->id,
-                'code' => $item->code,
-                'weight' => number_format((float) ($item->weight), 2, '.', ''),
-                'amount' => $year->price * ($item->weight)
+            // Un renvoi après un premier échec ne doit pas créer un 2e dépôt-vente
+            // pour le même achat.
+            Depotvente::firstOrCreate(['purchase_id' => $purchase->id], [
+                'agribusiness_id' => $user->agribusiness->id,
+                'farmer_id' => $farmer->id,
+                'due_date' => Carbon::now()->addMonth()->format('Y-m-d')
             ]);
 
-            $this->createSealed($user, $item->code, $purchaseItem);
-
-            $quantity += $item->weight;
-            $amount += $year->price * ($item->weight);
-        }
-
-
-        // Un renvoi après un premier échec ne doit pas créer un 2e dépôt-vente
-        // pour le même achat.
-        $depotvente = Depotvente::firstOrCreate(['purchase_id' => $purchase->id], [
-            'agribusiness_id' => $user->agribusiness->id,
-            'farmer_id' => $farmer->id,
-            'due_date' => Carbon::now()->addMonth()->format('Y-m-d')
-        ]);
+            return [$purchase, $quantity, $amount];
+        });
 
         try {
 
@@ -320,57 +335,6 @@ class DepotventeController extends Controller
         ], 200);
     }
 
-
-    /**
-     * Date envoyée par le terminal, lue de façon tolérante (mêmes formats que
-     * PurchaseController::parseDateFromMultipleFormats, plus le format compact
-     * « Ymd H:i:s » du terminal). Illisible ou absente : maintenant.
-     */
-    private function parseTerminalDate($dateString): Carbon
-    {
-        $date = $this->lireDateTerminal($dateString);
-
-        // Une date dans le futur (horloge du terminal déréglée ou saisie forcée)
-        // est ramenée à maintenant.
-        return $date->greaterThan(Carbon::now()) ? Carbon::now() : $date;
-    }
-
-    private function lireDateTerminal($dateString): Carbon
-    {
-        if (! is_string($dateString) || trim($dateString) === '') {
-            return Carbon::now();
-        }
-
-        $dateString = trim($dateString);
-        $formats = [
-            'd/m/Y H:i:s',
-            'd-m-Y H:i:s',
-            'Y-m-d H:i:s',
-            'Ymd H:i:s',
-            'd/m/Y H:i',
-            'd-m-Y H:i',
-            'Y-m-d H:i',
-            'Ymd H:i',
-        ];
-
-        foreach ($formats as $format) {
-            try {
-                $date = Carbon::createFromFormat($format, $dateString);
-                if ($date !== false) {
-                    return $date;
-                }
-            } catch (\Exception $e) {
-                continue;
-            }
-        }
-
-        try {
-            return Carbon::parse($dateString);
-        } catch (\Exception $e) {
-            Log::warning('Dépôt-vente : date du terminal illisible, remplacée par maintenant.');
-            return Carbon::now();
-        }
-    }
 
     private function createSealed($user, $code, $purchaseItem)
     {

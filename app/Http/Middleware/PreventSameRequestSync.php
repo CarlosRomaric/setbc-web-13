@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Redis;
 use App\Models\User;
 use App\Models\Farmer;
 use App\Models\Purchase;
+use App\Support\IdTerminal;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 
@@ -28,20 +29,29 @@ class PreventSameRequestSync
         $randomNumber = mt_rand(1, 99) / 100;
         usleep($randomNumber * 100000);
 
+        // Un id dans l'adresse différent de celui du corps : requête forgée. Le
+        // contrôleur et ce filtre doivent parler du MÊME achat, sinon la clé
+        // pourrait être libérée en contrôlant un id pendant que l'achat (et son
+        // virement) s'écrit sous l'autre.
+        if (IdTerminal::estAmbigu($request)) {
+            return IdTerminal::refus();
+        }
+
         // Generate CRC32 hash from request
         $hash = $this->generateCrc32Hash($request);
         // Log::info("Generated hash: " . $hash);
 
-        // Check if hash exists in Redis
         $redisKey = "hash:" . $hash;
-        // Vrai seulement si c'est cette requête qui pose la clé : quand on laisse
-        // passer une mise à jour alors que la clé existait, on ne la retire jamais.
-        $clePoseeParCetteRequete = true;
-        if (Redis::exists($redisKey)) {
-            $clePoseeParCetteRequete = false;
 
+        // Vérifier et poser la clé en UNE commande atomique (SETNX) : avec
+        // « exists » puis « set », deux envois identiques simultanés voyaient tous
+        // deux la clé absente et passaient. Vrai seulement si c'est cette requête
+        // qui pose la clé : quand on laisse passer une mise à jour alors que la clé
+        // existait, on ne la retire jamais.
+        $clePoseeParCetteRequete = (bool) Redis::setnx($redisKey, 'processed');
+        if (! $clePoseeParCetteRequete) {
             // Log::info("Hash already exists in Redis: " . $hash);
-            
+
             // Check if this is a PAYEE purchase with no items that should be allowed to pass
             $shouldAllowUpdate = $this->shouldAllowPurchaseUpdate($request)
                 || $this->isAbandonedPurchase($request);
@@ -53,10 +63,6 @@ class PreventSameRequestSync
                 return response()->json(['error' => 'Too Many Requests'], 429);
             }
         }
-
-        // Store hash in Redis without expiration
-        Redis::set($redisKey, 'processed');
-        // Log::info("Hash stored in Redis: " . $hash);
 
         $userId = $request->input('user_id');
         // Log::info("user id is::::");

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Redis;
 use App\Models\User;
 use App\Models\Farmer;
 use App\Models\Purchase;
+use App\Support\IdTerminal;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 
@@ -28,20 +29,25 @@ class PreventSameRequestDepotVente
         $randomNumber = mt_rand(1, 99) / 100;
         usleep($randomNumber * 100000);
 
+        // Un id dans l'adresse différent de celui du corps : requête forgée (voir
+        // Support\IdTerminal). Le contrôleur et ce filtre lisent tous deux
+        // input('id') ; on refuse ce qui pourrait les faire diverger.
+        if (IdTerminal::estAmbigu($request)) {
+            return IdTerminal::refus();
+        }
+
         // Get the ID from the request
         $requestId = $request->input('id');
 
-        // Check if ID exists in Redis
+        // Vérifier et poser la clé en UNE commande atomique (SETNX) : avec
+        // « exists » puis « set », deux envois identiques simultanés voyaient tous
+        // deux la clé absente et passaient.
         $redisKey = "depotvente_request:" . $requestId;
-        if (Redis::exists($redisKey)) {
+        if (! Redis::setnx($redisKey, 'processed')) {
             // Log::info("Request ID already exists in Redis: " . $requestId);
             $this->sendEmail($request);
             return response()->json(['error' => 'Too Many Requests'], 429);
         }
-
-        // Store ID in Redis without expiration
-        Redis::set($redisKey, 'processed');
-        // Log::info("Request ID stored in Redis: " . $requestId);
 
         $userId = auth()->user()->id;
         $farmerId = $request->input('farmer_id');
