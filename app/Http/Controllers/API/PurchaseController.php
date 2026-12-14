@@ -44,7 +44,7 @@ use App\Support\InteroperabiliteAccess;
 class PurchaseController extends Controller
 {
     /** Poids cumulé maximum (kg) des lignes d'achat d'un même scellé, demi-sacs compris. */
-    public const POIDS_MAX_PAR_SCELLE = 110;
+    public const POIDS_MAX_PAR_SCELLE = 91;
 
     /**
      *
