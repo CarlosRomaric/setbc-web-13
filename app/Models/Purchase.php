@@ -3,11 +3,47 @@
 namespace App\Models;
 
 use App\Actions\GetSelectedYear;
+use Carbon\Carbon;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class Purchase extends Model
 {
+    /**
+     * ========================================================================
+     *  date_paiement S'ÉCRIT DANS LE FORMAT DU MOTEUR CONNECTÉ
+     * ========================================================================
+     *
+     * La colonne est un DATETIME. Les deux moteurs ne lisent pas les mêmes
+     * chaînes :
+     *  - MySQL refuse « 20261214 10:0:0 » (l'ancien format 'Ymd H:0:0') :
+     *    erreur 500 sur toute machine de dev et dans les tests ;
+     *  - SQL Server (production) lit « 2026-12-14 ... » selon la LANGUE de la
+     *    session : en français, AAAA-JJ-MM. Un jour > 12 échoue, un jour <= 12
+     *    est inversé SANS ERREUR. Seul le format compact « Ymd » est lu pareil
+     *    dans toutes les langues.
+     *
+     * On formate donc selon le pilote réellement connecté, pas selon le nom de
+     * la connexion. Accepte un Carbon, une chaîne lisible ou null. La valeur est
+     * conservée telle quelle (pas de troncature) : c'est l'appelant qui décide de
+     * startOfHour().
+     */
+    public function setDatePaiementAttribute($value): void
+    {
+        if ($value === null || $value === '') {
+            $this->attributes['date_paiement'] = null;
+
+            return;
+        }
+
+        $date = $value instanceof DateTimeInterface ? Carbon::instance($value) : Carbon::parse($value);
+
+        $this->attributes['date_paiement'] = $date->format(
+            $this->getConnection()->getDriverName() === 'sqlsrv' ? 'Ymd H:i:s' : 'Y-m-d H:i:s'
+        );
+    }
+
     /**
      * Le canal de paiement, tel que le mobile nous le nomme (colonne gateway).
      *
