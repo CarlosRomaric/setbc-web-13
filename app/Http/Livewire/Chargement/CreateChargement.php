@@ -13,6 +13,7 @@ use App\Services\Chargement\NouveauChargement;
 use Livewire\WithFileUploads;
 use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
+use App\Support\QuantiteACharger;
 use Carbon\Carbon;
 
 class CreateChargement extends ModalComponent
@@ -49,7 +50,7 @@ class CreateChargement extends ModalComponent
     // ];
 
     protected $rules = [
-        'chargement.quantity' => 'required|numeric|min:0.1',
+        'chargement.quantity' => QuantiteACharger::REGLE,
         'speculation' => 'required',
         'storage_id' => 'required',
         'certification' => ' required'
@@ -57,6 +58,11 @@ class CreateChargement extends ModalComponent
         //'date'=>'required|date',
     ];
 
+
+    protected function messages()
+    {
+        return QuantiteACharger::messages('chargement.quantity');
+    }
 
     public function mount()
     {

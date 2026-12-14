@@ -71,11 +71,11 @@
                         <input
                         class="appearance-none block w-full bg-gray-100 text-gray-700 rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="chargement.quantity"  type="number" step="0.1" min="0.1"
+                        wire:model.lazy="chargement.quantity"  type="number" step="1" min="1" inputmode="numeric"
                         placeholder="">
 
                     @error('chargement.quantity')
-                    <p class="text-red-500 text-sm">Le champ quantité à charger est obligatoire</p>
+                    <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
 

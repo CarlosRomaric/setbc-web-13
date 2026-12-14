@@ -344,7 +344,11 @@ class ConstituerDepuisAchats extends Component
             return;
         }
 
-        $this->quantity = round(array_sum(array_column($this->sacs(), 'poids')), 2);
+        // Kilos entiers (QuantiteACharger) : arrondi au kilo, 1 kg au moins.
+        // L'écart d'arrondi (0,5 kg au plus) reste dans la tolérance de ±10 %
+        // dès 5 kg ; en dessous (ex. 3,4 kg), aucun entier ne passe : le
+        // chargement de quelques kilos se fait alors par le scan.
+        $this->quantity = max(1, (int) round(array_sum(array_column($this->sacs(), 'poids'))));
         $this->enregistrer($this->sacs());
     }
 
