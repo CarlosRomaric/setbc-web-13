@@ -124,7 +124,8 @@ class EnvoiDemandePush
                     'recto' => $stockage.$demande->picture_front_identity_document_manager,
                     'verso' => $stockage.$demande->picture_back_identity_document_manager,
                 ],
-            ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                // UTF-8 invalide remplacé plutôt qu'un json_encode à false.
+            ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
             'photoProfil' => $stockage.$demande->portrait_photo_manager,
             'fullName' => $demande->managerfistname.' '.$demande->managerlastname,
             'lastname' => (string) $demande->managerlastname,

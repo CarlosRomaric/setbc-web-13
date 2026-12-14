@@ -145,6 +145,43 @@ class CccDemandeImporterTest extends TestCase
         $this->assertSame('307', (string) $demande->producers_number);
     }
 
+    /** La reprise CCC passe par EnvoiDemandePush : photoPieceIdentite part en String (DTO PUSH). */
+    public function test_la_reprise_envoie_a_push_photo_piece_identite_en_chaine(): void
+    {
+        config(['panelys-push.host' => 'https://push.test']);
+        $this->app->bind(\App\Services\Signup\EnvoiDemandePush::class, function () {
+            return new class extends \App\Services\Signup\EnvoiDemandePush {
+                protected function jeton()
+                {
+                    return 'jeton-de-test';
+                }
+            };
+        });
+        \Illuminate\Support\Facades\Http::fake([
+            'https://push.test/api/initCoopCreation' => \Illuminate\Support\Facades\Http::response(['status' => true]),
+        ]);
+
+        $this->coopAgreee();
+        $this->assertSame(['SC070965'], $this->importer()['creees']);
+
+        \Illuminate\Support\Facades\Http::assertSent(function (\Illuminate\Http\Client\Request $request) {
+            if ($request->url() !== 'https://push.test/api/initCoopCreation') {
+                return false;
+            }
+            $corps = json_decode($request->body(), true);
+            $this->assertCount(23, $corps);
+            foreach ($corps as $cle => $valeur) {
+                $this->assertIsString($valeur, "Champ {$cle} non String");
+            }
+            $piece = json_decode($corps['photoPieceIdentite'], true);
+            $this->assertSame(JSON_ERROR_NONE, json_last_error());
+            $this->assertSame(['pca', 'gerant'], array_keys($piece));
+
+            return $corps['matriculeCooperative'] === 'SC070965'
+                && strpos($piece['gerant']['recto'], url('/storage').'/') === 0;
+        });
+    }
+
     /** Le nom et les prénoms du PCA viennent d'un champ unique, découpé. */
     public function test_le_representant_est_decoupe_en_nom_et_prenoms(): void
     {
