@@ -105,7 +105,9 @@ class EnvoiDemandePushTest extends TestCase
                 && $corps['matriculeCooperative'] === 'SC061320'
                 && $corps['contactDelegue'] === '0500000002'
                 && $corps['cityDelegue'] === ''
-                && $corps['photoPieceIdentite']['gerant']['verso'] === url('/storage').'/gerant/verso.jpg';
+                // CreateCoopDTO.photoPieceIdentite est un String côté PUSH.
+                && is_string($corps['photoPieceIdentite'])
+                && json_decode($corps['photoPieceIdentite'], true)['gerant']['verso'] === url('/storage').'/gerant/verso.jpg';
         });
     }
 

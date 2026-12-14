@@ -29,8 +29,9 @@ use Illuminate\Support\Facades\Log;
  *   - l'action Nova construisait un tableau PHP (JSON correct), mais annonçait
  *     « Replay réussi » dès que Panelys répondait quoi que ce soit, refus compris.
  *
- * Le corps envoyé est désormais celui de l'action Nova : c'est le format que
- * Panelys accepte (les relances Nova ont abouti à des créations de coopérative).
+ * Le corps envoyé suit le DTO PUSH CreateCoopDTO : 23 champs, tous des String.
+ * photoPieceIdentite en fait partie : l'objet pca/gerant part donc sérialisé en
+ * chaîne JSON (comme dans le formulaire historique), pas en objet.
  *
  * ----------------------------------------------------------------------------
  *  CE QUE LA CLASSE GARANTIT
@@ -111,7 +112,10 @@ class EnvoiDemandePush
             'email' => (string) $demande->email,
             'photoCommercialRegister' => $stockage.$demande->photo_commercial_register,
             'photoDFE' => $stockage.$demande->photo_dfe,
-            'photoPieceIdentite' => [
+            // Le DTO PUSH (CreateCoopDTO) déclare ce champ en String : l'objet
+            // pca/gerant est donc envoyé sérialisé en chaîne JSON, comme le
+            // faisait le formulaire historique. Un objet JSON serait refusé.
+            'photoPieceIdentite' => json_encode([
                 'pca' => [
                     'recto' => $stockage.$demande->picture_front_identity_document_pca,
                     'verso' => $stockage.$demande->picture_back_identity_document_pca,
@@ -120,7 +124,7 @@ class EnvoiDemandePush
                     'recto' => $stockage.$demande->picture_front_identity_document_manager,
                     'verso' => $stockage.$demande->picture_back_identity_document_manager,
                 ],
-            ],
+            ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
             'photoProfil' => $stockage.$demande->portrait_photo_manager,
             'fullName' => $demande->managerfistname.' '.$demande->managerlastname,
             'lastname' => (string) $demande->managerlastname,
