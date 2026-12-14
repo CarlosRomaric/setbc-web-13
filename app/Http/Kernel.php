@@ -92,6 +92,31 @@ class Kernel extends HttpKernel
 
     ];
 
+    /**
+     * Ordre imposé aux middlewares d'une route, quel que soit l'ordre déclaré.
+     *
+     * ⚠️ La liste de Laravel ne nomme que Illuminate\…\EncryptCookies, pas notre
+     * sous-classe : rien n'empêchait alors StartSession de passer DEVANT le
+     * déchiffrement des cookies. C'est arrivé sur /oauth/* quand throttle:oauth a
+     * été mis devant le groupe web (lot 4 du pentest, d54253ce) : cookie de
+     * session lu et écrit en clair, utilisateur vu comme déconnecté, url.intended
+     * perdu, et la connexion de Claude (MCP) finissait au tableau de bord au lieu
+     * de l'écran de consentement (constaté le 14/12/2026).
+     */
+    protected $middlewarePriority = [
+        \App\Http\Middleware\EncryptCookies::class,
+        \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+        \Illuminate\Cookie\Middleware\EncryptCookies::class,
+        \Illuminate\Session\Middleware\StartSession::class,
+        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+        \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+        \Illuminate\Routing\Middleware\ThrottleRequests::class,
+        \Illuminate\Routing\Middleware\ThrottleRequestsWithRedis::class,
+        \Illuminate\Session\Middleware\AuthenticateSession::class,
+        \Illuminate\Routing\Middleware\SubstituteBindings::class,
+        \Illuminate\Auth\Middleware\Authorize::class,
+    ];
+
     protected function schedule(Schedule $schedule): void
     {
         $schedule->command('telescope:prune --hours=48')->daily();

@@ -1594,6 +1594,16 @@ class PurchaseController extends Controller
      */
     public function storeVerified(PurchaseVerificationRequest $request)
     {
+        // Coupée par défaut (12/12/2026) : voir config/chargement.php. Même
+        // réponse qu'avant, pour que le mobile ne relance pas l'envoi.
+        if (!config('chargement.verification_achats_active')) {
+            return response()->json([
+                'success' => true,
+                'message' => 'verification successfully created.',
+                'data' => []
+            ], 200);
+        }
+
         app(SealedFormatPolicy::class)->assertItems($request->get('items'), $request->user()->agribusiness);
 
         $data = $request->all();

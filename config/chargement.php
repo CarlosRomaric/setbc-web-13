@@ -73,4 +73,21 @@ return [
         'EXERCITATION INVENTO', // ALYSSA BRIDGES — en majuscules : coopOuverte() compare strtoupper(reference)
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Vérification des sacs par le magasinier (POST purchase/store-verified)
+    |--------------------------------------------------------------------------
+    |
+    | ⚠️ COUPÉE PAR DÉFAUT DEPUIS LE 12/12/2026. Le mobile renvoie le
+    | chargement entier à chaque passage : 14 743 jobs (5,8 M de sacs)
+    | s'étaient accumulés depuis le 29/11 sans que personne ne s'en aperçoive.
+    | Coupée, l'API répond 200 comme avant mais ne met plus rien en file ;
+    | verified_purchases n'est plus alimentée (stock « vérifié », Nova, filtre
+    | facultatif du chargement). Rien n'en dépend pour charger un sac.
+    | Pour rétablir : PURCHASE_VERIFICATION_ENABLED=true puis config:cache.
+    |
+    */
+
+    'verification_achats_active' => env('PURCHASE_VERIFICATION_ENABLED', false),
+
 ];
