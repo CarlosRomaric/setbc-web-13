@@ -1099,7 +1099,7 @@ class PurchaseController extends Controller
         if ($amountPush == 0) {
             Purchase::find($purchase->id)->update([
                 'status' => 'PAYE',
-                'date_paiement' => Carbon::now()->format('Ymd H:0:0'),
+                'date_paiement' => Carbon::now()->startOfHour(), // formaté par Purchase::setDatePaiementAttribute (MySQL et SQL Server)
                 'updated_at' => Carbon::now()->format('Ymd H:i')
             ]);
             return;
@@ -1126,7 +1126,7 @@ class PurchaseController extends Controller
                 Purchase::find($purchase->id)->update([
                     'reference' => $purchaseSms->reference_panelys,
                     'status' => 'PAYE',
-                    'date_paiement' => Carbon::now()->format('Ymd H:0:0'),
+                    'date_paiement' => Carbon::now()->startOfHour(), // formaté par Purchase::setDatePaiementAttribute (MySQL et SQL Server)
                     'updated_at' => Carbon::now()->format('Ymd H:i:s'),
 
                 ]);
@@ -1158,7 +1158,7 @@ class PurchaseController extends Controller
                 Purchase::find($purchase->id)->update([
                     'reference' => $reference,
                     'status' => 'PAYE',
-                    'date_paiement' => Carbon::now()->format('Ymd H:0:0'),
+                    'date_paiement' => Carbon::now()->startOfHour(), // formaté par Purchase::setDatePaiementAttribute (MySQL et SQL Server)
                     'updated_at' => Carbon::now()->format('Ymd H:i:s')
                 ]);
 
