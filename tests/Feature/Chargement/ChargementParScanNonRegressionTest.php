@@ -116,10 +116,10 @@ class ChargementParScanNonRegressionTest extends TestCase
         $this->assertSame(['07242500000412'], array_map('strval', array_keys($proposes)));
     }
 
-    public function test_un_demi_sac_sur_deux_achats_sous_110_kg_est_accepte(): void
+    public function test_un_demi_sac_sur_deux_achats_sous_91_kg_est_accepte(): void
     {
-        $this->acheter($this->delegueA, ['07242500000421' => 50]);
-        $this->acheter($this->delegueA, ['07242500000421' => 55]);
+        $this->acheter($this->delegueA, ['07242500000421' => 40]);
+        $this->acheter($this->delegueA, ['07242500000421' => 45]);
         $aScanner = $this->chargementScanne([], 'En attente');
 
         $reponse = $this->scanner($this->compte('MAGASINIER', $this->coop), $aScanner, '07242500000421');
@@ -146,7 +146,7 @@ class ChargementParScanNonRegressionTest extends TestCase
         $this->assertSame(1, ChargementItem::where('chargement_id', $aScanner->id)->count());
     }
 
-    public function test_un_scelle_sur_plusieurs_achats_au_dela_de_110_kg_est_rejete(): void
+    public function test_un_scelle_sur_plusieurs_achats_au_dela_de_91_kg_est_rejete(): void
     {
         $this->acheter($this->delegueA, ['07242500000431' => 60]);
         $this->acheter($this->delegueA, ['07242500000431' => 62]);
@@ -161,15 +161,27 @@ class ChargementParScanNonRegressionTest extends TestCase
         $this->assertSame('En attente', $aScanner->fresh()->status);
     }
 
-    public function test_un_scelle_unique_au_dela_de_110_kg_est_rejete(): void
+    public function test_un_scelle_unique_au_dela_de_91_kg_est_rejete(): void
     {
-        $this->acheter($this->delegueA, ['07242500000441' => 115]);
+        $this->acheter($this->delegueA, ['07242500000441' => 91.01]);
         $aScanner = $this->chargementScanne([], 'En attente');
 
         $reponse = $this->scanner($this->compte('MAGASINIER', $this->coop), $aScanner, '07242500000441');
 
         $this->assertSame(400, $reponse->getStatusCode());
-        $this->assertStringContainsString('dépasse 110 kg', $reponse->getData(true)['message']);
+        $this->assertStringContainsString('dépasse 91 kg', $reponse->getData(true)['message']);
+    }
+
+    /** La limite est inclusive : un sac de 91 kg pile passe. */
+    public function test_un_scelle_de_91_kg_pile_est_accepte(): void
+    {
+        $this->acheter($this->delegueA, ['07242500000461' => 91]);
+        $aScanner = $this->chargementScanne([], 'En attente');
+
+        $reponse = $this->scanner($this->compte('MAGASINIER', $this->coop), $aScanner, '07242500000461');
+
+        $this->assertSame(200, $reponse->getStatusCode());
+        $this->assertSame(['07242500000461'], $this->codesDuChargement($aScanner));
     }
 
     private function scanner($magasinier, Chargement $chargement, string $code)
