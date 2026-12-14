@@ -37,6 +37,7 @@ use App\Services\Push\PushPaymentSwitch;
 use App\Http\Requests\API\PurchaseVerificationRequest;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\DuplicateSealedMail;
+use App\Support\DateTerminal;
 use App\Support\Interblocage;
 use App\Support\InteroperabiliteAccess;
 
@@ -270,7 +271,7 @@ class PurchaseController extends Controller
         // Un en-tête SANS sacs n'est pas un achat effectué : c'est une requête morte
         // en route (voir PreventSameRequestSync::isAbandonedPurchase). On le laisse
         // compléter : firstOrCreate plus bas reprend cet en-tête et y ajoute les sacs.
-        if (Purchase::where('reference_synchro', '=', $request->get('id'))->whereHas('purchaseItems')->exists()) {
+        if (Purchase::where('reference_synchro', '=', $request->input('id'))->whereHas('purchaseItems')->exists()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Le paiement de la pesée a bien été effectué.',
@@ -400,7 +401,7 @@ class PurchaseController extends Controller
         $totalAmountPurchase = $request->get('total_amount_purchase');
         $cashAmountSent = $request->filled('amount_cash') ? $request->get('amount_cash') : null;
 
-        $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->get('id')], [
+        $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->input('id')], [
             'reference' => $reference,
             //'farmer_id' => $request->get('farmer_id'),
             'farmer_id' => $farmer->id,
@@ -826,43 +827,6 @@ class PurchaseController extends Controller
     }
 
     /**
-     * Parse date from multiple possible formats
-     *
-     * @param string $dateString
-     * @return Carbon
-     */
-    private function parseDateFromMultipleFormats($dateString)
-    {
-        $formats = [
-            'd/m/Y H:i:s',
-            'd\/m\/Y H:i:s',
-            'd-m-Y H:i:s',
-            'Y-m-d H:i:s',
-            'd/m/Y H:i',
-            'd\/m\/Y H:i',
-            'd-m-Y H:i',
-            'Y-m-d H:i'
-        ];
-
-        foreach ($formats as $format) {
-            try {
-                return Carbon::createFromFormat($format, $dateString);
-            } catch (\Exception $e) {
-                continue;
-            }
-        }
-
-        // If no format matches, try Carbon's parse method as fallback
-        try {
-            return Carbon::parse($dateString);
-        } catch (\Exception $e) {
-            // If all fails, return current time
-            Log::error('Unable to parse date: ' . $dateString);
-            return Carbon::now();
-        }
-    }
-
-    /**
      * @param Request $request
      * @return JsonResponse
      * @throws Exception
@@ -888,10 +852,12 @@ class PurchaseController extends Controller
             // Refusé à la synchro pour la limite : créé à son achat (voir store()).
             $farmer = $retenu;
         } else {
+            // 404 et non 200 : sur un 200, le terminal croit l'achat envoyé et
+            // l'efface. Sur un 4xx (hors 429) il le garde pour le renvoyer.
             return response()->json([
                 'success' => false,
                 'message' => 'Ce producteur n\'existe pas',
-            ]);
+            ], 404);
         }
 
         $farmer = PurchaseFarmerResolver::resolve($farmer);
@@ -930,7 +896,11 @@ class PurchaseController extends Controller
                 'message' => 'Aucune année active trouvée pour la spéculation ' . $speculation->speculation_name . '.',
             ], 400);
         }
-        $checkPurchase = Purchase::where('reference_synchro', '=', $request->get('id'))->first();
+        // Dates du terminal bornées (voir Support\DateTerminal) : un achat ne peut
+        // être ni antidaté avant la campagne ou de plus de 30 jours, ni postdaté.
+        $contexteDate = ['id' => $request->input('id'), 'user_id' => $user->id];
+
+        $checkPurchase = Purchase::where('reference_synchro', '=', $request->input('id'))->first();
         if (!is_null($checkPurchase)) {
             // Vérifier si l'achat est lié au bon producteur
             if ($checkPurchase->farmer_id != $farmer->id) {
@@ -970,7 +940,7 @@ class PurchaseController extends Controller
                         'type' => $request->get('type'),
                         'certifications' => $request->get('certifications'),
                         'setbc_reference' => $reference,
-                        'updated_at' => Carbon::createFromFormat('Ymd H:i:s', $request->get('updated_at')),
+                        'updated_at' => DateTerminal::lire($request->get('updated_at'), $year, $contexteDate),
                     ]);
 
                     return response()->json([
@@ -1019,7 +989,7 @@ class PurchaseController extends Controller
                         'type' => $request->get('type'),
                         'certifications' => $request->get('certifications'),
                         'setbc_reference' => $reference,
-                        'updated_at' => $this->parseDateFromMultipleFormats($request->get('updated_at')),
+                        'updated_at' => DateTerminal::lire($request->get('updated_at'), $year, $contexteDate),
                     ]);
 
                     return response()->json([
@@ -1048,9 +1018,9 @@ class PurchaseController extends Controller
             ], 400);
         }
 
-        $purchaseSms = PurchaseSms::where('reference', '=', $request->get('id'))->first();
+        $purchaseSms = PurchaseSms::where('reference', '=', $request->input('id'))->first();
 
-        $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->get('id')], [
+        $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->input('id')], [
             'reference' => (!is_null($purchaseSms) && $purchaseSms->reference_panelys) ? $purchaseSms->reference_panelys : $reference,
             'farmer_id' => $farmer->id,
             'user_id' => $user->id,
@@ -1061,8 +1031,8 @@ class PurchaseController extends Controller
             'type' => $request->get('type'),
             'year_id' => $year->id,
             'certifications' => $request->get('certifications'),
-            'created_at' => $this->parseDateFromMultipleFormats($request->get('created_at')),
-            'updated_at' => $this->parseDateFromMultipleFormats($request->get('updated_at')),
+            'created_at' => DateTerminal::lire($request->get('created_at'), $year, $contexteDate),
+            'updated_at' => DateTerminal::lire($request->get('updated_at'), $year, $contexteDate),
             'setbc_reference' => $reference
         ]);
 
@@ -1135,15 +1105,38 @@ class PurchaseController extends Controller
             return;
         }
 
-        $purchaseSms = PurchaseSms::where('reference', '=', $reference)->first();
+        /**
+         * ⚠️ LE PAIEMENT SMS SE CHERCHE PAR L'ID DU TERMINAL, PAS PAR $reference.
+         *
+         * Le SMS du terminal (« numéro|id,téléphone,montant,... ») enregistre
+         * purchase_sms sous l'id terminal — c'est aussi la clé que relit la
+         * relance (PaiementController, reference = purchases.reference_synchro).
+         * On cherchait ici sous $reference, la référence que storeFromSms VIENT
+         * de générer : introuvable par construction. Un achat déjà payé par SMS
+         * repartait donc en virement Push à la synchro : double débit du délégué.
+         *
+         * On garde la recherche sous $reference pour les lignes écrites par
+         * l'ancien code (échecs de virement enregistrés sous cette référence).
+         */
+        $referenceSynchro = (string) $request->input('id');
+        $purchaseSms = PurchaseSms::whereIn('reference', array_filter([$referenceSynchro, $reference]))->first();
         if ($purchaseSms) {
-            PurchaseSms::where('reference', '=', $reference)->update(['purchase_id' => $purchase->id]);
+            PurchaseSms::where('id', $purchaseSms->id)->update(['purchase_id' => $purchase->id]);
             if ($purchaseSms->reference_panelys && $purchaseSms->status == 'PAYE') {
                 Purchase::find($purchase->id)->update([
+                    'reference' => $purchaseSms->reference_panelys,
                     'status' => 'PAYE',
                     'date_paiement' => Carbon::now()->format('Ymd H:0:0'),
                     'updated_at' => Carbon::now()->format('Ymd H:i:s'),
 
+                ]);
+            } else {
+                // Paiement SMS connu mais pas confirmé : on ne vire RIEN (le SMS a
+                // pu débiter le délégué) et on laisse la main au support.
+                Log::warning('Synchro offline : paiement SMS non confirmé, aucun virement Push lancé.', [
+                    'id' => $referenceSynchro,
+                    'purchase_id' => $purchase->id,
+                    'user_id' => $user->id,
                 ]);
             }
         } elseif (PushPaymentSwitch::isDisabled()) {
@@ -1208,8 +1201,11 @@ class PurchaseController extends Controller
                 // quantity, user_id et year_id sont NOT NULL dans purchase_sms :
                 // sans eux l'insertion levait une erreur APRÈS l'écriture de
                 // paiement_failed, et l'achat restait au statut NULL (500 au mobile).
+                // Sous l'id terminal : c'est sous cette clé que la relance
+                // (PaiementController) met la ligne à PAYE une fois le virement
+                // repassé. Sous $reference, elle restait EN ATTENTE pour toujours.
                 PurchaseSms::create([
-                    'reference' => $reference,
+                    'reference' => $referenceSynchro !== '' ? $referenceSynchro : $reference,
                     'purchase_id' => $purchase->id,
                     'status' => 'EN ATTENTE',
                     'amount_push' => $amountPush,
