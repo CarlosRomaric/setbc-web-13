@@ -11,6 +11,7 @@ use App\Models\Storage;
 use App\Models\User;
 use App\Services\Sealed\SealedUsage;
 use App\Support\ChargementDepuisAchatsAccess;
+use App\Support\QuantiteACharger;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Cache\LockProvider;
@@ -249,13 +250,11 @@ class ConstitutionDepuisAchats
             'speculation_id' => 'required|exists:speculations,id',
             'certification_id' => 'required|exists:certifications,id',
             'storage_id' => 'required',
-            'quantity' => 'required|numeric|min:0.1',
-        ], [
+            'quantity' => QuantiteACharger::REGLE,
+        ], QuantiteACharger::messages('quantity') + [
             'speculation_id.required' => 'Veuillez sélectionner un produit.',
             'certification_id.required' => 'Veuillez sélectionner une certification.',
             'storage_id.required' => 'Veuillez sélectionner un magasin pour ce chargement.',
-            'quantity.required' => 'Le champ quantité à charger est obligatoire.',
-            'quantity.min' => 'La quantité à charger doit être positive.',
         ])->validate();
 
         if (! Certification::whereKey($donnees['certification_id'])->where('speculation_id', $donnees['speculation_id'])->exists()) {

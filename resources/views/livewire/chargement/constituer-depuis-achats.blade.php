@@ -71,7 +71,7 @@
                 </div>
                 <div>
                     <label class="{{ $etiquette }}" for="quantity">Quantité à charger (KG)</label>
-                    <input id="quantity" wire:model.lazy="quantity" type="number" step="0.1" min="0.1" class="{{ $champ }}">
+                    <input id="quantity" wire:model.lazy="quantity" type="number" step="1" min="1" inputmode="numeric" class="{{ $champ }}">
                     @error('quantity') <p class="text-red-500 text-sm">{{ $message }}</p> @enderror
                     @if($resume['sacs'] > 0)
                         <button type="button" wire:click="utiliserLePoidsSelectionne" class="mt-1 text-xs underline" style="color: #678635;">

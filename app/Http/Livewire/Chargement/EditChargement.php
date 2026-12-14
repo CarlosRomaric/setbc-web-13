@@ -12,6 +12,7 @@ use App\Jobs\SendSmsJob;
 use Illuminate\Support\Facades\DB;
 use LivewireUI\Modal\ModalComponent;
 use Illuminate\Support\Facades\Session;
+use App\Support\QuantiteACharger;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 
 class EditChargement extends ModalComponent
@@ -35,11 +36,16 @@ class EditChargement extends ModalComponent
 
     protected $rules = [
         'chargement.user_id' => 'required|exists:users,id',
-        'chargement.quantity' => 'required|numeric|min:0.1',
+        'chargement.quantity' => QuantiteACharger::REGLE,
         // 'chargement.load_quantity' => 'required|numeric|min:0.1',
         'chargement.date' => 'required|date',
         'storage_id' => 'required|array',
     ];
+
+    protected function messages()
+    {
+        return QuantiteACharger::messages('chargement.quantity');
+    }
 
     public function mount(Chargement $chargement)
     {
