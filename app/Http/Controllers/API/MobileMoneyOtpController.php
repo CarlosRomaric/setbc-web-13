@@ -312,7 +312,16 @@ class MobileMoneyOtpController extends Controller
      * D'où DEUX conditions, pas une :
      *
      *   1. le réglage otp.expose_code (OTP_EXPOSE_CODE dans le .env) ;
-     *   2. un environnement qui n'est PAS la production.
+     *   2. un environnement qui n'est PAS la production — OU un serveur dont
+     *      l'APP_URL figure dans RECETTE_HOSTS.
+     *
+     * Pourquoi l'exception RECETTE_HOSTS : le serveur de QA (qaccc) tourne avec
+     * APP_ENV=production, et changer APP_ENV y modifierait d'autres
+     * comportements (Telescope, Horizon, e-mails…). La liste est écrite ICI, dans
+     * le code, et non dans le .env : pour l'étendre il faut un commit, pas une
+     * ligne de configuration. On lit l'APP_URL de la configuration, jamais l'hôte
+     * de la requête : l'en-tête Host est fourni par le client, qui pourrait
+     * envoyer « qaccc.setbc.ci » à la production.
      *
      * La seconde ne se contourne pas par un .env. Poser OTP_EXPOSE_CODE=true sur
      * le serveur de production — par erreur, par copie d'un .env de QA — ne
@@ -330,11 +339,28 @@ class MobileMoneyOtpController extends Controller
             'attempts_left' => (int) config('otp.max_attempts'),
         ];
 
-        if (config('otp.expose_code') && ! app()->environment('production')) {
+        if (config('otp.expose_code') && $this->exposureAllowedHere()) {
             $payload['otp_code'] = $sent->plainCode;
         }
 
         return $payload;
+    }
+
+    /**
+     * Serveurs de recette où le code peut sortir même avec APP_ENV=production.
+     * Ne JAMAIS y ajouter un hôte de production (setbc.ci, prodccc…).
+     */
+    private const RECETTE_HOSTS = ['qaccc.setbc.ci'];
+
+    private function exposureAllowedHere(): bool
+    {
+        if (! app()->environment('production')) {
+            return true;
+        }
+
+        $host = strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
+
+        return in_array($host, self::RECETTE_HOSTS, true);
     }
 
     private function isoDate(OtpVerification $otp): string

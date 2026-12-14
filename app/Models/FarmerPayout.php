@@ -37,6 +37,9 @@ class FarmerPayout extends Model
     const GATEWAY_MOBILE_MONEY = 'MOBILE MONEY';
     const GATEWAY_WAVE = 'WAVE';
 
+    /** Réponse de la relance Mobile Money tant que producer-payout.retry_enabled est faux. */
+    const MESSAGE_RELANCE_INDISPONIBLE = "La relance du transfert Mobile Money n'est pas encore disponible : Panelys n'a pas livre l'API de relance. L'operation reste suivie automatiquement ; rapprochez-vous du support si elle reste en echec.";
+
     protected $fillable = [
         'partner_reference',
         'farmer_id',

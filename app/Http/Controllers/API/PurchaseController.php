@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\Redis;
 use App\Jobs\ProcessPurchaseVerification;
 use Illuminate\Database\Eloquent\Builder;
 use Panelys\Push\Facades\Push as PanelysPush;
+use App\Services\Push\DepositOutcomeResolver;
 use App\Services\Push\PushPaymentSwitch;
 use App\Http\Requests\API\PurchaseVerificationRequest;
 use Illuminate\Support\Facades\Mail;
@@ -633,6 +634,19 @@ class PurchaseController extends Controller
             $result = ['success' => true, 'data' => ['transactionId' => $reference]];
         }
 
+        // ------------------------------------------------------------------
+        //  SORT INCONNU : NI PAYÉ, NI ÉCHOUÉ
+        // ------------------------------------------------------------------
+        //
+        // Push n'a pas répondu (délai dépassé, 5xx) ou a répondu sans trancher,
+        // et la relecture de son état n'a rien donné non plus. Marquer l'achat
+        // en échec ici, c'est inviter le délégué à relancer un paiement qui a
+        // peut-être abouti. La ligne part donc « en vérification » : la relance
+        // est bloquée et push:reconcile-unknown-payments tranchera. Pour un
+        // achat Mobile Money, l'équivalent est une opération restée SENT.
+        $resultatInconnu = DepositOutcomeResolver::estInconnu($result)
+            || ($isMobileMoney && isset($payout) && $payout->state === \App\Models\FarmerPayout::STATE_SENT);
+
 
 
         if (is_array($result) && $result['success']) {
@@ -721,7 +735,10 @@ class PurchaseController extends Controller
                 'amount' => $montantEnEchec,
                 'type' => 'ONLINE',
                 'reference' => $reference,
-                'reason' => (is_array($result) && is_array($result['data']) && array_key_exists('msg', $result['data'])) ? $result['data']['msg'] : json_encode($errorReason),
+                'pending_verification' => $resultatInconnu,
+                'reason' => $resultatInconnu
+                    ? PaiementFailed::MOTIF_VERIFICATION
+                    : ((is_array($result) && is_array($result['data']) && array_key_exists('msg', $result['data'])) ? $result['data']['msg'] : json_encode($errorReason)),
                 'user_id' => $user->id,
                 'created_at' => Carbon::now()->format('Ymd H:i:s'),
                 'updated_at' => Carbon::now()->format('Ymd H:i:s')
@@ -747,7 +764,11 @@ class PurchaseController extends Controller
              * lignes plus haut : le montant retenu suit le canal de l'achat. La
              * valeur est deja calculee, il suffisait de la reprendre.
              */
-            $this->sendPurchasePaymentFailedSms($quantity, $montantEnEchec, $farmer, $user, $year);
+            // Pas de SMS « a echoue » tant que le sort est inconnu : le producteur a
+            // peut-être été payé. Le reçu, ou l'échec, partira de la réconciliation.
+            if (! $resultatInconnu) {
+                $this->sendPurchasePaymentFailedSms($quantity, $montantEnEchec, $farmer, $user, $year);
+            }
 
             if (!$paiementFailed) {
                 return response()->json([
@@ -762,9 +783,12 @@ class PurchaseController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => $bloqueParInterrupteur
-                    ? PushPaymentSwitch::MESSAGE . ' La pesée a bien été enregistrée. Vous pourrez relancer le paiement dans le menu <<Paiement en attente>> une fois les paiements rétablis.'
-                    : 'Echec de paiement, la pesée a bien été enregistrée. Veuillez réessayer le paiement dans le menu <<Paiement en attente.>>',
+                'message' => $resultatInconnu
+                    ? 'Paiement en cours de verification chez Panelys : la pesee a bien ete enregistree. Le paiement sera mis a jour automatiquement, ne le relancez pas pour le moment.'
+                    : ($bloqueParInterrupteur
+                        ? PushPaymentSwitch::MESSAGE . ' La pesée a bien été enregistrée. Vous pourrez relancer le paiement dans le menu <<Paiement en attente>> une fois les paiements rétablis.'
+                        : 'Echec de paiement, la pesée a bien été enregistrée. Veuillez réessayer le paiement dans le menu <<Paiement en attente.>>'),
+                'pending_verification' => $resultatInconnu,
                 'data' => Purchase::with('farmer', 'user', 'purchaseItems', 'year.speculation')
                     ->where('id', '=', $purchase->id)
                     ->first(),
@@ -1156,6 +1180,10 @@ class PurchaseController extends Controller
                 }
             } else {
 
+                // Sort inconnu (Push muet ou indecis) : la ligne part en verification,
+                // le reconciliateur tranchera ; pas de SMS d'echec tant qu'on ne sait pas.
+                $resultatInconnu = DepositOutcomeResolver::estInconnu($result);
+
                 PaiementFailed::updateOrCreate(['reference' => $reference], [
                     'pos_id' => $posId,
                     'sender' => $senderNumber,
@@ -1163,8 +1191,11 @@ class PurchaseController extends Controller
                     'amount' => $amountPush,
                     'type' => $type,
                     'reference' => $reference,
-                    'reason' => is_array($result) && is_array($result['data']) && array_key_exists('msg', $result['data']) ? $result['data']['msg'] : json_encode($errorReason),
-                    'user_id' => $user->id
+                    'reason' => $resultatInconnu
+                        ? PaiementFailed::MOTIF_VERIFICATION
+                        : (is_array($result) && is_array($result['data']) && array_key_exists('msg', $result['data']) ? $result['data']['msg'] : json_encode($errorReason)),
+                    'user_id' => $user->id,
+                    'pending_verification' => $resultatInconnu,
                 ]);
 
                 // quantity, user_id et year_id sont NOT NULL dans purchase_sms :
@@ -1185,7 +1216,9 @@ class PurchaseController extends Controller
 
                 Purchase::find($purchase->id)->update(['status' => 'IMPAYE', 'updated_at' => Carbon::now()->format('Ymd H:i:s')]);
 
-                $this->sendPurchasePaymentFailedSms($quantity, $amountPush, $farmer, $user, $year);
+                if (! $resultatInconnu) {
+                    $this->sendPurchasePaymentFailedSms($quantity, $amountPush, $farmer, $user, $year);
+                }
             }
         }
     }
@@ -1561,6 +1594,16 @@ class PurchaseController extends Controller
      */
     public function storeVerified(PurchaseVerificationRequest $request)
     {
+        // Coupée par défaut (12/12/2026) : voir config/chargement.php. Même
+        // réponse qu'avant, pour que le mobile ne relance pas l'envoi.
+        if (!config('chargement.verification_achats_active')) {
+            return response()->json([
+                'success' => true,
+                'message' => 'verification successfully created.',
+                'data' => []
+            ], 200);
+        }
+
         app(SealedFormatPolicy::class)->assertItems($request->get('items'), $request->user()->agribusiness);
 
         $data = $request->all();

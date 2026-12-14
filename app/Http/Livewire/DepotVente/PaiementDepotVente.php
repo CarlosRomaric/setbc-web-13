@@ -329,10 +329,11 @@ class PaiementDepotVente extends ModalComponent
             Log::info(json_encode($this->result));
 
             if (empty($this->result['success'])) {
-                // Push a répondu (data = sa réponse) : refus franc, l'argent
-                // n'est pas parti. Pas de réponse exploitable (délai dépassé,
-                // coupure) : le virement a PU partir → on bloque toute relance.
-                if (is_array($this->result['data'] ?? null)) {
+                // Refus franc et motivé par Push (outcome FAILED, data = sa réponse) :
+                // l'argent n'est pas parti. Sort INCONNU (outcome UNKNOWN : pas de
+                // réponse exploitable, ou relecture chez Push restée indécise) :
+                // le virement a PU partir → on bloque toute relance.
+                if (! \App\Services\Push\DepositOutcomeResolver::estInconnu($this->result) && is_array($this->result['data'] ?? null)) {
                     return 'refuse';
                 }
 

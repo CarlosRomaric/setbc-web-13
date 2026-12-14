@@ -101,7 +101,15 @@
                                                 DEPOT VENTE
                                             </div>
                                         @endif
-                                        @if(!empty($purchase->paiementFaileds->toArray()))
+                                        @if($purchase->paiementEnVerification())
+                                            {{-- Push n'a pas repondu : ni paye ni echoue, relance bloquee. Orange, pas rouge. --}}
+                                            <div class="font-bold text-amber-600 uppercase" title="Push n'a pas encore confirme le depot : relance bloquee, mise a jour automatique.">
+                                                PAIEMENT EN VERIFICATION PUSH
+                                            </div>
+                                            <div class="font-bold text-blue-600 uppercase">
+                                                VENTE DIRECTE
+                                            </div>
+                                        @elseif(!empty($purchase->paiementFaileds->toArray()))
                                             <div class="font-bold text-red-600 uppercase">
                                                 PAIEMENT EN ATTENTE
                                             </div>

@@ -168,7 +168,7 @@ return [
     'defaults' => [
         'supervisor-1' => [
             'connection' => 'redis',
-            'queue' => ['default', 'jobs', 'sms', 'mail', 'import', 'importProcess', 'chargement', 'purchases', 'farmer-sync', 'farmer-payouts'],
+            'queue' => ['default', 'jobs', 'sms', 'mail', 'import', 'importProcess', 'chargement', 'farmer-sync', 'farmer-payouts'],
             'balance' => 'auto',
             'maxProcesses' => 5,
             'maxTime' => 0,
@@ -176,6 +176,33 @@ return [
             'memory' => 128,
             'tries' => 3,
             'timeout' => 60,
+            'nice' => 0,
+        ],
+
+        /*
+        |----------------------------------------------------------------------
+        | Les vérifications d'achats (magasinier), sur leur propre file
+        |----------------------------------------------------------------------
+        |
+        | ⚠️ POURQUOI (12/12/2026). Le mobile renvoie le chargement entier à
+        | chaque passage : un job porte des centaines de sacs. Sur la file
+        | commune (60 s) ces jobs étaient tués, rejoués, et occupaient les
+        | processus des SMS et des mails ; 14 743 jobs s'étaient accumulés.
+        |
+        | Le timeout reste sous le « retry_after » de la connexion redis
+        | (1250 s, config/queue.php), sinon un job serait confié à un second
+        | worker pendant qu'il tourne encore.
+        */
+        'supervisor-purchases' => [
+            'connection' => 'redis',
+            'queue' => ['purchases'],
+            'balance' => 'simple',
+            'maxProcesses' => 3,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 256,
+            'tries' => 2,
+            'timeout' => 300,
             'nice' => 0,
         ],
 
