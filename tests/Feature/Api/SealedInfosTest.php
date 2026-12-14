@@ -29,6 +29,18 @@ class SealedInfosTest extends TestCase
 {
     use DatabaseTransactions;
 
+    /**
+     * Les campagnes sont figées ici : le test vérifie la CONSTRUCTION des bases,
+     * pas la liste des campagnes ouvertes, qui change à chaque campagne (2627
+     * ajoutée par c1cdb570 avait mis ces tests au rouge).
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['campagnes.codes' => ['2324', '2425']]);
+    }
+
     private function callInfos(User $user, string $version): array
     {
         $this->actingAs($user);

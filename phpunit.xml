@@ -37,6 +37,13 @@
         <server name="BCRYPT_ROUNDS" value="4"/>
         <server name="CACHE_DRIVER" value="array"/>
         <!--
+            Hôte Push figé : les tests simulent Panelys avec Http::fake et ne
+            doivent pas dépendre du PANELYS_PUSH_HOST du .env du poste (un hôte
+            local de recette faisait échouer DepositOutcomeResolverTest et
+            ReconcileUnknownPaymentsTest). Aucun appel réel ne part d'ici.
+        -->
+        <server name="PANELYS_PUSH_HOST" value="https://push.setbc.test"/>
+        <!--
             Base de test dédiée : on réutilise la connexion « mysql » (le code
             détecte le SGBD via le NOM de connexion « mysql ») mais pointée sur
             le schéma isolé setbc_testing. Ne jamais viser la base de dev/prod.

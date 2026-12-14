@@ -273,7 +273,9 @@ class MobileMoneyOtpSendTest extends TestCase
         $farmer = Farmer::factory()->create();
         Passport::actingAs($this->delegue());
 
-        $response = $this->postJson('/api/v1/mobile-money/otp/send', [
+        // En production, TrustHosts n'accepte que l'hôte d'APP_URL : la requête
+        // doit le viser, comme le ferait le mobile.
+        $response = $this->postJson('https://setbc.ci/api/v1/mobile-money/otp/send', [
             'phone' => $farmer->phone,
             'mobile_money_phone' => '0700000001',
         ]);
@@ -305,7 +307,7 @@ class MobileMoneyOtpSendTest extends TestCase
         $farmer = Farmer::factory()->create();
         Passport::actingAs($this->delegue());
 
-        $response = $this->postJson('/api/v1/mobile-money/otp/send', [
+        $response = $this->postJson('http://qaccc.setbc.ci/api/v1/mobile-money/otp/send', [
             'phone' => $farmer->phone,
             'mobile_money_phone' => '0700000001',
         ]);
@@ -323,6 +325,11 @@ class MobileMoneyOtpSendTest extends TestCase
         config(['otp.expose_code' => true]);
         $this->app->detectEnvironment(fn () => 'production');
         config(['app.url' => 'https://setbc.ci']);
+
+        // Sans cela, TrustHosts refuserait déjà ce Host (404) et le test ne
+        // prouverait rien sur le contrôleur. On le déclare de confiance pour
+        // vérifier la seconde garde : le contrôleur lit APP_URL, pas le Host.
+        config(['app.trusted_hosts' => 'qaccc.setbc.ci']);
 
         $farmer = Farmer::factory()->create();
         Passport::actingAs($this->delegue());
