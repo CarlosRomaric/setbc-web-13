@@ -90,4 +90,12 @@ Constat : `Log/AuthentificationLogTable` utilise `Rappasoft\LaravelAuthenticatio
   - la recherche, qui annulait les filtres de date ;
   - le tri de l'en-tête, qui ne s'appliquait pas.
 - Dépôt https://github.com/CarlosRomaric/setbc-web-13 créé, historique complet poussé ; remotes `origin` (dépôt perso) et `upstream` (dépôt d'origine).
-- Site EnvKit `setbc-web-13.test` déclaré en PHP 8.2.36.
+- Site EnvKit `setbc-web-13.test` déclaré en PHP 8.2.36, `APP_URL` passé à `https://setbc-web-13.test`.
+- Recette à l'écran de `/certifications`, avec 2 certifications de test créées par le formulaire de l'application puis supprimées :
+  - en-têtes, tri par défaut (nom décroissant) et rafraîchissement après création (`refreshList`) : OK ;
+  - tri par l'en-tête, avec la pastille « Tri appliqué : Nom : A-Z » : OK ;
+  - recherche sur la spéculation (« caf » → Café) : OK ;
+  - `' OR 1=1 --` et `%` ne ramènent aucune ligne : OK ;
+  - filtre « Date de début », avec sa pastille et le compteur sur le bouton Filtres : OK.
+- Erreurs de console sans rapport avec la table : jQuery absent pour select2, c3 absent sur le tableau de bord, scripts externes non chargés. Elles ne touchent pas au code modifié ; reste à vérifier qu'elles existent aussi dans setbc-web.
+- Comparaison côte à côte avec la table rappasoft de setbc-web : pas encore faite. Le gabarit est repris classe pour classe.
