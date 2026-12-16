@@ -3,59 +3,42 @@
 namespace App\Http\Livewire\Speculation;
 
 use App\Models\Speculation;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
-use Maatwebsite\Excel\Facades\Excel;
+use App\Tables\BaseTable;
+use App\Tables\Column;
+use App\Tables\Filter;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use App\Http\Livewire\ExportExcel\ExportExcel;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use Rappasoft\LaravelLivewireTables\Views\Filter;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
-class Table extends DataTableComponent
+class Table extends BaseTable
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
-
-    public array $sortNames = [
-        'name' => 'Nom',
-    ];
-
-    public array $bulkActions = [
-        //'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
-    ];
-
-    protected string $tableName = 'speculations';
+    protected $listeners = ['refreshList' => '$refresh'];
 
     public function exportSelected()
     {
         $querySpeculation = $this->query();
-        $this->emit('openModal', 'speculation.speculation-excel',['querySpeculation'=>$querySpeculation]);
-
-        //return Excel::download(new ExportExcel($this->query()->get()), 'document-speculation'.date('d-m-Y-H-m').'.xlsx');
+        $this->emit('openModal', 'speculation.speculation-excel', ['querySpeculation' => $querySpeculation]);
     }
 
-    public function filters():array 
+    protected function filters(): array
     {
         return [
-            'start_date'=>Filter::make('Date de début')
-                                ->date([
-                                    
-                                ]),
-            'end_date'=>Filter::make('Date de fin')
-                              ->date([
-                                
-                            ])
+            Filter::date('start_date', 'Date de début')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('created_at', '>=', $date)),
+            Filter::date('end_date', 'Date de fin')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('created_at', '<=', $date)),
         ];
     }
 
-
     public function destroySelected()
     {
-        if (count($this->selectedKeys()) < 1) {
+        // Sans bouton, mais appelable par un message Livewire : l'ancienne
+        // version supprimait sans aucun contrôle de droit.
+        abort_unless(Gate::allows('SPECULATION SUPPRESSION'), 403);
+
+        if (count($this->selectedIds()) < 1) {
             $this->alert('success', 'Veuillez sélectionnez les lignes à supprimer.', [
                 'position' => 'top-end',
                 'timer' => 3000,
@@ -63,47 +46,40 @@ class Table extends DataTableComponent
                 'text' => '',
                 'width' => '400',
             ]);
-
         } else {
-            DB::table($this->tableName)
-                ->whereIn('id', $this->selectedKeys())
-                ->delete();
-            $this->resetAll();
+            $this->selectedRowsQuery()->delete();
+            $this->resetBulk();
         }
     }
 
-    public function columns(): array
+    protected function columns(): array
     {
         return [
-            Column::make('Nom', 'speculation_name'),
+            // La table n'a pas de colonne « name » : l'ancienne recherche et
+            // l'ancien tri visaient une colonne inexistante.
+            Column::make('Nom', 'speculation_name')->searchable(),
             Column::make('Actions', 'id')
-                ->format(function($value, $column, $row) {
-                    $nameOne = "";
-                    $linkOne = "";
-                    $nameTwo = "";
-                    $linkTwo = "";
-                    $nameThree = "";
-                    $linkThree = "";
+                ->format(function ($value, $column, $row) {
+                    // La vue s'appelle backend.speculation.actions : l'ancien nom
+                    // (« speculations ») faisait planter la liste pour qui avait le droit.
                     if (Gate::check('SPECULATION EDITION')) {
-                        $nameOne = "Modifier";
-                        return view('backend.speculations.actions', compact('nameOne', 'row'));
+                        $nameOne = 'Modifier';
+
+                        return view('backend.speculation.actions', compact('nameOne', 'row'));
                     }
+
                     return null;
-                })
+                }),
         ];
     }
 
-    public function query(): Builder
+    protected function query(): Builder
     {
-        return Speculation::query()->orderByDesc('name')
-        ->when($this->getFilter('search'), function($query, $search){
-            $query->where('name','like','%'.$search.'%');
-        })->when($this->getFilter('start_date'), function ($query, $startDate) {
-            $query->whereDate('created_at', '>=', $startDate);
-        })
-        ->when($this->getFilter('end_date'), function ($query, $endDate) {
-            $query->whereDate('created_at', '<=', $endDate);
-        });
+        return Speculation::query();
+    }
 
+    protected function defaultSort(Builder $query): void
+    {
+        $query->orderByDesc('speculation_name');
     }
 }

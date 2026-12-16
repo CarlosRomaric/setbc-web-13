@@ -15,6 +15,7 @@
                 :sortKey="$column->isSortable() ? $column->key() : null"
                 :direction="$sortColumn && $sortColumn->key() === $column->key() ? $sortDirection : null"
                 :text="$column->label()"
+                :class="$column->class()"
             />
         @endforeach
     </x-slot>

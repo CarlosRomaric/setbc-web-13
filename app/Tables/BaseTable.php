@@ -66,6 +66,9 @@ abstract class BaseTable extends Component
 
     protected string $emptyMessage = 'No items found. Try to broaden your search.';
 
+    /** false : toutes les lignes sur une page, sans choix du nombre par page. */
+    protected bool $paginate = true;
+
     abstract protected function query(): Builder;
 
     /** @return Column[] */
@@ -83,9 +86,29 @@ abstract class BaseTable extends Component
         return [];
     }
 
-    /** Recherche globale ; $like est déjà échappé et entouré de %. */
+    /** Choix proposés pour le nombre de lignes par page ; le premier est la valeur de repli. */
+    protected function perPageOptions(): array
+    {
+        return self::PER_PAGE_ACCEPTED;
+    }
+
+    /**
+     * Recherche globale ; $like est déjà échappé et entouré de %. Par défaut,
+     * les colonnes déclarées searchable(), réunies par des OR dans un groupe.
+     */
     protected function applySearch(Builder $query, string $like): void
     {
+        $columns = array_filter($this->columns(), fn (Column $column) => $column->isSearchable());
+
+        if ($columns === []) {
+            return;
+        }
+
+        $query->where(function (Builder $group) use ($columns, $like) {
+            foreach ($columns as $column) {
+                $column->applySearch($group, $like);
+            }
+        });
     }
 
     protected function hasSearch(): bool
@@ -211,6 +234,19 @@ abstract class BaseTable extends Component
         return $active;
     }
 
+    /**
+     * Valeur VALIDÉE d'un filtre, pour une query() qui l'applique elle-même
+     * (Filter::handledInQuery()). Une date est rendue au format « Y-m-d ».
+     *
+     * @return mixed null si le filtre est absent ou invalide
+     */
+    protected function filterValue(string $key)
+    {
+        $value = $this->activeFilters()[$key] ?? null;
+
+        return $value instanceof \Carbon\Carbon ? $value->toDateString() : $value;
+    }
+
     protected function sortableColumn($key): ?Column
     {
         if (! is_string($key)) {
@@ -238,9 +274,9 @@ abstract class BaseTable extends Component
     {
         $perPage = filter_var($this->perPage, FILTER_VALIDATE_INT);
 
-        return in_array($perPage, self::PER_PAGE_ACCEPTED, true)
-            ? $perPage
-            : self::PER_PAGE_ACCEPTED[0];
+        $options = $this->perPageOptions();
+
+        return in_array($perPage, $options, true) ? $perPage : $options[0];
     }
 
     /**
@@ -302,6 +338,12 @@ abstract class BaseTable extends Component
         return $query;
     }
 
+    /** Nom de rappasoft v1, pour les tables reprises. */
+    protected function selectedKeys(): array
+    {
+        return $this->selectedIds();
+    }
+
     /** Lignes cochées, RECOUPÉES avec query() : impossible de viser une ligne hors du périmètre. */
     protected function selectedRowsQuery(): Builder
     {
@@ -312,7 +354,13 @@ abstract class BaseTable extends Component
 
     protected function rows(): LengthAwarePaginator
     {
-        return $this->builder()->paginate($this->perPageValue());
+        if ($this->paginate) {
+            return $this->builder()->paginate($this->perPageValue());
+        }
+
+        $all = $this->builder()->get();
+
+        return new \Illuminate\Pagination\LengthAwarePaginator($all, $all->count(), max($all->count(), 1), 1);
     }
 
     public function render()
@@ -329,7 +377,8 @@ abstract class BaseTable extends Component
             'sortDirection' => $sortDirection,
             'bulkActions' => $bulkActions,
             'showSearch' => $this->hasSearch(),
-            'perPageAccepted' => self::PER_PAGE_ACCEPTED,
+            'perPageAccepted' => $this->perPageOptions(),
+            'paginate' => $this->paginate,
             'emptyMessage' => $this->emptyMessage,
             'colspan' => count($this->columns()) + (count($bulkActions) ? 1 : 0),
         ]);

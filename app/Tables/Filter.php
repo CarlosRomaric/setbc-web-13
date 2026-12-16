@@ -27,6 +27,7 @@ final class Filter
     /** @var array<string|int, string> */
     private array $options = [];
     private ?Closure $apply = null;
+    private bool $handledInQuery = false;
 
     private function __construct(string $key, string $label, string $type)
     {
@@ -50,6 +51,17 @@ final class Filter
     }
 
     /** fn (Builder $query, $valeurValidee) => ... */
+    /**
+     * Le filtre est lu par query() elle-même, via BaseTable::filterValue() (déjà
+     * validée). Sert à reprendre telle quelle la requête d'une table rappasoft.
+     */
+    public function handledInQuery(): self
+    {
+        $this->handledInQuery = true;
+
+        return $this;
+    }
+
     public function apply(Closure $apply): self
     {
         $this->apply = $apply;
@@ -116,6 +128,10 @@ final class Filter
 
     public function applyTo(Builder $query, $value): void
     {
+        if ($this->handledInQuery) {
+            return;
+        }
+
         if ($this->apply === null) {
             throw new LogicException("Le filtre « {$this->key} » n'a pas de closure apply().");
         }

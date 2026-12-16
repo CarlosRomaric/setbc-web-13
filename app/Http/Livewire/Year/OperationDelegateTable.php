@@ -2,110 +2,77 @@
 
 namespace App\Http\Livewire\Year;
 
-use Livewire\Component;
-
 use App\Models\OperationsDelegate;
+use App\Tables\BaseTable;
+use App\Tables\Column;
+use App\Tables\Filter;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use Rappasoft\LaravelLivewireTables\Views\Filter;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
-class OperationDelegateTable extends DataTableComponent
+class OperationDelegateTable extends BaseTable
 {
     public $year;
-    protected string $tableName = 'operations_delegates';
 
-    public function filters():array 
+    /** La campagne est fixée par la page. */
+    protected array $locked = ['year'];
+
+    protected function filters(): array
     {
         return [
-            'start_date'=>Filter::make('Date de début')
-                                ->date([
-                                    
-                                ]),
-            'end_date'=>Filter::make('Date de fin')
-                              ->date([
-                                
-                            ])
+            Filter::date('start_date', 'Date de début')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('created_at', '>=', $date)),
+            Filter::date('end_date', 'Date de fin')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('created_at', '<=', $date)),
         ];
     }
 
-    public function columns(): array
+    protected function columns(): array
     {
-       return [
-            Column::make('Libelle','libelle')
-                ->format(function($value, $column, $row){
-                    return $row->libelle;
-            })->addCLass('w-4 text-center'),
-
-            Column::make('Initiateur','initiator_id')
-                ->format(function($value, $column, $row){
-                    return $row->initiator->firstname.' '.$row->initiator->lastname;
-            }),
-
-            Column::make('Delegue','delegue_id')
-            ->format(function($value, $column, $row){
-                return $row->delegue->firstname.'  '.$row->delegue->lastname;  
-            }),
-
-            Column::make('Montant (FCFA)','delegue_id')
-            ->format(function($value, $column, $row){
-              
-                return view('backend.delegue.amount', compact('row'));
-            }),
-            
-            Column::make('Date du rechargement','created_at')
-            ->format(function($value, $column, $row){
-                return date('d-m-Y H:m:i', strtotime($value));  
-            }),
-        ]; 
+        return [
+            Column::make('Libelle', 'libelle')->addClass('w-4 text-center'),
+            Column::make('Initiateur', 'initiator_id')
+                ->format(fn ($value, $column, $row) => $row->initiator->firstname.' '.$row->initiator->lastname),
+            Column::make('Delegue', 'delegue_id')
+                ->format(fn ($value, $column, $row) => $row->delegue->firstname.'  '.$row->delegue->lastname),
+            Column::make('Montant (FCFA)')
+                ->format(fn ($value, $column, $row) => view('backend.delegue.amount', compact('row'))),
+            Column::make('Date du rechargement', 'created_at')
+                ->format(fn ($value) => date('d-m-Y H:m:i', strtotime($value))),
+        ];
     }
 
-    public function query(): Builder
+    protected function applySearch(Builder $query, string $like): void
     {
-        // Convertir les chaînes de caractères en objets Carbon
-        $startDate = \Carbon\Carbon::parse($this->year->year_start_at);
-        $endDate = \Carbon\Carbon::parse($this->year->year_end_at);
-    
+        $agribusinessId = auth()->user()->agribusiness_id;
+
+        $person = function (Builder $sub) use ($like, $agribusinessId) {
+            $sub->where('agribusiness_id', $agribusinessId)
+                ->where(fn (Builder $name) => $name->where('lastname', 'like', $like)->orWhere('firstname', 'like', $like));
+        };
+
+        $query->where(function (Builder $group) use ($like, $person) {
+            $group->where('amount', 'like', $like)
+                ->orWhere('libelle', 'like', $like)
+                ->orWhereHas('initiator', $person)
+                ->orWhereHas('delegue', $person);
+        });
+    }
+
+    protected function query(): Builder
+    {
+        $startDate = Carbon::parse($this->year->year_start_at);
+        $endDate = Carbon::parse($this->year->year_end_at);
+
         return OperationsDelegate::query()
-            ->orderBy('created_at', 'DESC')
             ->with('initiator', 'delegue')
-            ->whereHas('initiator', function($query) {
+            ->whereHas('initiator', function ($query) {
                 $query->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
             })
-            ->whereBetween('created_at', [$startDate, $endDate]) // Ajouter la condition de date
-            ->when($this->getFilter('search'), function ($query, $search) {
-
-                $query->where(function ($query) use ($search) {
-                    $query->where('amount', 'like', '%' . $search . '%')
-                        ->orWhere('libelle', 'like', '%' . $search . '%')
-
-                        ->orWhereHas('initiator',function($subquery)use($search){
-
-                            $subquery->where('lastname','like','%'.$search.'%')
-                                ->where('agribusiness_id',auth()->user()->agribusiness_id);
-
-                            $subquery->orWhere('firstname','like','%'.$search.'%')
-                                ->where('agribusiness_id',auth()->user()->agribusiness_id);
-
-                        })
-
-                        ->orWhereHas('delegue',function($subquery)use($search){
-
-                            $subquery->where('lastname','like','%'.$search.'%')
-                                ->where('agribusiness_id',auth()->user()->agribusiness_id);
-
-                            $subquery->orWhere('firstname','like','%'.$search.'%')
-                                ->where('agribusiness_id',auth()->user()->agribusiness_id);
-
-                        });
-                });
-            })->when($this->getFilter('start_date'), function ($query, $start_Date) {
-                $query->whereDate('created_at', '>=', $start_Date);
-            })
-            ->when($this->getFilter('end_date'), function ($query, $end_Date) {
-                $query->whereDate('created_at', '<=', $end_Date);
-            });
+            ->whereBetween('created_at', [$startDate, $endDate]);
     }
-    
-}
 
+    protected function defaultSort(Builder $query): void
+    {
+        $query->orderBy('created_at', 'DESC');
+    }
+}

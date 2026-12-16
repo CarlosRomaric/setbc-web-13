@@ -115,3 +115,28 @@ Constat : `Log/AuthentificationLogTable` utilise `Rappasoft\LaravelAuthenticatio
     - `TrimStrings` retire désormais les espaces Unicode en bord de saisie. Le test de régularisation vérifie l'espace insécable au milieu d'un matricule.
   - **Échecs qui existent déjà sous Laravel 8**, non traités ici : `PendingPaymentLimitsNovaEndToEndTest` (4), `FarmerImpactedScopeTest` (2), `PreventSameRequestSyncTest` (2), `SealedFormatManagerTest` (3, rôle absent de `setbc_testing`).
 - `composer audit` : 43 alertes, attendues sur cette étape intermédiaire (Laravel 9 n'a plus de correctifs).
+
+#### Phase 2 réordonnée : les tables d'abord (Laravel 9, Livewire 2)
+
+- **Contrainte de versions** : Livewire 3 exige Laravel 10, et Nova 3 s'arrête à Laravel 9 (`illuminate/support ^8.67|^9.0`). L'ordre devient :
+  1. remplacement des 54 tables rappasoft par `App\Tables\BaseTable`, sous Livewire 2 ;
+  2. passage de Nova 3 à Nova 4 ;
+  3. Laravel 10 ;
+  4. Livewire 3 ;
+  5. Laravel 11, 12 et 13, puis Nova 5.
+- La table maison prend ce dont les tables reprises ont besoin :
+  - `Column::make($libelle)` sans clé, `searchable()` (OR groupés), `addClass()`, `format($valeur, $colonne, $ligne)` comme rappasoft ;
+  - `Filter::handledInQuery()` et `filterValue()` ;
+  - `perPageOptions()`, `$paginate`, `selectedKeys()`.
+- **Lot 1, 10 tables** : `AgribusinessActiveTable`, `SimboxTable`, `Sealeds\AssignedSealedsTable`, `Sealeds\CooperativesTable`, `PermissionTable`, `RoleTable`, `Speculation\Table`, `Year\OperationDelegateTable`, `Farmer\PlotTable`, `Plot\PlotTable`.
+  - Défauts trouvés et corrigés. **Ils existent aussi dans setbc-web, donc en production** :
+    - Les deux tables de parcelles chargeaient une relation `culture` qui n'existe pas : elles plantaient à l'affichage.
+    - Une fois l'affichage réparé, la recherche des parcelles, faite de `orWhere` hors groupe, sortait du périmètre de la coopérative.
+    - `Speculation\Table` appelait la vue `backend.speculations.actions`, qui n'existe pas (la bonne est `backend.speculation.actions`). La liste plantait pour qui avait le droit d'édition.
+    - Suppressions groupées sans contrôle de droit, appelables par un message Livewire : spéculations, parcelles (×2).
+    - `SimboxTable::exportSelected()` téléchargeait toutes les simbox, sans contrôle : retirée, aucun bouton ne l'utilisait.
+    - Les tables Sealeds étaient écrites pour l'API de rappasoft v2, que la v1 installée ignore. La colonne « Plages de scellés » lisait la colonne au lieu de la ligne : elle affichait toujours « Aucune plage ».
+    - Les cellules de scellés passaient par `backend.actions.html`, qui affiche du HTML brut. Elles passent maintenant par des vues qui échappent leur contenu (`tables.cells.code`, `tables.cells.badge`).
+    - La recherche de `Speculation\Table` et de son tri visaient une colonne `name` qui n'existe pas.
+  - Tests : `tests/Feature/Tables/TablesLot1Test.php`, 4 tests. Le dossier `tests/Feature/Tables` passe en entier (17 tests). Sealed, Permissions, Security et Agribusiness gardent les mêmes résultats.
+  - Recette à l'écran : à faire. La session du navigateur a expiré après la copie de la base.

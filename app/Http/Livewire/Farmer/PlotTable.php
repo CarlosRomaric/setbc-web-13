@@ -2,42 +2,37 @@
 
 namespace App\Http\Livewire\Farmer;
 
-use App\Models\Plot;
+use App\Http\Livewire\ExportExcel\ExportExcel;
 use App\Models\Farmer;
+use App\Models\Plot;
+use App\Tables\BaseTable;
+use App\Tables\Column;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
-use App\Http\Livewire\ExportExcel\ExportExcel;
 
-class PlotTable extends DataTableComponent
+class PlotTable extends BaseTable
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
+    protected $listeners = ['refreshList' => '$refresh'];
 
-    public array $sortNames = [
-        'lastname' => 'Nom',
-        'firstname' => 'Prénoms',
-        'created_at' => 'Crée le',
-    ];
-
-    public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
-    ];
-
-    
     public $farmer;
 
-    protected string $tableName = 'plots';
+    /** Le producteur est fixé par la page. */
+    protected array $locked = ['farmer'];
 
     public function mount(Farmer $farmer)
     {
         $this->farmer = $farmer;
+    }
+
+    protected function bulkActions(): array
+    {
+        return [
+            'exportSelected' => 'Exporter en EXCEL',
+        ];
     }
 
     public function exportSelected()
@@ -47,7 +42,11 @@ class PlotTable extends DataTableComponent
 
     public function destroySelected()
     {
-        if ($this->selectedKeys() < 1) {
+        // Sans bouton, mais appelable par un message Livewire : l'ancienne
+        // version supprimait sans contrôle de droit.
+        abort_unless(Gate::allows('PARCELLE SUPPRESSION'), 403);
+
+        if (count($this->selectedIds()) < 1) {
             $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
                 'position' => 'top-end',
                 'timer' => 3000,
@@ -55,58 +54,42 @@ class PlotTable extends DataTableComponent
                 'text' => '',
                 'width' => '300',
             ]);
-
         } else {
-            DB::table($this->tableName)
-                ->whereIn('id', $this->selectedKeys())
-                ->delete();
+            $this->selectedRowsQuery()->delete();
         }
 
-        $this->resetAll();
+        $this->resetBulk();
     }
 
-    public function columns(): array
+    protected function columns(): array
     {
         return [
             Column::make('Superficie (Ha)', 'area')
-                ->sortable(),
+                ->sortable()
+                ->searchable(),
             Column::make('Actions', 'id')
-                ->format(function($value, $column, $row) {
-                    if (Gate::check('PARCELLE EDITION') || Gate::check('PARCELLE DETAIL')) {
-                        $nameOne = "";
-                        $linkOne = "";
-                        $nameTwo = "";
-                        $linkTwo = "";
-                        $nameThree = "";
-                        $linkThree = "";
-                        if (Gate::check('PARCELLE EDITION')) {
-                            $nameOne = "Modifier";
-                        }
-
-                        if (Gate::check('PARCELLE DETAIL')) {
-                            $nameTwo = "Détail";
-                            $linkTwo = route('backend.plots.show', ['plot' => $value]);
-                        }
-
-                        return view('backend.plot.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'row'));
-                    }
-                    return null;
-                })
+                ->format(fn ($value, $column, $row) => PlotActions::render($row)),
         ];
     }
 
-    public function query(): Builder
+    protected function applySearch(Builder $query, string $like): void
+    {
+        // Groupé : l'ancien orWhere, hors groupe, sortait du producteur affiché.
+        $query->where(fn (Builder $group) => $group
+            ->where('area', 'like', $like)
+            ->orWhere('created_year', 'like', $like));
+    }
+
+    protected function query(): Builder
     {
         return Plot::query()
-            ->orderByDesc('created_at')
             ->where('farmer_id', '=', $this->farmer->id)
-            ->with('farmer', 'culture')
-            ->latest('created_at')
-            ->retrievingFromFarmer()
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('area', 'like', '%'.$search.'%');
-                $query->where('area', 'like', '%'.$search.'%');
-                $query->orWhere('created_year', 'like', '%'.$search.'%');
-            });
+            ->with('farmer')
+            ->retrievingFromFarmer();
+    }
+
+    protected function defaultSort(Builder $query): void
+    {
+        $query->orderByDesc('created_at');
     }
 }

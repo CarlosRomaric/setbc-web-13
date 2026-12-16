@@ -3,44 +3,29 @@
 namespace App\Http\Livewire\Role;
 
 use App\Models\Role;
+use App\Tables\BaseTable;
+use App\Tables\Column;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
 
-class RoleTable extends DataTableComponent
+class RoleTable extends BaseTable
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
-
-    public array $sortNames = [
-        'name' => 'Nom',
-        'created_at' => 'Crée le',
-    ];
-
-    public array $bulkActions = [
-        //'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
-    ];
-
-    protected string $tableName = 'roles';
+    protected $listeners = ['refreshList' => '$refresh'];
 
     public function exportSelected()
     {
-
     }
 
     public function destroySelected()
     {
-        // ⚠️ Le bouton est désactivé, mais la méthode reste appelable par un
-        // message Livewire : sans garde, tout compte qui voit la liste supprimait
-        // n'importe quelle ligne (contre-revue appsec du second facteur).
+        // ⚠️ Pas de bouton, mais la méthode reste appelable par un message
+        // Livewire (contre-revue appsec du second facteur).
         abort_unless(Gate::allows('ROLE SUPPRESSION'), 403);
 
-        if ($this->selectedKeys() < 1) {
+        if (count($this->selectedIds()) < 1) {
             $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
                 'position' => 'top-end',
                 'timer' => 3000,
@@ -48,57 +33,55 @@ class RoleTable extends DataTableComponent
                 'text' => '',
                 'width' => '300',
             ]);
-
         } else {
-            DB::table($this->tableName)
-                ->whereIn('id', $this->selectedKeys())
+            $this->selectedRowsQuery()
                 // Ni le rôle NOVA ni la permission NOVA ACCES (noms réservés).
                 ->whereNotIn('name', [\App\Support\NovaAccess::ROLE, \App\Support\NovaAccess::PERMISSION])
                 ->delete();
         }
 
-        $this->resetAll();
+        $this->resetBulk();
     }
 
-    public function columns(): array
+    protected function columns(): array
     {
         return [
             Column::make('Nom', 'name')
-                ->sortable(),
+                ->sortable()
+                ->searchable(),
             Column::make('Crée le', 'created_at')
-                ->format(function($value, $column, $row) {
-                    return date('d-m-Y',strtotime($value));
-                })
+                ->format(fn ($value) => date('d-m-Y', strtotime($value)))
                 ->sortable(),
             Column::make('Actions', 'id')
-                ->format(function($value, $column, $row) {
-                    if (Gate::check('ROLE EDITION') || Gate::check('ROLE ASSIGN PERMISSION')) {
-                        if (Gate::check('ROLE EDITION')) {
-                            $nameOne = "Modifier";
-                            $linkOne = "";
-                        }
-
-                        if (Gate::check('ROLE ASSIGN PERMISSION')) {
-                            $nameTwo = "Permissions";
-                            $linkTwo = route('backend.roles.permission', ['role' => $value]);
-                        }
-
-                        return view('backend.role.actions',
-                            compact('nameOne', 'linkOne', 'nameTwo', 'linkTwo', 'row'));
-                    } else {
+                ->format(function ($value, $column, $row) {
+                    if (! Gate::check('ROLE EDITION') && ! Gate::check('ROLE ASSIGN PERMISSION')) {
                         return null;
                     }
-                })
+
+                    $nameOne = $linkOne = $nameTwo = $linkTwo = null;
+
+                    if (Gate::check('ROLE EDITION')) {
+                        $nameOne = 'Modifier';
+                        $linkOne = '';
+                    }
+                    if (Gate::check('ROLE ASSIGN PERMISSION')) {
+                        $nameTwo = 'Permissions';
+                        $linkTwo = route('backend.roles.permission', ['role' => $value]);
+                    }
+
+                    return view('backend.role.actions', compact('nameOne', 'linkOne', 'nameTwo', 'linkTwo', 'row'));
+                }),
         ];
     }
 
-    public function query(): Builder
+    protected function query(): Builder
     {
-        return Role::query()
-            ->orderBy('name')
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('name', 'like', '%'.$search.'%');
-            });
+        return Role::query();
+    }
+
+    protected function defaultSort(Builder $query): void
+    {
+        $query->orderBy('name');
     }
 
     public function edit(Role $role)

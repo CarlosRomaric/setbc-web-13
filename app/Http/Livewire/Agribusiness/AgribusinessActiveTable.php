@@ -3,16 +3,14 @@
 namespace App\Http\Livewire\Agribusiness;
 
 use App\Models\Agribusiness;
+use App\Tables\BaseTable;
+use App\Tables\Column;
 use Illuminate\Database\Eloquent\Builder;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
-class AgribusinessActiveTable extends DataTableComponent
+class AgribusinessActiveTable extends BaseTable
 {
-    protected string $tableName = 'agribusiness_active';
-
     protected $listeners = [
-        'refreshList'   => 'query',
+        'refreshList'   => '$refresh',
         'triggerExport' => 'exportSelected',
     ];
 
@@ -22,7 +20,7 @@ class AgribusinessActiveTable extends DataTableComponent
      *    référence + date du premier achat.
      *  - DELEGATION        : référence, sigle, nom, référence + date du premier achat.
      */
-    public function columns(): array
+    protected function columns(): array
     {
         $user = auth()->user();
 
@@ -43,7 +41,7 @@ class AgribusinessActiveTable extends DataTableComponent
         return $columns;
     }
 
-    public function query(): Builder
+    protected function query(): Builder
     {
         // Source de vérité unique, partagée avec l'export (cf. le job).
         return Agribusiness::activeInCurrentCampaignsQuery(

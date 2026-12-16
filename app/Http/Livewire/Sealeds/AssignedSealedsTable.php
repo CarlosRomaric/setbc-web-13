@@ -4,15 +4,20 @@ namespace App\Http\Livewire\Sealeds;
 
 use App\Models\AgribusinessDelegationMapping;
 use App\Models\AgribusinessSealedRange;
+use App\Tables\BaseTable;
+use App\Tables\Column;
 use Illuminate\Database\Eloquent\Builder;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
 
-class AssignedSealedsTable extends DataTableComponent
+class AssignedSealedsTable extends BaseTable
 {
     public $agribusinessId;
     public $agribusinessReference;
-    protected string $pageName = 'assigned-sealeds';
+
+    /** La coopérative affichée est fixée par la page : le navigateur ne la change pas. */
+    protected array $locked = ['agribusinessId', 'agribusinessReference'];
+
+    public $perPage = 50;
+
     protected $listeners = ['refreshDatatable' => '$refresh'];
 
     public function mount($agribusinessId = null, $agribusinessReference = null): void
@@ -21,58 +26,45 @@ class AssignedSealedsTable extends DataTableComponent
         $this->agribusinessReference = $agribusinessReference;
     }
 
-    public function configure(): void
+    protected function perPageOptions(): array
     {
-        $this->setPrimaryKey('id')
-            ->setSearchStatus(true)
-            ->setColumnSelectStatus(true)
-            ->setPerPageAccepted([25, 50, 100])
-            ->setPerPage(50)
-            ->setSearchPlaceholder('Rechercher par plage de scellés...');
+        return [25, 50, 100];
     }
 
-    public function columns(): array
+    protected function columns(): array
     {
         return [
             Column::make('Début de Plage', 'start_range')
                 ->sortable()
                 ->searchable()
-                ->format(function($value, $column, $row) {
-                    $data = '<code class="bg-gray-100 px-2 py-1 rounded">' . $value . '</code>';
-                    return view('backend.actions.html', compact('data'));
-                }),
+                ->format(fn ($value) => view('tables.cells.code', ['value' => $value])),
             Column::make('Fin de Plage', 'end_range')
                 ->sortable()
                 ->searchable()
-                ->format(function($value, $column, $row) {
-                    $data = '<code class="bg-gray-100 px-2 py-1 rounded">' . $value . '</code>';
-                    return view('backend.actions.html', compact('data'));
-                }),
+                ->format(fn ($value) => view('tables.cells.code', ['value' => $value])),
             Column::make('Date d\'ajout', 'created_at')
                 ->sortable()
-                ->format(function($value, $column, $row) {
-                    return $value ? $value->format('d/m/Y H:i') : '-';
-                }),
+                ->format(fn ($value) => $value ? $value->format('d/m/Y H:i') : '-'),
             Column::make('Actions')
-                ->format(function($value, $column, $row) {
-                    return view('backend.sealeds.assigned-actions', compact('row'));
-                }),
+                ->format(fn ($value, $column, $row) => view('backend.sealeds.assigned-actions', compact('row'))),
         ];
     }
 
-    public function query(): Builder
+    protected function query(): Builder
     {
-        // Get the delegation mapping for this agribusiness
         $mapping = AgribusinessDelegationMapping::where('agribusiness_reference', $this->agribusinessReference)
             ->first();
 
-        if (!$mapping) {
-            // Return empty query if no mapping found
+        if (! $mapping) {
             return AgribusinessSealedRange::query()->whereRaw('1 = 0');
         }
 
         return AgribusinessSealedRange::query()
-            ->where('agribusiness_delegation_mapping_id', $mapping->id)
-            ->orderBy('start_range', 'asc');
+            ->where('agribusiness_delegation_mapping_id', $mapping->id);
+    }
+
+    protected function defaultSort(Builder $query): void
+    {
+        $query->orderBy('start_range', 'asc');
     }
 }

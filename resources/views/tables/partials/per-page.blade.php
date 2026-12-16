@@ -1,3 +1,4 @@
+@if ($paginate)
 <div class="w-full md:w-auto ml-0 md:ml-2">
     <select
         wire:model="perPage"
@@ -9,3 +10,4 @@
         @endforeach
     </select>
 </div>
+@endif

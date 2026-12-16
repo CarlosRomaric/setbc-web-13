@@ -42,9 +42,9 @@ class CertificationTable extends BaseTable
             Column::make('Nom', 'name')->sortable(),
             Column::make('Code', 'code'),
             Column::make('Spéculation', 'speculation_id')
-                ->format(fn ($value, $row) => optional($row->speculation)->speculation_name ?? ''),
+                ->format(fn ($value, $column, $row) => optional($row->speculation)->speculation_name ?? ''),
             Column::make('Actions', 'id')
-                ->format(fn ($value, $row) => Gate::check('CERTIFICATION EDITION')
+                ->format(fn ($value, $column, $row) => Gate::check('CERTIFICATION EDITION')
                     ? view('backend.certifications.actions', ['nameOne' => 'Modifier', 'row' => $row])
                     : null),
         ];

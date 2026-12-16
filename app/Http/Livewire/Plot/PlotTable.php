@@ -2,35 +2,21 @@
 
 namespace App\Http\Livewire\Plot;
 
+use App\Http\Livewire\ExportExcel\ExportExcel;
+use App\Http\Livewire\Farmer\PlotActions;
 use App\Models\Plot;
+use App\Tables\BaseTable;
+use App\Tables\Column;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
-use App\Http\Livewire\ExportExcel\ExportExcel;
 
-class PlotTable extends DataTableComponent
+class PlotTable extends BaseTable
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
-
-    public array $sortNames = [
-        'lastname' => 'Nom',
-        'firstname' => 'Prénoms',
-        'created_at' => 'Crée le',
-    ];
-
-    public array $bulkActions = [
-        //'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
-    ];
-
-    protected string $tableName = 'plots';
-
+    protected $listeners = ['refreshList' => '$refresh'];
 
     public function exportSelected()
     {
@@ -39,7 +25,9 @@ class PlotTable extends DataTableComponent
 
     public function destroySelected()
     {
-        if ($this->selectedKeys() < 1) {
+        abort_unless(Gate::allows('PARCELLE SUPPRESSION'), 403);
+
+        if (count($this->selectedIds()) < 1) {
             $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
                 'position' => 'top-end',
                 'timer' => 3000,
@@ -47,80 +35,60 @@ class PlotTable extends DataTableComponent
                 'text' => '',
                 'width' => '300',
             ]);
-
         } else {
-            DB::table($this->tableName)
-                ->whereIn('id', $this->selectedKeys())
-                ->delete();
+            $this->selectedRowsQuery()->delete();
         }
 
-        $this->resetAll();
+        $this->resetBulk();
     }
 
-    public function columns(): array
+    protected function columns(): array
     {
         return [
             Column::make('Producteur', 'id')
-                ->format(function ($value, $column, $row) {
-                    return view('backend.plot.name', compact('row'));
-                })
+                ->format(fn ($value, $column, $row) => view('backend.plot.name', compact('row')))
                 ->sortable(),
             Column::make('Superficie (Ha)', 'area')
                 ->sortable(),
             Column::make('Année de création', 'created_year')
                 ->sortable(),
-            Column::make('Spéculation', 'id')
-                ->format(function ($value, $column, $row) {
-                    return $row->speculation ? $row->speculation->speculation_name : "-";
-                }),
-            Column::make('Actions', 'id')
-                ->format(function($value, $column, $row) {
-                    if (Gate::check('PARCELLE EDITION') || Gate::check('PARCELLE DETAIL')) {
-                        $nameOne = "";
-                        $linkOne = "";
-                        $nameTwo = "";
-                        $linkTwo = "";
-                        $nameThree = "";
-                        $linkThree = "";
-                        if (Gate::check('PARCELLE EDITION')) {
-                            $nameOne = "Modifier";
-                        }
-
-                        if (Gate::check('PARCELLE DETAIL')) {
-                            $nameTwo = "Détail";
-                            $linkTwo = route('backend.plots.show', ['plot' => $value]);
-                        }
-
-                        return view('backend.plot.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'row'));
-                    }
-                    return null;
-                })
+            Column::make('Spéculation')
+                ->format(fn ($value, $column, $row) => $row->speculation ? $row->speculation->speculation_name : '-'),
+            Column::make('Actions')
+                ->format(fn ($value, $column, $row) => PlotActions::render($row)),
         ];
     }
 
-    public function query(): Builder
+    /**
+     * Groupé : l'ancienne recherche, faite de orWhere hors groupe, sortait du
+     * périmètre retrievingFromFarmer() — une coopérative voyait les parcelles
+     * des autres en tapant un terme.
+     */
+    protected function applySearch(Builder $query, string $like): void
+    {
+        $query->where(function (Builder $group) use ($like) {
+            $group->where('area', 'like', $like)
+                ->orWhere('created_year', 'like', $like)
+                ->orWhereHas('farmer', function (Builder $farmer) use ($like) {
+                    $farmer->where(function (Builder $any) use ($like) {
+                        foreach (['identifier', 'lastname', 'firstname', 'civility', 'phone', 'birthday', 'birth_place', 'residence', 'delegation'] as $column) {
+                            $any->orWhere($column, 'like', $like);
+                        }
+                    });
+                })
+                ->orWhereHas('speculation', fn (Builder $speculation) => $speculation->where('speculation_name', 'like', $like));
+        });
+    }
+
+    protected function query(): Builder
     {
         return Plot::query()
-            ->with('farmer', 'culture')
-            ->latest('created_at')
-            ->retrievingFromFarmer()
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('area', 'like', '%'.$search.'%');
-                $query->orWhere('created_year', 'like', '%'.$search.'%');
-                $query->orWhereHas('farmer', function ($q) use ($search) {
-                    $q->where('identifier', 'like', '%'.$search.'%');
-                    $q->where('lastname', 'like', '%'.$search.'%');
-                    $q->orWhere('firstname', 'like', '%'.$search.'%');
-                    $q->orWhere('civility', 'like', '%'.$search.'%');
-                    $q->orWhere('phone', 'like', '%'.$search.'%');
-                    $q->orWhere('birthday', 'like', '%'.$search.'%');
-                    $q->orWhere('birth_place', 'like', '%'.$search.'%');
-                    $q->orWhere('residence', 'like', '%'.$search.'%');
-                    $q->orWhere('delegation', 'like', '%'.$search.'%');
-                });
-                $query->orWhereHas('speculation', function ($q) use ($search) {
-                    $q->where('speculation_name', 'like', '%'.$search.'%');
-                });
-            });
+            ->with('farmer', 'speculation')
+            ->retrievingFromFarmer();
+    }
+
+    protected function defaultSort(Builder $query): void
+    {
+        $query->latest('created_at');
     }
 }
