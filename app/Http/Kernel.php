@@ -19,7 +19,7 @@ class Kernel extends HttpKernel
         \App\Http\Middleware\TrustProxies::class,
         \App\Http\Middleware\SecurityHeaders::class, // pentest V14 — voir config/security_headers.php
         \App\Http\Middleware\RestrictAdminByIp::class, // pentest V8, V11 — après TrustProxies et SecurityHeaders, voir config/admin_access.php
-        \Fruitcake\Cors\HandleCors::class,
+        \Illuminate\Http\Middleware\HandleCors::class, // Laravel 9 : remplace fruitcake/laravel-cors, même config/cors.php
         \App\Http\Middleware\PreventRequestsDuringMaintenance::class,
         \Illuminate\Foundation\Http\Middleware\ValidatePostSize::class,
         \App\Http\Middleware\TrimStrings::class,

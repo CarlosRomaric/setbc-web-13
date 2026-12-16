@@ -68,10 +68,10 @@ class ExportFileLivraisonTest extends TestCase
         return 'exports/en-attente/' . $job->jeton . '.xlsx';
     }
 
-    /** La panne du 23/10, à l'identique. */
-    private function panneDeMail(): \Swift_TransportException
+    /** La panne du 23/10, à l'identique (Laravel 9 : l'exception de Symfony Mailer remplace Swift_TransportException). */
+    private function panneDeMail(): \Symfony\Component\Mailer\Exception\TransportException
     {
-        return new \Swift_TransportException('Expected response code 250 but got an empty response');
+        return new \Symfony\Component\Mailer\Exception\TransportException('Expected response code 250 but got an empty response');
     }
 
     // ------------------------------------------------------------------------
@@ -99,7 +99,7 @@ class ExportFileLivraisonTest extends TestCase
         try {
             $job->handle();
             $this->fail("L'exception du serveur de mail doit remonter : c'est elle qui déclenche l'essai suivant.");
-        } catch (\Swift_TransportException $attendue) {
+        } catch (\Symfony\Component\Mailer\Exception\TransportException $attendue) {
             // Le classeur est prêt et gardé pour l'essai suivant.
             $this->assertTrue(Storage::disk('local')->exists($this->cheminDuClasseur($job)));
         } finally {
@@ -163,7 +163,7 @@ class ExportFileLivraisonTest extends TestCase
 
         try {
             $job->handle();
-        } catch (\Swift_TransportException $attendue) {
+        } catch (\Symfony\Component\Mailer\Exception\TransportException $attendue) {
             // Ce que Laravel ferait après le 4e essai :
             $job->failed($attendue);
         }

@@ -169,18 +169,22 @@ class ExportExcelProducteurPreregistre extends Command
             Mail::send([], [], function ($message) use ($csvFilePath, $recipients, $starting_date, $ending_date, $farmers) {
                 $message->to($recipients)
                     ->subject('SETBC | Export Producteurs Pré-enregistrés (' . date('d/m/Y', strtotime($starting_date)) . ' - ' . date('d/m/Y', strtotime($ending_date)) . ')')
-                    ->setBody(
-                        '<p>Bonjour,</p>
-                        <p>Veuillez trouver ci-joint le rapport des producteurs pré-enregistrés (KYC = -2) pour la période du ' . 
-                        date('d/m/Y', strtotime($starting_date)) . ' au ' . date('d/m/Y', strtotime($ending_date)) . '.</p>
-                        <p>Nombre total de producteurs : <strong>' . $farmers->count() . '</strong></p>
-                        <p>Cordialement,<br>SETBC</p>',
-                        'text/html'
-                    )
-                    ->attach(\Swift_Attachment::fromPath($csvFilePath)
-                        ->setFilename('producteurs_preregistres_' . date('Y-m-d', strtotime($starting_date)) . '_' . date('Y-m-d', strtotime($ending_date)) . '.csv')
-                        ->setContentType('text/csv')
-                    );
+                    // Laravel 9 : Symfony Mailer remplace SwiftMailer — attach() avec
+                    // options au lieu de Swift_Attachment, html() au lieu de setBody().
+                    ->attach($csvFilePath, [
+                        'as' => 'producteurs_preregistres_' . date('Y-m-d', strtotime($starting_date)) . '_' . date('Y-m-d', strtotime($ending_date)) . '.csv',
+                        'mime' => 'text/csv',
+                    ]);
+
+                // ⚠️ html() part en DERNIER : c'est une méthode de l'Email Symfony
+                // (relayée par __call), qui ne renvoie pas le Message de Laravel.
+                $message->html(
+                    '<p>Bonjour,</p>
+                    <p>Veuillez trouver ci-joint le rapport des producteurs pré-enregistrés (KYC = -2) pour la période du ' .
+                    date('d/m/Y', strtotime($starting_date)) . ' au ' . date('d/m/Y', strtotime($ending_date)) . '.</p>
+                    <p>Nombre total de producteurs : <strong>' . $farmers->count() . '</strong></p>
+                    <p>Cordialement,<br>SETBC</p>'
+                );
             });
         } finally {
             @unlink($csvFilePath);

@@ -136,9 +136,10 @@ class ValidatesExportEmailTraitTest extends TestCase
     {
         $this->assertTrue($this->fenetre($adresse)->verifier());
 
-        $message = (new \Swift_Message())->setTo($adresse);
+        // Laravel 9 : Symfony Mailer remplace Swiftmailer ; même validateur RFC (egulias).
+        $message = (new \Symfony\Component\Mime\Email())->to($adresse);
 
-        $this->assertArrayHasKey($adresse, $message->getTo());
+        $this->assertSame($adresse, $message->getTo()[0]->getAddress());
     }
 
     /**
@@ -152,9 +153,9 @@ class ValidatesExportEmailTraitTest extends TestCase
         // D'abord, s'assurer que l'adresse est VRAIMENT refusée par
         // Swiftmailer : sinon le cas ne prouverait rien.
         try {
-            (new \Swift_Message())->setTo($adresse);
-            $this->fail("Swiftmailer accepte « {$adresse} » : ce cas ne prouve rien.");
-        } catch (\Swift_RfcComplianceException $e) {
+            (new \Symfony\Component\Mime\Email())->to($adresse);
+            $this->fail("Symfony Mailer accepte « {$adresse} » : ce cas ne prouve rien.");
+        } catch (\Symfony\Component\Mime\Exception\RfcComplianceException $e) {
             // Attendu.
         }
 

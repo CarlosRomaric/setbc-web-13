@@ -112,7 +112,10 @@ class FarmerDelegationRegularisationBordsTest extends TestCase
     {
         $dev = $this->developpeur();
 
-        foreach (["02990000001\u{00A0}", "\u{00A0}", 'matricule-é'] as $saisie) {
+        // Depuis Laravel 9, TrimStrings retire aussi les espaces Unicode en début
+        // et fin de saisie (« 02990000001 » + espace insécable devient valide) :
+        // seule une espace insécable AU MILIEU reste à refuser lisiblement.
+        foreach (["02990\u{00A0}000001", "0299\u{00A0}0000001 02990000002", 'matricule-é'] as $saisie) {
             $reponse = $this->lancer($dev, ['matricules' => $saisie])->assertStatus(422);
 
             $this->assertStringContainsString('Matricules refusés', $reponse->json('message'));

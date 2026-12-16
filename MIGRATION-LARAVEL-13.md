@@ -40,7 +40,7 @@ Constat : `Log/AuthentificationLogTable` utilise `Rappasoft\LaravelAuthenticatio
 
 ## Plan de migration
 
-- [ ] **Phase 1** — PHP 8.3 et Laravel 9
+- [x] **Phase 1** — Laravel 9, toujours en PHP 8.2 : EnvKit n'a pas de PHP 8.3, et Laravel 9 accepte 8.2. Passage à PHP 8.4 prévu en phase 4.
 - [ ] **Phase 2** — Livewire 3 : `emit` → `dispatch`, `wire:model` (`.lazy` → `.blur`, `.defer` → rien, `.debounce` → `.live.debounce`), JS (`Livewire.dispatch`, `livewire:init`), retirer l'import Alpine, wire-elements/modal v2, livewire-alert pour Livewire 3
 - [ ] **Phase 2 bis** — les 55 tables rappasoft passées sur la table maison, puis suppression de `rappasoft/laravel-livewire-tables`
 - [ ] **Phase 3** — Nova 3 → 4 → 5 (licence payante), réécriture des 7 composants maison en Vue 3
@@ -76,7 +76,8 @@ Constat : `Log/AuthentificationLogTable` utilise `Rappasoft\LaravelAuthenticatio
 - Le `php` par défaut est en 8.4, ce qui fait planter Laravel 8 : utiliser `php82`.
 - Sur une copie neuve : créer `storage/framework/{cache/data,sessions,views,testing}` et copier `storage/oauth-*.key`.
 - Tests : base MySQL partagée `setbc_testing` (`DatabaseTransactions`, sans migration automatique).
-- `.env` : `APP_URL=https://setbc-web-13.test`. La base est encore `setbc_web`, partagée avec le projet d'origine. **Il faudra une base dédiée avant de lancer la moindre migration.**
+- `.env` : `APP_URL=https://setbc-web-13.test`, `DB_DATABASE=setbc_web_13` (copie de `setbc_web` faite le 2026-12-16), `MAIL_FROM_ADDRESS=no-reply@setbc-web-13.test`. Symfony Mailer refuse un mail sans expéditeur, alors que SwiftMailer le laissait passer.
+- Tests : lancer PHPUnit **dossier par dossier**. Deux contrôleurs de régularisation appellent `set_time_limit(300)`, ce qui fait tomber la suite complète au bout de 300 s quand elle tourne en un seul processus.
 
 ## Journal
 
@@ -99,3 +100,18 @@ Constat : `Log/AuthentificationLogTable` utilise `Rappasoft\LaravelAuthenticatio
   - filtre « Date de début », avec sa pastille et le compteur sur le bouton Filtres : OK.
 - Erreurs de console sans rapport avec la table : jQuery absent pour select2, c3 absent sur le tableau de bord, scripts externes non chargés. Elles ne touchent pas au code modifié ; reste à vérifier qu'elles existent aussi dans setbc-web.
 - Comparaison côte à côte avec la table rappasoft de setbc-web : pas encore faite. Le gabarit est repris classe pour classe.
+- Base locale dédiée `setbc_web_13`, copiée de `setbc_web` (96 tables, 12 292 utilisateurs, 149 441 achats, copie en 210 s). Le `.env` pointe dessus ; le tableau de bord s'affiche.
+- **Rappel : la production tourne sur SQL Server**, le local sur MySQL/MariaDB. Chaque phase devra vérifier le pilote `sqlsrv` (extension `pdo_sqlsrv` de la version de PHP visée, version minimale de SQL Server exigée par Laravel). Les tests locaux, sur MySQL, ne le prouvent pas.
+
+#### Phase 1 : Laravel 9.52 (PHP 8.2)
+
+- `composer.json` : laravel/framework `^9.52`, dompdf `^3.1` (les versions 1 et 2 sont bloquées par des alertes de sécurité), sanctum 2.15, passport 10.4, telescope 4.14, livewire 2.12, excel 3.1.48, `spatie/laravel-ignition` à la place de `facade/ignition`, collision 6. `fruitcake/laravel-cors` est retiré au profit du `HandleCors` natif.
+- SwiftMailer → Symfony Mailer : `ExportExcelProducteurPreregistre` (`attach()` + `html()`).
+- Suite PHPUnit (3060 tests, lancée dossier par dossier) : 32 dossiers verts. Les échecs ont été comparés avec setbc-web sous Laravel 8.
+  - **Régressions Laravel 9, corrigées :**
+    - `GuardMcpOAuth` : `InputBag::get()` lève une exception (erreur 500) sur `client_id[]=` / `scope[]=` ; lecture brute, le refus 400 est conservé.
+    - « Mot de passe oublié » Nova : Laravel 9 sérialise la closure `afterResponse`, et le broker emportait une connexion PDO ; il est maintenant résolu dans la closure.
+    - Tests adaptés à Symfony Mailer (`ValidatesExportEmailTraitTest`, `ChargementItemExportTest`, `ExportFileLivraisonTest`). Le code applicatif interceptait déjà `\Throwable`.
+    - `TrimStrings` retire désormais les espaces Unicode en bord de saisie. Le test de régularisation vérifie l'espace insécable au milieu d'un matricule.
+  - **Échecs qui existent déjà sous Laravel 8**, non traités ici : `PendingPaymentLimitsNovaEndToEndTest` (4), `FarmerImpactedScopeTest` (2), `PreventSameRequestSyncTest` (2), `SealedFormatManagerTest` (3, rôle absent de `setbc_testing`).
+- `composer audit` : 43 alertes, attendues sur cette étape intermédiaire (Laravel 9 n'a plus de correctifs).

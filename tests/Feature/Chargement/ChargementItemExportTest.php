@@ -403,11 +403,9 @@ class ChargementItemExportTest extends TestCase
         $this->assertCount(1, $messages);
 
         $message = $messages[0];
-        $this->assertArrayHasKey('destinataire@example.test', $message->getTo());
+        $this->assertContains('destinataire@example.test', $this->adresses($message->getTo()));
 
-        $pieces = array_values(array_filter($message->getChildren(), function ($partie) {
-            return $partie instanceof \Swift_Attachment;
-        }));
+        $pieces = array_values($message->getAttachments());
 
         $this->assertCount(1, $pieces);
         $this->assertSame('document-du-chargement.xlsx', $pieces[0]->getFilename());
@@ -459,7 +457,7 @@ class ChargementItemExportTest extends TestCase
 
         $messages = $this->messagesEnvoyes();
         $this->assertCount(1, $messages);
-        $this->assertArrayHasKey('destinataire@example.test', $messages[0]->getTo());
+        $this->assertContains('destinataire@example.test', $this->adresses($messages[0]->getTo()));
         $this->assertStringContainsString("n'a pas abouti", $messages[0]->getSubject());
     }
 
@@ -485,21 +483,34 @@ class ChargementItemExportTest extends TestCase
 
         $messages = $this->messagesEnvoyes();
         $this->assertCount(1, $messages);
-        $this->assertArrayHasKey('voisin@example.test', $messages[0]->getTo());
+        $this->assertContains('voisin@example.test', $this->adresses($messages[0]->getTo()));
         $this->assertStringContainsString("n'a pas abouti", $messages[0]->getSubject());
 
-        $pieces = array_filter($messages[0]->getChildren(), function ($partie) {
-            return $partie instanceof \Swift_Attachment;
-        });
+        $pieces = $messages[0]->getAttachments();
         $this->assertSame([], $pieces, 'Un refus ne joint aucun classeur.');
     }
 
-    /** Les messages retenus par le mailer « array » de la suite de tests. */
+    /**
+     * Les messages retenus par le mailer « array » de la suite de tests.
+     * Laravel 9 : transport Symfony, qui garde des SentMessage ; on rend les
+     * e-mails d'origine (Symfony\Component\Mime\Email).
+     */
     private function messagesEnvoyes(): array
     {
-        return array_values(
-            \Illuminate\Support\Facades\Mail::getSwiftMailer()->getTransport()->messages()->all()
-        );
+        return \Illuminate\Support\Facades\Mail::getSymfonyTransport()->messages()
+            ->map(function ($envoye) {
+                return $envoye->getOriginalMessage();
+            })
+            ->values()
+            ->all();
+    }
+
+    /** @param  \Symfony\Component\Mime\Address[]  $destinataires */
+    private function adresses(array $destinataires): array
+    {
+        return array_map(function ($adresse) {
+            return $adresse->getAddress();
+        }, $destinataires);
     }
 
     // ------------------------------------------------------------------------

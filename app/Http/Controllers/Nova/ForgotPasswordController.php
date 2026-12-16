@@ -31,11 +31,13 @@ class ForgotPasswordController extends NovaForgotPasswordController
     {
         $this->validateEmail($request);
 
-        $broker = $this->broker();
         $credentials = $this->credentials($request);
 
-        dispatch(function () use ($broker, $credentials) {
-            $broker->sendResetLink($credentials);
+        // Laravel 9 sérialise la closure, même en exécution après réponse : elle
+        // ne doit emporter que des valeurs simples. Le broker (qui tient une
+        // connexion PDO) est donc résolu à l'intérieur, comme le fait Nova.
+        dispatch(function () use ($credentials) {
+            \Illuminate\Support\Facades\Password::broker(config('nova.passwords'))->sendResetLink($credentials);
         })->afterResponse();
 
         return $this->neutralResponse($request);

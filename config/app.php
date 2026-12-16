@@ -259,7 +259,7 @@ return [
         'Validator' => Illuminate\Support\Facades\Validator::class,
         'View' => Illuminate\Support\Facades\View::class,
         'Excel' => Maatwebsite\Excel\Facades\Excel::class,
-        "PDF" => Barryvdh\DomPDF\Facade::class,
+        "PDF" => Barryvdh\DomPDF\Facade\Pdf::class, // laravel-dompdf 3 : l'ancienne classe Facade n'existe plus
         'QrCode' => SimpleSoftwareIO\QrCode\Facades\QrCode::class,
     	'PanelysPush' => Panelys\Push\Facades\Push::class,
     	'Sms' => Panelys\Sms\Facades\Sms::class,

@@ -85,9 +85,9 @@ class GuardMcpOAuth
         // il garantit que la demande a été affichée par GET /oauth/authorize,
         // donc qu'elle est passée par les contrôles ci-dessous.
         if ($route === 'passport.authorizations.approve' || $route === 'passport.authorizations.deny') {
-            $authToken = $request->request->get('auth_token');
+            $authToken = $this->bodyValue($request, 'auth_token');
             if (! is_string($authToken) || $authToken === '') {
-                $clientId = $request->request->get('client_id');
+                $clientId = $this->bodyValue($request, 'client_id');
 
                 return $this->refuse($request, 'oauth.approve', is_string($clientId) ? $clientId : '', 'invalid_request', 'auth_token is required.');
             }
@@ -180,14 +180,13 @@ class GuardMcpOAuth
         // <client>: » et sans client_id dans le corps passait pour un client
         // non MCP : ni délai de reconnexion, ni approbation, ni contrôle du
         // scope (vérification du 11/12/2026, appsec et QA).
-        $body = $request->request;
         $clientId = $this->tokenClientId($request);
 
         if ($clientId === null) {
             return $this->refuse($request, 'oauth.token', '', 'invalid_request', 'Ambiguous or invalid client_id.');
         }
 
-        $grant = is_string($body->get('grant_type')) ? $body->get('grant_type') : '';
+        $grant = is_string($this->bodyValue($request, 'grant_type')) ? $this->bodyValue($request, 'grant_type') : '';
         $isMcp = McpClient::isMcpClient($clientId);
 
         // /oauth/token ne sert qu'aux clients MCP. L'application mobile n'y
@@ -211,8 +210,8 @@ class GuardMcpOAuth
         // Un renouvellement qui précise un scope ne peut demander que « mcp ».
         // Sans ce contrôle, « scope= » vide rendait un jeton sans aucun scope,
         // que rien ne distinguait plus d'un jeton mobile (revue appsec, V6).
-        if ($grant === 'refresh_token' && $body->has('scope')
-            && (! is_string($body->get('scope')) || $this->scopes($body->get('scope')) !== [config('mcp.scope')])) {
+        if ($grant === 'refresh_token' && $request->request->has('scope')
+            && (! is_string($this->bodyValue($request, 'scope')) || $this->scopes($this->bodyValue($request, 'scope')) !== [config('mcp.scope')])) {
             return $this->refuse($request, 'oauth.token', $clientId, 'invalid_scope', 'Only the mcp scope may be requested.');
         }
 
@@ -239,6 +238,19 @@ class GuardMcpOAuth
     }
 
     /**
+     * Valeur brute d'un champ du corps, tableau compris. Depuis Symfony 6
+     * (Laravel 9), InputBag::get() lève une BadRequestException — donc une
+     * erreur 500 — si on lui envoie client_id[]=… ; on lit la valeur telle
+     * quelle et les contrôles is_string() ci-dessus répondent 400.
+     *
+     * @return mixed
+     */
+    private function bodyValue(Request $request, string $key)
+    {
+        return $request->request->all()[$key] ?? null;
+    }
+
+    /**
      * L'identifiant du client tel que league/oauth2-server le lira
      * (AbstractGrant::getClientCredentials) : client_id du corps, sinon
      * utilisateur de l'en-tête HTTP Basic. null si la requête est ambiguë
@@ -247,7 +259,7 @@ class GuardMcpOAuth
      */
     private function tokenClientId(Request $request): ?string
     {
-        $fromBody = $request->request->get('client_id');
+        $fromBody = $this->bodyValue($request, 'client_id');
         $fromBasic = $request->getUser();
 
         if ($fromBody !== null && ! is_string($fromBody)) {
