@@ -219,5 +219,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // Enregistrer le composant Livewire pour les types d'achat
         Livewire::component('purchase.purchase-evolution-chart', \App\Http\Livewire\Purchase\PurchaseEvolutionChart::class);
+
+        // Libellés des tables maison (App\Tables\BaseTable), repris de rappasoft.
+        $this->loadJsonTranslationsFrom(resource_path('lang/datatable'));
     }
 }
