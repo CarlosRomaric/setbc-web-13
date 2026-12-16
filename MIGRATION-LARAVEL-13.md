@@ -1,0 +1,93 @@
+# Migration SETBC vers Laravel 13 et Livewire 3 — historique
+
+Journal de la migration menée dans `setbc-web-13`. Chaque étape y est ajoutée au fil de l'eau, la plus récente en bas du journal.
+
+## Cadre
+
+| | |
+|---|---|
+| Dossier local | `C:\Users\c.nguetta\AppData\Local\envkit\projects\setbc-web-13` |
+| Site local | https://setbc-web-13.test (EnvKit, PHP 8.2.36 pour l'instant) |
+| Dépôt de travail (`origin`) | https://github.com/CarlosRomaric/setbc-web-13 — branches `main` et `feature/migration-laravel-13` |
+| Projet d'origine (`upstream`) | `salioudiabate/setbc-web` — lecture seule : on n'y pousse rien |
+| Point de départ | `test/phase-1-caracterisation` @ `1d2d2de8` |
+| Cible | Laravel 13 (PHP ≥ 8.3), Livewire 3 |
+
+Pour rester compatible avec le projet existant, on récupère ses correctifs avec `git fetch upstream`, puis on les fusionne au besoin.
+
+## État de départ (inventaire du 2026-12-16)
+
+| Élément | Situation |
+|---|---|
+| Laravel / PHP | 8.65, PHP 8.2 en local |
+| Livewire | 2.12 — 252 classes, 203 vues |
+| Tables rappasoft v1 | 55 (32 avec filtres, 48 avec actions groupées / export, 8 avec `asHtml`) |
+| `wire:model.lazy` / `.defer` / `.debounce` | 418 / 12 / 17 |
+| `emit` / `emitTo` / `emitUp` | 124 en PHP, 140 occurrences JS (`Livewire.emit`, `livewire:load`, `entangle`) |
+| wire-elements/modal | 117 fichiers |
+| livewire-alert | 264 appels |
+| Nova | 3.32 — 44 ressources, 7 composants maison |
+
+Constat : `Log/AuthentificationLogTable` utilise `Rappasoft\LaravelAuthenticationLog`, mais ce package n'est pas installé.
+
+## Décisions
+
+| Date | Décision | Raison |
+|---|---|---|
+| 2026-12-16 | Migrer dans une copie séparée (`setbc-web-13`), sur un dépôt personnel | Avancer pas à pas sans toucher au projet en production |
+| 2026-12-16 | Remplacer rappasoft v1 par une **table maison** (`App\Tables\BaseTable`) plutôt que par un autre plugin | Plus de dépendance qui bloque les montées de version, requêtes maîtrisées, sécurité testée en un seul endroit, design identique |
+| 2026-12-16 | Ordre : PHP 8.3 + Laravel 9 → Livewire 3 et tables maison → Nova 3→5 → Laravel 10→13 | Nova 3 tourne encore en Laravel 9 ; une version majeure à la fois, tests au vert entre chaque |
+
+## Plan de migration
+
+- [ ] **Phase 1** — PHP 8.3 et Laravel 9
+- [ ] **Phase 2** — Livewire 3 : `emit` → `dispatch`, `wire:model` (`.lazy` → `.blur`, `.defer` → rien, `.debounce` → `.live.debounce`), JS (`Livewire.dispatch`, `livewire:init`), retirer l'import Alpine, wire-elements/modal v2, livewire-alert pour Livewire 3
+- [ ] **Phase 2 bis** — les 55 tables rappasoft passées sur la table maison, puis suppression de `rappasoft/laravel-livewire-tables`
+- [ ] **Phase 3** — Nova 3 → 4 → 5 (licence payante), réécriture des 7 composants maison en Vue 3
+- [ ] **Phase 4** — Laravel 10 → 11 → 12 → 13, PHP 8.3 ou plus
+- [ ] Paquets : supprimer `fruitcake/laravel-cors` ; `facade/ignition` → `spatie/laravel-ignition` ; `arkaitzgarro/elastic-apm-laravel` → `elastic/apm-agent-php` ; `jenssegers/agent` → `mobiledetect` ou `hisorange/browser-detect` ; dompdf 3 ; Passport, Sanctum et Telescope en dernière version majeure ; `doctrine/dbal` à retirer si possible
+- [ ] Code : `$dates` → `$casts` (3 modèles), vérifier la route `/mcp` et Passport
+- [ ] Optionnel : Mix → Vite, Tailwind 2 → 3
+
+## Table maison (remplaçante de rappasoft)
+
+- Classes : `app/Tables/BaseTable.php`, `Column.php`, `Filter.php`, `LockedPropertyException.php`.
+- Vues : `resources/views/tables/` et `resources/views/components/datatable/`, copiées classe pour classe du thème Tailwind de rappasoft v1.
+- Libellés : `resources/lang/datatable/*.json`, chargés dans `AppServiceProvider`.
+- Toute valeur publique est revalidée au moment de construire la requête :
+  - recherche bornée, jokers LIKE neutralisés ;
+  - tri limité aux colonnes déclarées, sens `asc` ou `desc` uniquement ;
+  - filtres typés ;
+  - nombre de lignes par page limité à 10, 25 ou 50 ;
+  - sélection recoupée avec `query()` ;
+  - propriétés verrouillées (`$locked`, puis `#[Locked]` en Livewire 3).
+- Une nouvelle table fournit `query()`, `columns()` et, au besoin, `filters()`, `applySearch()`, `defaultSort()` et `bulkActions()`.
+
+### Tables migrées
+
+| Table | Commit | Tests |
+|---|---|---|
+| `Certification/CertificationTable` | `862a32e6` | `tests/Feature/Tables/CertificationTableTest.php` — 13 verts |
+
+## Mise en route locale
+
+- Composer passe par `composer.local.json` / `composer.local.lock` (non versionnés), avec PHP 8.2 :
+  `COMPOSER=composer.local.json php82 composer.phar install --ignore-platform-req=ext-pcntl --ignore-platform-req=ext-posix`
+- Le `php` par défaut est en 8.4, ce qui fait planter Laravel 8 : utiliser `php82`.
+- Sur une copie neuve : créer `storage/framework/{cache/data,sessions,views,testing}` et copier `storage/oauth-*.key`.
+- Tests : base MySQL partagée `setbc_testing` (`DatabaseTransactions`, sans migration automatique).
+- `.env` : `APP_URL=https://setbc-web-13.test`. La base est encore `setbc_web`, partagée avec le projet d'origine. **Il faudra une base dédiée avant de lancer la moindre migration.**
+
+## Journal
+
+### 2026-12-16
+
+- Inventaire des dépendances et des usages Livewire / rappasoft / Nova ; liste des travaux de migration.
+- Copie du projet dans `setbc-web-13`, branche `feature/migration-laravel-13` créée depuis `test/phase-1-caracterisation`.
+- Choix de la table maison plutôt qu'un plugin de remplacement.
+- POC sur `CertificationTable` (commit `862a32e6`), 13 tests de sécurité verts. Il corrige au passage :
+  - `destroySelected()`, appelable sans le droit « CERTIFICATION SUPPRESSION » ;
+  - la recherche, qui annulait les filtres de date ;
+  - le tri de l'en-tête, qui ne s'appliquait pas.
+- Dépôt https://github.com/CarlosRomaric/setbc-web-13 créé, historique complet poussé ; remotes `origin` (dépôt perso) et `upstream` (dépôt d'origine).
+- Site EnvKit `setbc-web-13.test` déclaré en PHP 8.2.36.
