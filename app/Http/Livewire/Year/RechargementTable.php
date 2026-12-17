@@ -2,197 +2,101 @@
 
 namespace App\Http\Livewire\Year;
 
-use Livewire\Component;
+use App\Http\Livewire\ExportExcel\ExportExcel;
 use App\Models\Rechargement;
-use Maatwebsite\Excel\Facades\Excel;
+use App\Tables\BaseTable;
+use App\Tables\Column;
+use App\Tables\Concerns\FiltresRechargement;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use App\Http\Livewire\ExportExcel\ExportExcel;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
+use Maatwebsite\Excel\Facades\Excel;
 
-class RechargementTable extends DataTableComponent
+/** Rechargements banque d'une campagne, pour la coopérative connectée. */
+class RechargementTable extends BaseTable
 {
     use LivewireAlert;
+    use FiltresRechargement;
 
-    public $visible="";
-    public $selectedStatus;
     public $year;
 
-    protected string $tableName = 'rechargements';
-
-    /**
-     * ⚠️ L'IDENTIFIANT LIVEWIRE EST TRANSMIS AU PARENT.
-     *
-     * Livewire construit chaque composant avec son identifiant : new Table($id).
-     * Ce constructeur appelait le constructeur parent SANS le transmettre : le
-     * parent en tirait un nouveau au hasard à chaque requête, et le composant
-     * changeait d'identité d'un clic à l'autre.
-     */
-    public function __construct($id = null)
-    {
-        parent::__construct($id);
-        $this->selectedStatus = 'tout';
-    }
-
-    public function getStatus($value){
-        $this->selectedStatus = $value;
-        //dd($this->selectedStatus);
-    }
+    /** La campagne est fixée par la page. */
+    protected array $locked = ['year'];
 
     public function mount()
     {
-       
-        $this->visible = Rechargement::where('visible','=',1)->get();
-        return ($this->visible->reduce(function ($total, $item) {
-            if($item->visible==1){
-                $item->visible = 0;
-                $item->save();
-            }
-        }, 0));
-        
+        $this->marquerRechargementsVus();
     }
 
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-historique-rechargement'.date('d-m-Y-H-i-s').'.xlsx');
+        return Excel::download(new ExportExcel($this->getDataForExcel()), 'document-historique-rechargement'.date('d-m-Y-H-i-s').'.xlsx');
     }
 
-    public function getDataForExcel(){
-
+    public function getDataForExcel()
+    {
         $data = [];
-        if($this->query()->get()->count()>0){
-            foreach ($this->query()->get() as $row) {
-                if($row->status=="PENDING"){
-                    $status = 'EN ATTENTE';
-                }else{
-                    $status = 'EFFECTUE';
-                }
-              $data[]= [
-                'Intitule'=>$row->title,
-                'Initiateur'=>$row->user->lastname.' '.$row->user->firstname,
-                'Montant (FCFA)'=>$row->amount,
-                'Statut'=>$status,
-                'Date de la Demande'=>date('d-m-Y H:i:s',strtotime($row->created_at)),
-              ];
-            }
-        }else{
-            $data[]= [
-                'Intitule'=>'',
-                'Initiateur'=>'',
-                'Montant (FCFA)'=>'',
-                'Statut'=>'',
-                'Date de la Demande'=>'',
-              ];
-        }
-       
 
-        return $data;
-        
+        foreach ($this->builder()->get() as $row) {
+            $data[] = [
+                'Intitule' => $row->title,
+                'Initiateur' => $row->user->lastname.' '.$row->user->firstname,
+                'Montant (FCFA)' => $row->amount,
+                'Statut' => $row->status == 'PENDING' ? 'EN ATTENTE' : 'EFFECTUE',
+                'Date de la Demande' => date('d-m-Y H:i:s', strtotime($row->created_at)),
+            ];
+        }
+
+        return $data ?: [['Intitule' => '', 'Initiateur' => '', 'Montant (FCFA)' => '', 'Statut' => '', 'Date de la Demande' => '']];
     }
 
-
-    public function columns(): array
+    protected function columns(): array
     {
         return [
-            Column::make('Libelle','title')
-            ->format(function($value, $column, $row){
-                return view('backend.rechargement.title', compact('row'));
-            })->addClass('w-64'),
-           
-            Column::make('Montant','amount')
-                ->format(function($value, $column, $row) {
-                    return format_amount($value).' FCFA';
-                })
+            Column::make('Libelle', 'title')
+                ->format(fn ($value, $column, $row) => view('backend.rechargement.title', compact('row')))
+                ->addClass('w-64'),
+            Column::make('Montant', 'amount')
+                ->format(fn ($value) => format_amount($value).' FCFA')
                 ->sortable(),
-            Column::make('Initiateur','autor')
-            ->format(function($value, $column, $row) {
-                //dump($row);
-                //return $row->user->lastname.' '.$row->user->firstname;
-                return $row->autor;
-            }),
-
-            Column::make('Statut','status')
-                ->format(function($value, $column, $row) {
-                  
-                    if(isset($row->status) && ($row->status=="PENDING")){
-
-                        $status = 'EN ATTENTE';
-
-                    }else{
-
-                        $status = 'TRAITE';
-
-                    }
-
-                    return $status;
-                })
+            Column::make('Initiateur', 'autor'),
+            Column::make('Statut', 'status')
+                ->format(fn ($value, $column, $row) => isset($row->status) && $row->status == 'PENDING' ? 'EN ATTENTE' : 'TRAITE')
                 ->sortable(),
-
-            Column::make('Date de la demande','created_at')
-                ->format(function($value, $column, $row) {
-                    return date('Y-m-d H:i:s',strtotime($value));
-                })
+            Column::make('Date de la demande', 'created_at')
+                ->format(fn ($value) => date('Y-m-d H:i:s', strtotime($value)))
                 ->sortable(),
-
-            Column::make('Date de Traitement','updated_at')
-                ->format(function($value, $column, $row) {
-                    if($row->status<>'PENDING'){
-                        return date('Y-m-d H:i:s',strtotime($value));
-                    }
-                })
+            Column::make('Date de Traitement', 'updated_at')
+                ->format(fn ($value, $column, $row) => $row->status != 'PENDING' ? date('Y-m-d H:i:s', strtotime($value)) : null)
                 ->sortable(),
-               
             Column::make('Pièce jointe')
-                ->format(function($value, $column, $row) {
-
-                	return view('backend.rechargement.actions', compact('row'));
-                }),
+                ->format(fn ($value, $column, $row) => view('backend.rechargement.actions', compact('row'))),
         ];
     }
 
-    public function query(): Builder
+    protected function applySearch(Builder $query, string $like): void
     {
-       
-        $agribusiness_id = Auth::user()->agribusiness_id;
-        
-        $startDate = \Carbon\Carbon::parse($this->year->year_start_at);
-        $endDate = \Carbon\Carbon::parse($this->year->year_end_at);
-        
-        ///dump($startDate,$endDate);
-            $query = Rechargement::query()
-                        ->orderBy('created_at','DESC')
-                        ->where(function ($query) {
-                            $query
-                                ->where('type', 'BANQUE')
-                                ->orWhereNull('type');
-                        })
-                        ->with('user')
-                        ->when($this->getFilter('search'), function ($query, $search){
-                            $query->where(function ($query) use ($search) {
-                                $query->where('title', 'like', '%'.$search.'%' )
-                                      ->orWhere('amount', 'like',$search)
-                                      ->orWhere('autor', 'like',  '%'.$search.'%')
-                                      ->orWhereDate('created_at', '=', '%'.date('Y-m-d', strtotime($search)).'%');
-                            });
+        $this->rechercheRechargement($query, $like, ['title', 'autor']);
+    }
 
-                        })->whereHas('user', function($query) use ($agribusiness_id){
-                            $query->where('agribusiness_id','=',$agribusiness_id);
-                        })->whereBetween('created_at', [$startDate, $endDate]); 
-                        
+    protected function query(): Builder
+    {
+        $agribusinessId = Auth::user()->agribusiness_id;
 
-                        if($this->selectedStatus !=='tout'){
-                          if($this->selectedStatus == 'en attente'){
-                            $query->where('status','PENDING');
-                          }else{
-                            $query->where('status','<>','PENDING');
-                          }
-                        }
+        $query = Rechargement::query()
+            ->where(fn (Builder $q) => $q->where('type', 'BANQUE')->orWhereNull('type'))
+            ->with('user')
+            ->whereHas('user', fn (Builder $q) => $q->where('agribusiness_id', '=', $agribusinessId))
+            ->whereBetween('created_at', [Carbon::parse($this->year->year_start_at), Carbon::parse($this->year->year_end_at)]);
+
+        $this->appliquerStatut($query);
 
         return $query;
     }
 
+    protected function defaultSort(Builder $query): void
+    {
+        $query->orderBy('created_at', 'DESC');
+    }
 }

@@ -2,35 +2,30 @@
 
 namespace App\Http\Livewire\FarmerPreRegister;
 
-use Log;
-
-use App\Models\User;
 use App\Models\Farmer;
-use Livewire\Component;
 use App\Models\FarmerSync;
-use Dflydev\DotAccessData\Data;
-use App\Actions\GetSelectedYear;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
+use App\Tables\BaseTable;
+use App\Tables\Column;
+use App\Tables\Filter;
 use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use Rappasoft\LaravelLivewireTables\Views\Filter;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
-
-class FarmerPreRegisterTable extends DataTableComponent
+/**
+ * Les producteurs pré-inscrits (kyc = -2).
+ *
+ * Corrigé en reprenant la table : la recherche sur le délégué (orWhereHas
+ * syncUsers) était hors du groupe. Un terme qui correspondait au nom d'un
+ * délégué faisait apparaître des producteurs d'autres coopératives, et même
+ * des producteurs qui ne sont pas pré-inscrits.
+ */
+class FarmerPreRegisterTable extends BaseTable
 {
     use LivewireAlert;
 
     protected $listeners = [
-        'refreshList' => 'query',
+        'refreshList' => '$refresh',
         'triggerExport' => 'exportSelected',
     ];
-
-    public array $bulkActions = [];
-
-    protected string $tableName = 'farmers';
 
     public function exportSelected()
     {
@@ -42,214 +37,94 @@ class FarmerPreRegisterTable extends DataTableComponent
         $this->emit('openModal', 'farmer-pre-register.farmer-pre-register-excel', ['queryFarmerPreRegister' => $queryFarmerPreRegister]);
     }
 
-    public function filters(): array
+    protected function filters(): array
     {
         return [
-            'start_date' => Filter::make('Date de début')
-                ->date([]),
-            'end_date' => Filter::make('Date de fin')
-                ->date([])
+            Filter::date('start_date', 'Date de début')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('farmers.created_at', '>=', $date)),
+            Filter::date('end_date', 'Date de fin')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('farmers.created_at', '<=', $date)),
         ];
     }
 
-
-
-    public function columns(): array
+    protected function columns(): array
     {
-        if (in_array(auth()->user()->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
-            $data = [
-                Column::make('Date',)
-                    ->format(function ($value, $column, $row) {
-                        return date('d-m-Y', strtotime($row->created_at));
-                    }),
-                Column::make('Matricule', 'identifier')
-                    ->format(function ($value, $column, $row) {
-                        return $row->identifier;
-                    }),
+        $estCooperative = in_array(auth()->user()->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG']);
 
-                Column::make('Nom et prénoms', 'lastname')
-                    ->format(function ($value, $column, $row) {
-                        return view('backend.farmer.fullname', compact('row'));
-                    }),
+        $colonnes = [
+            Column::make('Date')
+                ->format(fn ($value, $column, $row) => date('d-m-Y', strtotime($row->created_at))),
+            Column::make('Matricule', 'identifier'),
+            Column::make('Nom et prénoms', 'lastname')
+                ->format(fn ($value, $column, $row) => view('backend.farmer.fullname', compact('row'))),
+            Column::make('Contact', 'phone')
+                ->format(fn ($value, $column, $row) => $row->phone ? implode(' ', str_split($row->phone, 2)) : ''),
+            Column::make('Délégation')
+                ->format(fn ($value, $column, $row) => view('backend.farmer.department', compact('row'))),
+            Column::make('Localité', 'residence')
+                ->format(fn ($value, $column, $row) => $estCooperative ? $row->residence : ($row->residence ?? 'N/A'))
+                ->sortable(),
+            Column::make('Délégué')
+                ->format(fn ($value, $column, $row) => $this->delegue($row)),
+        ];
 
-                Column::make('Contact', 'phone')
-                    ->format(function ($value, $column, $row) {
-                        return ($row->phone) ? implode(' ', str_split($row->phone, 2)) : '';
-                    }),
-
-                Column::make('Délégation')
-                    ->format(function ($value, $column, $row) {
-                        return view('backend.farmer.department', compact('row'));
-                    }),
-
-                Column::make('Localité', 'residence')
-                    ->format(function ($value, $column, $row) {
-                        return $row->residence;
-                    })
-                    ->sortable(),
-
-                Column::make('Délégué')
-                    ->format(function ($value, $column, $row) {
-                        if ($row->relationLoaded('syncUsers') && $row->syncUsers->isNotEmpty()) {
-                            return $row->syncUsers->first()->firstname . ' ' . $row->syncUsers->first()->lastname;
-                        }
-
-                        // Solution de fallback
-                        $lastSync = FarmerSync::where('farmer_id', $row->id)
-                            ->orderBy('synced_at', 'desc')
-                            ->first();
-
-                        return $lastSync ? $lastSync->user->firstname . ' ' . $lastSync->user->lastname : 'N/A';
-                    }),
-
-                Column::make('Actions', 'id')
-                    ->format(function ($value, $column, $row) {
-                        $nameOne = "";
-                        $linkOne = "";
-                        $nameTwo = "";
-                        $linkTwo = "";
-                        $nameThree = "";
-                        $linkThree = "";
-                        $nameFour = "";
-                        $linkFour = "";
-                        $nameFive = "";
-                        $linkFive = "";
-
-
-
-                        $nameFive = "Visualiser";
-
-                        $linkFive = $linkFive;
-                        return view('backend.farmer.actions', compact('nameOne', 'linkOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'nameFour', 'linkFour', 'nameFive', 'linkFive',  'row'));
-
-                        return null;
-                    })
-            ];
-        } else {
-            $data = [
-                Column::make('Date',)
-                    ->format(function ($value, $column, $row) {
-                        return date('d-m-Y', strtotime($row->created_at));
-                    }),
-                Column::make('Matricule', 'identifier')
-                    ->format(function ($value, $column, $row) {
-                        return $row->identifier;
-                    }),
-
-                Column::make('Nom et prénoms', 'lastname')
-                    ->format(function ($value, $column, $row) {
-                        return view('backend.farmer.fullname', compact('row'));
-                    }),
-
-                Column::make('Contact', 'phone')
-                    ->format(function ($value, $column, $row) {
-                        return ($row->phone) ? implode(' ', str_split($row->phone, 2)) : '';
-                    }),
-
-                Column::make('Délégation')
-                    ->format(function ($value, $column, $row) {
-                        return view('backend.farmer.department', compact('row'));
-                    }),
-
-                Column::make('Localité', 'residence')
-                    ->format(function ($value, $column, $row) {
-                        return $row->residence ?? 'N/A';
-                    })
-                    ->sortable(),
-
-                Column::make('Délégué')
-                    ->format(function ($value, $column, $row) {
-                        if ($row->relationLoaded('syncUsers') && $row->syncUsers->isNotEmpty()) {
-                            return $row->syncUsers->first()->firstname . ' ' . $row->syncUsers->first()->lastname;
-                        }
-
-                        // Solution de fallback
-                        $lastSync = FarmerSync::where('farmer_id', $row->id)
-                            ->orderBy('synced_at', 'desc')
-                            ->first();
-
-                        return $lastSync ? $lastSync->user->firstname . ' ' . $lastSync->user->lastname : 'N/A';
-                    }),
-
-                Column::make('Cooperative',)
-                    ->format(function ($value, $column, $row) {
-
-                        return $row->agribusiness->name ?? 'N/A';
-                    }),
-
-                Column::make('Actions', 'id')
-                    ->format(function ($value, $column, $row) {
-                        $nameOne = "";
-                        $linkOne = "";
-                        $nameTwo = "";
-                        $linkTwo = "";
-                        $nameThree = "";
-                        $linkThree = "";
-                        $nameFour = "";
-                        $linkFour = "";
-                        $nameFive = "";
-                        $linkFive = "";
-
-                        $nameFive = "Visualiser";
-
-                        $linkFive = $linkFive;
-                        return view('backend.farmer.actions', compact('nameOne', 'linkOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'nameFour', 'linkFour', 'nameFive', 'linkFive',  'row'));
-
-                        return null;
-                    })
-            ];
+        if (! $estCooperative) {
+            $colonnes[] = Column::make('Cooperative')
+                ->format(fn ($value, $column, $row) => $row->agribusiness->name ?? 'N/A');
         }
 
+        $colonnes[] = Column::make('Actions', 'id')
+            ->format(function ($value, $column, $row) {
+                $nameFive = 'Visualiser';
 
+                return view('backend.farmer.actions', compact('nameFive', 'row'));
+            });
 
-        return $data;
+        return $colonnes;
     }
 
-
-    public function query(): Builder
+    private function delegue($row): string
     {
-        $user = auth()->user();
-        $baseQuery = Farmer::where('kyc', '=', '-2')
-            ->with(['agribusiness', 'syncUsers'])
-            ->select('farmers.*')
-            ->orderBy('farmers.created_at', 'desc');
-
-        // Application des filtres selon le type d'utilisateur
-        if ($user->type == "DELEGATION") {
-            $baseQuery->whereHas('agribusiness', function ($query) use ($user) {
-                $query->where('delegation_id', $user->delegation_id);
-            });
-        } elseif (in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
-            $baseQuery->where('agribusiness_id', $user->agribusiness_id);
+        if ($row->relationLoaded('syncUsers') && $row->syncUsers->isNotEmpty()) {
+            return $row->syncUsers->first()->firstname.' '.$row->syncUsers->first()->lastname;
         }
 
-        // Gestion de la recherche
-        return $baseQuery->when($this->getFilter('search'), function ($query, $search) use ($user) {
-            $query->where(function ($q) use ($search) {
-                // Recherche sur les champs du farmer
-                $q->where('farmers.identifier', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.phone', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.other_phone', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.civility', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.lastname', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.residence', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.departement', 'like', '%' . $search . '%');
-            })
-            // Recherche sur les utilisateurs de synchronisation
-            ->orWhereHas('syncUsers', function ($q) use ($search) {
-                $q->where(function ($subQuery) use ($search) {
-                    $subQuery->where('users.firstname', 'like', '%' . $search . '%')
-                        ->orWhere('users.lastname', 'like', '%' . $search . '%');
-                });
-            });
-        })
-        // Filtres de date
-        ->when($this->getFilter('start_date'), function ($query, $startDate) {
-            $query->whereDate('farmers.created_at', '>=', $startDate);
-        })
-        ->when($this->getFilter('end_date'), function ($query, $endDate) {
-            $query->whereDate('farmers.created_at', '<=', $endDate);
+        $lastSync = FarmerSync::where('farmer_id', $row->id)->orderBy('synced_at', 'desc')->first();
+
+        return $lastSync && $lastSync->user ? $lastSync->user->firstname.' '.$lastSync->user->lastname : 'N/A';
+    }
+
+    protected function applySearch(Builder $query, string $like): void
+    {
+        $query->where(function (Builder $group) use ($like) {
+            foreach (['identifier', 'phone', 'other_phone', 'civility', 'firstname', 'lastname', 'residence', 'departement'] as $colonne) {
+                $group->orWhere('farmers.'.$colonne, 'like', $like);
+            }
+
+            $group->orWhereHas('syncUsers', fn (Builder $q) => $q
+                ->where('users.firstname', 'like', $like)
+                ->orWhere('users.lastname', 'like', $like));
         });
+    }
+
+    protected function query(): Builder
+    {
+        $user = auth()->user();
+        $query = Farmer::where('kyc', '=', '-2')
+            ->with(['agribusiness', 'syncUsers'])
+            ->select('farmers.*');
+
+        if ($user->type == 'DELEGATION') {
+            $query->whereHas('agribusiness', fn (Builder $q) => $q->where('delegation_id', $user->delegation_id));
+        } elseif (in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
+            $query->where('agribusiness_id', $user->agribusiness_id);
+        }
+
+        return $query;
+    }
+
+    protected function defaultSort(Builder $query): void
+    {
+        $query->orderBy('farmers.created_at', 'desc');
     }
 }

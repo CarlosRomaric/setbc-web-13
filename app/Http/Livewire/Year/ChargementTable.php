@@ -2,249 +2,165 @@
 
 namespace App\Http\Livewire\Year;
 
-use App\Models\Lot;
-use App\Models\Year;
+use App\Http\Livewire\ExportExcel\ExportExcel;
 use App\Models\Chargement;
+use App\Models\Lot;
+use App\Models\User;
+use App\Tables\BaseTable;
+use App\Tables\Column;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
-use App\Http\Livewire\ExportExcel\ExportExcel;
-use App\Models\Storage;
-use App\Models\User;
 
-class ChargementTable extends DataTableComponent
+/**
+ * Les chargements d'une campagne.
+ *
+ * Corrigé en reprenant la table :
+ *  - la recherche, faite de orWhere hors groupe, sortait de la campagne et de
+ *    la coopérative : on voyait les chargements des autres ;
+ *  - hors coopérative, elle cherchait dans « delegation_name », colonne que la
+ *    table chargements n'a pas : la page tombait en erreur SQL ;
+ *  - la vue des actions attend $currentUser, que la table ne lui passait pas :
+ *    la page plantait dès qu'un chargement s'affichait.
+ */
+class ChargementTable extends BaseTable
 {
     use LivewireAlert;
-    
+
     public $year;
+    public $lot;
+    public $selectedStatus = 'tout';
+    public $usernametest;
+
+    /** La campagne est fixée par la page. */
+    protected array $locked = ['year'];
 
     protected $listeners = [
-        'refreshList' => 'query',
-        'getStatus'
+        'refreshList' => '$refresh',
+        'getStatus',
     ];
-
-    public array $bulkActions = [
-        //'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
-    ];
-    
-    protected string $tableName = 'lots';
-
-    public function exportSelected()
-    {
-        $data = $this->getDataForExcel();
-        //dd($data);
-        return Excel::download(new ExportExcel($data), 'document-liste-des-chargemeents-'.date('d-m-Y-H-m').'.xlsx');
-    }
-
-    public function getDataForExcel(){
-        $data = [];
-        foreach ($this->query()->get() as $row) {
-            $storage='';
-            if(isset($row->storages[0]))
-            {
-                $storage = Storage::where('id','=',$row->storages[0]->id)->first();
-                $storage = $storage->name;
-            }else{
-                $storage= 'aucun magasin';
-            }
-
-            $data[] = [
-                'Référence'=>$row->reference,
-                'Magasin'=>$storage,
-                'Quantité demandé (Kg)'=>$row->quantity,
-                'Quantité chargée (Kg)'=>$row->chargementItems->reduce(function ($t, $item) {
-                    return $t + $item->weight;
-                }, 0),
-                'Spéculation'=> $row->speculation->speculation_name,
-                'statut'=>$row->status,
-                'Date'=>date("d-m-Y",strtotime($row->date)),
-            ];
-        }
-        return $data;
-    }
-
-    public $lot;
-
-    public $selectedStatus;
-    public $usernametest;
-    /**
-     * ⚠️ L'IDENTIFIANT LIVEWIRE EST TRANSMIS AU PARENT.
-     *
-     * Livewire construit chaque composant avec son identifiant : new Table($id).
-     * Ce constructeur appelait le constructeur parent SANS le transmettre : le
-     * parent en tirait un nouveau au hasard à chaque requête, et le composant
-     * changeait d'identité d'un clic à l'autre.
-     */
-    public function __construct($id = null)
-    {
-        parent::__construct($id);
-        $this->selectedStatus = 'tout';
-    }
 
     public function mount()
     {
         $this->lot = new Lot();
     }
 
-    public function columns(): array
+    public function getStatus($value)
     {
+        $this->selectedStatus = is_string($value) ? $value : 'tout';
+    }
 
+    public function exportSelected()
+    {
+        return Excel::download(new ExportExcel($this->getDataForExcel()), 'document-liste-des-chargemeents-'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function getDataForExcel()
+    {
+        $data = [];
+
+        foreach ($this->builder()->get() as $row) {
+            $data[] = [
+                'Référence' => $row->reference,
+                'Magasin' => optional($row->storages->first())->name ?? 'aucun magasin',
+                'Quantité demandé (Kg)' => $row->quantity,
+                'Quantité chargée (Kg)' => $row->chargementItems->sum('weight'),
+                'Spéculation' => $row->speculation->speculation_name,
+                'statut' => $row->status,
+                'Date' => date('d-m-Y', strtotime($row->date)),
+            ];
+        }
+
+        return $data;
+    }
+
+    protected function columns(): array
+    {
         return [
-            Column::make('Référence','reference'),
-            Column::make('Magasin','storage_id')
-            ->format(function($value, $column, $row) {
-                if(isset( $row->storages->first()->name)){
-                    return $row->storages->first()->name;
-                }
-                
-            }),
-           
-            Column::make('Quantité demandée (Kg)','quantity')
-            ->format(function($value, $column, $row){
-                $data = $value;
-                return view('backend.actions.html', compact('data'));
-            }),
+            Column::make('Référence', 'reference'),
+            Column::make('Magasin')
+                ->format(fn ($value, $column, $row) => optional($row->storages->first())->name),
+            Column::make('Quantité demandée (Kg)', 'quantity'),
             Column::make('Quantité chargée (Kg)')
-            ->format(function ($value, $column, $row) {
-                $data =  $row->chargementItems->reduce(function ($t, $item) {
-                    return $t + $item->weight;
-                }, 0);
-                return view('backend.actions.html', compact('data'));
-            }),
+                ->format(fn ($value, $column, $row) => $row->chargementItems->sum('weight')),
             Column::make('Produit')
-            ->format(function ($value, $column, $row) {
-               
-                return $row->speculation->speculation_name;
-            }),
-            Column::make('Statut','')
-            ->format(function ($value, $column, $row) {
-
-                $load_quantity = $row->chargementItems->reduce(function ($t, $item) {
-                    return $t + $item->weight;
-                }, 0);
-                //dd($row->status);
-                //return $row->status == 'Terminé' ? 'Chargement Terminé' : 'Chargement initié';
-                    //dd( $load_quantity);
-                    // if($row->status=="En pause")
-                    // {
-                    //     return 'Chargement En Pause';
-                    // }
-                    // elseif ($load_quantity == 0) {
-                    //    return 'Chargement initié';
-                    // } elseif ( $load_quantity > 0 && $load_quantity < $row->quantity ) {
-                    //    return 'Chargement En Cours';
-                    // }else{
-                    //    return 'Chargement Terminé';
-                    // }
-                 //return $load_quantity==$row->quantity ? 'Chargement Terminé' : 'Chargement initié';
-                 //dd($row);
-                 return 'Chargement '.$row->status;
-
-            }),
-            Column::make('Date','')
-            ->format(function ($value, $column, $row) {
-                return date("d-m-Y",strtotime($row->date));
-            }),
+                ->format(fn ($value, $column, $row) => optional($row->speculation)->speculation_name),
+            Column::make('Statut')
+                ->format(fn ($value, $column, $row) => 'Chargement '.$row->status),
+            Column::make('Date')
+                ->format(fn ($value, $column, $row) => date('d-m-Y', strtotime($row->date))),
             Column::make('Actions', 'id')
-            ->format(function($value, $column, $row) {
+                ->format(function ($value, $column, $row) {
+                    $nameOne = $nameTwo = $nameThree = $nameFour = $linkFour = $linkTwo = '';
+                    $loadQuantity = $row->chargementItems->sum('weight');
 
-                $nameOne = '';
-                $nameTwo = '';
-                $nameThree = '';
-                $nameFour = '';
-                $linkFour = '';
-                $linkTwo = '';
+                    if (Gate::check('CHARGEMENT TRANSFERT') && $loadQuantity == $row->quantity) {
+                        $nameThree = 'Transferer';
+                    }
+                    if (Gate::check('CHARGEMENT DETAIL LISTE') && $loadQuantity != 0) {
+                        $nameTwo = 'Détails';
+                        $linkTwo = route('backend.chargement_items.index', ['id' => $row->id]);
+                    }
+                    if (Gate::check('CHARGEMENT SUPPRESSION') && $row->status == 'En attente') {
+                        $nameFour = 'Supprimer';
+                    }
+                    if (Gate::check('CHARGEMENT EDITION') && $row->status == 'En attente') {
+                        $nameOne = 'Modifier';
+                    }
 
-                $load_quantity = $row->chargementItems->reduce(function ($t, $item) {
-                    return $t + $item->weight;
-                }, 0);
+                    // La vue lit $currentUser : sans lui, toute ligne faisait
+                    // planter la page (« Undefined variable $currentUser »).
+                    // « Transferer » ($nameThree) n'a jamais été transmis à la
+                    // vue : on garde ce comportement, à trancher à part.
+                    $currentUser = auth()->user();
 
-           		// if(Gate::check('CHARGEMENT DETAIL AJOUT') && $load_quantity<$row->quantity) {
-                //     $nameThree = 'Ajouter un chargement';
-                // }
-
-                if(Gate::check('CHARGEMENT TRANSFERT') && $load_quantity == $row->quantity) {
-                    $nameThree = 'Transferer';
-                    //$linkThree = route('backend.chargement_transfert',['id'=>$row->id]);
-                }
-
-           		if(Gate::check('CHARGEMENT DETAIL LISTE')&& $load_quantity !=0) {
-                    $nameTwo = 'Détails';
-                    $linkTwo = route('backend.chargement_items.index',['id'=>$row->id]);
-                }
-
-                if(Gate::check('CHARGEMENT SUPPRESSION') && $row->status=='En attente'){
-                    $nameFour = 'Supprimer';
-                    //$linkFour =  route('backend.chargements.destroy', $row->id);
-                }
-
-           		if(Gate::check('CHARGEMENT EDITION') &&  $row->status=='En attente') {
-           			$nameOne = "Modifier";
-        		}
-                
-                //$linkTwo = route('backend.chargement_items.index',['id'=>$row->id]);
-                //return view('backend.chargement.actions', compact('nameOne','nameThree','nameTwo','linkTwo','row'));
-                return view('backend.chargement.actions', compact('nameOne','nameTwo','nameFour','linkTwo','linkFour','row'));
-            })
+                    return view('backend.chargement.actions', compact('nameOne', 'nameTwo', 'nameFour', 'linkTwo', 'linkFour', 'row', 'currentUser'));
+                }),
         ];
     }
 
-    public function query(): Builder
+    protected function applySearch(Builder $query, string $like): void
     {
-        $usersCoop = User::where('agribusiness_id','=',auth()->user()->agribusiness_id)->get();
-        $userCoopId = [];
-
-        foreach ($usersCoop as $key => $value) {
-            $userCoopId[] = $value->id;
-        }
-
-        if (auth()->user()->type == "COOPERATIVE" || auth()->user()->type == "COOPERATIVE-SUPERVISEUR" || auth()->user()->type == "ADG") {
-
-            $chargements= Chargement::query()
-                                    ->orderByDesc('created_at')
-                                    ->where('year_id', $this->year->id)
-                                    ->with('speculation','storages')
-                                    ->when($this->getFilter('search'), function ($query, $search) {
-                                        $query->where('reference', 'like', '%'.$search.'%')
-                                              ->orWhere('quantity', 'like', '%'.$search.'%')
-                                              ->orWhere('load_quantity', 'like', '%'.$search.'%')
-                                              ->orWhereHas('speculation',function($subquery) use ($search){
-                                                 $subquery->where('speculation_name','like','%'.$search.'%');
-                                              })
-                                              ->orWhereHas('storages',function($subquery) use ($search){
-                                                $subquery->where('name','like','%'.$search.'%');
-                                             });
-                                    })->whereIn('user_id', $userCoopId);
-
-                                    if($this->selectedStatus !=='tout'){
-                                        if($this->selectedStatus == 'en attente'){
-                                          $chargements->where('status','En attente');
-                                        }elseif($this->selectedStatus == 'terminé'){
-                                          $chargements->where('status','=','Terminé');
-                                        }else{
-                                            $chargements->where('status','=','En pause');
-                                        }
-                                      }
-                                    
-            return $chargements;
-        }
-
-        return Chargement::query()
-            ->orderByDesc('created_at')
-            ->when($this->getFilter('search'), function ($query, $search) {
-                 $query->where('delegation_name', 'like', '%'.$search.'%');
-            });
+        $query->where(fn (Builder $group) => $group
+            ->where('reference', 'like', $like)
+            ->orWhere('quantity', 'like', $like)
+            ->orWhere('load_quantity', 'like', $like)
+            ->orWhereHas('speculation', fn (Builder $q) => $q->where('speculation_name', 'like', $like))
+            ->orWhereHas('storages', fn (Builder $q) => $q->where('name', 'like', $like)));
     }
 
-    public function revertDate($date){
-        $date = explode('-',$date);
+    protected function query(): Builder
+    {
+        $user = auth()->user();
 
-        return implode('-',array_reverse($date));
+        if (! in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
+            return Chargement::query()->with('speculation', 'storages', 'chargementItems');
+        }
+
+        $query = Chargement::query()
+            ->where('year_id', $this->year->id)
+            ->with('speculation', 'storages', 'chargementItems')
+            ->whereIn('user_id', User::where('agribusiness_id', '=', $user->agribusiness_id)->select('id'));
+
+        if ($this->selectedStatus === 'en attente') {
+            $query->where('status', 'En attente');
+        } elseif ($this->selectedStatus === 'terminé') {
+            $query->where('status', '=', 'Terminé');
+        } elseif ($this->selectedStatus !== 'tout') {
+            $query->where('status', '=', 'En pause');
+        }
+
+        return $query;
+    }
+
+    protected function defaultSort(Builder $query): void
+    {
+        $query->orderByDesc('created_at');
+    }
+
+    public function revertDate($date)
+    {
+        return implode('-', array_reverse(explode('-', $date)));
     }
 }

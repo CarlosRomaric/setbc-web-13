@@ -68,6 +68,9 @@ Constat : `Log/AuthentificationLogTable` utilise `Rappasoft\LaravelAuthenticatio
 | Table | Commit | Tests |
 |---|---|---|
 | `Certification/CertificationTable` | `862a32e6` | `tests/Feature/Tables/CertificationTableTest.php` — 13 verts |
+| Lot 1, 10 tables (journal du 2026-12-16) | `ef20cd64` | `tests/Feature/Tables/TablesLot1Test.php` — 4 verts |
+| Lot 2, 9 tables (journal du 2026-12-17) | `1513aa1a` | `tests/Feature/Tables/TablesLot2Test.php` — 5 verts |
+| Lot 3, 10 tables (journal du 2026-12-17) | ce commit | `tests/Feature/Tables/TablesLot3Test.php` — 8 verts |
 
 ## Mise en route locale
 
@@ -161,3 +164,31 @@ Constat : `Log/AuthentificationLogTable` utilise `Rappasoft\LaravelAuthenticatio
   - Tests : `tests/Feature/Tables/TablesLot2Test.php`, 5 tests. Le dossier Tables passe en entier (22 tests) ; Guide, Agribusiness, Security et DepotVente aussi.
   - Recette à l'écran : à faire, comme pour le lot 1.
 - **Suivi hors tables** : les fenêtres d'export (`*Excel`) gardent leurs paramètres dans des propriétés publiques. Le navigateur peut donc les réécrire avant de lancer le job (par exemple, les ids de comptes d'`alert-activation-excel`). À traiter avec les composants Livewire.
+- **Lot 3, 10 tables** (25 restent sur rappasoft) : `Fee\FeeTable`, `RechargeRequest\RechargeRequestTable`, `Rechargement\RechargementPosTable`, `Year\RechargementTable`, `Year\RechargementPosTable`, `ChargementItem\ChargementItemTable`, `Adg\AdgTable`, `Year\ChargementTable`, `FarmerImpacted\FarmerImpactedTable`, `FarmerPreRegister\FarmerPreRegisterTable`.
+  - Socle : `BaseTable::likeExact()` donne le terme échappé pour LIKE, sans joker. Sur SQL Server (production) l'échappement se fait entre crochets (`[%]`, `[_]`), sur MySQL par `\`. Le trait `App\Tables\Concerns\FiltresRechargement` regroupe le statut, la recherche et le « vu » des trois tables de rechargements.
+  - Défauts trouvés et corrigés. **Ils existent aussi dans setbc-web, donc en production** (non corrigés là-bas, à la demande de Carlos) :
+    - Recherches avec des `orWhere` hors groupe, qui sortaient du périmètre :
+      - demandes de rechargement : celles des autres coopératives, et les demandes déjà traitées ;
+      - rechargements POS d'une campagne : ceux des autres coopératives et des autres campagnes ;
+      - chargements d'une campagne : ceux des autres coopératives et des autres campagnes ;
+      - pré-inscrits : un nom de délégué faisait sortir des producteurs d'autres coopératives et des producteurs déjà validés.
+    - `Year\ChargementTable` :
+      - hors coopérative, la recherche visait `delegation_name`, une colonne absente de `chargements`, ce qui donnait une erreur SQL ;
+      - la vue des actions lit `$currentUser`, que la table ne lui passait pas : la page plantait dès qu'une ligne s'affichait ;
+      - le bouton « Transferer » est calculé mais n'est jamais passé à la vue. C'est laissé tel quel, à trancher.
+    - `AdgTable` : pour un profil non prévu (DEVELOPER, ADMINISTRATEUR…), `query()` ne renvoyait rien et la page plantait. La liste est vide à présent.
+    - `destroySelected()` sans bouton ni contrôle de droit, retirée de cinq tables :
+      - `AdgTable` supprimait des **comptes** ;
+      - `ChargementItemTable` supprimait dans `lots` les ids de sacs chargés ;
+      - `RechargeRequestTable` et les deux `RechargementPosTable` supprimaient sans contrôle.
+    - Propriétés verrouillées pour que le navigateur ne puisse plus les réécrire :
+      - `FeeTable::pendingDeleteId` ;
+      - `ChargementItemTable::chargementId` et `referenceChargement` (le chargement exporté) ;
+      - `year` des tables de campagne.
+    - Fenêtres d'export : elles reçoivent des valeurs validées (recherche nettoyée, dates `Y-m-d`).
+    - `FarmerImpactedTable` : les dates restent appliquées à la sous-requête des achats (`handledInQuery`). `query()` reste publique pour `FarmerImpactedScopeTest`.
+  - Tests :
+    - `tests/Feature/Tables/TablesLot3Test.php` : 8 tests. Le dossier Tables passe en entier (30 tests, 152 assertions).
+    - Fee (13), Farmer (115), Chargement (214), Exports (282, 1 ignoré), Security (220), Rechargement (47), Permissions (10) et Layout (4) passent aussi.
+    - Campaign : seuls restent les 4 échecs `PendingPaymentLimitsNova`, déjà là avant le lot.
+  - Recette à l'écran : à faire, comme pour les lots 1 et 2.

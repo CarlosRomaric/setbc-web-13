@@ -3,34 +3,30 @@
 namespace App\Http\Livewire\Adg;
 
 use App\Models\User;
-use App\Models\Permission;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
-use Maatwebsite\Excel\Facades\Excel;
+use App\Tables\BaseTable;
+use App\Tables\Column;
+use App\Tables\Filter;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use App\Http\Livewire\ExportExcel\ExportExcel;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use Rappasoft\LaravelLivewireTables\Views\Filter;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
-class AdgTable extends DataTableComponent
+/**
+ * Les gestionnaires de chargements (comptes ADG).
+ *
+ * Corrigé en reprenant la table :
+ *  - destroySelected() supprimait les COMPTES cochés (ou tout identifiant
+ *    envoyé) sans contrôle de droit et sans bouton : retirée ;
+ *  - pour un compte hors des profils prévus (DEVELOPER, ADMINISTRATEUR…),
+ *    query() ne renvoyait rien et la page plantait : elle est vide à présent.
+ */
+class AdgTable extends BaseTable
 {
     use LivewireAlert;
 
     protected $listeners = [
-        'refreshList' => 'query',
+        'refreshList' => '$refresh',
         'triggerExport' => 'exportSelected',
     ];
-
-    public array $sortNames = [
-        'lastname' => 'Nom',
-        'firstname' => 'Prénoms',
-    ];
-
-    public array $bulkActions = [];
-
-    protected string $tableName = 'users';
 
     public function exportSelected()
     {
@@ -42,112 +38,53 @@ class AdgTable extends DataTableComponent
         $this->emit('openModal', 'adg.adg-excel', ['queryAdg' => $queryAdg]);
     }
 
-    public function filters(): array
+    protected function filters(): array
     {
         return [
-            'start_date' => Filter::make('Date de début')
-                ->date([]),
-            'end_date' => Filter::make('Date de fin')
-                ->date([])
+            Filter::date('start_date', 'Date de début')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('created_at', '>=', $date)),
+            Filter::date('end_date', 'Date de fin')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('created_at', '<=', $date)),
         ];
     }
 
     public function getDataForExcel()
     {
         $data = [];
-        foreach ($this->query()->get() as $row) {
 
+        foreach ($this->builder()->get() as $row) {
             if (isset($row->sender)) {
-                $numeroTelephone =  $row->sender; // Numéro de téléphone sans formatage
-
-                // Extraire les 3 premiers chiffres
-                $firstThreeDigits = substr($numeroTelephone, 0, 3);
-
-                // Extraire les chiffres restants
-                $remainingDigits = substr($numeroTelephone, 3);
-
-                // Diviser la chaîne de caractères en groupes de trois chiffres
-                $groupes = str_split($remainingDigits, 2);
-                // Joindre les groupes avec des espaces
-                $numeroTelephoneFormate = $firstThreeDigits . ' ' . implode(' ', $groupes);
+                $numero = substr($row->sender, 0, 3).' '.implode(' ', str_split(substr($row->sender, 3), 2));
             } else {
-                $numeroTelephone =  $row->phone;
-                // Diviser la chaîne de caractères en groupes de deux chiffres
-                $groupes = str_split($numeroTelephone, 2);
-
-                // Joindre les groupes avec des espaces
-                $numeroTelephoneFormate = implode(' ', $groupes);
+                $numero = implode(' ', str_split((string) $row->phone, 2));
             }
+
             $data[] = [
-                "Matricule" => $row->reference,
-                'Nom & Prénoms' => $row->lastname . ' ' . $row->firstname,
-                'Contact' => $numeroTelephoneFormate
+                'Matricule' => $row->reference,
+                'Nom & Prénoms' => $row->lastname.' '.$row->firstname,
+                'Contact' => $numero,
             ];
         }
+
         return $data;
     }
 
-    public function destroySelected()
-    {
-        if ($this->selectedKeys() < 1) {
-            $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
-                'position' => 'top-end',
-                'timer' => 3000,
-                'toast' => true,
-                'text' => '',
-                'width' => '300',
-            ]);
-        } else {
-            DB::table($this->tableName)
-                ->whereIn('id', $this->selectedKeys())
-                ->delete();
-        }
-
-        $this->resetAll();
-    }
-
-    public function columns(): array
+    protected function columns(): array
     {
         return [
             Column::make('Matricule', 'reference')
-                ->format(function ($value, $column, $row) {
-                    return view('backend.user.reference', compact('row'));
-                }),
+                ->format(fn ($value, $column, $row) => view('backend.user.reference', compact('row'))),
             Column::make('Nom et prénoms', 'lastname')
-                ->format(function ($value, $column, $row) {
-                    return view('backend.user.fullname', compact('row'));
-                })
+                ->format(fn ($value, $column, $row) => view('backend.user.fullname', compact('row')))
                 ->sortable(),
             Column::make('Contacts', 'phone')
-                ->format(function ($value, $column, $row) {
-                    return view('backend.user.phone-splitter', compact('row'));
-                }),
-            /**
-             * ============================================================================
-             *  LES ACTIONS SUR UN GESTIONNAIRE DE CHARGEMENTS
-             * ============================================================================
-             *
+                ->format(fn ($value, $column, $row) => view('backend.user.phone-splitter', compact('row'))),
+            /*
              * « Modifier » et « Désactiver » administrent le COMPTE : elles
-             * demandent « ADG EDITION ». Le profil CONSEIL ne l'a plus (voir
-             * BoCccPermissionSeeder) : la colonne reste, vide, pour lui.
-             *
-             * ⚠️ **CE MASQUAGE NE PROTÈGE RIEN À LUI SEUL.** Il retire des liens,
-             * pas des droits. Les portes réelles sont ailleurs, et il y en a DEUX,
-             * parce qu'il y a deux chemins :
-             *
-             *   « Désactiver » -> UserController::status(), qui n'avait AUCUN
-             *                     contrôle d'accès : l'adresse suffisait.
-             *   « Modifier »   -> Livewire\Adg\EditAdg, joignable par la route
-             *                     interne de Livewire avec son seul nom.
-             *
-             * Ne jamais retirer l'une en croyant que l'autre en tient lieu.
-             *
-             * 🐞 « Reclamation » était affectée à $nameFour / $linkFour… que le
-             * compact() ci-dessous NE TRANSMET PAS à la vue. Le bouton n'a donc
-             * jamais pu s'afficher. On retire ces deux variables mortes plutôt que
-             * de les laisser suggérer une fonctionnalité qui n'existe pas — si ce
-             * bouton doit exister, c'est un développement, pas un oubli de
-             * compact().
+             * demandent « ADG EDITION ». Ce masquage retire des liens, pas des
+             * droits : les portes réelles sont UserController::status() et
+             * Livewire\Adg\EditAdg. Ne jamais retirer l'une en croyant que
+             * l'autre en tient lieu.
              */
             Column::make('Actions', 'id')
                 ->format(function ($value, $column, $row) {
@@ -155,88 +92,43 @@ class AdgTable extends DataTableComponent
                         return null;
                     }
 
-                    $nameOne = $row->is_active ? "Modifier" : "";
-                    $nameTwo = $row->is_active ? "Désactiver" : "Activer";
+                    $nameOne = $row->is_active ? 'Modifier' : '';
+                    $nameTwo = $row->is_active ? 'Désactiver' : 'Activer';
                     $linkTwo = route('backend.users.status', ['user' => $value]);
-                    $nameThree = "";
-                    $linkThree = "";
+                    $nameThree = $linkThree = '';
 
                     return view('backend.adg.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'row'));
-                })
+                }),
         ];
     }
 
-    public function query(): Builder
+    protected function applySearch(Builder $query, string $like): void
+    {
+        $query->where(function (Builder $group) use ($like) {
+            foreach (['reference', 'lastname', 'firstname', 'email', 'phone', 'username'] as $column) {
+                $group->orWhere($column, 'like', $like);
+            }
+        });
+    }
+
+    protected function query(): Builder
     {
         $user = auth()->user();
+        $query = User::query()->where('type', 'ADG');
 
         if (in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
-            return User::query()
-                ->where('agribusiness_id', $user->agribusiness_id)
-                ->retrievingByType()
-                ->where('type', 'ADG')
-                ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->where(function ($subquery) use ($search) {
-                        $subquery->where('reference', 'like', "%$search%")
-                            ->orWhere('lastname', 'like', "%$search%")
-                            ->orWhere('firstname', 'like', "%$search%")
-                            ->orWhere('email', 'like', "%$search%")
-                            ->orWhere('phone', 'like', "%$search%")
-                            ->orWhere('username', 'like', "%$search%");
-                    });
-                })
-                ->when($this->getFilter('start_date'), function ($query, $startDate) {
-                    $query->whereDate('created_at', '>=', $startDate);
-                })
-                ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                    $query->whereDate('created_at', '<=', $endDate);
-                });
+            return $query->where('agribusiness_id', $user->agribusiness_id)->retrievingByType();
         }
 
         if ($user->type === 'DELEGATION') {
-            return User::query()
-                ->with('agribusiness')
-                ->whereHas('agribusiness', function ($query) use ($user) {
-                    $query->where('delegation_id', $user->delegation_id);
-                })
-                ->where('type', 'ADG')
-                ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->where(function ($subquery) use ($search) {
-                        $subquery->where('reference', 'like', "%$search%")
-                            ->orWhere('lastname', 'like', "%$search%")
-                            ->orWhere('firstname', 'like', "%$search%")
-                            ->orWhere('email', 'like', "%$search%")
-                            ->orWhere('phone', 'like', "%$search%")
-                            ->orWhere('username', 'like', "%$search%");
-                    });
-                })
-                ->when($this->getFilter('start_date'), function ($query, $startDate) {
-                    $query->whereDate('created_at', '>=', $startDate);
-                })
-                ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                    $query->whereDate('created_at', '<=', $endDate);
-                });
+            return $query->with('agribusiness')
+                ->whereHas('agribusiness', fn (Builder $q) => $q->where('delegation_id', $user->delegation_id));
         }
 
         if (in_array($user->type, ['CONSEIL', 'AUTRES'])) {
-            return User::query()
-                ->where('type', 'ADG')
-                ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->where(function ($subquery) use ($search) {
-                        $subquery->where('reference', 'like', "%$search%")
-                            ->orWhere('lastname', 'like', "%$search%")
-                            ->orWhere('firstname', 'like', "%$search%")
-                            ->orWhere('email', 'like', "%$search%")
-                            ->orWhere('phone', 'like', "%$search%")
-                            ->orWhere('username', 'like', "%$search%");
-                    });
-                })
-                ->when($this->getFilter('start_date'), function ($query, $startDate) {
-                    $query->whereDate('created_at', '>=', $startDate);
-                })
-                ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                    $query->whereDate('created_at', '<=', $endDate);
-                });
+            return $query;
         }
+
+        return $query->whereRaw('1 = 0');
     }
 }

@@ -2,24 +2,24 @@
 
 namespace App\Http\Livewire\ChargementItem;
 
-use Log;
-use App\Models\Lot;
-use App\Models\Year;
 use App\Models\ChargementItem;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
-use Maatwebsite\Excel\Facades\Excel;
+use App\Models\Lot;
+use App\Tables\BaseTable;
+use App\Tables\Column;
+use App\Tables\Filter;
 use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use App\Http\Livewire\ExportExcel\ExportExcel;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use Rappasoft\LaravelLivewireTables\Views\Filter;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
-class ChargementItemTable extends DataTableComponent
+/**
+ * Le contenu d'un chargement (sacs chargés).
+ *
+ * destroySelected() supprimait dans la table `lots` les lignes dont l'id était
+ * celui d'un sac coché, sans contrôle de droit et sans bouton : retirée.
+ */
+class ChargementItemTable extends BaseTable
 {
     use LivewireAlert;
+
     public $referenceChargement;
 
     /**
@@ -35,37 +35,15 @@ class ChargementItemTable extends DataTableComponent
      */
     public $chargementId;
 
-    protected $listeners = [
-        'refreshList'   => 'query',
-        'triggerExport' => 'exportSelected',
-    ];
     public $lot;
 
-    public array $sortNames = [
-        'created_at' => 'Crée le',
+    /** Fixés à l'ouverture : le navigateur ne choisit pas le chargement exporté. */
+    protected array $locked = ['chargementId', 'referenceChargement'];
+
+    protected $listeners = [
+        'refreshList'   => '$refresh',
+        'triggerExport' => 'exportSelected',
     ];
-
-    public array $bulkActions = [];
-
-    protected string $tableName = 'lots';
-
-    public function exportSelected()
-    {
-        $queryChargementItem = [
-
-
-            'start_date' => $this->getFilter('start_date'),
-            'end_date' => $this->getFilter('end_date'),
-            'year_id' => session()->get('year_purchase_id') ?? session()->get('year_id'),
-            'userId' => auth()->id(),
-            'chargement_id' => $this->chargementId
-        ];
-
-        $this->emit('openModal', 'chargement-item.chargement-item-excel',['queryChargementItem'=>$queryChargementItem, 'referenceChargement'=>$this->referenceChargement]);
-
-    }
-
-
 
     public function mount()
     {
@@ -73,160 +51,78 @@ class ChargementItemTable extends DataTableComponent
         $this->chargementId = session()->get('chargement_id');
     }
 
-    public function filters():array
+    /** Valeurs validées seulement : la fenêtre d'export et son job les reprennent telles quelles. */
+    public function exportSelected()
+    {
+        $queryChargementItem = [
+            'start_date' => $this->filterValue('start_date'),
+            'end_date' => $this->filterValue('end_date'),
+            'year_id' => session()->get('year_purchase_id') ?? session()->get('year_id'),
+            'userId' => auth()->id(),
+            'chargement_id' => $this->chargementId,
+        ];
+
+        $this->emit('openModal', 'chargement-item.chargement-item-excel', ['queryChargementItem' => $queryChargementItem, 'referenceChargement' => $this->referenceChargement]);
+    }
+
+    protected function filters(): array
     {
         return [
-            'start_date'=>Filter::make('Date de début')
-                                ->date([
-
-                                ]),
-            'end_date'=>Filter::make('Date de fin')
-                              ->date([
-
-                            ])
+            Filter::date('start_date', 'Date de début')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('created_at', '>=', $date)),
+            Filter::date('end_date', 'Date de fin')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('created_at', '<=', $date)),
         ];
     }
 
-    public function destroySelected()
-    {
-        if ($this->selectedKeys() < 1) {
-            $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
-                'position' => 'top-end',
-                'timer' => 3000,
-                'toast' => true,
-                'text' => '',
-                'width' => '300',
-            ]);
-
-        } else {
-            DB::table($this->tableName)
-                ->whereIn('id', $this->selectedKeys())
-                ->delete();
-        }
-
-        $this->resetAll();
-    }
-
-    public function columns(): array
+    protected function columns(): array
     {
         return [
-            //  Column::make('Magasin','storage_id')
-
-            // ->format(function ($value, $column, $row) {
-            //     //dd($row);
-            //     return $row->storage->name.' '.$row->storage->description;
-            //  }),
-            Column::make('Quantité chargée (kg)','weight'),
+            Column::make('Quantité chargée (kg)', 'weight'),
             Column::make('Producteur')
-            ->format(function ($value, $column, $row) {
-                 return view('backend.chargement.producteur', compact('row'));
-                //return $row->sealed->purchaseItem->first()->purchase->farmer->lastname.' '.$row->sealed->purchaseItem->first()->purchase->farmer->firstname;
-
-            }),
+                ->format(fn ($value, $column, $row) => view('backend.chargement.producteur', compact('row'))),
             Column::make('scelle')
-            ->format(function ($value, $column, $row) {
-
-                return $row->sealed->code;
-
-            }),
+                ->format(fn ($value, $column, $row) => optional($row->sealed)->code),
             Column::make('Magasinier')
-            ->format(function ($value, $column, $row) {
-                //dump($row);
-                return $row->user->firstname.' '.$row->user->lastname;
-            }),
-
+                ->format(fn ($value, $column, $row) => $row->user->firstname.' '.$row->user->lastname),
             Column::make('Delegue')
-            ->format(function ($value, $column, $row) {
-                //dd($row);
-                return $row->sealed->purchaseItem->first()->purchase->user->lastname.' '.$row->sealed->purchaseItem->first()->purchase->user->firstname;
-            }),
+                ->format(function ($value, $column, $row) {
+                    $delegue = optional(optional(optional(optional($row->sealed)->purchaseItem)->first())->purchase)->user;
 
-            Column::make('Date','')
-            ->format(function ($value, $column, $row) {
-                return date("d-m-Y",strtotime($row->created_at));
-            })
+                    return $delegue ? $delegue->lastname.' '.$delegue->firstname : '';
+                }),
+            Column::make('Date')
+                ->format(fn ($value, $column, $row) => date('d-m-Y', strtotime($row->created_at))),
         ];
-
     }
 
-    public function query(): Builder
+    protected function applySearch(Builder $query, string $like): void
     {
+        $nom = fn (Builder $q) => $q->where('lastname', 'like', $like)->orWhere('firstname', 'like', $like);
 
-
-                $chargementItem = ChargementItem::query()
-                ->with('sealed', 'user')
-                ->orderByDesc('created_at')
-                ->where('chargement_id', '=', $this->chargementId)
-                ->whereHas('user', function ($q) {
-                    $q->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
-                })
-                ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->where(function ($query) use ($search) {
-                        $query->where('weight','like','%'.$search.'%');
-                        $query->orWhereHas('sealed', function ($q) use ($search) {
-                            $q->where('code', 'like', '%' . $search . '%');
-                        })
-                        ->orWhereHas('user', function ($q) use ($search) {
-                            $q->where('lastname', 'like', '%' . $search . '%')
-                                ->orWhere('firstname', 'like', '%' . $search . '%');
-                        })
-                        ->orWhereHas('sealed.purchaseItem.purchase.farmer', function ($q) use ($search) {
-                            $q->where('lastname', 'like', '%' . $search . '%')
-                                ->orWhere('firstname', 'like', '%' . $search . '%');
-                        })
-                        ->orWhereHas('sealed.purchaseItem.purchase.user', function ($q) use ($search) {
-                            $q->where('lastname', 'like', '%' . $search . '%')
-                                ->orWhere('firstname', 'like', '%' . $search . '%');
-                         });
-                    });
-                })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                    $query->whereDate('created_at', '>=', $startDate);
-                })
-                ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                    $query->whereDate('created_at', '<=', $endDate);
-                });
-
-                // $chargementItem = ChargementItem::query()
-                // ->with('sealed', 'user')
-                // ->orderByDesc('created_at')
-                // ->where('chargement_id', '=', session()->get('chargement_id'))
-                // ->whereHas('user', function ($q) {
-                //     $q->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
-                // })
-                // ->when($this->getFilter('search'), function ($query, $search) {
-                //     $query->where(function ($query) use ($search) {
-                //         $searchTerm = '%' . $search . '%';
-                //         $caseInsensitiveCollation = 'utf8mb4_general_ci';
-
-                //         $query->whereHas('sealed', function ($q) use ($searchTerm, $caseInsensitiveCollation) {
-                //             $q->where('code', 'LIKE', $searchTerm . ' COLLATE ' . $caseInsensitiveCollation);
-                //         })
-                //             ->orWhereHas('user', function ($q) use ($searchTerm, $caseInsensitiveCollation) {
-                //                 $q->where('lastname', 'LIKE', $searchTerm . ' COLLATE ' . $caseInsensitiveCollation)
-                //                     ->orWhere('firstname', 'LIKE', $searchTerm . ' COLLATE ' . $caseInsensitiveCollation);
-                //             })
-                //             ->orWhereHas('sealed.purchaseItem.purchase.farmer', function ($q) use ($searchTerm, $caseInsensitiveCollation) {
-                //                 $q->where('lastname', 'LIKE', $searchTerm . ' COLLATE ' . $caseInsensitiveCollation)
-                //                     ->orWhere('firstname', 'LIKE', $searchTerm . ' COLLATE ' . $caseInsensitiveCollation);
-                //             })
-                //             ->orWhereHas('sealed.purchaseItem.purchase.user', function ($q) use ($searchTerm, $caseInsensitiveCollation) {
-                //                 $q->where('lastname', 'LIKE', $searchTerm . ' COLLATE ' . $caseInsensitiveCollation)
-                //                     ->orWhere('firstname', 'LIKE', $searchTerm . ' COLLATE ' . $caseInsensitiveCollation);
-                //             });
-                //     });
-                // });
-
-
-                return $chargementItem;
-            // }
-        //}
-
+        $query->where(fn (Builder $group) => $group
+            ->where('weight', 'like', $like)
+            ->orWhereHas('sealed', fn (Builder $q) => $q->where('code', 'like', $like))
+            ->orWhereHas('user', $nom)
+            ->orWhereHas('sealed.purchaseItem.purchase.farmer', $nom)
+            ->orWhereHas('sealed.purchaseItem.purchase.user', $nom));
     }
 
-    public function revertDate($date){
-        $date = explode('-',$date);
-
-        return implode('-',array_reverse($date));
+    protected function query(): Builder
+    {
+        return ChargementItem::query()
+            ->with('sealed', 'user')
+            ->where('chargement_id', '=', $this->chargementId)
+            ->whereHas('user', fn (Builder $q) => $q->where('agribusiness_id', '=', auth()->user()->agribusiness_id));
     }
 
+    protected function defaultSort(Builder $query): void
+    {
+        $query->orderByDesc('created_at');
+    }
+
+    public function revertDate($date)
+    {
+        return implode('-', array_reverse(explode('-', $date)));
+    }
 }

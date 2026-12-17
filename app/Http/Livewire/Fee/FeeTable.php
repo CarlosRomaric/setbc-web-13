@@ -5,8 +5,8 @@ namespace App\Http\Livewire\Fee;
 use App\Models\Fee;
 use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
+use App\Tables\BaseTable;
+use App\Tables\Column;
 
 /**
  * ============================================================================
@@ -27,7 +27,7 @@ use Rappasoft\LaravelLivewireTables\Views\Column;
  * repasser par la route du contrôleur. On reprotège donc CHAQUE action qui écrit
  * (mettre en vigueur, retirer, supprimer) avec la permission (authorizeManager).
  */
-class FeeTable extends DataTableComponent
+class FeeTable extends BaseTable
 {
     use LivewireAlert;
     use AuthorizesFeeManagement;
@@ -38,19 +38,19 @@ class FeeTable extends DataTableComponent
      * - onConfirmed : émis par la boîte de confirmation de suppression.
      */
     protected $listeners = [
-        'refreshList' => 'query',
+        'refreshList' => '$refresh',
         'onConfirmed' => 'performDelete',
     ];
 
-    // Pas de sélection multiple : les actions sont ligne par ligne.
-    public array $bulkActions = [];
 
-    protected string $tableName = 'fees';
 
     /** Le barème dont on attend la confirmation de suppression (sinon null). */
     public ?string $pendingDeleteId = null;
 
-    public function columns(): array
+    /** Posée par askDelete() côté serveur seulement : le navigateur ne la réécrit pas. */
+    protected array $locked = ['pendingDeleteId'];
+
+    protected function columns(): array
     {
         return [
             Column::make('Frais Mobile Money (%)', 'fees_mobile_money')
@@ -81,13 +81,26 @@ class FeeTable extends DataTableComponent
         ];
     }
 
-    public function query(): Builder
+    protected function query(): Builder
     {
         $this->authorizeManager();
 
-        // Le plus récent en tête : c'est presque toujours celui qu'on vient de
-        // saisir, ou celui en vigueur.
-        return Fee::query()->orderByDesc('created_at');
+        return Fee::query();
+    }
+
+    /** La recherche n'a jamais rien filtré ici : elle n'est plus affichée. */
+    protected function hasSearch(): bool
+    {
+        return false;
+    }
+
+    /**
+     * Le plus récent en tête : c'est presque toujours celui qu'on vient de
+     * saisir, ou celui en vigueur.
+     */
+    protected function defaultSort(Builder $query): void
+    {
+        $query->orderByDesc('created_at');
     }
 
     // ------------------------------------------------------------------------

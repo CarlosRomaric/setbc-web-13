@@ -214,7 +214,23 @@ abstract class BaseTable extends Component
     /** « 50%_off » cherche littéralement « 50%_off », pas « 50 n'importe quoi ». */
     protected function like(string $term): string
     {
-        return '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term).'%';
+        return '%'.$this->likeExact($term).'%';
+    }
+
+    /**
+     * Le terme échappé pour LIKE, sans joker : valeur entière exacte. Préféré à
+     * « = » sur une colonne numérique : SQL Server (production) lève une erreur
+     * de conversion sur « amount = 'abc' », alors que LIKE compare en texte.
+     */
+    protected function likeExact(string $term): string
+    {
+        // SQL Server (production) n'a pas d'échappement par « \ » dans LIKE :
+        // il faut des crochets. MySQL/MariaDB (local) échappe par « \ ».
+        if ($this->query()->getConnection()->getDriverName() === 'sqlsrv') {
+            return str_replace(['[', '%', '_'], ['[[]', '[%]', '[_]'], $term);
+        }
+
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term);
     }
 
     /** @return array<string, mixed> clé => valeur validée, filtres actifs seulement */

@@ -5,10 +5,11 @@ namespace App\Http\Livewire\FarmerImpacted;
 use App\Actions\GetSelectedYear;
 use App\Models\Farmer;
 use App\Models\Purchase;
+use App\Tables\BaseTable;
+use App\Tables\Column;
+use App\Tables\Filter;
+use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use Rappasoft\LaravelLivewireTables\Views\Filter;
 
 /**
  * ============================================================================
@@ -48,23 +49,33 @@ use Rappasoft\LaravelLivewireTables\Views\Filter;
  *
  * Le rattachement à la campagne est désormais lu, pas deviné.
  */
-class FarmerImpactedTable extends DataTableComponent
+class FarmerImpactedTable extends BaseTable
 {
     use LivewireAlert;
 
     public $year;
 
-    protected $listeners = ['refreshList' => 'query'];
+    /** La campagne est choisie côté serveur (en-tête), jamais par le navigateur. */
+    protected array $locked = ['year'];
 
-    public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
-    ];
+    protected $listeners = ['refreshList' => '$refresh'];
 
-    public function filters(): array
+    protected function bulkActions(): array
     {
         return [
-            'start_date' => Filter::make('Date de début')->date([]),
-            'end_date' => Filter::make('Date de fin')->date([]),
+            'exportSelected' => 'Exporter en EXCEL',
+        ];
+    }
+
+    /**
+     * Les dates bornent LA DATE D'ACHAT : elles s'appliquent dans la
+     * sous-requête des achats (query()), pas sur la table des producteurs.
+     */
+    protected function filters(): array
+    {
+        return [
+            Filter::date('start_date', 'Date de début')->handledInQuery(),
+            Filter::date('end_date', 'Date de fin')->handledInQuery(),
         ];
     }
 
@@ -99,15 +110,15 @@ class FarmerImpactedTable extends DataTableComponent
                 'userId' => auth()->user()->id,
                 'user_type' => auth()->user()->type,
                 'yearId' => $this->campagne()->id,
-                'search' => $this->getFilter('search'),
-                'start_date' => $this->getFilter('start_date'),
-                'end_date' => $this->getFilter('end_date'),
+                'search' => $this->searchTerm() ?: null,
+                'start_date' => $this->filterValue('start_date'),
+                'end_date' => $this->filterValue('end_date'),
                 'selected' => $this->selectedKeys(),
             ],
         ]);
     }
 
-    public function columns(): array
+    protected function columns(): array
     {
         $colonnes = [
             /**
@@ -125,10 +136,7 @@ class FarmerImpactedTable extends DataTableComponent
                         : '';
                 }),
 
-            Column::make('Matricule', 'identifier')
-                ->format(function ($value, $column, $row) {
-                    return $row->identifier;
-                }),
+            Column::make('Matricule', 'identifier'),
 
             Column::make('Nom et prénoms', 'lastname')
                 ->format(function ($value, $column, $row) {
@@ -146,10 +154,7 @@ class FarmerImpactedTable extends DataTableComponent
                 }),
 
             Column::make('Localité', 'residence')
-                ->format(function ($value, $column, $row) {
-                    return $row->residence;
-                })
-                ->sortable(),
+                ->sortable(fn (Builder $query, string $direction) => $query->orderBy('farmers.residence', $direction)),
         ];
 
         // Une coopérative ne voit que ses propres producteurs : lui montrer une
@@ -175,7 +180,11 @@ class FarmerImpactedTable extends DataTableComponent
         return $colonnes;
     }
 
-    public function query()
+    /**
+     * Publique : les tests lisent la requête telle que l'écran la construit
+     * (campagne, périmètre, période), sans la recherche.
+     */
+    public function query(): Builder
     {
         $user = auth()->user();
         $campagne = $this->campagne();
@@ -194,10 +203,10 @@ class FarmerImpactedTable extends DataTableComponent
         $achatsDeLaCampagne = Purchase::query()
             ->select('farmer_id')
             ->where('year_id', $campagne->id)
-            ->when($this->getFilter('start_date'), function ($query, $debut) {
+            ->when($this->filterValue('start_date'), function ($query, $debut) {
                 $query->whereDate('created_at', '>=', $debut);
             })
-            ->when($this->getFilter('end_date'), function ($query, $fin) {
+            ->when($this->filterValue('end_date'), function ($query, $fin) {
                 $query->whereDate('created_at', '<=', $fin);
             })
             ->distinct();
@@ -216,10 +225,7 @@ class FarmerImpactedTable extends DataTableComponent
                 'farmers.*',
                 'delegations.delegation_name as delegation_name',
             ])
-            ->selectSub($dernierAchat, 'dernier_achat_at')
-            // ⚠️ QUALIFIÉ. « delegations » porte aussi un created_at : sans le
-            // préfixe, la colonne est ambiguë pour le moteur.
-            ->orderBy('farmers.created_at', 'desc');
+            ->selectSub($dernierAchat, 'dernier_achat_at');
 
         if ($user->type == 'DELEGATION') {
             $baseQuery->whereHas('agribusiness', function ($query) use ($user) {
@@ -238,15 +244,26 @@ class FarmerImpactedTable extends DataTableComponent
          * Ils sont désormais appliqués à la sous-requête des achats, quoi qu'il
          * arrive.
          */
-        return $baseQuery->when($this->getFilter('search'), function ($query, $recherche) {
-            $query->where(function ($q) use ($recherche) {
-                $q->where('farmers.identifier', 'like', '%' . $recherche . '%')
-                    ->orWhere('farmers.phone', 'like', '%' . $recherche . '%')
-                    ->orWhere('farmers.lastname', 'like', '%' . $recherche . '%')
-                    ->orWhere('farmers.firstname', 'like', '%' . $recherche . '%')
-                    ->orWhere('farmers.residence', 'like', '%' . $recherche . '%')
-                    ->orWhere('delegations.delegation_name', 'like', '%' . $recherche . '%');
-            });
-        });
+        return $baseQuery;
+    }
+
+    protected function applySearch(Builder $query, string $like): void
+    {
+        $query->where(fn (Builder $q) => $q
+            ->where('farmers.identifier', 'like', $like)
+            ->orWhere('farmers.phone', 'like', $like)
+            ->orWhere('farmers.lastname', 'like', $like)
+            ->orWhere('farmers.firstname', 'like', $like)
+            ->orWhere('farmers.residence', 'like', $like)
+            ->orWhere('delegations.delegation_name', 'like', $like));
+    }
+
+    /**
+     * ⚠️ QUALIFIÉ. « delegations » porte aussi un created_at : sans le
+     * préfixe, la colonne est ambiguë pour le moteur.
+     */
+    protected function defaultSort(Builder $query): void
+    {
+        $query->orderBy('farmers.created_at', 'desc');
     }
 }
