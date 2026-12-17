@@ -95,7 +95,7 @@ class DepotventeSearchTest extends TestCase
     private function chercher(string $terme): array
     {
         return Livewire::test(DepotventeTable::class)
-            ->set('filters.search', $terme)
+            ->set('search', $terme)
             ->instance()
             ->query()
             ->get()

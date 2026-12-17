@@ -2,170 +2,113 @@
 
 namespace App\Http\Livewire\FarmerKo;
 
-use App\Models\FarmerKo;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
-use Maatwebsite\Excel\Facades\Excel;
-use Illuminate\Database\Eloquent\Builder;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use Rappasoft\LaravelLivewireTables\Views\Filter;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
+use App\Models\FarmerKo;
+use App\Tables\BaseTable;
+use App\Tables\Column;
+use App\Tables\Filter;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Maatwebsite\Excel\Facades\Excel;
 
-class Table extends DataTableComponent
+/**
+ * Les producteurs KO.
+ *
+ * Corrigé en reprenant la table :
+ *  - ⚠️ l'export calculait la colonne « Département/Délégation » entre
+ *    accents graves (`…`). En PHP, c'est shell_exec() : la fiche de la
+ *    coopérative, interpolée, partait au shell du serveur comme une commande.
+ *    Remplacé par l'expression voulue ;
+ *  - « Date de naissance » sort par une vue qui échappe (lieu de naissance) ;
+ *  - destroySelected() supprimait sans contrôle de droit : retirée.
+ */
+class Table extends BaseTable
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
-
-    public array $sortNames = [
-        'lastname' => 'Nom',
-        'firstname' => 'Prénoms',
-        'created_at' => 'Crée le',
-    ];
-
-    public array $bulkActions = [
-        // 'destroySelected' => 'Suppression',
-        // 'exportSelected' => 'Exporter en EXCEL',
-    ];
-
-    protected string $tableName = 'farmers_ko';
+    protected $listeners = ['refreshList' => '$refresh'];
 
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
-        
-        return Excel::download(new ExportExcel($data), 'document-liste-des-producteurs'.date('d-m-Y-H-m').'.xlsx');
+        return Excel::download(new ExportExcel($this->getDataForExcel()), 'document-liste-des-producteurs'.date('d-m-Y-H-m').'.xlsx');
     }
 
-    public function destroySelected()
-    {
-        if ($this->selectedKeys() < 1) {
-            $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
-                'position' => 'top-end',
-                'timer' => 3000,
-                'toast' => true,
-                'text' => '',
-                'width' => '300',
-            ]);
-
-        } else {
-            DB::table($this->tableName)
-                ->whereIn('id', $this->selectedKeys())
-                ->delete();
-            $this->resetAll();
-        }
-    }
-
-    public function filters():array 
+    protected function filters(): array
     {
         return [
-            'start_date'=>Filter::make('Date de début')
-                                ->date([
-                                    
-                                ]),
-            'end_date'=>Filter::make('Date de fin')
-                              ->date([
-                                
-                            ])
+            Filter::date('start_date', 'Date de début')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('created_at', '>=', $date)),
+            Filter::date('end_date', 'Date de fin')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('created_at', '<=', $date)),
         ];
     }
-    
-    public function getDataForExcel(){
-        $data = [];
-        foreach ($this->query()->get() as $row) {
 
-            $data[]=[
-                'Matricule'=>$row->identifier,
-                'Producteur'=> $row->civility.' '.$row->lastname.' '.$row->firstname.' '.$row->phone,
-                'Ancien/Autre numéro'=>$row->older_phone,
-                'Date de naissance'=>custom_date($row->birthday)." ".$row->birth_place,
-                'Département/Délégation'=>`$row->agribusiness ? $row->agribusiness->departement :. '-'.$row->agribusiness && $row->agribusiness->delegation ? $row->agribusiness->delegation->delegation_name : ''`,
-                'Sous préfecture'=> $row->sub_prefecture,
-                'Résidence'=> $row->residence,
-                
+    public function getDataForExcel()
+    {
+        $data = [];
+
+        foreach ($this->builder()->get() as $row) {
+            $cooperative = $row->agribusiness;
+            $delegation = $cooperative && $cooperative->delegation ? $cooperative->delegation->delegation_name : '';
+
+            $data[] = [
+                'Matricule' => $row->identifier,
+                'Producteur' => $row->civility.' '.$row->lastname.' '.$row->firstname.' '.$row->phone,
+                'Ancien/Autre numéro' => $row->older_phone,
+                'Date de naissance' => trim(($row->birthday ? date('d/m/Y', strtotime($row->birthday)) : '').' '.$row->birth_place),
+                'Département/Délégation' => ($cooperative ? $cooperative->departement : '').'-'.$delegation,
+                'Sous préfecture' => $row->sub_prefecture,
+                'Résidence' => $row->residence,
             ];
         }
+
         return $data;
     }
 
-    public function columns(): array
+    protected function columns(): array
     {
         return [
-            Column::make('Matricule', 'identifier')
-                ->format(function ($identifier, $column, $row) {
-                    return $identifier;
-                }),
+            Column::make('Matricule', 'identifier'),
             Column::make('Producteur', 'lastname')
-                ->format(function ($value, $column, $row) {
-                    return view('backend.farmer-ko.fullname', compact('row'));
-                })
+                ->format(fn ($value, $column, $row) => view('backend.farmer-ko.fullname', compact('row')))
                 ->sortable(),
-            Column::make('Ancien/Autre numéro', 'older_phone')
-                ->format(function ($olderPhone, $column, $row) {
-                    return $olderPhone;
-                }),
+            Column::make('Ancien/Autre numéro', 'older_phone'),
             Column::make('Date de naissance', 'birthday')
-                ->format(function ($birthday, $column, $row) {
-                    //return custom_date($birthday)."<br>".$row->birth_place;
-                    return date('Y-m-d', strtotime($birthday))."<br>".$row->birth_place;
-                })->asHtml(),
+                ->format(fn ($value, $column, $row) => view('tables.cells.stacked', [
+                    'title' => $value ? date('Y-m-d', strtotime($value)) : '',
+                    'subtitle' => $row->birth_place,
+                ])),
             Column::make('Département/Délégation')
-                ->format(function ($value, $column, $row) {
-                	return view('backend.farmer.department', compact('row'));
-                }),
-            Column::make('Sous préfecture', 'sub_prefecture')
-                ->format(function ($subPrefecture, $column, $row) {
-                    return $subPrefecture;
-                }),
-            Column::make('Résidence', 'residence')
-                ->format(function ($residence, $column, $row) {
-                    return $residence;
-                }),
+                ->format(fn ($value, $column, $row) => view('backend.farmer.department', compact('row'))),
+            Column::make('Sous préfecture', 'sub_prefecture'),
+            Column::make('Résidence', 'residence'),
             Column::make('Actions', 'id')
-                ->format(function($value, $column, $row) {
-                    $nameOne = "";
-                    $nameTwo = "";
-                    $linkTwo = "";
-
-                    if (Gate::check('PRODUCTEUR EDITION')) {
-                        $nameOne = "Modifier";
-                    }
-
-                    if (Gate::check('PRODUCTEUR DETAIL')) {
-                        $nameTwo = "Détail";
-                    }
+                ->format(function ($value, $column, $row) {
+                    $nameOne = Gate::check('PRODUCTEUR EDITION') ? 'Modifier' : '';
+                    $nameTwo = Gate::check('PRODUCTEUR DETAIL') ? 'Détail' : '';
 
                     return view('backend.farmer-ko.actions', compact('nameOne', 'nameTwo', 'row'));
-                })
+                }),
         ];
     }
 
-    public function query(): Builder
+    protected function applySearch(Builder $query, string $like): void
     {
-        return FarmerKo::query()
-            ->orderByDesc('created_at')
-            ->latest()
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('identifier', 'like', '%'.$search.'%');
-                $query->orWhere('lastname', 'like', '%'.$search.'%');
-                $query->orWhere('firstname', 'like', '%'.$search.'%');
-                $query->orWhere('civility', 'like', '%'.$search.'%');
-                $query->orWhere('phone', 'like', '%'.$search.'%');
-                $query->orWhere('older_phone', 'like', '%'.$search.'%');
-                $query->orWhere('other_phone', 'like', '%'.$search.'%');
-                $query->orWhere('birthday', 'like', '%'.$search.'%');
-                $query->orWhere('birth_place', 'like', '%'.$search.'%');
-                $query->orWhere('residence', 'like', '%'.$search.'%');
-                $query->orWhere('delegation', 'like', '%'.$search.'%');
-                $query->orWhere('departement', 'like', '%'.$search.'%');
-                $query->orWhere('sub_prefecture', 'like', '%'.$search.'%');
-            })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })
-            ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            });
+        $query->where(function (Builder $group) use ($like) {
+            foreach (['identifier', 'lastname', 'firstname', 'civility', 'phone', 'older_phone', 'other_phone', 'birthday', 'birth_place', 'residence', 'delegation', 'departement', 'sub_prefecture'] as $colonne) {
+                $group->orWhere($colonne, 'like', $like);
+            }
+        });
+    }
+
+    protected function query(): Builder
+    {
+        return FarmerKo::query();
+    }
+
+    protected function defaultSort(Builder $query): void
+    {
+        $query->orderByDesc('created_at');
     }
 }

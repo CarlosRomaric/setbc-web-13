@@ -70,7 +70,8 @@ Constat : `Log/AuthentificationLogTable` utilise `Rappasoft\LaravelAuthenticatio
 | `Certification/CertificationTable` | `862a32e6` | `tests/Feature/Tables/CertificationTableTest.php` — 13 verts |
 | Lot 1, 10 tables (journal du 2026-12-16) | `ef20cd64` | `tests/Feature/Tables/TablesLot1Test.php` — 4 verts |
 | Lot 2, 9 tables (journal du 2026-12-17) | `1513aa1a` | `tests/Feature/Tables/TablesLot2Test.php` — 5 verts |
-| Lot 3, 10 tables (journal du 2026-12-17) | ce commit | `tests/Feature/Tables/TablesLot3Test.php` — 8 verts |
+| Lot 3, 10 tables (journal du 2026-12-17) | `ad08dede` | `tests/Feature/Tables/TablesLot3Test.php` — 8 verts |
+| Lot 4, 8 tables (journal du 2026-12-17) | ce commit | `tests/Feature/Tables/TablesLot4Test.php` — 6 verts |
 
 ## Mise en route locale
 
@@ -192,3 +193,35 @@ Constat : `Log/AuthentificationLogTable` utilise `Rappasoft\LaravelAuthenticatio
     - Fee (13), Farmer (115), Chargement (214), Exports (282, 1 ignoré), Security (220), Rechargement (47), Permissions (10) et Layout (4) passent aussi.
     - Campaign : seuls restent les 4 échecs `PendingPaymentLimitsNova`, déjà là avant le lot.
   - Recette à l'écran : à faire, comme pour les lots 1 et 2.
+- **Lot 4, 8 tables** (17 restent sur rappasoft) : `Sealed\SealedTable`, `FarmerKo\Table`, `Buyer\BuyerTable`, `Farmer\PurchaseTable`, `Storage\StorageTable`, `Year\PaiementFailedTable`, `DepotVente\DepotventeTable`, `Magasinier\MagasinierTable`.
+  - Socle :
+    - `BaseTable::likeExact()` lit le pilote sur la connexion par défaut. Il ne passe plus par `query()`, ce qui faisait une récursion quand `query()` appelle `like()`.
+    - Nouvelle cellule `tables.cells.strong` : gras, échappé, rouge en option.
+  - Défauts trouvés et corrigés. **Ils existent aussi dans setbc-web (develop2 et test/phase-1-caracterisation), donc en production** :
+    - ⚠️ **`FarmerKo\Table::getDataForExcel()` exécute une commande shell.** La colonne « Département/Délégation » est écrite entre accents graves (`` `…` ``) : en PHP, c'est `shell_exec()`. La fiche de la coopérative, interpolée dans la chaîne, part au shell du serveur. `exportSelected()` est publique, donc joignable depuis le navigateur. Remplacé par l'expression voulue.
+    - `SealedTable` (scellés d'un lot) :
+      - le filtre passait par `whereHas('lot', lot_id = …)`, mais `lots` n'a pas de colonne `lot_id` : la page tombait en erreur SQL ;
+      - la recherche exigeait `num` ET `code` sur le lot ;
+      - les colonnes **affectaient** `statut = "USED"` au lieu de comparer ;
+      - l'export lisait `purchaseItem` (une liste) comme un objet ;
+      - le lot est maintenant figé à l'ouverture.
+    - `date_format_fr()` : la première définition de `app/Utilities/helpers.php` attend le format `Ymd H:i:s` et lève une exception sur toute date Eloquent. Plus utilisée par les tables du lot. Le helper reste à corriger, et `FarmerKoExcel` utilise encore `custom_date()`, fragile de la même façon.
+    - HTML brut (`backend.actions.html`) sur les champs saisis :
+      - `BuyerTable` : référence, sigle et délégation ;
+      - `MagasinierTable` : matricule ;
+      - `DepotventeTable` : montant et statut, non saisis mais retirés aussi.
+    - Recherches avec des `orWhere` hors groupe :
+      - magasins, pour une délégation : ceux des autres délégations ;
+      - paiements en attente : ceux des autres coopératives, et des paiements déjà réglés.
+    - Pages qui plantaient pour certains profils :
+      - `MagasinierTable` : pour DEVELOPER (pourtant prévu par les colonnes), `query()` ne renvoyait rien. DEVELOPER voit désormais comme CONSEIL ; un profil non prévu voit une liste vide.
+      - `StorageTable` : un profil non prévu voit une liste vide.
+    - `Farmer\PurchaseTable` : les critères avancés arrivaient du navigateur sans contrôle. Un tableau à la place d'un texte faisait planter la page. Ils sont filtrés (clés connues, textes, dates `Y-m-d`) et verrouillés.
+    - `destroySelected()` sans contrôle de droit, retirée de 8 tables. Elle supprimait en particulier des **achats** (Farmer\PurchaseTable), des **comptes** (Magasinier) et des **coopératives** (Buyer).
+  - Inchangé, à trancher : la campagne (`$year`) de `Year\PaiementFailedTable` n'a jamais filtré la liste.
+  - Tests :
+    - `tests/Feature/Tables/TablesLot4Test.php` : 6 tests.
+    - `DepotventeSearchTest` passe la recherche par `search` (et non plus `filters.search`) ; `DepotventeTable::query()` reste publique et contient la recherche.
+    - Tables (36 tests), DepotVente (76), Purchase (230), Agribusiness (104), Farmer (115), Exports (282, 1 ignoré), Security (220) et Chargement (214) passent.
+    - Sealed : seules restent les 3 erreurs `SealedFormatManagerTest`, déjà connues.
+  - Recette à l'écran : à faire.

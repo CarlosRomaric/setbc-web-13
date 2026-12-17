@@ -226,7 +226,9 @@ abstract class BaseTable extends Component
     {
         // SQL Server (production) n'a pas d'échappement par « \ » dans LIKE :
         // il faut des crochets. MySQL/MariaDB (local) échappe par « \ ».
-        if ($this->query()->getConnection()->getDriverName() === 'sqlsrv') {
+        // Connexion par défaut : celle des modèles de l'application. Ne PAS
+        // passer par query(), qui peut elle-même appeler like() (récursion).
+        if (\Illuminate\Support\Facades\DB::connection()->getDriverName() === 'sqlsrv') {
             return str_replace(['[', '%', '_'], ['[[]', '[%]', '[_]'], $term);
         }
 

@@ -2,166 +2,118 @@
 
 namespace App\Http\Livewire\Sealed;
 
-use App\Models\Year;
+use App\Http\Livewire\ExportExcel\ExportExcel;
 use App\Models\Sealed;
-use App\Models\Agribusiness;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
-use Maatwebsite\Excel\Facades\Excel;
+use App\Tables\BaseTable;
+use App\Tables\Column;
+use App\Tables\Filter;
 use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use App\Http\Livewire\ExportExcel\ExportExcel;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use Rappasoft\LaravelLivewireTables\Views\Filter;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
+use Maatwebsite\Excel\Facades\Excel;
 
-class SealedTable extends DataTableComponent
+/**
+ * Les scellés d'un lot.
+ *
+ * Corrigé en reprenant la table :
+ *  - le filtre du lot passait par whereHas('lot', lot_id = …) : la table
+ *    `lots` n'a pas de colonne lot_id, la page tombait en erreur SQL ;
+ *  - la recherche exigeait num ET code sur le lot (qui n'a pas de code) :
+ *    elle cherche à présent le code du scellé OU le numéro du lot ;
+ *  - le lot est figé à l'ouverture (la session est partagée entre onglets) ;
+ *  - les colonnes affectaient $row->statut = "USED" au lieu de comparer ;
+ *  - l'export lisait purchaseItem comme un objet (c'est une liste) et
+ *    plantait ;
+ *  - la date d'utilisation passait par date_format_fr(), qui attend le
+ *    format « Ymd H:i:s » et plantait sur toute date réelle ;
+ *  - destroySelected() supprimait les scellés cochés sans droit : retirée.
+ */
+class SealedTable extends BaseTable
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
+    protected $listeners = ['refreshList' => '$refresh'];
+
     public $sealed;
-
-    public array $sortNames = [
-        'created_at' => 'Crée le',
-    ];
-
     public $lot_id = null;
 
-    public array $bulkActions = [
-        //'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
-    ];
-
-    protected string $tableName = 'sealeds';
-
-    public function exportSelected()
-    {
-        $data = $this->getDataForExcel()
-;        return Excel::download(new ExportExcel($data), 'document-liste-des-scellés-'.date('d-m-Y-H-m').'.xlsx');
-    }
-
-    public  function getDataForExcel(){
-        $data = [];
-        foreach ($this->query()->get() as $row) {
-           $data[]=[
-                'Code'=>$row->code,
-                'Délégué'=>$row->purchaseItem->purchase->user->lastname.' '.$row->purchaseItem->purchase->user->firstname,
-                'Producteur'=>$row->purchaseItem->purchase->farmer->lastname.' '.$row->purchaseItem->purchase->farmer->firstname,
-                'Date du scanne'=> date_format_fr($row->updated_at),
-           ];
-        }
-        return $data;
-    }
-
-    public function filters():array 
-    {
-        return [
-            'start_date'=>Filter::make('Date de début')
-                                ->date([
-                                    
-                                ]),
-            'end_date'=>Filter::make('Date de fin')
-                              ->date([
-                                
-                            ])
-        ];
-    }
-
+    protected array $locked = ['lot_id'];
 
     public function mount()
     {
         $this->sealed = new Sealed();
+        $this->lot_id = session()->get('lot_id');
     }
 
-    public function destroySelected()
+    public function exportSelected()
     {
-        if ($this->selectedKeys() < 1) {
-            $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
-                'position' => 'top-end',
-                'timer' => 3000,
-                'toast' => true,
-                'text' => '',
-                'width' => '300',
-            ]);
+        return Excel::download(new ExportExcel($this->getDataForExcel()), 'document-liste-des-scellés-'.date('d-m-Y-H-m').'.xlsx');
+    }
 
-        } else {
-            DB::table($this->tableName)
-                ->whereIn('id', $this->selectedKeys())
-                ->delete();
+    public function getDataForExcel()
+    {
+        $data = [];
+
+        foreach ($this->builder()->get() as $row) {
+            $achat = optional($row->purchaseItem->first())->purchase;
+
+            $data[] = [
+                'Code' => $row->code,
+                'Délégué' => $achat && $achat->user ? $achat->user->lastname.' '.$achat->user->firstname : '',
+                'Producteur' => $achat && $achat->farmer ? $achat->farmer->lastname.' '.$achat->farmer->firstname : '',
+                'Date du scanne' => optional($row->updated_at)->format('d/m/Y H:i:s'),
+            ];
         }
 
-        $this->resetAll();
+        return $data;
     }
 
-    public function columns(): array
+    protected function filters(): array
     {
         return [
-            Column::make('Code', 'code')
-                ->sortable(),
-            Column::make('Delegue')
-                ->format(function ($value, $column, $row) {
-                   
-                    if(isset($row->purchaseItem->first()->purchase->user->lastname) && ($row->statut="USED")){
-                        //dump($row->purchaseItem->purchase->user->agribusiness());
-                        return $row->purchaseItem->first()->purchase->user->lastname.' '.$row->purchaseItem->first()->purchase->user->firstname;
-                    }
-                   
-
-                }),
-            Column::make('Producteur')
-                ->format(function ($value, $column, $row) {
-                   
-                    if(isset($row->purchaseItem->first()->purchase->farmer->lastname) && ($row->statut="USED")){
-                       
-                        return $row->purchaseItem->first()->purchase->farmer->lastname.' '.$row->purchaseItem->first()->purchase->farmer->firstname;
-                    }
-                   
-                }),
-            
-            Column::make('Date d\'utilisation')
-                ->format(function ($value, $column, $row) {
-                    if($row->statut=='USED'){
-                        return date_format_fr($row->updated_at);
-                    }
-                   
-                })
-            ->sortable(),
-            Column::make('Statut')
-                ->format(function ($value, $column, $row) {
-                    if($row->statut=='USED'){
-                        return 'utilisé';
-                    }else{
-                        return 'Non utilisé';
-                    }
-                    
-                })
-            ->sortable()
+            Filter::date('start_date', 'Date de début')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('created_at', '>=', $date)),
+            Filter::date('end_date', 'Date de fin')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('created_at', '<=', $date)),
         ];
     }
 
-    public function query(): Builder
+    private function personne($row, string $relation): ?string
     {
-        $this->lot_id = session()->get('lot_id');
-       
-            return Sealed::query()
-            ->with(['lot','purchaseItem'])
-            ->whereHas('lot', function ($query) {
-                $query->where('lot_id', '=', $this->lot_id );
-                //$query->where('statut', '=', 'USED');
-            })
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->whereHas('lot', function ($query) use ($search) {
-                    $query->where('num', 'like', '%'.$search.'%');
-                    $query->where('code', 'like', '%'.$search.'%');
-                });
-            })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })
-            ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            });
+        if ($row->statut !== 'USED') {
+            return null;
+        }
 
+        $personne = optional(optional($row->purchaseItem->first())->purchase)->{$relation};
+
+        return $personne ? $personne->lastname.' '.$personne->firstname : null;
+    }
+
+    protected function columns(): array
+    {
+        return [
+            Column::make('Code', 'code')->sortable(),
+            Column::make('Delegue')->format(fn ($value, $column, $row) => $this->personne($row, 'user')),
+            Column::make('Producteur')->format(fn ($value, $column, $row) => $this->personne($row, 'farmer')),
+            Column::make('Date d\'utilisation', 'updated_at')
+                ->format(fn ($value, $column, $row) => $row->statut == 'USED' ? optional($row->updated_at)->format('d/m/Y H:i:s') : null)
+                ->sortable(),
+            Column::make('Statut', 'statut')
+                ->format(fn ($value) => $value == 'USED' ? 'utilisé' : 'Non utilisé')
+                ->sortable(),
+        ];
+    }
+
+    protected function applySearch(Builder $query, string $like): void
+    {
+        $query->where(fn (Builder $group) => $group
+            ->where('code', 'like', $like)
+            ->orWhereHas('lot', fn (Builder $lot) => $lot->where('num', 'like', $like)));
+    }
+
+    protected function query(): Builder
+    {
+        return Sealed::query()
+            ->with(['lot', 'purchaseItem.purchase.user', 'purchaseItem.purchase.farmer'])
+            ->where('lot_id', '=', $this->lot_id);
     }
 }

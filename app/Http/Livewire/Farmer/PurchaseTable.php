@@ -4,42 +4,58 @@ namespace App\Http\Livewire\Farmer;
 
 use App\Models\Farmer;
 use App\Models\Purchase;
-use App\Models\Year;
+use App\Tables\BaseTable;
+use App\Tables\Column;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
 
-class PurchaseTable extends DataTableComponent
+/**
+ * Les achats d'un producteur (fiche producteur), sur les campagnes ouvertes.
+ *
+ * La recherche n'est pas affichée : on filtre par le formulaire avancé
+ * (AdvancedPurchaseFilter), qui envoie ses critères par « applyAdvancedFilters ».
+ *
+ * Corrigé en reprenant la table :
+ *  - les critères avancés arrivaient du navigateur sans contrôle. Un tableau à
+ *    la place d'un texte faisait planter la page ; ils sont filtrés (clés
+ *    connues, textes, dates Y-m-d) ;
+ *  - destroySelected() supprimait des ACHATS cochés sans droit : retirée.
+ */
+class PurchaseTable extends BaseTable
 {
     use LivewireAlert;
 
     public $farmer;
     public $advancedFilters = [];
+    public $perPage = 25;
 
-    public bool $showSearch = false;
+    /** Le producteur est celui de la page ; les critères passent par applyAdvancedFilters(). */
+    protected array $locked = ['farmer', 'advancedFilters'];
 
     protected $listeners = [
-        'refreshList'          => 'query',
+        'refreshList'          => '$refresh',
         'triggerExport'        => 'exportSelected',
         'applyAdvancedFilters' => 'applyAdvancedFilters',
         'resetAdvancedFilters' => 'resetAdvancedFilters',
         'resetPurchaseTable'   => 'resetTable',
     ];
 
-    public array $sortNames = [
-        'created_at' => 'Crée le',
-    ];
-
-    public array $bulkActions = [];
-
-    protected string $tableName = 'purchases';
+    private const TYPES_ACHAT = ['TOUT', 'VENTE DIRECTE', 'DEPOT VENTE', 'PAIEMENT EN ATTENTE', 'PAIEMENT EFFECTUÉ', 'PAIEMENT NON EFFECTUÉ'];
 
     public function mount(Farmer $farmer)
     {
         $this->farmer = $farmer;
+    }
+
+    protected function perPageOptions(): array
+    {
+        return [25, 10, 50, 100];
+    }
+
+    protected function hasSearch(): bool
+    {
+        return false;
     }
 
     public function exportSelected()
@@ -47,113 +63,96 @@ class PurchaseTable extends DataTableComponent
         $queryPurchase = [
             'farmer_id' => $this->farmer->id,
             'user_id' => auth()->user()->id,
+            'agribusiness_id' => auth()->user()->agribusiness_id,
         ];
-
-
-
-        $queryPurchase['agribusiness_id'] = auth()->user()->agribusiness_id;
 
         $this->emit('openModal', 'farmer.purchase-excel', ['queryPurchase' => $queryPurchase]);
     }
 
-    public function destroySelected()
-    {
-        if ($this->selectedKeys() < 1) {
-            $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
-                'position' => 'top-end',
-                'timer' => 3000,
-                'toast' => true,
-                'text' => '',
-                'width' => '300',
-            ]);
-        } else {
-            DB::table($this->tableName)
-                ->whereIn('id', $this->selectedKeys())
-                ->delete();
-        }
-
-        $this->resetAll();
-    }
-
-    public function columns(): array
-    {
-        return [
-            Column::make('Reférence', 'reference')
-                ->format(function ($value, $column, $row) {
-                    return view('backend.purchase.reference', compact('row'));
-                }),
-            Column::make('Date de paiement')
-                ->format(function ($value, $column, $row) {
-                    return $row->created_at ? date('d-m-Y', strtotime($row->created_at)) : 'N/A';
-                }),
-            Column::make('Quantité achetée (Kg)/ spéculation', 'id')
-                ->format(function ($value, $column, $row) {
-                    return view('backend.purchase.quantity', compact('row'));
-                })->addClass('text-center'),
-            Column::make('Montant (FCFA)', 'id')
-                ->format(function ($value, $column, $row) {
-                    return format_amount($row->purchaseItems->reduce(function ($total, $item) {
-                        return $total + $item->amount;
-                    }, 0));
-                }),
-            Column::make('Montant reglé en PUSH / ESPECES (FCFA)', 'amount_push')
-                ->format(function ($value, $column, $row) {
-                    return view('backend.purchase.amount', compact('row'));
-                }),
-            Column::make('Delegue ou pisteur', 'id')
-                ->format(function ($value, $column, $row) {
-                    return $row->user ? $row->user->lastname . " " . $row->user->firstname : "";
-                }),
-            Column::make('Actions', 'id')
-                ->format(function ($value, $column, $row) {
-                    $nameOne = "";
-                    $linkOne = "";
-                    $nameTwo = "";
-                    $linkTwo = "";
-                    $nameThree = "";
-                    $linkThree = "";
-                    if (Gate::check('ACHAT DETAIL')) {
-                        $nameTwo = "Détail";
-                        $linkTwo = route('backend.purchases.show', ['purchase' => $value]);
-                        return view('backend.purchase.actions', compact('nameTwo', 'linkTwo', 'row'));
-                    }
-                    return null;
-                })
-        ];
-    }
-
-    public int $perPage = 25;
-    public array $perPageAccepted = [10, 25, 50, 100];
-
-    protected array $computableProperties = ['search'];
-
     public function applyAdvancedFilters($filters): void
     {
-        $this->advancedFilters = $filters;
-        $this->setPage(1);
+        $this->advancedFilters = $this->nettoyerCriteres($filters);
+        $this->resetPage();
     }
 
     public function resetAdvancedFilters(): void
     {
-        $this->advancedFilters = [];
-        $this->setPage(1);
-        $this->fill(['search' => '']);
+        $this->resetTable();
     }
 
     public function resetTable(): void
     {
         $this->advancedFilters = [];
-        $this->setPage(1);
-        $this->fill(['search' => '']);
+        $this->search = '';
+        $this->resetPage();
     }
 
-    public function query(): Builder
+    /** Ne garde que les critères connus, sous la forme attendue. */
+    private function nettoyerCriteres($filters): array
+    {
+        if (! is_array($filters)) {
+            return [];
+        }
+
+        $propres = [];
+
+        foreach (['reference', 'delegue_nom', 'delegue_prenom', 'delegue_telephone'] as $cle) {
+            if (isset($filters[$cle]) && is_scalar($filters[$cle]) && trim((string) $filters[$cle]) !== '') {
+                $propres[$cle] = mb_substr(trim((string) $filters[$cle]), 0, self::SEARCH_MAX_LENGTH);
+            }
+        }
+
+        if (isset($filters['type_achat']) && in_array($filters['type_achat'], self::TYPES_ACHAT, true)) {
+            $propres['type_achat'] = $filters['type_achat'];
+        }
+
+        if (isset($filters['periode']) && is_array($filters['periode'])) {
+            foreach (['start', 'end'] as $borne) {
+                $date = $filters['periode'][$borne] ?? null;
+                if (is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) && strtotime($date)) {
+                    $propres['periode'][$borne] = $date;
+                }
+            }
+        }
+
+        return $propres;
+    }
+
+    protected function columns(): array
+    {
+        return [
+            Column::make('Reférence', 'reference')
+                ->format(fn ($value, $column, $row) => view('backend.purchase.reference', compact('row'))),
+            Column::make('Date de paiement')
+                ->format(fn ($value, $column, $row) => $row->created_at ? date('d-m-Y', strtotime($row->created_at)) : 'N/A'),
+            Column::make('Quantité achetée (Kg)/ spéculation')
+                ->format(fn ($value, $column, $row) => view('backend.purchase.quantity', compact('row')))
+                ->addClass('text-center'),
+            Column::make('Montant (FCFA)')
+                ->format(fn ($value, $column, $row) => format_amount($row->purchaseItems->sum('amount'))),
+            Column::make('Montant reglé en PUSH / ESPECES (FCFA)', 'amount_push')
+                ->format(fn ($value, $column, $row) => view('backend.purchase.amount', compact('row'))),
+            Column::make('Delegue ou pisteur')
+                ->format(fn ($value, $column, $row) => $row->user ? $row->user->lastname.' '.$row->user->firstname : ''),
+            Column::make('Actions', 'id')
+                ->format(function ($value, $column, $row) {
+                    if (! Gate::check('ACHAT DETAIL')) {
+                        return null;
+                    }
+
+                    $nameTwo = 'Détail';
+                    $linkTwo = route('backend.purchases.show', ['purchase' => $value]);
+
+                    return view('backend.purchase.actions', compact('nameTwo', 'linkTwo', 'row'));
+                }),
+        ];
+    }
+
+    protected function query(): Builder
     {
         $query = Purchase::query()
             ->where('farmer_id', '=', $this->farmer->id)
-            ->whereHas('year', function ($q) {
-                $q->where('state', '=', 1);
-            })
+            ->whereHas('year', fn ($q) => $q->where('state', '=', 1))
             ->select('purchases.*')
             ->with([
                 'user:id,firstname,lastname,phone,email,username',
@@ -161,106 +160,60 @@ class PurchaseTable extends DataTableComponent
                 'year:id,name,speculation_id',
                 'year.speculation:id,speculation_name',
                 'purchaseItems:id,purchase_id,weight,amount,code',
-            ])
-            ->orderByDesc('created_at');
+            ]);
 
-        $this->applySearchFilters($query);
+        $this->appliquerCriteres($query, $this->nettoyerCriteres($this->advancedFilters));
 
         return $query;
     }
 
-    private function applySearchFilters($query): void
+    private function appliquerCriteres(Builder $query, array $criteres): void
     {
-        $search = $this->getFilter('search');
+        $like = fn (string $valeur) => $this->like($valeur);
 
-        if ($search) {
-            $phoneSearch = preg_replace('/[^0-9]/', '', $search);
-
-            $query->where(function ($q) use ($search, $phoneSearch) {
-                $q->where('purchases.reference', 'like', '%' . $search . '%')
-                    ->orWhere('purchases.type', 'like', '%' . $search . '%')
-                    ->orWhere('purchases.origin', 'like', '%' . $search . '%')
-                    ->orWhere('purchases.status', 'like', '%' . $search . '%')
-                    ->orWhere('purchases.certifications', 'like', '%' . $search . '%')
-                    ->orWhereHas('purchaseItems', function ($q) use ($search) {
-                        $q->where('purchase_items.code', 'like', '%' . $search . '%');
-                    })
-                    ->orWhereHas('farmer', function ($q) use ($search, $phoneSearch) {
-                        $q->where(function ($subQ) use ($search, $phoneSearch) {
-                            $subQ->where('farmers.identifier', 'like', '%' . $search . '%')
-                                ->orWhere('farmers.lastname', 'like', '%' . $search . '%')
-                                ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
-                                ->orWhereRaw('farmers.phone LIKE ?', [$phoneSearch . '%'])
-                                ->orWhere('farmers.residence', 'like', '%' . $search . '%')
-                                ->orWhere('farmers.delegation', 'like', '%' . $search . '%');
-                        });
-                    })
-                    ->orWhereHas('user', function ($q) use ($search, $phoneSearch) {
-                        $q->where(function ($subQ) use ($search, $phoneSearch) {
-                            $subQ->where('users.lastname', 'like', '%' . $search . '%')
-                                ->orWhere('users.firstname', 'like', '%' . $search . '%')
-                                ->orWhereRaw('users.phone LIKE ?', [$phoneSearch . '%'])
-                                ->orWhere('users.email', 'like', '%' . $search . '%')
-                                ->orWhere('users.username', 'like', '%' . $search . '%');
-                        });
-                    })
-                    ->orWhereHas('year', function ($q) use ($search) {
-                        $q->where('years.name', 'like', '%' . $search . '%')
-                            ->orWhere('years.price', 'like', '%' . $search . '%');
-                    });
-            });
+        if (isset($criteres['reference'])) {
+            $query->where('purchases.reference', 'like', $like($criteres['reference']));
         }
 
-        if (!empty($this->advancedFilters)) {
-            foreach ($this->advancedFilters as $filter => $value) {
-                if (empty($value)) continue;
-
-                switch ($filter) {
-                    case 'reference':
-                        $query->where('purchases.reference', 'like', '%' . $value . '%');
-                        break;
-                    case 'type_achat':
-                        if ($value === 'TOUT') break;
-                        switch ($value) {
-                            case 'VENTE DIRECTE':
-                                $query->whereDoesntHave('depotventes');
-                                break;
-                            case 'DEPOT VENTE':
-                                $query->whereHas('depotventes');
-                                break;
-                            case 'PAIEMENT EN ATTENTE':
-                                $query->where('status', 'IMPAYE');
-                                break;
-                            case 'PAIEMENT EFFECTUÉ':
-                                $query->where('status', 'PAYE');
-                                break;
-                            case 'PAIEMENT NON EFFECTUÉ':
-                                $query->whereNull('status');
-                                break;
-                        }
-                        break;
-                    case 'periode':
-                        if (is_array($value)) {
-                            if (!empty($value['start'])) {
-                                $query->whereDate('purchases.created_at', '>=', $value['start']);
-                            }
-                            if (!empty($value['end'])) {
-                                $query->whereDate('purchases.created_at', '<=', $value['end']);
-                            }
-                        }
-                        break;
-                    case 'delegue_nom':
-                        $query->whereHas('user', fn($q) => $q->where('users.lastname', 'like', '%' . $value . '%'));
-                        break;
-                    case 'delegue_prenom':
-                        $query->whereHas('user', fn($q) => $q->where('users.firstname', 'like', '%' . $value . '%'));
-                        break;
-                    case 'delegue_telephone':
-                        $phone = preg_replace('/[^0-9]/', '', $value);
-                        $query->whereHas('user', fn($q) => $q->whereRaw('users.phone LIKE ?', [$phone . '%']));
-                        break;
-                }
-            }
+        switch ($criteres['type_achat'] ?? 'TOUT') {
+            case 'VENTE DIRECTE':
+                $query->whereDoesntHave('depotventes');
+                break;
+            case 'DEPOT VENTE':
+                $query->whereHas('depotventes');
+                break;
+            case 'PAIEMENT EN ATTENTE':
+                $query->where('status', 'IMPAYE');
+                break;
+            case 'PAIEMENT EFFECTUÉ':
+                $query->where('status', 'PAYE');
+                break;
+            case 'PAIEMENT NON EFFECTUÉ':
+                $query->whereNull('status');
+                break;
         }
+
+        if (isset($criteres['periode']['start'])) {
+            $query->whereDate('purchases.created_at', '>=', $criteres['periode']['start']);
+        }
+        if (isset($criteres['periode']['end'])) {
+            $query->whereDate('purchases.created_at', '<=', $criteres['periode']['end']);
+        }
+
+        if (isset($criteres['delegue_nom'])) {
+            $query->whereHas('user', fn ($q) => $q->where('users.lastname', 'like', $like($criteres['delegue_nom'])));
+        }
+        if (isset($criteres['delegue_prenom'])) {
+            $query->whereHas('user', fn ($q) => $q->where('users.firstname', 'like', $like($criteres['delegue_prenom'])));
+        }
+        if (isset($criteres['delegue_telephone'])) {
+            $telephone = preg_replace('/[^0-9]/', '', $criteres['delegue_telephone']);
+            $query->whereHas('user', fn ($q) => $q->where('users.phone', 'like', $telephone.'%'));
+        }
+    }
+
+    protected function defaultSort(Builder $query): void
+    {
+        $query->orderByDesc('created_at');
     }
 }
