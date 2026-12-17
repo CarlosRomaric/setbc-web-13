@@ -2,151 +2,107 @@
 
 namespace App\Http\Livewire\PurchaseContentiouse;
 
-use App\Models\Year;
-use App\Models\Purchase;
-use App\Models\PurchaseItem;
-use Illuminate\Support\Facades\DB;
 use App\Models\PurchaseContentious;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
-use Maatwebsite\Excel\Facades\Excel;
+use App\Models\PurchaseItem;
+use App\Tables\BaseTable;
+use App\Tables\Column;
+use App\Tables\Filter;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use App\Http\Livewire\ExportExcel\ExportExcel;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use Rappasoft\LaravelLivewireTables\Views\Filter;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
-class PurchaseContentiouseTable extends DataTableComponent
+/**
+ * Achats contentieux. L'ancienne destroySelected() supprimait dans la table
+ * `purchases` les lignes dont l'id était celui d'un contentieux coché, sans
+ * contrôle de droit ; aucun bouton ne l'appelait : elle est retirée.
+ */
+class PurchaseContentiouseTable extends BaseTable
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
+    protected $listeners = ['refreshList' => '$refresh'];
 
-    public array $sortNames = [
-        'created_at' => 'Crée le',
-    ];
+    protected function bulkActions(): array
+    {
+        return [
+            'exportSelected' => 'Exporter en EXCEL',
+        ];
+    }
 
-    public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
-    ];
-
-    protected string $tableName = 'purchases';
-
+    /** Valeurs validées seulement : la fenêtre d'export et son job les reprennent telles quelles. */
     public function exportSelected()
     {
         $queryPurchaseContentiouse = [
-            'ids' => $this->selectedKeys(),
-            'search' => $this->getFilter('search'),
-            'start_date' => $this->getFilter('start_date'),
-            'end_date' => $this->getFilter('end_date'),
+            'ids' => $this->selectedRowsQuery()->pluck('id')->all(),
+            'search' => $this->searchTerm() ?: null,
+            'start_date' => $this->filterValue('start_date'),
+            'end_date' => $this->filterValue('end_date'),
             'year_id' => session()->get('year_purchase_id') ?? session()->get('year_id'),
             'userId' => auth()->id(),
         ];
-        
-        $this->emit('openModal', 'purchase-contentiouse.purchase-contentiouse-excel',['queryPurchaseContentiouse'=>$queryPurchaseContentiouse]);
+
+        $this->emit('openModal', 'purchase-contentiouse.purchase-contentiouse-excel', ['queryPurchaseContentiouse' => $queryPurchaseContentiouse]);
     }
 
-    public function destroySelected()
-    {
-        if ($this->selectedKeys() < 1) {
-            $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
-                'position' => 'top-end',
-                'timer' => 3000,
-                'toast' => true,
-                'text' => '',
-                'width' => '300',
-            ]);
-        } else {
-            DB::table($this->tableName)
-                ->whereIn('id', $this->selectedKeys())
-                ->delete();
-        }
-
-        $this->resetAll();
-    }
-
-    public function filters(): array
+    protected function filters(): array
     {
         return [
-            'start_date' => Filter::make('Date de début')
-                ->date([]),
-            'end_date' => Filter::make('Date de fin')
-                ->date([])
+            Filter::date('start_date', 'Date de début')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('created_at', '>=', $date)),
+            Filter::date('end_date', 'Date de fin')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('created_at', '<=', $date)),
         ];
     }
 
-    public function columns(): array
+    protected function columns(): array
     {
         return [
             Column::make('Scellé', 'code')
-                ->sortable(),
+                ->sortable()
+                ->searchable(),
             Column::make("Date d'achat", 'created_at')
-                ->format(function ($value, $column, $row) {
-                    return date('d-m-Y H:i:s', strtotime($row->created_at));
-                })
+                ->format(fn ($value, $column, $row) => date('d-m-Y H:i:s', strtotime($row->created_at)))
                 ->sortable(),
-            Column::make("Quantité")
-                ->format(function ($value, $column, $row) {
-                    PurchaseItem::where('code', '=', $row->code)->first()->weight;
-                })
-                ->sortable(),
-            Column::make("Délégué",)
-                ->format(function ($value, $column, $row) {
-                    return $row->user->lastname . ' ' . $row->user->firstname;
-                })
-                ->sortable(),
+            // L'ancienne version ne renvoyait rien (return manquant) : colonne toujours vide.
+            Column::make('Quantité')
+                ->format(fn ($value, $column, $row) => optional($this->itemFor($row))->weight),
+            Column::make('Délégué')
+                ->format(fn ($value, $column, $row) => $row->user->lastname.' '.$row->user->firstname),
             Column::make('Actions', 'id')
                 ->format(function ($value, $column, $row) {
-                    $nameOne = "";
-                    $linkOne = "";
-                    $nameTwo = "";
-                    $linkTwo = "";
-                    $nameThree = "";
-                    $linkThree = "";
-                    if (Gate::check('ACHAT DETAIL')) {
-                        $nameTwo = "Détail";
-                        $linkTwo = route('backend.purchases.show', ['purchase' => PurchaseItem::where('code', '=', $row->code)->first()->purchase_id]);
-                        return view('backend.purchase.actions', compact('nameTwo', 'linkTwo', 'row'));
+                    $item = $this->itemFor($row);
+
+                    if (! Gate::check('ACHAT DETAIL') || $item === null) {
+                        return null;
                     }
-                    return null;
-                })
+
+                    $nameTwo = 'Détail';
+                    $linkTwo = route('backend.purchases.show', ['purchase' => $item->purchase_id]);
+
+                    return view('backend.purchase.actions', compact('nameTwo', 'linkTwo', 'row'));
+                }),
         ];
     }
 
-    public function query(): Builder
+    private function itemFor($row): ?PurchaseItem
     {
+        return PurchaseItem::where('code', '=', $row->code)->first();
+    }
 
+    protected function query(): Builder
+    {
+        $user = auth()->user();
+        $query = PurchaseContentious::query()->with('user');
 
-        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-            return PurchaseContentious::query()
-                ->latest('created_at')
-                ->with('user')
-                ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->where('code', 'like', '%' . $search . '%');
-                })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                    $query->whereDate('created_at', '>=', $startDate);
-                })
-                ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                    $query->whereDate('created_at', '<=', $endDate);
-                });
+        if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
+            return $query;
         }
 
+        return $query->whereHas('user', fn (Builder $q) => $q->where('agribusiness_id', '=', $user->agribusiness_id));
+    }
 
-        return PurchaseContentious::query()
-            ->latest('created_at')
-            ->with('user')
-            ->whereHas('user', function ($query) {
-                $query->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
-            })
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('code', 'like', '%' . $search . '%');
-            })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })
-            ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            });
+    protected function defaultSort(Builder $query): void
+    {
+        $query->latest('created_at');
     }
 }

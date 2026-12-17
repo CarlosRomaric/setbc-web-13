@@ -2,165 +2,126 @@
 
 namespace App\Http\Livewire\Alert;
 
-use App\Models\User;
-use App\Models\Year;
 use App\Models\Alert;
-use App\Models\Agribusiness;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
-use Maatwebsite\Excel\Facades\Excel;
+use App\Models\User;
+use App\Tables\BaseTable;
+use App\Tables\Column;
+use App\Tables\Filter;
 use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use App\Http\Livewire\ExportExcel\ExportExcel;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use Rappasoft\LaravelLivewireTables\Views\Filter;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
-class AlertActivation extends DataTableComponent
+/**
+ * Comptes en attente de première activation.
+ *
+ * Corrigé en reprenant la table :
+ *  - « if (auth()->user()->type = "CONSEIL") » était une AFFECTATION : le
+ *    compte connecté devenait CONSEIL pour le reste de la requête ;
+ *  - la recherche, faite de orWhere hors groupe, sortait de retrievingByType()
+ *    et montrait les comptes des autres coopératives ;
+ *  - l'export envoyait au navigateur la liste complète des comptes (le job
+ *    n'en lit que les id) ;
+ *  - destroySelected() supprimait dans `alerts` les lignes dont l'id était
+ *    celui d'un compte coché, sans contrôle de droit : retirée.
+ */
+class AlertActivation extends BaseTable
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
+    protected $listeners = ['refreshList' => '$refresh'];
+
     public $alert;
 
-    public array $sortNames = [
-        'created_at' => 'Crée le',
-    ];
-
-    public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
-    ];
-
-    protected string $tableName = 'alerts';
-
-    public function exportSelected()
-    {
-        $queryAlertActivation = $this->query()->get();
-        $this->emit('openModal', 'alert.alert-activation-excel',['queryAlertActivation'=>$queryAlertActivation]);
-        //return Excel::download(new ExportExcel($data), 'document-activation-'.date('d-m-Y-H-m').'.xlsx');
-    }
-
-    public function getDataForExcel(){
-        $data = [];
-        foreach ($this->query()->get() as $row) {
-         $data[]=[
-            'Nom'=>$row->firstname,
-            'Prenom'=>$row->lastname,
-            'Coopérative/Acheteur'=>$row->agribusiness->sigle,
-            'Téléphone Coop.'=>$row->agribusiness->phone,
-            'Date Demande'=>date('d-m-Y H:i:s',strtotime($row->created_at))
-         ];
-
-        }
-        return $data;
-    }
-    
     public function mount()
     {
         $this->alert = new Alert();
     }
 
-    public function destroySelected()
+    protected function bulkActions(): array
     {
-        if ($this->selectedKeys() < 1) {
-            $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
-                'position' => 'top-end',
-                'timer' => 3000,
-                'toast' => true,
-                'text' => '',
-                'width' => '300',
-            ]);
+        return [
+            'exportSelected' => 'Exporter en EXCEL',
+        ];
+    }
 
-        } else {
-            DB::table($this->tableName)
-                ->whereIn('id', $this->selectedKeys())
-                ->delete();
+    public function exportSelected()
+    {
+        $queryAlertActivation = $this->builder()->pluck('users.id')
+            ->map(fn ($id) => ['id' => $id])
+            ->all();
+
+        $this->emit('openModal', 'alert.alert-activation-excel', ['queryAlertActivation' => $queryAlertActivation]);
+    }
+
+    public function getDataForExcel()
+    {
+        $data = [];
+
+        foreach ($this->builder()->get() as $row) {
+            $data[] = [
+                'Nom' => $row->firstname,
+                'Prenom' => $row->lastname,
+                'Coopérative/Acheteur' => optional($row->agribusiness)->sigle,
+                'Téléphone Coop.' => optional($row->agribusiness)->phone,
+                'Date Demande' => date('d-m-Y H:i:s', strtotime($row->created_at)),
+            ];
         }
 
-        $this->resetAll();
+        return $data;
     }
 
-    public function filters():array 
+    protected function filters(): array
     {
         return [
-            'start_date'=>Filter::make('Date de début')
-                                ->date([
-                                    
-                                ]),
-            'end_date'=>Filter::make('Date de fin')
-                              ->date([
-                                
-                            ])
+            Filter::date('start_date', 'Date de début')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('created_at', '>=', $date)),
+            Filter::date('end_date', 'Date de fin')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('created_at', '<=', $date)),
         ];
     }
 
-    public function columns(): array
+    protected function columns(): array
     {
         return [
-            Column::make('Nom','firstname')
-        		->sortable(),
-            Column::make('Prénom','lastname')
-                ->sortable(),
+            Column::make('Nom', 'firstname')->sortable(),
+            Column::make('Prénom', 'lastname')->sortable(),
             Column::make('Coopérative/Acheteur')
-                ->format(function ($value, $column, $row) {
-                    
-                    return $row->agribusiness->sigle ?? '';
-                })->sortable(),
+                ->format(fn ($value, $column, $row) => $row->agribusiness->sigle ?? ''),
             Column::make('Téléphone Coop.')
+                ->format(fn ($value, $column, $row) => $row->agribusiness->phone ?? ''),
+            Column::make('Date demande', 'created_at')
+                ->format(fn ($value, $column, $row) => date('d-m-Y H:i:s', strtotime($row->created_at)))
+                ->sortable(),
+            Column::make('Actions', 'id')
                 ->format(function ($value, $column, $row) {
-                    return $row->agribusiness->phone ?? '';
-                })->sortable(),
-            Column::make('Date demande')
-                ->format(function ($value, $column, $row) {
-                    return date('d-m-Y H:i:s',strtotime($row->created_at));
-                })->sortable(),
-             Column::make('Actions', 'id')
-                 ->format(function($value, $column, $row) {
-					
-                 	$nameOne = "";
-                    $linkOne = "";
-                    $nameTwo = "";
-                    $linkTwo = '';
-                    $nameThree = "";
-                    $linkThree = "";
-                
-                	if(auth()->user()->type="CONSEIL"){
-                    	// dd($row);
-	                    $nameThree = $row->is_active ==0 ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>' : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
-                     	$linkThree = route('backend.users.status', ['user' => $value]);
-	                    // $linkThree =  '#';
-                    }
-                	
-                   	return view('backend.delegue.actions', compact('nameOne','nameTwo','linkTwo','nameThree','linkThree', 'row'));
-                 })
+                    $nameOne = $linkOne = $nameTwo = $linkTwo = '';
+
+                    // Texte fixe (backend.delegue.actions l'affiche en HTML).
+                    $nameThree = $row->is_active == 0
+                        ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>'
+                        : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
+                    $linkThree = route('backend.users.status', ['user' => $value]);
+
+                    return view('backend.delegue.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'row'));
+                }),
         ];
     }
 
-    public function query(): Builder
+    protected function applySearch(Builder $query, string $like): void
+    {
+        $query->where(function (Builder $group) use ($like) {
+            foreach (['reference', 'lastname', 'firstname', 'email', 'phone', 'username'] as $column) {
+                $group->orWhere($column, 'like', $like);
+            }
+
+            $group->orWhereHas('agribusiness', fn (Builder $q) => $q->where('sigle', 'like', $like));
+        });
+    }
+
+    protected function query(): Builder
     {
         return User::query()
             ->retrievingByType()
             ->where('first_activation', '=', 0)
-            ->with('agribusiness')
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('reference', 'like', '%'.$search.'%');
-                $query->orWhere('lastname', 'like', '%'.$search.'%');
-                $query->orWhere('firstname', 'like', '%'.$search.'%');
-                $query->orWhere('email', 'like', '%'.$search.'%');
-                $query->orWhere('phone', 'like', '%'.$search.'%');
-                $query->orWhere('username', 'like', '%'.$search.'%');
-                $query->orWhereHas('agribusiness', function($query, $search){
-                    $query->where('sigle', 'like', '%'.$search.'%');
-                });
-            })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })
-            ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            });
+            ->with('agribusiness');
     }
-
-    
 }

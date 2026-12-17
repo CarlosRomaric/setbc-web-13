@@ -2,164 +2,126 @@
 
 namespace App\Http\Livewire\Alert;
 
-use App\Models\Year;
 use App\Models\Alert;
-use App\Models\Agribusiness;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
-use Maatwebsite\Excel\Facades\Excel;
+use App\Tables\BaseTable;
+use App\Tables\Column;
+use App\Tables\Filter;
 use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use App\Http\Livewire\ExportExcel\ExportExcel;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use Rappasoft\LaravelLivewireTables\Views\Filter;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
-class AlertTable extends DataTableComponent
+/**
+ * Alertes (demandes de rechargement). L'ancienne destroySelected() supprimait
+ * les alertes cochées sans contrôle de droit ; aucun bouton ne l'appelait :
+ * elle est retirée.
+ */
+class AlertTable extends BaseTable
 {
     use LivewireAlert;
 
     protected $listeners = [
-        'refreshList' => 'query',
+        'refreshList' => '$refresh',
         'triggerExport' => 'exportSelected',
     ];
+
     public $alert;
-
-    public array $sortNames = [
-        'created_at' => 'Crée le',
-    ];
-
-    public array $bulkActions = [
-        //'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
-    ];
-
-    protected string $tableName = 'alerts';
-
-    public function exportSelected()
-    {
-        $queryAlert = [
-
-            'end_date' => $this->getFilter('end_date'),
-            'year_id' => session()->get('year_purchase_id') ?? session()->get('year_id'),
-            'userId' => auth()->id()
-        ];
-
-        $this->emit('openModal', 'alert.alert-excel', ['queryAlert' => $queryAlert]);
-        //$data = $this->getDataForExcel();
-
-        //return Excel::download(new ExportExcel($data), 'document-alertes-'.date('d-m-Y-H-m').'.xlsx');
-    }
-
-    public function getDataForExcel()
-    {
-        $data = [];
-        foreach ($this->query()->get() as $row) {
-            $state = $row->state == 0 ? 'En attente'  : 'Validée';
-            $state = $row->state == 3 ? 'Refusée'  : $state;
-
-            $data[] = [
-                'Coopérative/Acheteur' => $row->order->user->agribusiness->name ?? $row->order->user->buyer->name ?? $row->order->user->buyer->firstname . ' ' . $row->order->user->buyer->lastname,
-                'Message' => $row->message,
-                'statut' => $state,
-                'Date de commande' => date('d-m-Y H:i:s', strtotime($row->created_at)),
-            ];
-        }
-        return $data;
-    }
-
-    public function filters(): array
-    {
-        return [
-            'start_date' => Filter::make('Date de début')
-                ->date([]),
-            'end_date' => Filter::make('Date de fin')
-                ->date([])
-        ];
-    }
-
 
     public function mount()
     {
         $this->alert = new Alert();
     }
 
-    public function destroySelected()
+    public function exportSelected()
     {
-        if ($this->selectedKeys() < 1) {
-            $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
-                'position' => 'top-end',
-                'timer' => 3000,
-                'toast' => true,
-                'text' => '',
-                'width' => '300',
-            ]);
-        } else {
-            DB::table($this->tableName)
-                ->whereIn('id', $this->selectedKeys())
-                ->delete();
-        }
+        $queryAlert = [
+            'end_date' => $this->filterValue('end_date'),
+            'year_id' => session()->get('year_purchase_id') ?? session()->get('year_id'),
+            'userId' => auth()->id(),
+        ];
 
-        $this->resetAll();
+        $this->emit('openModal', 'alert.alert-excel', ['queryAlert' => $queryAlert]);
     }
 
-    public function columns(): array
+    public function getDataForExcel()
+    {
+        $data = [];
+
+        foreach ($this->builder()->get() as $row) {
+            $data[] = [
+                'Coopérative/Acheteur' => $this->requester($row),
+                'Message' => $row->message,
+                'statut' => $this->state($row),
+                'Date de commande' => date('d-m-Y H:i:s', strtotime($row->created_at)),
+            ];
+        }
+
+        return $data;
+    }
+
+    protected function filters(): array
     {
         return [
-            Column::make('Coopérative/Acheteur')
-                ->format(function ($value, $column, $row) {
-                    //dump($row);
-                    return $row->order->user->agribusiness->name ?? $row->order->user->buyer->name ?? $row->order->user->buyer->firstname . ' ' . $row->order->user->buyer->lastname;
-                })
-                ->sortable(),
-            Column::make('Message', 'message'),
-            Column::make('Statut')
-                ->format(function ($value, $column, $row) {
-
-                    $state = $row->state == 0 ? 'En attente'  : 'Validée';
-                    $state = $row->state == 3 ? 'Refusée'  : $state;
-
-                    return $state;
-                }),
-            Column::make('Date de commande', 'created_at')
-                ->format(function ($value, $column, $row) {
-
-                    return date('d-m-Y H:i:s', strtotime($row->created_at));
-                }),
-            Column::make('Actions', 'id')
-                ->format(function ($value, $column, $row) {
-
-                    $nameOne = '';
-                    $linkOne = '';
-
-                    if ($row->state == 0):
-
-                        $nameOne = "Traiter la demande <i class='fa fa-check' ></i>";
-                        $linkOne = route('backend.alerts.treaty', ['alert' => $value]);
-
-                    endif;
-
-                    return view('backend.lot.actions', compact('nameOne', 'linkOne', 'row'));
-                })
+            Filter::date('start_date', 'Date de début')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('created_at', '>=', $date)),
+            Filter::date('end_date', 'Date de fin')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('created_at', '<=', $date)),
         ];
     }
 
-    public function query(): Builder
+    protected function columns(): array
     {
-        return Alert::query()
-            ->with(['order.user.agribusiness'])
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('message', 'like', '%' . $search . '%');
-                $query->orWhereHas('order.user.agribusiness', function ($q) use ($search) {
-                    $q->where('name', 'like', '%' . $search . '%');
-                });
-            })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })
-            ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            })
-            ->orderByDesc('created_at');
+        return [
+            Column::make('Coopérative/Acheteur')
+                ->format(fn ($value, $column, $row) => $this->requester($row)),
+            Column::make('Message', 'message'),
+            Column::make('Statut')
+                ->format(fn ($value, $column, $row) => $this->state($row)),
+            Column::make('Date de commande', 'created_at')
+                ->format(fn ($value, $column, $row) => date('d-m-Y H:i:s', strtotime($row->created_at))),
+            Column::make('Actions', 'id')
+                ->format(function ($value, $column, $row) {
+                    $nameOne = $linkOne = '';
+
+                    if ($row->state == 0) {
+                        // Texte fixe (backend.lot.actions l'affiche en HTML).
+                        $nameOne = "Traiter la demande <i class='fa fa-check' ></i>";
+                        $linkOne = route('backend.alerts.treaty', ['alert' => $value]);
+                    }
+
+                    return view('backend.lot.actions', compact('nameOne', 'linkOne', 'row'));
+                }),
+        ];
+    }
+
+    private function requester($row): ?string
+    {
+        $user = $row->order->user;
+
+        return $user->agribusiness->name ?? $user->buyer->name ?? $user->buyer->firstname.' '.$user->buyer->lastname;
+    }
+
+    private function state($row): string
+    {
+        if ($row->state == 3) {
+            return 'Refusée';
+        }
+
+        return $row->state == 0 ? 'En attente' : 'Validée';
+    }
+
+    protected function applySearch(Builder $query, string $like): void
+    {
+        $query->where(fn (Builder $group) => $group
+            ->where('message', 'like', $like)
+            ->orWhereHas('order.user.agribusiness', fn (Builder $q) => $q->where('name', 'like', $like)));
+    }
+
+    protected function query(): Builder
+    {
+        return Alert::query()->with(['order.user.agribusiness']);
+    }
+
+    protected function defaultSort(Builder $query): void
+    {
+        $query->orderByDesc('created_at');
     }
 }

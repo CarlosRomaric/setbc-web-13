@@ -5,8 +5,8 @@ namespace App\Http\Livewire\Guide;
 use App\Models\GuideQuestion;
 use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
+use App\Tables\BaseTable;
+use App\Tables\Column;
 
 /**
  * ============================================================================
@@ -22,7 +22,7 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
  * repasser par la route du contrôleur. On reprotège donc CHAQUE action qui écrit
  * (basculer l'état, supprimer) avec la permission GUIDE GESTION (authorizeManager).
  */
-class GuideQuestionTable extends DataTableComponent
+class GuideQuestionTable extends BaseTable
 {
     use LivewireAlert;
     use AuthorizesGuideManagement;
@@ -34,25 +34,29 @@ class GuideQuestionTable extends DataTableComponent
      *   quand l'utilisateur clique « Oui, supprimer ».
      */
     protected $listeners = [
-        'refreshList' => 'query',
+        'refreshList' => '$refresh',
         'onConfirmed' => 'performDelete',
     ];
 
-    // Pas de sélection multiple : les actions sont ligne par ligne.
-    public array $bulkActions = [];
 
-    protected string $tableName = 'guide_questions';
 
     /** La question dont on attend la confirmation de suppression (sinon null). */
     public ?string $pendingDeleteId = null;
 
-    public function columns(): array
+    /**
+     * Posée par askDelete() côté serveur seulement : sans ce verrou, le
+     * navigateur pouvait la réécrire entre la question et la confirmation.
+     */
+    protected array $locked = ['pendingDeleteId'];
+
+    protected function columns(): array
     {
         $audiences = config('guide.audiences', []);
 
         return [
             Column::make('Question', 'question')
-                ->sortable(),
+                ->sortable()
+                ->searchable(),
 
             Column::make('Publics')
                 ->format(function ($value, $column, $row) use ($audiences) {
@@ -78,17 +82,16 @@ class GuideQuestionTable extends DataTableComponent
         ];
     }
 
-    public function query(): Builder
+    protected function query(): Builder
     {
         $this->authorizeManager();
 
-        return GuideQuestion::query()
-            ->with('audiences')
-            ->orderBy('position', 'asc')
-            ->orderByDesc('created_at')
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('question', 'like', '%' . $search . '%');
-            });
+        return GuideQuestion::query()->with('audiences');
+    }
+
+    protected function defaultSort(Builder $query): void
+    {
+        $query->orderBy('position', 'asc')->orderByDesc('created_at');
     }
 
     // ------------------------------------------------------------------------

@@ -2,162 +2,107 @@
 
 namespace App\Http\Livewire\AgribusinessSign;
 
-use App\Models\User;
-use App\Models\Stock;
-use Livewire\Component;
-use App\Models\Permission;
 use App\Models\Agribusiness;
 use App\Models\AgribusinessSign;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
-use Maatwebsite\Excel\Facades\Excel;
+use App\Tables\BaseTable;
+use App\Tables\Column;
+use App\Tables\Filter;
 use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use App\Http\Livewire\ExportExcel\ExportExcel;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use Rappasoft\LaravelLivewireTables\Views\Filter;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
-
-class Table extends DataTableComponent
+/**
+ * Demandes de création de coopérative pas encore validées.
+ *
+ * L'ancienne destroySelected() supprimait les demandes cochées sans contrôle de
+ * droit ; aucun bouton ne l'appelait : elle est retirée.
+ */
+class Table extends BaseTable
 {
     use LivewireAlert;
 
     protected $listeners = [
-        'refreshList'   => 'query',
+        'refreshList'   => '$refresh',
         'triggerExport' => 'exportSelected',
     ];
 
-    public array $sortNames = [
-        'name' => 'Nom',
-        'sigle' => 'Sigle',
-        'created_at' => 'Crée le',
-    ];
-
-    public array $bulkActions = [];
-
-    protected string $pageName = 'agribusinesses_signs';
-
+    /** Valeurs validées seulement : la fenêtre d'export et son job les reprennent telles quelles. */
     public function exportSelected()
     {
         $this->emit('openModal', 'agribusiness-sign.agribusiness-sign-excel', [
             'queryAgribusinessSign' => [
                 'userId'     => auth()->id(),
-                'search'     => $this->getFilter('search'),
-                'start_date' => $this->getFilter('start_date'),
-                'end_date'   => $this->getFilter('end_date'),
-            ]
+                'search'     => $this->searchTerm() ?: null,
+                'start_date' => $this->filterValue('start_date'),
+                'end_date'   => $this->filterValue('end_date'),
+            ],
         ]);
     }
 
-    public function filters(): array
+    protected function filters(): array
     {
         return [
-            'start_date' => Filter::make('Date de début')
-                ->date([]),
-            'end_date' => Filter::make('Date de fin')
-                ->date([])
+            Filter::date('start_date', 'Date de début')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('created_at', '>=', $date)),
+            Filter::date('end_date', 'Date de fin')
+                ->apply(fn (Builder $query, $date) => $query->whereDate('created_at', '<=', $date)),
         ];
     }
 
-
-
-    public function destroySelected()
-    {
-        if ($this->selectedKeys() < 1) {
-            $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
-                'position' => 'top-end',
-                'timer' => 3000,
-                'toast' => true,
-                'text' => '',
-                'width' => '300',
-            ]);
-        } else {
-            DB::table($this->pageName)
-                ->whereIn('id', $this->selectedKeys())
-                ->delete();
-        }
-
-        $this->resetAll();
-    }
-
-    public function columns(): array
+    protected function columns(): array
     {
         return [
             Column::make('Matricule', 'matricule')
-                ->sortable(),
+                ->sortable()
+                ->searchable(),
             Column::make('Sigle', 'sigle')
-                ->sortable(),
-
+                ->sortable()
+                ->searchable(),
             Column::make('Nom Commerciale', 'name')
-                ->format(function ($value, $column, $row) {
-                    return view('backend.agribusiness-sign.title', compact('row'));
-                    //return $row->name;
-                }),
+                ->searchable()
+                ->format(fn ($value, $column, $row) => view('backend.agribusiness-sign.title', compact('row'))),
             Column::make('Contact cooperative', 'phone')
-                ->format(function ($value, $column, $row) {
-                     $phone = $row->phone;
-                     $numeroTelephone = $phone; // Numéro de téléphone sans formatage
+                ->format(function ($value) {
+                    $numero = (string) $value;
 
-                    // Vérifier si le numéro commence par "225" et le formater en conséquence
-                    if (substr($numeroTelephone, 0, 3) === "225") {
-                            $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
+                    // Sans l'indicatif « 225 », par groupes de deux chiffres.
+                    if (substr($numero, 0, 3) === '225') {
+                        $numero = substr($numero, 3);
                     }
 
-                    $groupes = str_split($numeroTelephone, 2);
-
-                    // Joindre les groupes avec des espaces
-                    $numeroTelephoneFormate = implode(' ', $groupes);
-
-                   return $numeroTelephoneFormate;
+                    return implode(' ', str_split($numero, 2));
                 }),
             Column::make('Manager', 'manager')
-                ->format(function ($value, $column, $row) {
-                    //dump($row);
-                    return $row->managerfistname . ' ' . $row->managerlastname;
-                }),
-
+                ->format(fn ($value, $column, $row) => $row->managerfistname.' '.$row->managerlastname),
             Column::make('Date de création', 'created_at')
-                ->format(function ($value, $column, $row) {
-                    $date = date('d-m-Y', strtotime($row->created_at));
-                    return $date;
-                }),
-
-
-
+                ->format(fn ($value, $column, $row) => date('d-m-Y', strtotime($row->created_at))),
             Column::make('Status')
-                ->format(function ($value, $column, $row) {
-                    $checkAgribusiness = Agribusiness::where('reference', $row->matricule)
-                        ->first();
-                    if (isset($checkAgribusiness)) {
-                        $status = 'Compte validé';
-                    } else {
-                        $status = 'Validation PUSH en attente';
-                    }
-                    return $status;
-                })
-                ->sortable(),
-
+                ->format(fn ($value, $column, $row) => Agribusiness::where('reference', $row->matricule)->exists()
+                    ? 'Compte validé'
+                    : 'Validation PUSH en attente'),
         ];
     }
 
-    public function query(): Builder
+    /**
+     * Les colonnes searchable() plus l'adresse, réunies dans un groupe :
+     * l'ancienne recherche, hors groupe, montrait aussi les demandes validées.
+     */
+    protected function applySearch(Builder $query, string $like): void
+    {
+        $query->where(fn (Builder $group) => $group
+            ->where('name', 'like', $like)
+            ->orWhere('matricule', 'like', $like)
+            ->orWhere('sigle', 'like', $like)
+            ->orWhere('address', 'like', $like));
+    }
+
+    protected function query(): Builder
     {
         return AgribusinessSign::query()
-            ->orderByDesc('created_at')
-            ->whereNotIn('matricule', function ($query) {
-                $query->select('reference')
-                    ->from('agribusinesses');
-            })
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('name', 'like', '%' . $search . '%');
-                $query->orWhere('matricule', 'like', '%' . $search . '%');
-                $query->orWhere('sigle', 'like', '%' . $search . '%');
-                $query->orWhere('address', 'like', '%' . $search . '%');
-            })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            });
+            ->whereNotIn('matricule', fn ($query) => $query->select('reference')->from('agribusinesses'));
+    }
+
+    protected function defaultSort(Builder $query): void
+    {
+        $query->orderByDesc('created_at');
     }
 }

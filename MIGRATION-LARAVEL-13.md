@@ -140,3 +140,24 @@ Constat : `Log/AuthentificationLogTable` utilise `Rappasoft\LaravelAuthenticatio
     - La recherche de `Speculation\Table` et de son tri visaient une colonne `name` qui n'existe pas.
   - Tests : `tests/Feature/Tables/TablesLot1Test.php`, 4 tests. Le dossier `tests/Feature/Tables` passe en entier (17 tests). Sealed, Permissions, Security et Agribusiness gardent les mêmes résultats.
   - Recette à l'écran : à faire. La session du navigateur a expiré après la copie de la base.
+
+### 2026-12-17
+
+- **Lot 2, 10 tables** (35 restent sur rappasoft) : `Storage\verifiedPurchaseItemTable`, `Year\DepotVenteTable`, `OperationDelegate\OperationDelegateTable`, `Backup\BackupTable`, `PurchaseContentiouse\PurchaseContentiouseTable`, `Guide\GuideQuestionTable`, `AgribusinessSign\Table`, `Alert\AlertTable`, `Alert\AlertActivation`.
+  - Défauts trouvés et corrigés. **Ils existent aussi dans setbc-web, donc en production** :
+    - Recherches faites de `orWhere` hors groupe, qui sortaient du périmètre : opérations des délégués (montant ou libellé : opérations de toutes les coopératives), dépôts-ventes d'une campagne (référence d'achat : dépôts des autres coopératives), comptes à activer (comptes des autres coopératives), demandes de coopérative (montraient aussi les demandes validées).
+    - `AlertActivation` : `if (auth()->user()->type = "CONSEIL")` était une **affectation**. Le compte connecté devenait CONSEIL en mémoire pour le reste de la requête.
+    - `AlertActivation::exportSelected()` envoyait au navigateur la liste complète des comptes, alors que le job n'en lit que les id. Elle n'envoie plus que les id.
+    - `destroySelected()` sans bouton ni contrôle de droit, parfois sur la **mauvaise table** : supprimées.
+      - `verifiedPurchaseItemTable` supprimait dans `storages` les ids de scellés.
+      - `PurchaseContentiouseTable` supprimait dans `purchases` les ids de contentieux.
+      - `AlertActivation` supprimait dans `alerts` les ids de comptes.
+      - `AlertTable` et `AgribusinessSign\Table` n'avaient aucun contrôle de droit.
+    - `PurchaseContentiouseTable` : la colonne « Quantité » n'avait pas de `return`, donc elle restait toujours vide. Les colonnes « Quantité » et « Actions » plantaient si le scellé n'avait pas de ligne d'achat.
+    - `GuideQuestionTable` : `pendingDeleteId` est verrouillée, le navigateur ne peut plus la réécrire entre la question et la confirmation.
+    - Fenêtres d'export : elles reçoivent maintenant des valeurs validées (terme de recherche nettoyé, dates `Y-m-d`, ids recoupés avec le périmètre) et non plus les valeurs brutes du navigateur.
+    - Cellules en HTML brut (`backend.actions.html`) remplacées par des vues qui échappent leur contenu : `tables.cells.center`, `stacked`, `mono`.
+  - Mise de côté : `Log\AuthentificationLogTable`. Elle dépend de `rappasoft/laravel-authentication-log`, qui n'est pas installé : la page `tools/logs/authentification` ne peut pas fonctionner aujourd'hui. Il faut décider entre installer le paquet et retirer la page.
+  - Tests : `tests/Feature/Tables/TablesLot2Test.php`, 5 tests. Le dossier Tables passe en entier (22 tests) ; Guide, Agribusiness, Security et DepotVente aussi.
+  - Recette à l'écran : à faire, comme pour le lot 1.
+- **Suivi hors tables** : les fenêtres d'export (`*Excel`) gardent leurs paramètres dans des propriétés publiques. Le navigateur peut donc les réécrire avant de lancer le job (par exemple, les ids de comptes d'`alert-activation-excel`). À traiter avec les composants Livewire.
